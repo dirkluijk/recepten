@@ -4,9 +4,13 @@ import { z } from "zod";
 import {
   chapterBody,
   dayThemeBody,
+  freezerItemBody,
+  freezerItemsBody,
   labelBody,
   menuAddBody,
   menuDayBody,
+  menuIdeaBody,
+  menuIdeasBody,
   menuWeekBody,
   recipeBody,
   unitBody,
@@ -33,6 +37,16 @@ import {
   updateLabel,
   updateRecipe,
 } from "./db/editing.ts";
+import {
+  addFreezerItems,
+  addIdeas,
+  deleteFreezerItem,
+  deleteIdea,
+  listFreezer,
+  listIdeas,
+  updateFreezerItem,
+  updateIdea,
+} from "./db/lists.ts";
 import {
   addRecipeToDay,
   getHistory,
@@ -149,6 +163,44 @@ app.put("/menu/days/:date", async (c) => {
   const date = c.req.param("date");
   await putDay(c.env, date, await parse(c.req.raw, menuDayBody), c.get("editor").email);
   return c.json({ date });
+});
+
+app.get("/menu/ideas", async (c) => c.json(await listIdeas(c.env)));
+
+app.post("/menu/ideas", async (c) => {
+  const { kind, items } = await parse(c.req.raw, menuIdeasBody);
+  return c.json(await addIdeas(c.env, kind, items, c.get("editor").email), 201);
+});
+
+app.put("/menu/ideas/:id{[0-9]+}", async (c) => {
+  const id = Number(c.req.param("id"));
+  await updateIdea(c.env, id, await parse(c.req.raw, menuIdeaBody));
+  return c.json({ id });
+});
+
+app.delete("/menu/ideas/:id{[0-9]+}", async (c) => {
+  const id = Number(c.req.param("id"));
+  await deleteIdea(c.env, id);
+  return c.json({ id });
+});
+
+app.get("/menu/freezer", async (c) => c.json(await listFreezer(c.env)));
+
+app.post("/menu/freezer", async (c) => {
+  const { items } = await parse(c.req.raw, freezerItemsBody);
+  return c.json(await addFreezerItems(c.env, items, c.get("editor").email), 201);
+});
+
+app.put("/menu/freezer/:id{[0-9]+}", async (c) => {
+  const id = Number(c.req.param("id"));
+  await updateFreezerItem(c.env, id, await parse(c.req.raw, freezerItemBody));
+  return c.json({ id });
+});
+
+app.delete("/menu/freezer/:id{[0-9]+}", async (c) => {
+  const id = Number(c.req.param("id"));
+  await deleteFreezerItem(c.env, id);
+  return c.json({ id });
 });
 
 app.get("/chapters", async (c) => c.json(await listChapters(c.env.DB)));

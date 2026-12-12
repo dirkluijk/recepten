@@ -117,3 +117,21 @@ export interface MenuWeek {
   /** Monday to Sunday; null for a weekday without a theme. */
   themes: (DayTheme | null)[];
 }
+
+/** An idea to try once, or an easy dish without a recipe (Inspiratie in the Weekmenu tab). */
+export interface MenuIdea {
+  id: number;
+  kind: "idea" | "easy";
+  text: string;
+  url: string | null;
+}
+
+export interface FreezerItem {
+  id: number;
+  name: string;
+  count: number | null;
+  /** "zakken", only with a count. */
+  unit: string | null;
+  /** Set aside for one person and shown as its own group; null is for everyone. */
+  forWhom: string | null;
+}

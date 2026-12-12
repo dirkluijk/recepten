@@ -1,5 +1,11 @@
-import type { MenuDayBody } from "../../shared/schema.ts";
-import type { HouseholdMember, MenuDay, MenuWeek } from "../../shared/types.ts";
+import type { FreezerItemBody, MenuDayBody, MenuIdeaBody } from "../../shared/schema.ts";
+import type {
+  FreezerItem,
+  HouseholdMember,
+  MenuDay,
+  MenuIdea,
+  MenuWeek,
+} from "../../shared/types.ts";
 import { menuCache } from "./cache.ts";
 
 const readerKey = "recepten-menu-reader";
@@ -95,6 +101,55 @@ export async function addToMenu(date: string, recipe: string): Promise<void> {
     throw new MenuError(data?.error ?? "Op het menu zetten lukt niet.");
   }
 }
+
+// Inspiratie and Vriezer. Reading them marks this device as a reader too, so they read offline.
+
+async function readList<T>(path: string): Promise<T> {
+  const list = await getJson<T>(path);
+  localStorage.setItem(readerKey, "1");
+  return list;
+}
+
+async function send<T>(method: string, path: string, body: unknown, fallback: string): Promise<T> {
+  const response = await fetch(path, {
+    method,
+    headers: { "content-type": "application/json" },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  if (response.status === 401) {
+    forgetMenu();
+    throw new MenuError("Log in om het weekmenu te zien.", true);
+  }
+  if (!response.ok) {
+    const data = (await response.json().catch(() => null)) as { error?: string } | null;
+    throw new MenuError(data?.error ?? fallback);
+  }
+  return (await response.json()) as T;
+}
+
+export const fetchIdeas = () => readList<MenuIdea[]>("/api/menu/ideas");
+
+/** Adds pasted lines of one kind in one request. */
+export const addIdeas = (kind: MenuIdea["kind"], items: Omit<MenuIdeaBody, "kind">[]) =>
+  send<MenuIdea[]>("POST", "/api/menu/ideas", { kind, items }, "Toevoegen lukt niet.");
+
+export const saveIdea = (id: number, idea: MenuIdeaBody) =>
+  send<unknown>("PUT", `/api/menu/ideas/${id}`, idea, "Opslaan lukt niet.");
+
+export const removeIdea = (id: number) =>
+  send<unknown>("DELETE", `/api/menu/ideas/${id}`, undefined, "Verwijderen lukt niet.");
+
+export const fetchFreezer = () => readList<FreezerItem[]>("/api/menu/freezer");
+
+/** Adds pasted freezer lines in one request. */
+export const addFreezerItems = (items: FreezerItemBody[]) =>
+  send<FreezerItem[]>("POST", "/api/menu/freezer", { items }, "Toevoegen lukt niet.");
+
+export const saveFreezerItem = (id: number, item: FreezerItemBody) =>
+  send<unknown>("PUT", `/api/menu/freezer/${id}`, item, "Opslaan lukt niet.");
+
+export const removeFreezerItem = (id: number) =>
+  send<unknown>("DELETE", `/api/menu/freezer/${id}`, undefined, "Verwijderen lukt niet.");
 
 /** Whether this device read the menu as an editor before, so it may show the cached weeks offline. */
 export function readMenuBefore(): boolean {

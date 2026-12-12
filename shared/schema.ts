@@ -125,4 +125,45 @@ export const menuAddBody = z.strictObject({ recipe: slug });
 /** A whole week from the plan screen, Monday to Sunday. */
 export const menuWeekBody = z.strictObject({ days: z.array(menuDayBody).length(7) });
 
+const menuLink = z
+  .string()
+  .trim()
+  .max(500)
+  .regex(/^https?:\/\/\S+$/, "Een link begint met http:// of https://.");
+
+/** An idea to try or an easy dish, in Inspiratie. */
+export const menuIdeaBody = z.strictObject({
+  kind: z.enum(["idea", "easy"]),
+  text: z.string().trim().min(1, "Vul een gerecht in.").max(200),
+  url: menuLink.nullable().default(null),
+});
+export type MenuIdeaBody = z.infer<typeof menuIdeaBody>;
+
+/** One or more pasted lines of the same kind, added at once. */
+export const menuIdeasBody = z.strictObject({
+  kind: menuIdeaBody.shape.kind,
+  items: z
+    .array(menuIdeaBody.omit({ kind: true }))
+    .min(1)
+    .max(100),
+});
+
+/** A freezer item; a unit ("zakken") only goes with a count. */
+export const freezerItemBody = z
+  .strictObject({
+    name: z.string().trim().min(1, "Vul in wat er in de vriezer ligt.").max(100),
+    count: z.number().int().min(1).max(999).nullable().default(null),
+    unit: z.string().trim().max(30).nullable().default(null),
+    forWhom: z.string().trim().max(40).nullable().default(null),
+  })
+  .refine((item) => item.count !== null || !item.unit, {
+    error: "Een eenheid hoort bij een aantal.",
+  });
+export type FreezerItemBody = z.infer<typeof freezerItemBody>;
+
+/** One or more pasted freezer lines, added at once. */
+export const freezerItemsBody = z.strictObject({
+  items: z.array(freezerItemBody).min(1).max(100),
+});
+
 export { slug as slugSchema };

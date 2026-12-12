@@ -51,16 +51,20 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         runtimeCaching: [
           {
-            // The private week menu, for reading this and next week offline. Only 200 answers are
-            // kept, so a signed-out visitor (401) never fills it; logging out deletes the cache.
+            // The private week menu, for reading this and next week, Inspiratie and Vriezer
+            // offline. Only 200 answers are kept, so a signed-out visitor (401) never fills it;
+            // logging out deletes the cache.
             urlPattern: ({ url, sameOrigin }) =>
-              sameOrigin && url.pathname.startsWith("/api/menu/weeks/"),
+              sameOrigin &&
+              (url.pathname.startsWith("/api/menu/weeks/") ||
+                url.pathname === "/api/menu/ideas" ||
+                url.pathname === "/api/menu/freezer"),
             handler: "NetworkFirst",
             options: {
               cacheName: menuCache,
               networkTimeoutSeconds: 4,
               cacheableResponse: { statuses: [200] },
-              expiration: { maxEntries: 8 },
+              expiration: { maxEntries: 10 },
             },
           },
           {
