@@ -39,6 +39,15 @@ ingredients and steps, in one call for offline caching) and `/api/recipes/:slug`
 | `npm run cf-typegen` | Regenerates `worker-configuration.d.ts` after a `wrangler.jsonc` change |
 | `npm run db:migrate` | Applies D1 migrations to the local database |
 | `npm run db:seed` | Replaces the local recipes with the made-up fixtures in `fixtures/` |
+| `npm run icons` | Regenerates the app icons in `public/icons/` from `logo.svg` |
+
+## Offline
+
+The app is a PWA. The service worker (vite-plugin-pwa, Workbox) precaches the app shell and fonts,
+answers `/api/*` network first with a cache fallback, and keeps photos cache first. After the book
+has loaded, the app checks that the book data and every photo are in the cache and shows when
+everything is ready for offline use. The service worker only runs in builds, so use
+`npm run preview` to try it locally.
 
 ## Layout
 

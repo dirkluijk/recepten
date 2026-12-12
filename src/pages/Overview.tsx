@@ -17,6 +17,7 @@ import {
   filtersFromParams,
   filtersToParams,
 } from "../lib/filter.ts";
+import { OfflineReady } from "../offline/OfflineStatus.tsx";
 
 export function Overview() {
   const state = useBook();
@@ -155,6 +156,10 @@ function OverviewContent({ book }: { book: Book }) {
             </ul>
           </section>
         ))}
+
+        <footer className="results-foot">
+          <OfflineReady count={book.recipes.length} />
+        </footer>
       </main>
 
       {sheetOpen && (

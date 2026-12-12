@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import { App } from "./App.tsx";
 import { BookProvider } from "./data/book.tsx";
+import { OfflineProvider } from "./offline/OfflineProvider.tsx";
 import "./styles.css";
 
 const root = document.getElementById("root");
@@ -17,7 +18,9 @@ createRoot(root).render(
   <StrictMode>
     <BrowserRouter>
       <BookProvider>
-        <App />
+        <OfflineProvider>
+          <App />
+        </OfflineProvider>
       </BookProvider>
     </BrowserRouter>
   </StrictMode>,

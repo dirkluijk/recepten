@@ -242,6 +242,36 @@ h3 {
   margin-bottom: 8px;
 }
 
+/* Offline */
+
+.offline-banner {
+  margin: 0;
+  padding: 10px 20px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 14px;
+  text-align: center;
+}
+
+.results-foot {
+  padding: 28px 20px 0;
+}
+
+.offline-ready {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink3);
+}
+
+.offline-ready .icon {
+  width: 16px;
+  height: 16px;
+  color: var(--herb);
+}
+
 /* Top bar and search */
 
 .topbar {

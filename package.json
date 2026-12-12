@@ -16,6 +16,7 @@
     "format": "biome check --write .",
     "typecheck": "wrangler types --check && tsc -b",
     "cf-typegen": "wrangler types",
+    "icons": "pwa-assets-generator",
     "db:migrate": "wrangler d1 migrations apply DB --local ${RECEPTEN_STATE:+--persist-to $RECEPTEN_STATE}",
     "db:seed": "npm run db:migrate && node scripts/seed.ts"
   },
@@ -37,11 +38,14 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@vite-pwa/assets-generator": "^2.0.0",
     "@vitejs/plugin-react": "^6.3.1",
     "jsdom": "^31.2.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
+    "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2",
+    "workbox-window": "^7.4.1",
     "wrangler": "^4.173.1"
   },
   "allowScripts": {

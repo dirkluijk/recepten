@@ -1,10 +1,59 @@
 import { cloudflare } from "@cloudflare/vite-plugin";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+import { VitePWA } from "vite-plugin-pwa";
+import { apiCache, photoCache } from "./src/offline/caches.ts";
 
 // RECEPTEN_STATE moves local bindings data elsewhere, so e2e runs never touch the dev database.
 const statePath = process.env.RECEPTEN_STATE;
 
 export default defineConfig({
-  plugins: [react(), cloudflare({ persistState: statePath ? { path: statePath } : true })],
+  plugins: [
+    react(),
+    cloudflare({ persistState: statePath ? { path: statePath } : true }),
+    VitePWA({
+      registerType: "autoUpdate",
+      injectRegister: null,
+      manifest: {
+        name: "Ons receptenboek",
+        short_name: "Recepten",
+        description: "Onze recepten, ook offline.",
+        lang: "nl",
+        start_url: "/",
+        display: "standalone",
+        background_color: "#FBF7F0",
+        theme_color: "#FBF7F0",
+        icons: [
+          { src: "/icons/pwa-64x64.png", sizes: "64x64", type: "image/png" },
+          { src: "/icons/pwa-192x192.png", sizes: "192x192", type: "image/png" },
+          { src: "/icons/pwa-512x512.png", sizes: "512x512", type: "image/png" },
+          {
+            src: "/icons/maskable-icon-512x512.png",
+            sizes: "512x512",
+            type: "image/png",
+            purpose: "maskable",
+          },
+        ],
+      },
+      workbox: {
+        globPatterns: ["**/*.{js,css,html,svg,png,ico}", "**/*-latin-*.woff2"],
+        navigateFallback: "index.html",
+        navigateFallbackDenylist: [/^\/api\//],
+        cleanupOutdatedCaches: true,
+        runtimeCaching: [
+          {
+            urlPattern: ({ url, sameOrigin }) =>
+              sameOrigin && url.pathname.startsWith("/api/photos/"),
+            handler: "CacheFirst",
+            options: { cacheName: photoCache, expiration: { maxEntries: 1000 } },
+          },
+          {
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith("/api/"),
+            handler: "NetworkFirst",
+            options: { cacheName: apiCache, networkTimeoutSeconds: 4 },
+          },
+        ],
+      },
+    }),
+  ],
 });
