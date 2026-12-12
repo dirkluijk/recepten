@@ -10,6 +10,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
   const online = useOnlineStatus();
   const supported = "serviceWorker" in navigator && "caches" in window;
   const [state, setState] = useState<OfflineState>(supported ? "preparing" : "unsupported");
+  const [done, setDone] = useState(0);
   const recipes = book.status === "ready" ? book.recipes : null;
 
   useEffect(() => {
@@ -18,7 +19,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
     void navigator.storage?.persist?.();
     navigator.serviceWorker.ready
       .then(waitForController)
-      .then(() => prepareOffline(recipes, online))
+      .then(() => prepareOffline(recipes, online, (count) => active && setDone(count)))
       .then((ready) => active && setState(ready ? "ready" : "failed"))
       .catch(() => active && setState("failed"));
     return () => {
@@ -26,5 +27,9 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
     };
   }, [supported, recipes, online]);
 
-  return <OfflineContext value={{ state, online }}>{children}</OfflineContext>;
+  return (
+    <OfflineContext value={{ state, online, progress: { done, total: recipes?.length ?? 0 } }}>
+      {children}
+    </OfflineContext>
+  );
 }

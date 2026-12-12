@@ -1,14 +1,16 @@
-import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router";
-import type { Chapter } from "../../shared/types.ts";
+import { SlidersHorizontal, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useSearchParams } from "react-router";
+import type { Chapter, Recipe } from "../../shared/types.ts";
 import { FilterPanel } from "../components/FilterPanel.tsx";
-import { Icon } from "../components/Icon.tsx";
+import { iconProps } from "../components/icons.ts";
 import { RecipeCard } from "../components/RecipeCard.tsx";
 import { SearchField } from "../components/SearchField.tsx";
-import { BookStatus } from "../components/Status.tsx";
+import { EmptyState, LoadFailed, OverviewSkeleton } from "../components/States.tsx";
+import { TabBar } from "../components/TabBar.tsx";
 import { TopBar } from "../components/TopBar.tsx";
 import { type Book, useBook } from "../data/book.tsx";
-import { countryName } from "../lib/country.ts";
+import { countryFlag, countryName } from "../lib/country.ts";
 import {
   countActiveFilters,
   emptyFilters,
@@ -17,7 +19,7 @@ import {
   filtersFromParams,
   filtersToParams,
 } from "../lib/filter.ts";
-import { OfflineReady } from "../offline/OfflineStatus.tsx";
+import { OfflineIndicator } from "../offline/OfflineStatus.tsx";
 
 export function Overview() {
   const state = useBook();
@@ -25,7 +27,10 @@ export function Overview() {
     return (
       <div className="page">
         <TopBar />
-        <BookStatus state={state} />
+        <main className="results">
+          {state.status === "loading" ? <OverviewSkeleton /> : <LoadFailed />}
+        </main>
+        <TabBar />
       </div>
     );
   }
@@ -34,8 +39,18 @@ export function Overview() {
 
 function OverviewContent({ book }: { book: Book }) {
   const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const searchRef = useRef<HTMLInputElement>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const filters = filtersFromParams(params);
+  const setFilters = (next: Filters) => setParams(filtersToParams(next), { replace: true });
+  const clearFilters = () => setFilters(emptyFilters);
+
+  useEffect(() => {
+    if ((location.state as { focusSearch?: boolean } | null)?.focusSearch) {
+      searchRef.current?.focus();
+    }
+  }, [location.state]);
 
   useEffect(() => {
     if (!sheetOpen) return;
@@ -43,11 +58,10 @@ function OverviewContent({ book }: { book: Book }) {
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
   }, [sheetOpen]);
-  const setFilters = (next: Filters) => setParams(filtersToParams(next), { replace: true });
 
   const results = filterRecipes(book.recipes, filters);
   const activeCount = countActiveFilters(filters);
-  const colorOf = (slug: string) => book.chapters.find((c) => c.slug === slug)?.color;
+  const searching = activeCount > 0 || filters.query.trim() !== "";
   const sections = book.chapters
     .map((chapter) => ({
       chapter,
@@ -56,8 +70,9 @@ function OverviewContent({ book }: { book: Book }) {
     .filter((section) => section.recipes.length > 0);
   const selectedChapter = book.chapters.find((chapter) => chapter.slug === filters.chapter);
 
-  const panel = (
+  const panel = (variant: "sheet" | "sidebar") => (
     <FilterPanel
+      variant={variant}
       filters={filters}
       onChange={setFilters}
       chapters={book.chapters}
@@ -68,27 +83,36 @@ function OverviewContent({ book }: { book: Book }) {
 
   return (
     <div className="page overview">
-      <TopBar className="overview-top">
-        <div className="greeting">
-          <p className="mark">Ons receptenboek</p>
-          <h1 className="hello">Wat eten we vandaag?</h1>
-        </div>
-        <SearchField value={filters.query} onChange={(query) => setFilters({ ...filters, query })}>
-          <button
-            type="button"
-            className="filter-button"
-            onClick={() => setSheetOpen(true)}
-            aria-haspopup="dialog"
+      <header className="topbar overview-top">
+        <Link to="/" className="wordmark">
+          Receptenboek
+        </Link>
+        <p className="mark">Ons receptenboek</p>
+        <h1 className="hello">Wat eten we vandaag?</h1>
+        <div className="topbar-search">
+          <SearchField
+            inputRef={searchRef}
+            value={filters.query}
+            onChange={(query) => setFilters({ ...filters, query })}
+            onSubmit={() => searchRef.current?.blur()}
           >
-            <Icon name="sliders" />
-            Filters
-            {activeCount > 0 && <b>{activeCount}</b>}
-          </button>
-        </SearchField>
-      </TopBar>
+            <button
+              type="button"
+              className="filter-button"
+              onClick={() => setSheetOpen(true)}
+              aria-haspopup="dialog"
+            >
+              <SlidersHorizontal {...iconProps} size={16} />
+              Filters
+              {activeCount > 0 && <b>{activeCount}</b>}
+            </button>
+          </SearchField>
+        </div>
+        <OfflineIndicator />
+      </header>
 
       <aside className="sidebar" aria-label="Filters">
-        {panel}
+        {panel("sidebar")}
       </aside>
 
       <main className="results">
@@ -111,56 +135,44 @@ function OverviewContent({ book }: { book: Book }) {
           ))}
         </nav>
 
-        <div className="results-head">
+        <div className="results-head" data-searching={searching || undefined}>
           <h2>{selectedChapter?.name ?? "Alle recepten"}</h2>
           <p className="results-count" aria-live="polite">
-            {describeResults(results.length, book.recipes.length, filters)}
+            {describeResults(results.length, book.recipes.length)}
           </p>
         </div>
 
-        {activeCount > 0 && (
-          <button
-            type="button"
-            className="link-button"
-            onClick={() => setFilters({ ...emptyFilters, query: filters.query })}
-          >
-            Wis filters
-          </button>
-        )}
+        <ActiveFilters book={book} filters={filters} onChange={setFilters} />
 
         {sections.length === 0 && (
-          <p className="empty">
-            Geen recepten gevonden. Probeer een ander woord of minder filters.
-          </p>
+          <EmptyState
+            title="Niets gevonden"
+            body={
+              filters.query.trim()
+                ? `Geen recept met “${filters.query.trim()}” binnen je filters.`
+                : "Geen recept binnen je filters."
+            }
+            action={
+              <button type="button" className="button" onClick={clearFilters}>
+                Wis filters
+              </button>
+            }
+          />
         )}
 
         {sections.map(({ chapter, recipes }) => (
-          <section key={chapter.slug} className="chapter" aria-labelledby={`h-${chapter.slug}`}>
-            {!selectedChapter && (
-              <h3 id={`h-${chapter.slug}`} className="chapter-title">
-                <span className="chapter-no" data-color={chapter.color}>
-                  {String(chapter.position).padStart(2, "0")}
-                </span>
-                {chapter.name}
-              </h3>
-            )}
-            <ul className="grid" aria-label={chapter.name}>
-              {recipes.map((recipe) => (
-                <RecipeCard
-                  key={recipe.slug}
-                  recipe={recipe}
-                  color={colorOf(recipe.chapter)}
-                  labels={book.labels}
-                />
-              ))}
-            </ul>
-          </section>
+          <ChapterSection
+            key={chapter.slug}
+            chapter={chapter}
+            recipes={recipes}
+            book={book}
+            showHeading={!selectedChapter}
+            onShowAll={() => setFilters({ ...filters, chapter: chapter.slug })}
+          />
         ))}
-
-        <footer className="results-foot">
-          <OfflineReady count={book.recipes.length} />
-        </footer>
       </main>
+
+      <TabBar />
 
       {sheetOpen && (
         <div className="sheet-layer">
@@ -172,7 +184,7 @@ function OverviewContent({ book }: { book: Book }) {
           />
           <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
             <h2 id="sheet-title">Filters</h2>
-            {panel}
+            {panel("sheet")}
             <div className="sheet-actions">
               <button
                 type="button"
@@ -182,13 +194,100 @@ function OverviewContent({ book }: { book: Book }) {
                 Wis alles
               </button>
               <button type="button" className="button primary" onClick={() => setSheetOpen(false)}>
-                Toon {results.length} {results.length === 1 ? "recept" : "recepten"}
+                {showLabel(results.length)}
               </button>
             </div>
           </div>
         </div>
       )}
     </div>
+  );
+}
+
+function ChapterSection({
+  chapter,
+  recipes,
+  book,
+  showHeading,
+  onShowAll,
+}: {
+  chapter: Chapter;
+  recipes: Recipe[];
+  book: Book;
+  showHeading: boolean;
+  onShowAll: () => void;
+}) {
+  return (
+    <section className="chapter" aria-labelledby={showHeading ? `h-${chapter.slug}` : undefined}>
+      {showHeading && (
+        <div className="chapter-head">
+          <h3 id={`h-${chapter.slug}`}>
+            <span className="chapter-no" data-color={chapter.color}>
+              {String(chapter.position).padStart(2, "0")}
+            </span>
+            {chapter.name}
+          </h3>
+          <button type="button" className="see-all" onClick={onShowAll}>
+            Alle {chapter.recipeCount}
+          </button>
+        </div>
+      )}
+      <ul className="grid" aria-label={chapter.name}>
+        {recipes.map((recipe) => (
+          <RecipeCard key={recipe.slug} recipe={recipe} labels={book.labels} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function ActiveFilters({
+  book,
+  filters,
+  onChange,
+}: {
+  book: Book;
+  filters: Filters;
+  onChange: (filters: Filters) => void;
+}) {
+  const tokens = [
+    ...filters.labels.map((slug) => ({
+      key: `label-${slug}`,
+      name: book.labels.find((label) => label.slug === slug)?.name ?? slug,
+      remove: () => onChange({ ...filters, labels: filters.labels.filter((s) => s !== slug) }),
+    })),
+    ...filters.countries.map((code) => ({
+      key: `land-${code}`,
+      name: `${countryFlag(code)} ${countryName(code)}`,
+      remove: () =>
+        onChange({ ...filters, countries: filters.countries.filter((c) => c !== code) }),
+    })),
+    ...filters.ingredients.map((ingredient) => ({
+      key: `met-${ingredient}`,
+      name: `met ${ingredient}`,
+      remove: () =>
+        onChange({
+          ...filters,
+          ingredients: filters.ingredients.filter((item) => item !== ingredient),
+        }),
+    })),
+  ];
+  if (tokens.length === 0) return null;
+  return (
+    <ul className="active-filters">
+      {tokens.map((token) => (
+        <li key={token.key} className="token">
+          {token.name}
+          <button
+            type="button"
+            aria-label={`Verwijder filter ${token.name}`}
+            onClick={token.remove}
+          >
+            <X {...iconProps} size={14} />
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -214,13 +313,11 @@ function ChapterChip({
   );
 }
 
-function describeResults(found: number, total: number, filters: Filters): string {
-  const parts = [found === total ? `${total} recepten` : `${found} van ${total}`];
-  if (filters.countries.length > 0) {
-    parts.push(filters.countries.map(countryName).join(" of "));
-  }
-  if (filters.ingredients.length > 0) {
-    parts.push(`met ${filters.ingredients.join(" en ")}`);
-  }
-  return parts.join(", ");
+function showLabel(count: number): string {
+  if (count === 0) return "Geen recepten";
+  return count === 1 ? "Toon 1 recept" : `Toon ${count} recepten`;
+}
+
+function describeResults(found: number, total: number): string {
+  return found === total ? `${total} recepten` : `${found} van ${total}`;
 }

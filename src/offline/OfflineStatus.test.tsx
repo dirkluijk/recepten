@@ -1,41 +1,47 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { OfflineContext, type OfflineState } from "./context.ts";
-import { OfflineBanner, OfflineReady } from "./OfflineStatus.tsx";
+import { OfflineBanner, OfflineIndicator } from "./OfflineStatus.tsx";
 
-function renderWith(state: OfflineState, online: boolean) {
+function renderWith(state: OfflineState, online = true, done = 12) {
   return render(
-    <OfflineContext value={{ state, online }}>
+    <OfflineContext value={{ state, online, progress: { done, total: 12 } }}>
+      <OfflineIndicator />
       <OfflineBanner />
-      <OfflineReady count={12} />
     </OfflineContext>,
   );
 }
 
 describe("offline status", () => {
-  it("says when everything is ready for offline use", () => {
-    renderWith("ready", true);
+  it("shows progress while saving for offline use", () => {
+    renderWith("preparing", true, 5);
 
-    expect(screen.getByText("Alle 12 recepten staan klaar voor offline gebruik")).toBeDefined();
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("5 van 12 offline");
   });
 
-  it("shows a banner while offline", () => {
+  it("says when everything is ready", () => {
+    renderWith("ready");
+
+    expect(screen.getByRole("status").textContent).toContain("Offline klaar");
+    expect(screen.getByRole("status").textContent).toContain(
+      "Alle 12 recepten staan klaar voor offline gebruik.",
+    );
+  });
+
+  it("shows the offline state and the banner without a network", () => {
     renderWith("ready", false);
 
-    expect(screen.getByRole("status").textContent).toContain("Je bent offline");
+    const statuses = screen.getAllByRole("status").map((status) => status.textContent);
+    expect(statuses[0]).toBe("Offline");
+    expect(statuses[1]).toContain("Je bent offline.");
   });
 
-  it("shows progress and failure, and nothing without service worker support", () => {
-    const { unmount } = renderWith("preparing", true);
-    expect(screen.getByText(/bewaren voor offline/)).toBeDefined();
-    unmount();
-
-    const failed = renderWith("failed", true);
-    expect(screen.getByText(/niet gelukt/)).toBeDefined();
+  it("reports a failure and stays quiet without service worker support", () => {
+    const failed = renderWith("failed");
+    expect(screen.getByRole("status").textContent).toBe("Offline bewaren mislukt");
     failed.unmount();
 
-    const { container } = renderWith("unsupported", true);
+    const { container } = renderWith("unsupported");
     expect(container.textContent).toBe("");
   });
 });

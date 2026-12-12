@@ -27,12 +27,12 @@ export const chapters: Chapter[] = chapterNames.map((name, index) => {
 });
 
 export const labels: Label[] = [
-  ["groenten", "Groenten", "leaf"],
-  ["vlees", "Vlees", "meat"],
+  ["snel", "Snel & makkelijk", "zap"],
   ["vegan", "Vegan", "sprout"],
-  ["mager", "Mager", "light"],
-  ["snel", "Snel/makkelijk", "clock"],
-  ["alcoholvrij", "Alcoholvrij", "glass"],
+  ["groenten", "Groenten", "leaf"],
+  ["vlees", "Vlees", "beef"],
+  ["mager", "Mager", "feather"],
+  ["alcoholvrij", "Alcoholvrij", "wine-off"],
 ].map(([slug = "", name = "", icon = ""], index) => ({
   id: index + 1,
   slug,

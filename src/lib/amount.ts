@@ -1,42 +1,65 @@
 import type { Amount, Servings } from "../../shared/types.ts";
 
-const fractions: [number, string][] = [
-  [1 / 4, "¼"],
-  [1 / 3, "⅓"],
-  [1 / 2, "½"],
-  [2 / 3, "⅔"],
-  [3 / 4, "¾"],
-];
+const quarters = ["", "¼", "½", "¾"];
 
-/** Kitchen rounding: fractions for small amounts, whole numbers above 10, steps of 5 above 100. */
-export function formatNumber(value: number): string {
-  if (value >= 100) {
-    return String(Math.round(value / 5) * 5);
-  }
-  if (value >= 10) {
-    return String(Math.round(value));
-  }
-  const whole = Math.floor(value);
-  const rest = value - whole;
-  if (rest < 0.1) {
-    return String(whole);
-  }
-  if (rest > 0.9) {
-    return String(whole + 1);
-  }
-  const fraction = fractions.find(([f]) => Math.abs(rest - f) < 0.04);
-  if (fraction) {
-    return `${whole === 0 ? "" : whole}${fraction[1]}`;
-  }
+const metricUnits = new Set(["g", "gr", "gram", "ml", "milliliter"]);
+
+const countUnits = new Set([
+  "el",
+  "eetlepel",
+  "eetlepels",
+  "tl",
+  "theelepel",
+  "theelepels",
+  "teen",
+  "tenen",
+  "bol",
+  "bollen",
+  "stuk",
+  "stuks",
+  "blik",
+  "blikken",
+  "plak",
+  "plakjes",
+  "zakje",
+  "zakjes",
+  "stengel",
+  "stengels",
+]);
+
+function oneDecimal(value: number): string {
   return (Math.round(value * 10) / 10).toLocaleString("nl-NL");
 }
 
-export function formatAmount(amount: Amount): string {
-  const min = formatNumber(amount.min);
+function toQuarters(value: number): string {
+  const rounded = Math.max(0.25, Math.round(value * 4) / 4);
+  const whole = Math.floor(rounded);
+  const fraction = quarters[Math.round((rounded - whole) * 4)] ?? "";
+  return `${whole === 0 ? "" : whole}${fraction}`;
+}
+
+/**
+ * Kitchen rounding from the design spec: g and ml above 100 to the nearest 5, otherwise whole;
+ * pieces and spoons to quarters; anything else to one decimal.
+ */
+export function formatNumber(value: number, unit: string | null = null): string {
+  const normalized = unit?.trim().toLowerCase() ?? null;
+  if (normalized !== null && metricUnits.has(normalized)) {
+    if (value > 100) return String(Math.round(value / 5) * 5);
+    return value >= 1 ? String(Math.round(value)) : oneDecimal(value);
+  }
+  if (normalized === null || countUnits.has(normalized)) {
+    return toQuarters(value);
+  }
+  return oneDecimal(value);
+}
+
+export function formatAmount(amount: Amount, unit: string | null = null): string {
+  const min = formatNumber(amount.min, unit);
   if (amount.max === null) {
     return min;
   }
-  const max = formatNumber(amount.max);
+  const max = formatNumber(amount.max, unit);
   return min === max ? min : `${min}-${max}`;
 }
 

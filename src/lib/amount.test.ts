@@ -9,32 +9,35 @@ import {
 
 describe("formatNumber", () => {
   it.each([
-    [1, "1"],
-    [0.25, "¼"],
-    [0.5, "½"],
-    [1.5, "1½"],
-    [2.75, "2¾"],
-    [1 / 3, "⅓"],
-    [2 / 3, "⅔"],
-    [1.2, "1,2"],
-    [2.92, "3"],
-    [3.06, "3"],
-    [12.4, "12"],
-    [123, "125"],
-    [1002, "1000"],
-  ])("formats %s as %s", (value, expected) => {
-    expect(formatNumber(value)).toBe(expected);
+    [123, "g", "125"],
+    [1002, "ml", "1000"],
+    [100, "g", "100"],
+    [12.4, "g", "12"],
+    [0.4, "g", "0,4"],
+    [1, null, "1"],
+    [0.25, "tl", "¼"],
+    [0.5, null, "½"],
+    [1.5, "el", "1½"],
+    [2.75, "el", "2¾"],
+    [2.857, "el", "2¾"],
+    [1.43, null, "1½"],
+    [0.1, null, "¼"],
+    [2.4, "teen", "2½"],
+    [1.25, "l", "1,3"],
+    [5, "cm", "5"],
+  ])("formats %s %s as %s", (value, unit, expected) => {
+    expect(formatNumber(value, unit)).toBe(expected);
   });
 });
 
 describe("formatAmount", () => {
   it("formats a single amount and a range", () => {
-    expect(formatAmount({ min: 200, max: null })).toBe("200");
-    expect(formatAmount({ min: 2, max: 4 })).toBe("2-4");
+    expect(formatAmount({ min: 200, max: null }, "g")).toBe("200");
+    expect(formatAmount({ min: 2, max: 4 }, "el")).toBe("2-4");
   });
 
   it("collapses a range whose ends round to the same value", () => {
-    expect(formatAmount({ min: 100, max: 101 })).toBe("100");
+    expect(formatAmount({ min: 100, max: 101 }, "g")).toBe("100");
   });
 });
 

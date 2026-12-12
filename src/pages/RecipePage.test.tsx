@@ -29,17 +29,19 @@ describe("RecipePage", () => {
     expect(screen.getByText("Vegan").closest("li")?.textContent).toBe("Vegan mogelijk");
   });
 
-  it("scales amounts and ranges, but not free text", async () => {
+  it("scales amounts and ranges from a range recipe, but not free text", async () => {
     renderApp("/recept/kip-uit-de-oven");
-    expect(screen.getByText("3-4 personen")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Voor 3-4 personen" })).toHaveProperty(
+      "ariaPressed",
+      "true",
+    );
 
-    await userEvent.click(screen.getByRole("button", { name: "Meer personen" }));
+    await userEvent.click(screen.getByRole("button", { name: "Voor 6 personen" }));
 
-    expect(screen.getByText("5 personen")).toBeDefined();
-    expect(screen.getByText(/Omgerekend van 3-4 personen/)).toBeDefined();
-    expect(ingredientRows()).toContain("855 g kippendijen");
-    expect(ingredientRows()).toContain("715-1070 g krieltjes gehalveerd");
-    expect(ingredientRows()).toContain("1,4 rode ui");
+    expect(screen.getByText(/Omgerekend. Het recept is voor 3-4./)).toBeDefined();
+    expect(ingredientRows()).toContain("1030 g kippendijen");
+    expect(ingredientRows()).toContain("855-1285 g krieltjes gehalveerd");
+    expect(ingredientRows()).toContain("1¾ rode ui");
 
     await userEvent.click(screen.getByRole("button", { name: "Terug naar origineel" }));
     expect(ingredientRows()).toContain("600 g kippendijen");
@@ -51,6 +53,19 @@ describe("RecipePage", () => {
     expect(screen.getByText("4 personen")).toBeDefined();
     expect(ingredientRows()).toContain("400 g spaghetti");
     expect(ingredientRows()).toContain("zout en peper naar smaak");
+  });
+
+  it("steps servings up and down for a single number", async () => {
+    renderApp("/recept/tomatenpasta-met-basilicum");
+    expect(screen.getByText("2 personen")).toBeDefined();
+
+    await userEvent.click(screen.getByRole("button", { name: "Meer personen" }));
+    expect(screen.getByText("3 personen")).toBeDefined();
+    expect(ingredientRows()).toContain("300 g spaghetti");
+
+    await userEvent.click(screen.getByRole("button", { name: "Minder personen" }));
+    expect(screen.getByText("2 personen")).toBeDefined();
+    expect(screen.queryByText(/Omgerekend/)).toBeNull();
   });
 
   it("does not go below one person", async () => {
@@ -67,6 +82,6 @@ describe("RecipePage", () => {
   it("shows not found for an unknown recipe", () => {
     renderApp("/recept/bestaat-niet");
 
-    expect(screen.getByRole("heading", { name: "Niet gevonden" })).toBeDefined();
+    expect(screen.getByRole("heading", { name: "Recept niet gevonden" })).toBeDefined();
   });
 });

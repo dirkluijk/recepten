@@ -8,5 +8,5 @@ test("health endpoint answers", async ({ request }) => {
 
 test("unknown routes fall back to the app", async ({ page }) => {
   await page.goto("/some/client/route");
-  await expect(page.getByRole("heading", { level: 1, name: "Niet gevonden" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Recept niet gevonden" })).toBeVisible();
 });

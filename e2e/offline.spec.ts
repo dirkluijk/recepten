@@ -2,15 +2,15 @@ import { expect, test } from "@playwright/test";
 
 test("every recipe stays readable without a network", async ({ page, context }) => {
   await page.goto("/");
-  await expect(page.getByText("Alle 8 recepten staan klaar voor offline gebruik")).toBeVisible({
-    timeout: 15_000,
-  });
+  const status = page.getByRole("status").filter({ hasText: "Offline klaar" });
+  await expect(status).toBeVisible({ timeout: 15_000 });
+  await expect(status).toContainText("Alle 8 recepten staan klaar voor offline gebruik.");
 
   await context.setOffline(true);
 
   await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: "Wat eten we vandaag?" })).toBeVisible();
-  await expect(page.getByRole("status").filter({ hasText: "Je bent offline" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: /^Offline$/ })).toBeVisible();
 
   const titles = await page.locator(".card-title").allTextContents();
   expect(titles).toHaveLength(8);
@@ -24,7 +24,10 @@ test("every recipe stays readable without a network", async ({ page, context }) 
 
   await page.goto("/recept/appeltaartje?p=4");
   await expect(page.getByRole("heading", { level: 1, name: "Appeltaartje" })).toBeVisible();
-  await expect(page.getByText("4 personen")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Voor 4 personen" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 });
 
 test("the app has a web manifest with icons", async ({ request }) => {

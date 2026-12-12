@@ -1,11 +1,14 @@
+import { X } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import type { Chapter, Label, Recipe } from "../../shared/types.ts";
 import { countryFlag, countryName } from "../lib/country.ts";
 import type { Filters } from "../lib/filter.ts";
-import { Icon } from "./Icon.tsx";
+import { iconProps } from "./icons.ts";
 import { LabelIcon } from "./Labels.tsx";
+import { Switch } from "./Switch.tsx";
 
 interface Props {
+  variant: "sheet" | "sidebar";
   filters: Filters;
   onChange: (filters: Filters) => void;
   chapters: Chapter[];
@@ -13,31 +16,203 @@ interface Props {
   recipes: Recipe[];
 }
 
-const visibleCountries = 6;
+const topCountries = 5;
 
 function toggle(list: string[], value: string): string[] {
   return list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
 }
 
+/** Countries in the book, the most used first. */
 export function countriesIn(recipes: Recipe[]): string[] {
-  const codes = new Set(
-    recipes.flatMap((recipe) => (recipe.countryCode ? [recipe.countryCode] : [])),
-  );
-  return [...codes].sort((a, b) => countryName(a).localeCompare(countryName(b), "nl"));
+  const counts = new Map<string, number>();
+  for (const recipe of recipes) {
+    if (recipe.countryCode) {
+      counts.set(recipe.countryCode, (counts.get(recipe.countryCode) ?? 0) + 1);
+    }
+  }
+  return [...counts.entries()]
+    .sort(
+      ([a, countA], [b, countB]) =>
+        countB - countA || countryName(a).localeCompare(countryName(b), "nl"),
+    )
+    .map(([code]) => code);
 }
 
-export function FilterPanel({ filters, onChange, chapters, labels, recipes }: Props) {
-  const [showAllCountries, setShowAllCountries] = useState(false);
-  const [ingredient, setIngredient] = useState("");
+export function FilterPanel({ variant, filters, onChange, chapters, labels, recipes }: Props) {
+  const [allCountries, setAllCountries] = useState(false);
   const countries = countriesIn(recipes);
-  const shownCountries = showAllCountries
+  const shownCountries = allCountries
     ? countries
-    : countries.filter(
-        (code, index) => index < visibleCountries || filters.countries.includes(code),
-      );
+    : countries.filter((code, index) => index < topCountries || filters.countries.includes(code));
+  const hiddenCountries = countries.length - shownCountries.length;
+  const sheet = variant === "sheet";
 
-  const addIngredient = (event: FormEvent) => {
-    event.preventDefault();
+  return (
+    <div className={`filters filters-${variant}`}>
+      <fieldset className="filter-group">
+        <legend>Hoofdstuk</legend>
+        {sheet ? (
+          <div className="chips">
+            {chapters.map((chapter) => (
+              <button
+                key={chapter.slug}
+                type="button"
+                className="chip"
+                aria-pressed={filters.chapter === chapter.slug}
+                onClick={() =>
+                  onChange({
+                    ...filters,
+                    chapter: filters.chapter === chapter.slug ? null : chapter.slug,
+                  })
+                }
+              >
+                <span className="dot" data-color={chapter.color} />
+                {chapter.name}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <ul className="chapter-nav">
+            <li>
+              <button
+                type="button"
+                aria-pressed={!filters.chapter}
+                onClick={() => onChange({ ...filters, chapter: null })}
+              >
+                Alles
+                <span className="nav-count">{recipes.length}</span>
+              </button>
+            </li>
+            {chapters.map((chapter) => (
+              <li key={chapter.slug}>
+                <button
+                  type="button"
+                  aria-pressed={filters.chapter === chapter.slug}
+                  onClick={() => onChange({ ...filters, chapter: chapter.slug })}
+                >
+                  <span className="dot" data-color={chapter.color} />
+                  {chapter.name}
+                  <span className="nav-count">{chapter.recipeCount}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </fieldset>
+
+      <fieldset className="filter-group">
+        <legend>Label</legend>
+        {sheet ? (
+          <div className="chips">
+            {labels.map((label) => (
+              <button
+                key={label.slug}
+                type="button"
+                className="chip"
+                aria-pressed={filters.labels.includes(label.slug)}
+                onClick={() => onChange({ ...filters, labels: toggle(filters.labels, label.slug) })}
+              >
+                <LabelIcon label={label} />
+                {label.name}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="checks">
+            {labels.map((label) => (
+              <label key={label.slug} data-label={label.slug}>
+                <input
+                  type="checkbox"
+                  checked={filters.labels.includes(label.slug)}
+                  onChange={() =>
+                    onChange({ ...filters, labels: toggle(filters.labels, label.slug) })
+                  }
+                />
+                <LabelIcon label={label} />
+                {label.name}
+              </label>
+            ))}
+          </div>
+        )}
+        {sheet ? (
+          <Switch
+            label="Telt ook als het kan, zoals “vegan mogelijk”"
+            checked={filters.includePossible}
+            onChange={(includePossible) => onChange({ ...filters, includePossible })}
+          />
+        ) : (
+          <label className="possible-check" title="Telt ook als het kan, zoals “vegan mogelijk”">
+            <input
+              type="checkbox"
+              checked={filters.includePossible}
+              onChange={(event) => onChange({ ...filters, includePossible: event.target.checked })}
+            />
+            Ook “mogelijk”
+          </label>
+        )}
+      </fieldset>
+
+      {countries.length > 0 && (
+        <fieldset className="filter-group">
+          <legend>Land</legend>
+          <div className={sheet ? "chips" : "checks"}>
+            {shownCountries.map((code) =>
+              sheet ? (
+                <button
+                  key={code}
+                  type="button"
+                  className="chip"
+                  aria-pressed={filters.countries.includes(code)}
+                  onClick={() =>
+                    onChange({ ...filters, countries: toggle(filters.countries, code) })
+                  }
+                >
+                  <span aria-hidden="true">{countryFlag(code)}</span>
+                  {countryName(code)}
+                </button>
+              ) : (
+                <label key={code}>
+                  <input
+                    type="checkbox"
+                    checked={filters.countries.includes(code)}
+                    onChange={() =>
+                      onChange({ ...filters, countries: toggle(filters.countries, code) })
+                    }
+                  />
+                  <span aria-hidden="true">{countryFlag(code)}</span>
+                  {countryName(code)}
+                </label>
+              ),
+            )}
+            {hiddenCountries > 0 && (
+              <button
+                type="button"
+                className={sheet ? "chip" : "more-link"}
+                onClick={() => setAllCountries(true)}
+              >
+                Alle {countries.length}
+              </button>
+            )}
+          </div>
+        </fieldset>
+      )}
+
+      <IngredientFilter filters={filters} onChange={onChange} />
+    </div>
+  );
+}
+
+function IngredientFilter({
+  filters,
+  onChange,
+}: {
+  filters: Filters;
+  onChange: (filters: Filters) => void;
+}) {
+  const [ingredient, setIngredient] = useState("");
+
+  const add = (event?: FormEvent) => {
+    event?.preventDefault();
     const value = ingredient.trim();
     if (value && !filters.ingredients.includes(value)) {
       onChange({ ...filters, ingredients: [...filters.ingredients, value] });
@@ -46,110 +221,34 @@ export function FilterPanel({ filters, onChange, chapters, labels, recipes }: Pr
   };
 
   return (
-    <div className="filters">
-      <fieldset className="filter-group">
-        <legend>Hoofdstuk</legend>
-        <div className="chips">
-          {chapters.map((chapter) => (
+    <fieldset className="filter-group">
+      <legend>Met ingrediënt</legend>
+      <form className="tokens" onSubmit={add}>
+        {filters.ingredients.map((value) => (
+          <span key={value} className="token">
+            {value}
             <button
-              key={chapter.slug}
               type="button"
-              className="chip"
-              aria-pressed={filters.chapter === chapter.slug}
+              aria-label={`Verwijder filter ${value}`}
               onClick={() =>
                 onChange({
                   ...filters,
-                  chapter: filters.chapter === chapter.slug ? null : chapter.slug,
+                  ingredients: filters.ingredients.filter((item) => item !== value),
                 })
               }
             >
-              <span className="dot" data-color={chapter.color} />
-              {chapter.name}
+              <X {...iconProps} size={14} />
             </button>
-          ))}
-        </div>
-      </fieldset>
-
-      <fieldset className="filter-group">
-        <legend>Label</legend>
-        <div className="chips">
-          {labels.map((label) => (
-            <button
-              key={label.slug}
-              type="button"
-              className="chip"
-              aria-pressed={filters.labels.includes(label.slug)}
-              onClick={() => onChange({ ...filters, labels: toggle(filters.labels, label.slug) })}
-            >
-              <LabelIcon label={label} />
-              {label.name}
-            </button>
-          ))}
-        </div>
-        <label className="switch">
-          <input
-            type="checkbox"
-            checked={filters.includePossible}
-            onChange={(event) => onChange({ ...filters, includePossible: event.target.checked })}
-          />
-          Telt ook “mogelijk” mee
-        </label>
-      </fieldset>
-
-      {countries.length > 0 && (
-        <fieldset className="filter-group">
-          <legend>Land</legend>
-          <div className="chips">
-            {shownCountries.map((code) => (
-              <button
-                key={code}
-                type="button"
-                className="chip"
-                aria-pressed={filters.countries.includes(code)}
-                onClick={() => onChange({ ...filters, countries: toggle(filters.countries, code) })}
-              >
-                <span aria-hidden="true">{countryFlag(code)}</span>
-                {countryName(code)}
-              </button>
-            ))}
-            {!showAllCountries && countries.length > shownCountries.length && (
-              <button type="button" className="chip" onClick={() => setShowAllCountries(true)}>
-                + {countries.length - shownCountries.length}
-              </button>
-            )}
-          </div>
-        </fieldset>
-      )}
-
-      <fieldset className="filter-group">
-        <legend>Met ingrediënt</legend>
-        <form className="tokens" onSubmit={addIngredient}>
-          {filters.ingredients.map((value) => (
-            <span key={value} className="token">
-              {value}
-              <button
-                type="button"
-                aria-label={`${value} weghalen`}
-                onClick={() =>
-                  onChange({
-                    ...filters,
-                    ingredients: filters.ingredients.filter((item) => item !== value),
-                  })
-                }
-              >
-                <Icon name="x" />
-              </button>
-            </span>
-          ))}
-          <input
-            aria-label="Ingrediënt toevoegen"
-            placeholder={filters.ingredients.length > 0 ? "Nog een…" : "Bijvoorbeeld feta"}
-            value={ingredient}
-            onChange={(event) => setIngredient(event.target.value)}
-            onBlur={addIngredient}
-          />
-        </form>
-      </fieldset>
-    </div>
+          </span>
+        ))}
+        <input
+          aria-label="Ingrediënt toevoegen"
+          placeholder={filters.ingredients.length > 0 ? "Nog een…" : "Bijvoorbeeld feta"}
+          value={ingredient}
+          onChange={(event) => setIngredient(event.target.value)}
+          onBlur={() => add()}
+        />
+      </form>
+    </fieldset>
   );
 }

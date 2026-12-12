@@ -4,10 +4,9 @@ import { describe, expect, it } from "vitest";
 import { renderApp } from "../test/render.tsx";
 
 const cardTitles = () =>
-  screen
-    .queryAllByRole("link")
-    .map((link) => link.textContent)
-    .filter((text) => text !== "Receptenboek");
+  [...document.querySelectorAll(".card-title")].map((title) => title.textContent);
+
+const sidebar = () => screen.getByRole("complementary", { name: "Filters" });
 
 describe("Overview", () => {
   it("groups recipes by chapter", () => {
@@ -22,6 +21,15 @@ describe("Overview", () => {
     ).toEqual(["Gemberlimonade", "Winterpunch"]);
   });
 
+  it("shows a chapter through its 'Alle' link", async () => {
+    renderApp();
+
+    await userEvent.click(screen.getByRole("button", { name: "Alle 2" }));
+
+    expect(screen.getByRole("heading", { level: 2, name: "Dranken" })).toBeDefined();
+    expect(cardTitles()).toEqual(["Gemberlimonade", "Winterpunch"]);
+  });
+
   it("searches on recipe name and ingredient", async () => {
     renderApp();
 
@@ -33,42 +41,52 @@ describe("Overview", () => {
 
   it("combines label filters and can leave out 'possible' labels", async () => {
     renderApp();
-    const sidebar = screen.getByRole("complementary", { name: "Filters" });
 
-    await userEvent.click(within(sidebar).getByRole("button", { name: "Vegan" }));
+    await userEvent.click(within(sidebar()).getByRole("checkbox", { name: "Vegan" }));
     expect(cardTitles()).toEqual(["Tomatenpasta met basilicum", "Linzencurry", "Pompoensoep"]);
 
-    await userEvent.click(within(sidebar).getByRole("checkbox", { name: /mogelijk/ }));
+    await userEvent.click(within(sidebar()).getByRole("checkbox", { name: "Ook “mogelijk”" }));
     expect(cardTitles()).toEqual(["Tomatenpasta met basilicum", "Pompoensoep"]);
 
-    await userEvent.click(within(sidebar).getByRole("button", { name: "Snel/makkelijk" }));
+    await userEvent.click(within(sidebar()).getByRole("checkbox", { name: "Snel & makkelijk" }));
     expect(cardTitles()).toEqual(["Tomatenpasta met basilicum"]);
+
+    await userEvent.click(screen.getByRole("button", { name: "Verwijder filter Vegan" }));
+    expect(cardTitles()).toEqual([
+      "Tomatenpasta met basilicum",
+      "Kruidenyoghurtsaus",
+      "Gemberlimonade",
+    ]);
   });
 
-  it("filters on chapter, country and ingredient", async () => {
+  it("filters on country and ingredient", async () => {
     renderApp("/?land=IT&land=IN");
     expect(cardTitles()).toEqual(["Tomatenpasta met basilicum", "Linzencurry"]);
 
-    const sidebar = screen.getByRole("complementary", { name: "Filters" });
     await userEvent.type(
-      within(sidebar).getByRole("textbox", { name: "Ingrediënt toevoegen" }),
+      within(sidebar()).getByRole("textbox", { name: "Ingrediënt toevoegen" }),
       "spinazie{enter}",
     );
     expect(cardTitles()).toEqual(["Linzencurry"]);
   });
 
-  it("shows a message when nothing matches", async () => {
-    renderApp("/?q=zuurkool");
+  it("shows an empty state that clears the filters", async () => {
+    renderApp("/?q=zuurkool&label=vlees");
 
-    expect(screen.getByText(/Geen recepten gevonden/)).toBeDefined();
+    expect(screen.getByRole("heading", { name: "Niets gevonden" })).toBeDefined();
+    expect(screen.getByText("Geen recept met “zuurkool” binnen je filters.")).toBeDefined();
+
+    await userEvent.click(screen.getByRole("button", { name: "Wis filters" }));
+    expect(cardTitles()).toHaveLength(8);
   });
 
-  it("opens the filter sheet on mobile", async () => {
+  it("filters in the sheet on small screens", async () => {
     renderApp();
 
     await userEvent.click(screen.getByRole("button", { name: "Filters" }));
     const sheet = screen.getByRole("dialog", { name: "Filters" });
     await userEvent.click(within(sheet).getByRole("button", { name: "Soepen" }));
+    expect(within(sheet).getByRole("switch", { name: /Telt ook als het kan/ })).toBeDefined();
     await userEvent.click(within(sheet).getByRole("button", { name: "Toon 1 recept" }));
 
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -77,10 +95,10 @@ describe("Overview", () => {
 
   it("shows loading and error states", () => {
     const { unmount } = renderApp("/", { status: "loading" });
-    expect(screen.getByText("Recepten laden…")).toBeDefined();
+    expect(screen.getByLabelText("Recepten laden")).toBeDefined();
     unmount();
 
     renderApp("/", { status: "error", error: "offline" });
-    expect(screen.getByRole("alert").textContent).toContain("niet geladen");
+    expect(screen.getByRole("alert").textContent).toContain("Laden lukt niet.");
   });
 });

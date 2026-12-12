@@ -1,13 +1,17 @@
-import { Link, useParams, useSearchParams } from "react-router";
+import { ChevronLeft, Minus, Plus } from "lucide-react";
+import { useState } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import type { Ingredient, Recipe, Servings } from "../../shared/types.ts";
 import { Country } from "../components/Country.tsx";
-import { Icon } from "../components/Icon.tsx";
+import { iconProps } from "../components/icons.ts";
 import { RecipeLabels } from "../components/Labels.tsx";
 import { Photo } from "../components/Photo.tsx";
-import { BookStatus } from "../components/Status.tsx";
+import { SearchField } from "../components/SearchField.tsx";
+import { LoadFailed, RecipeSkeleton } from "../components/States.tsx";
 import { TopBar } from "../components/TopBar.tsx";
 import { type Book, useBook } from "../data/book.tsx";
 import { formatAmount, formatServings, scaleAmount, servingsFactor } from "../lib/amount.ts";
+import { desktopQuery, useMediaQuery } from "../lib/useMediaQuery.ts";
 import { NotFound } from "./NotFound.tsx";
 
 export function RecipePage() {
@@ -16,8 +20,8 @@ export function RecipePage() {
   if (state.status !== "ready") {
     return (
       <div className="page">
-        <TopBar />
-        <BookStatus state={state} />
+        <RecipeTopBar />
+        {state.status === "loading" ? <RecipeSkeleton /> : <LoadFailed />}
       </div>
     );
   }
@@ -26,6 +30,20 @@ export function RecipePage() {
     return <NotFound />;
   }
   return <RecipeContent recipe={recipe} book={state} />;
+}
+
+function RecipeTopBar() {
+  const navigate = useNavigate();
+  const [query, setQuery] = useState("");
+  return (
+    <TopBar className="recipe-top">
+      <SearchField
+        value={query}
+        onChange={setQuery}
+        onSubmit={() => navigate(query.trim() ? `/?q=${encodeURIComponent(query.trim())}` : "/")}
+      />
+    </TopBar>
+  );
 }
 
 function parseServings(value: string | null): number | null {
@@ -44,19 +62,19 @@ function RecipeContent({ recipe, book }: { recipe: Recipe; book: Book }) {
 
   return (
     <div className="page recipe-page">
-      <TopBar className="recipe-top" />
+      <RecipeTopBar />
       <article className="recipe">
         <div className="recipe-side">
           <div className="recipe-photo">
-            <Photo color={chapter?.color} />
-            <Link to="/" className="round-button back" aria-label="Terug naar het overzicht">
-              <Icon name="back" />
+            <Photo />
+            <Link to="/" className="round-button back" aria-label="Terug">
+              <ChevronLeft {...iconProps} size={20} />
             </Link>
           </div>
 
           <section className="recipe-ingredients" aria-labelledby="ingredients-title">
             {recipe.servings && (
-              <ServingsScaler servings={recipe.servings} target={target} onChange={setTarget} />
+              <ServingsControl servings={recipe.servings} target={target} onChange={setTarget} />
             )}
             <h2 id="ingredients-title">Ingrediënten</h2>
             <IngredientList recipe={recipe} factor={factor} />
@@ -88,7 +106,7 @@ function RecipeContent({ recipe, book }: { recipe: Recipe; book: Book }) {
                 <li key={index}>{step}</li>
               ))}
             </ol>
-            {recipe.note && <p className="tip">{recipe.note}</p>}
+            {recipe.note && <p className="note-block">{recipe.note}</p>}
           </section>
         </div>
       </article>
@@ -96,7 +114,16 @@ function RecipeContent({ recipe, book }: { recipe: Recipe; book: Book }) {
   );
 }
 
-function ServingsScaler({
+/** Servings to offer next to the original: the next few common table sizes above it. */
+export function servingsOptions(servings: Servings): number[] {
+  const top = servings.max ?? servings.min;
+  const sizes = [1, 2, 3, 4, 6, 8, 10, 12, 16, 20, 24];
+  const above = sizes.filter((size) => size > top).slice(0, 3);
+  const below = sizes.filter((size) => size < servings.min).reverse();
+  return [...above, ...below].slice(0, 3);
+}
+
+function ServingsControl({
   servings,
   target,
   onChange,
@@ -105,9 +132,9 @@ function ServingsScaler({
   target: number | null;
   onChange: (value: number | null) => void;
 }) {
-  const shown = target === null ? servings : { min: target, max: null };
-  const lower = target === null ? servings.min - 1 : target - 1;
-  const higher = target === null ? (servings.max ?? servings.min) + 1 : target + 1;
+  const desktop = useMediaQuery(desktopQuery);
+  const segmented = desktop || servings.max !== null;
+  const original = servings.max === null ? String(servings.min) : `${servings.min}-${servings.max}`;
   const select = (value: number) => {
     const isOriginal = servings.max === null && value === servings.min;
     onChange(isOriginal ? null : value);
@@ -115,32 +142,113 @@ function ServingsScaler({
 
   return (
     <div className="scaler">
-      <p className="scaler-label">
-        Voor
-        <b aria-live="polite">{formatServings(shown)}</b>
-      </p>
-      <div className="stepper">
-        <button
-          type="button"
-          aria-label="Minder personen"
-          disabled={lower < 1}
-          onClick={() => select(lower)}
-        >
-          <Icon name="minus" />
-        </button>
-        <button type="button" aria-label="Meer personen" onClick={() => select(higher)}>
-          <Icon name="plus" />
-        </button>
-      </div>
+      {segmented ? (
+        <SegmentedServings
+          servings={servings}
+          original={original}
+          target={target}
+          onSelect={select}
+          onReset={() => onChange(null)}
+        />
+      ) : (
+        <ServingsStepper servings={servings} target={target} onSelect={select} />
+      )}
       {target !== null && (
         <p className="scaled-note">
-          Omgerekend van {formatServings(servings)}.{" "}
+          Omgerekend. Het recept is voor {original}.{" "}
           <button type="button" className="link-button" onClick={() => onChange(null)}>
             Terug naar origineel
           </button>
         </p>
       )}
     </div>
+  );
+}
+
+function ServingsStepper({
+  servings,
+  target,
+  onSelect,
+}: {
+  servings: Servings;
+  target: number | null;
+  onSelect: (value: number) => void;
+}) {
+  const current = target ?? servings.min;
+  return (
+    <>
+      <p className="scaler-label">
+        Voor
+        <b aria-live="polite">{formatServings({ min: current, max: null })}</b>
+      </p>
+      <div className="stepper">
+        <button
+          type="button"
+          aria-label="Minder personen"
+          disabled={current <= 1}
+          onClick={() => onSelect(current - 1)}
+        >
+          <Minus {...iconProps} size={18} />
+        </button>
+        <span className="stepper-value" aria-hidden="true">
+          {current}
+        </span>
+        <button type="button" aria-label="Meer personen" onClick={() => onSelect(current + 1)}>
+          <Plus {...iconProps} size={18} />
+        </button>
+      </div>
+    </>
+  );
+}
+
+function SegmentedServings({
+  servings,
+  original,
+  target,
+  onSelect,
+  onReset,
+}: {
+  servings: Servings;
+  original: string;
+  target: number | null;
+  onSelect: (value: number) => void;
+  onReset: () => void;
+}) {
+  const options = servingsOptions(servings);
+  if (target !== null && target !== servings.min && !options.includes(target)) {
+    options.push(target);
+    options.sort((a, b) => a - b);
+  }
+  return (
+    <>
+      <p className="scaler-label" aria-hidden="true">
+        Personen
+      </p>
+      <fieldset className="segmented">
+        <legend className="visually-hidden">Personen</legend>
+        <button
+          type="button"
+          className="segment"
+          aria-pressed={target === null || (servings.max === null && target === servings.min)}
+          aria-label={`Voor ${original} ${original === "1" ? "persoon" : "personen"}`}
+          onClick={onReset}
+        >
+          {original}
+        </button>
+        {options.map((option) => (
+          <button
+            key={option}
+            type="button"
+            className="segment"
+            aria-pressed={target === option}
+            aria-label={`Voor ${option} ${option === 1 ? "persoon" : "personen"}`}
+            onClick={() => onSelect(option)}
+          >
+            {option}
+          </button>
+        ))}
+      </fieldset>
+    </>
   );
 }
 
@@ -168,7 +276,7 @@ function IngredientRow({ ingredient, factor }: { ingredient: Ingredient; factor:
   return (
     <li>
       <span className="amount">
-        {amount && formatAmount(amount)}
+        {amount && formatAmount(amount, ingredient.unit)}
         {amount && ingredient.unit && <small> {ingredient.unit}</small>}
       </span>{" "}
       <span className="name">

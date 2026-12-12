@@ -5,9 +5,15 @@ export type OfflineState = "unsupported" | "preparing" | "ready" | "failed";
 export interface Offline {
   state: OfflineState;
   online: boolean;
+  /** Recipes whose data and photo are cached, out of all recipes. */
+  progress: { done: number; total: number };
 }
 
-export const OfflineContext = createContext<Offline>({ state: "unsupported", online: true });
+export const OfflineContext = createContext<Offline>({
+  state: "unsupported",
+  online: true,
+  progress: { done: 0, total: 0 },
+});
 
 function subscribe(callback: () => void) {
   window.addEventListener("online", callback);
