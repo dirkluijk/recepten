@@ -1,6 +1,6 @@
 import { ExternalLink, Link2, Pencil, Utensils } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useLocation, useSearchParams } from "react-router";
 import type { MenuDay, MenuWeek, Recipe } from "../../shared/types.ts";
 import { addWeeks, isoWeekOf, parseIsoWeek, weekNumber } from "../../shared/week.ts";
 import { useEditor } from "../auth/editor.tsx";
@@ -70,16 +70,24 @@ function MenuWeekView({ onUnauthorized }: { onUnauthorized: () => void }) {
   const week = requested && parseIsoWeek(requested) ? requested : thisWeek;
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [editing, setEditing] = useState<MenuDay | null>(null);
-  const [saved, setSaved] = useState(0);
+  const location = useLocation();
+  const [saved, setSaved] = useState(
+    (location.state as { saved?: boolean } | null)?.saved === true ? 1 : 0,
+  );
+  const weekday = (new Date().getDay() + 6) % 7;
+  const [next, setNext] = useState<MenuWeek | null>(null);
   const { online } = useOffline();
   const book = useBook();
 
   const reload = useCallback(async () => {
     try {
       setLoad({ status: "ready", menu: await fetchWeek(week) });
-      // Also fetch next week, so the service worker has it for reading offline.
+      // Also fetch next week: the service worker keeps it for reading offline, and from
+      // Wednesday this week's view shows how far next week is planned.
       if (week === thisWeek && navigator.onLine) {
-        void fetchWeek(nextWeek).catch(() => {});
+        fetchWeek(nextWeek)
+          .then(setNext)
+          .catch(() => {});
       }
     } catch (error) {
       if (error instanceof MenuError && error.unauthorized) {
@@ -129,6 +137,16 @@ function MenuWeekView({ onUnauthorized }: { onUnauthorized: () => void }) {
           </button>
         </fieldset>
 
+        {load.status === "ready" && (
+          <PlanBars
+            week={week}
+            thisWeek={thisWeek}
+            nextWeek={nextWeek}
+            menu={load.menu}
+            next={weekday >= 2 ? next : null}
+            online={online}
+          />
+        )}
         {load.status === "loading" && <RecipeSkeleton />}
         {load.status === "error" && <LoadFailed />}
         {load.status === "ready" && (
@@ -302,5 +320,97 @@ function DaySheet({
         </div>
       </div>
     </div>
+  );
+}
+
+function plannedDays(menu: MenuWeek): number {
+  return menu.days.filter((day) => day.dishes.length > 0 || nobodyHome(day, menu.household)).length;
+}
+
+function PlanBars({
+  week,
+  thisWeek,
+  nextWeek,
+  menu,
+  next,
+  online,
+}: {
+  week: string;
+  thisWeek: string;
+  nextWeek: string;
+  menu: MenuWeek;
+  next: MenuWeek | null;
+  online: boolean;
+}) {
+  const planned = plannedDays(menu);
+  if (week === thisWeek && planned === 0) {
+    return (
+      <PlanBar
+        title="Plan deze week"
+        week={week}
+        planned={0}
+        action="Plan deze week"
+        online={online}
+      />
+    );
+  }
+  if (week === nextWeek && planned < 7) {
+    return (
+      <PlanBar
+        title="Plan volgende week"
+        week={week}
+        planned={planned}
+        action="Plan"
+        online={online}
+      />
+    );
+  }
+  if (week === thisWeek && next && plannedDays(next) < 7) {
+    return (
+      <PlanBar
+        title="Plan volgende week"
+        week={nextWeek}
+        planned={plannedDays(next)}
+        action="Plan"
+        online={online}
+        prominent
+      />
+    );
+  }
+  return null;
+}
+
+function PlanBar({
+  title,
+  week,
+  planned,
+  action,
+  online,
+  prominent = false,
+}: {
+  title: string;
+  week: string;
+  planned: number;
+  action: string;
+  online: boolean;
+  prominent?: boolean;
+}) {
+  const id = `plan-bar-${week}`;
+  return (
+    <section className="plan-bar" aria-labelledby={id} data-prominent={prominent || undefined}>
+      <div>
+        <h2 id={id}>{title}</h2>
+        <p>{planned === 0 ? "Vul de week in één keer in." : `${planned} van 7 dagen gepland`}</p>
+      </div>
+      {online ? (
+        <Link className="button primary" to={`/weekmenu/plannen?week=${week}`}>
+          {action}
+        </Link>
+      ) : (
+        <span className="button primary" aria-disabled="true">
+          {action}
+        </span>
+      )}
+    </section>
   );
 }

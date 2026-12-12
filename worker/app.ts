@@ -5,6 +5,7 @@ import {
   chapterBody,
   labelBody,
   menuDayBody,
+  menuWeekBody,
   recipeBody,
   unitBody,
   unitOrder,
@@ -30,7 +31,7 @@ import {
   updateLabel,
   updateRecipe,
 } from "./db/editing.ts";
-import { getWeek, putDay } from "./db/menu.ts";
+import { getWeek, putDay, putWeek } from "./db/menu.ts";
 import { getRecipe, listChapters, listLabels, listRecipes } from "./db/recipes.ts";
 import { createUnit, deleteUnit, listUnits, reorderUnits, updateUnit } from "./db/units.ts";
 import { isAllowedHost } from "./host.ts";
@@ -97,6 +98,13 @@ app.use("/menu/*", async (c, next) => {
 app.use("/menu/*", requireEditor);
 
 app.get("/menu/weeks/:week", async (c) => c.json(await getWeek(c.env, c.req.param("week"))));
+
+app.put("/menu/weeks/:week", async (c) => {
+  const week = c.req.param("week");
+  const { days } = await parse(c.req.raw, menuWeekBody);
+  await putWeek(c.env, week, days, c.get("editor").email);
+  return c.json({ week });
+});
 
 app.put("/menu/days/:date", async (c) => {
   const date = c.req.param("date");

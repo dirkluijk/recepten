@@ -111,4 +111,7 @@ export const menuDayBody = z.strictObject({
 });
 export type MenuDayBody = z.infer<typeof menuDayBody>;
 
+/** A whole week from the plan screen, Monday to Sunday. */
+export const menuWeekBody = z.strictObject({ days: z.array(menuDayBody).length(7) });
+
 export { slug as slugSchema };

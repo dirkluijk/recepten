@@ -40,6 +40,18 @@ export async function saveDay(date: string, body: MenuDayBody): Promise<void> {
   }
 }
 
+export async function saveWeek(week: string, days: MenuDayBody[]): Promise<void> {
+  const response = await fetch(`/api/menu/weeks/${week}`, {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ days }),
+  });
+  if (!response.ok) {
+    const data = (await response.json().catch(() => null)) as { error?: string } | null;
+    throw new MenuError(data?.error ?? "Opslaan lukt niet.");
+  }
+}
+
 /** Whether this device read the menu as an editor before, so it may show the cached weeks offline. */
 export function readMenuBefore(): boolean {
   return localStorage.getItem(readerKey) === "1";

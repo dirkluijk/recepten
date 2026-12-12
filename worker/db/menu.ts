@@ -91,19 +91,19 @@ function toDish(row: DishRow): MenuDish {
   };
 }
 
-/** Replaces one day. A day with everyone home and nothing planned is removed. */
-export async function putDay(env: Env, date: string, body: MenuDayBody, editor: string) {
-  if (!isDate(date)) {
-    throw new InputError(`Onbekende datum: ${date}`);
+/** Replaces days in one batch. A day with everyone home and nothing planned is removed. */
+async function putDays(env: Env, days: [string, MenuDayBody][], editor: string) {
+  for (const [date] of days) {
+    if (!isDate(date)) {
+      throw new InputError(`Onbekende datum: ${date}`);
+    }
   }
   const members = new Set((await household(env)).map((member) => member.id));
-  const away = [...new Set(body.away.map((id) => id.toLowerCase()))];
-  const stranger = away.find((id) => !members.has(id));
-  if (stranger) {
-    throw new InputError(`${stranger} hoort niet bij het huishouden.`);
-  }
-
-  const slugs = body.dishes.flatMap((dish) => (dish.recipe ? [dish.recipe] : []));
+  const slugs = [
+    ...new Set(
+      days.flatMap(([, body]) => body.dishes.flatMap((dish) => (dish.recipe ? [dish.recipe] : []))),
+    ),
+  ];
   const recipes = new Map<string, { id: number; title: string }>();
   if (slugs.length > 0) {
     const { results } = await env.DB.prepare(
@@ -118,8 +118,15 @@ export async function putDay(env: Env, date: string, body: MenuDayBody, editor: 
     }
   }
 
-  const statements = [env.DB.prepare("DELETE FROM menu_days WHERE date = ?").bind(date)];
-  if (away.length > 0 || body.guests > 0 || body.dishes.length > 0) {
+  const statements: D1PreparedStatement[] = [];
+  for (const [date, body] of days) {
+    const away = [...new Set(body.away.map((id) => id.toLowerCase()))];
+    const stranger = away.find((id) => !members.has(id));
+    if (stranger) {
+      throw new InputError(`${stranger} hoort niet bij het huishouden.`);
+    }
+    statements.push(env.DB.prepare("DELETE FROM menu_days WHERE date = ?").bind(date));
+    if (away.length === 0 && body.guests === 0 && body.dishes.length === 0) continue;
     statements.push(
       env.DB.prepare(
         "INSERT INTO menu_days (date, away, guests, updated_by) VALUES (?, ?, ?, ?)",
@@ -139,4 +146,22 @@ export async function putDay(env: Env, date: string, body: MenuDayBody, editor: 
     );
   }
   await env.DB.batch(statements);
+}
+
+/** Replaces one day (the day sheet). */
+export async function putDay(env: Env, date: string, body: MenuDayBody, editor: string) {
+  await putDays(env, [[date, body]], editor);
+}
+
+/** Replaces a whole week at once (the plan screen), Monday to Sunday. */
+export async function putWeek(env: Env, week: string, days: MenuDayBody[], editor: string) {
+  if (!parseIsoWeek(week)) {
+    throw new InputError(`Onbekende week: ${week}`);
+  }
+  const dates = weekDates(week);
+  await putDays(
+    env,
+    days.map((body, index): [string, MenuDayBody] => [dates[index] ?? "", body]),
+    editor,
+  );
 }

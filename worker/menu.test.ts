@@ -178,4 +178,29 @@ describe("week menu", () => {
     }
     expect((await call("GET", "/api/menu/weeks/2026-W54")).status).toBe(400);
   });
+
+  it("saves a whole week in one go, or nothing when a day is wrong", async () => {
+    const empty: MenuDayBody = { away: [], guests: 0, dishes: [] };
+    const days: MenuDayBody[] = [
+      day,
+      empty,
+      empty,
+      { ...empty, dishes: [{ recipe: null, text: "Restjes", url: null }] },
+      empty,
+      empty,
+      empty,
+    ];
+    const response = await call("PUT", "/api/menu/weeks/2026-W52", { days });
+    expect(response.status).toBe(200);
+    const saved = await week("2026-W52");
+    expect(saved.days[0]?.dishes).toHaveLength(2);
+    expect(saved.days[3]?.dishes[0]?.text).toBe("Restjes");
+
+    const wrong: MenuDayBody[] = [...days.slice(0, 6), { ...day, away: ["someone@else.test"] }];
+    expect((await call("PUT", "/api/menu/weeks/2026-W52", { days: wrong })).status).toBe(400);
+    expect((await week("2026-W52")).days[0]?.dishes).toHaveLength(2);
+    expect((await call("PUT", "/api/menu/weeks/2026-W52", { days: days.slice(0, 6) })).status).toBe(
+      400,
+    );
+  });
 });
