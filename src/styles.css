@@ -2546,7 +2546,8 @@ textarea.auto-grow {
 
 .paper-group li {
   display: grid;
-  grid-template-columns: 60px 1fr;
+  grid-template-columns: 66px 1fr;
+  column-gap: 6px;
   padding: 3.5px 0;
   border-bottom: 0.5px solid #e6e0d6;
   font-size: 9.5pt;
@@ -2697,6 +2698,7 @@ textarea.auto-grow {
 }
 
 @media print {
+  :root,
   body {
     background: #fff;
   }
