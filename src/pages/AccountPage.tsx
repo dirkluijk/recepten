@@ -32,14 +32,30 @@ export function AccountPage() {
 
   const addPasskey = async () => {
     setMessage(null);
-    const result = await authClient.passkey.addPasskey({ name: deviceName() });
+    let result = await authClient.passkey.addPasskey({ name: deviceName() });
+    if (result.error && "code" in result.error && result.error.code === "SESSION_NOT_FRESH") {
+      // Older sessions confirm with an existing passkey first, then try again.
+      setMessage("Bevestig eerst met je huidige passkey.");
+      const confirmed = await authClient.signIn.passkey();
+      if (confirmed.error) {
+        setMessage("Bevestigen lukt niet. Probeer het opnieuw.");
+        return;
+      }
+      result = await authClient.passkey.addPasskey({ name: deviceName() });
+    }
     setMessage(result.error ? "De passkey is niet toegevoegd." : "Passkey toegevoegd.");
   };
 
   const removePasskey = async (id: string) => {
     setMessage(null);
     const result = await authClient.passkey.deletePasskey({ id });
-    setMessage(result.error ? "Verwijderen lukt niet." : "Passkey verwijderd.");
+    if (!result.error) {
+      setMessage("Passkey verwijderd.");
+    } else if ("code" in result.error && result.error.code === "LAST_PASSKEY") {
+      setMessage("Je laatste passkey kun je niet verwijderen.");
+    } else {
+      setMessage("Verwijderen lukt niet.");
+    }
   };
 
   const logOut = async () => {

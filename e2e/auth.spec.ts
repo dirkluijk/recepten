@@ -34,14 +34,18 @@ function createInvite(email: string, origin: string): string {
   ).trim();
 }
 
-/** A platform authenticator such as Face ID, emulated by Chromium. */
-async function addAuthenticator(context: BrowserContext, page: Page): Promise<string> {
+/** A platform authenticator such as Face ID, or a security key on usb, emulated by Chromium. */
+async function addAuthenticator(
+  context: BrowserContext,
+  page: Page,
+  transport: "internal" | "usb" = "internal",
+): Promise<string> {
   const cdp = await context.newCDPSession(page);
   await cdp.send("WebAuthn.enable");
   const { authenticatorId } = await cdp.send("WebAuthn.addVirtualAuthenticator", {
     options: {
       protocol: "ctap2",
-      transport: "internal",
+      transport,
       hasResidentKey: true,
       hasUserVerification: true,
       isUserVerified: true,
@@ -118,11 +122,69 @@ test("the session survives a reload of the offline-ready app", async ({
   expect(session?.httpOnly).toBe(true);
   expect((session?.expires ?? 0) * 1000 - Date.now()).toBeGreaterThan(360 * 24 * 60 * 60 * 1000);
 
-  const edit = await newPage.request.post("/api/edit/recipes", { data: {} });
+  const edit = await newPage.request.post("/api/edit/recipes", {
+    data: {},
+    headers: { origin: baseURL ?? "" },
+  });
   expect(edit.status()).toBe(404);
   const anonymous = await newPage.request.fetch("/api/edit/recipes", {
     method: "POST",
-    headers: { cookie: "" },
+    headers: { cookie: "", origin: baseURL ?? "" },
   });
   expect(anonymous.status()).toBe(401);
+});
+
+test("a day later the same invite link still works until a passkey exists", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  sql('DELETE FROM "user";');
+  const link = createInvite("partner@example.test", baseURL ?? "");
+
+  // First attempt: the invite was opened but no passkey was made.
+  const first = await page.request.post("/api/auth/invite/redeem", {
+    data: { code: new URL(link).searchParams.get("code") },
+    headers: { origin: baseURL ?? "" },
+  });
+  expect(first.ok()).toBe(true);
+  sql(`UPDATE "session" SET "createdAt" = ${Date.now() - 2 * 24 * 60 * 60 * 1000};`);
+
+  await addAuthenticator(context, page);
+  await page.goto(link);
+  await page.getByRole("button", { name: "Maak passkey" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+  await expect(page.locator(".passkeys li")).toHaveCount(1);
+
+  // With a passkey in place the link is spent.
+  await page.goto(link);
+  await page.getByRole("button", { name: "Maak passkey" }).click();
+  await expect(page.getByRole("alert")).toContainText("werkt niet");
+});
+
+test("an older session confirms with its passkey before adding another", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  sql('DELETE FROM "user";');
+  await addAuthenticator(context, page);
+  await page.goto(createInvite("editor@example.test", baseURL ?? ""));
+  await page.getByRole("button", { name: "Maak passkey" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+
+  sql(`UPDATE "session" SET "createdAt" = ${Date.now() - 2 * 24 * 60 * 60 * 1000};`);
+  await addAuthenticator(context, page, "usb");
+  await page.reload();
+  const sessionToken = async () =>
+    (await context.cookies()).find((cookie) => cookie.name.endsWith("session_token"))?.value;
+  const before = await sessionToken();
+  await page.getByRole("button", { name: "Passkey toevoegen" }).click();
+
+  await expect(page.getByRole("status").filter({ hasText: "Passkey toegevoegd." })).toBeVisible();
+  // The confirmation signed in again, which gives a new, fresh session.
+  expect(await sessionToken()).not.toBe(before);
+  await expect(page.locator(".passkeys li")).toHaveCount(2);
+  await page.getByRole("button", { name: "Verwijder" }).first().click();
+  await expect(page.locator(".passkeys li")).toHaveCount(1);
 });
