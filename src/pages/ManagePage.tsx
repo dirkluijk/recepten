@@ -83,7 +83,7 @@ export function ManagePage() {
       <TopBar />
       <OfflineBanner />
       <main className="manage">
-        <h1>Hoofdstukken, labels en eenheden</h1>
+        <h1>Beheer</h1>
         <AccountRow />
         {message && (
           <p
