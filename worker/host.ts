@@ -25,9 +25,17 @@ self.addEventListener("activate", (event) => {
 `;
 }
 
-/** Moves requests on the old workers.dev address to the app's own domain. */
+/**
+ * Moves requests on the old workers.dev address to the app's own domain, and plain http on that
+ * domain to https: passkeys, the service worker and the login's origin check all need https.
+ */
 export function moveToAppHost(request: Request, env: Pick<Env, "APP_HOST">): Response | null {
   const url = new URL(request.url);
+  if (url.hostname === env.APP_HOST && url.protocol === "http:") {
+    url.protocol = "https:";
+    const reading = request.method === "GET" || request.method === "HEAD";
+    return Response.redirect(url.toString(), reading ? 301 : 308);
+  }
   if (!url.hostname.endsWith(".workers.dev")) {
     return null;
   }

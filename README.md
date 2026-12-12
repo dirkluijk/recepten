@@ -80,9 +80,9 @@ the new invite. The editor opens the new link and makes a passkey on the new dev
 ## Production
 
 The app runs on https://recepten.dirkluijk.nl, a Workers Custom Domain (`routes` in
-`wrangler.jsonc`, `APP_HOST`). Every request goes through the Worker (`run_worker_first: true`):
-the old https://recepten.dirkluijk.workers.dev address answers with a 301 (308 for writes) to the
-same path on the new domain, and its `/sw.js` is a small service worker that clears the old
+`wrangler.jsonc`, `APP_HOST`). Requests go through the Worker, except hashed assets and icons:
+plain http goes to https, the old https://recepten.dirkluijk.workers.dev address answers with a
+301 (308 for writes) to the same path on the new domain, and its `/sw.js` is a small service worker that clears the old
 caches, unregisters itself and opens the page on the new domain, so installed apps move along.
 Login and editing only work on `APP_HOST` and on localhost; passkeys belong to that host.
 

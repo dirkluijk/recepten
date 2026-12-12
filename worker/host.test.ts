@@ -54,6 +54,17 @@ describe("the old workers.dev address", () => {
 });
 
 describe("the app's own address", () => {
+  it("moves plain http to https, because passkeys and the service worker need it", async () => {
+    const response = await fetchAt("http://recepten.dirkluijk.nl/recept/rendang?p=2", {
+      redirect: "manual",
+    });
+
+    expect(response.status).toBe(301);
+    expect(response.headers.get("location")).toBe(
+      "https://recepten.dirkluijk.nl/recept/rendang?p=2",
+    );
+  });
+
   it("serves the app", async () => {
     const response = await fetchAt("https://recepten.dirkluijk.nl/");
 
