@@ -1436,6 +1436,14 @@ textarea.input {
   line-height: var(--leading-normal);
 }
 
+/* Grows with its text (src/components/AutoGrowTextarea.tsx), at least two lines, never scrolls. */
+textarea.auto-grow {
+  field-sizing: content;
+  min-height: calc(2lh + 18px);
+  overflow: hidden;
+  resize: none;
+}
+
 .editor-section {
   display: flex;
   flex-direction: column;

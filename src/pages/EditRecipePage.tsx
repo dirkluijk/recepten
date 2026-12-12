@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useId, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import type { Label, Unit } from "../../shared/types.ts";
 import { useEditor } from "../auth/editor.tsx";
+import { AutoGrowTextarea } from "../components/AutoGrowTextarea.tsx";
 import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
 import { iconProps } from "../components/icons.ts";
 import { LabelIcon } from "../components/Labels.tsx";
@@ -288,7 +289,7 @@ function RecipeEditor({
           <ol className="step-editor">
             {draft.steps.map((step, index) => (
               <li key={step.key}>
-                <textarea
+                <AutoGrowTextarea
                   className="input"
                   aria-label={`Stap ${index + 1}`}
                   rows={2}
@@ -324,7 +325,7 @@ function RecipeEditor({
 
         <Field label="Tip of variatie">
           {(id) => (
-            <textarea
+            <AutoGrowTextarea
               id={id}
               className="input"
               rows={2}
