@@ -5,6 +5,7 @@ import { authClient, deletePasskey, deviceName } from "../auth/client.ts";
 import { iconProps } from "../components/icons.ts";
 import { TabBar } from "../components/TabBar.tsx";
 import { TopBar } from "../components/TopBar.tsx";
+import { forgetMenu } from "../menu/api.ts";
 import { useOffline } from "../offline/context.ts";
 import { OfflineBanner } from "../offline/OfflineStatus.tsx";
 
@@ -81,6 +82,7 @@ export function AccountPage() {
   };
 
   const logOut = async () => {
+    forgetMenu();
     await authClient.signOut();
     navigate("/", { replace: true });
   };
@@ -92,6 +94,8 @@ export function AccountPage() {
       <main className="auth-page account">
         <h1>Account</h1>
         <p>Ingelogd als {session.data.user.email}.</p>
+
+        <NameForm current={session.data.user.name} online={online} />
 
         <section aria-labelledby="passkeys-title">
           <h2 id="passkeys-title">Passkeys</h2>
@@ -136,5 +140,43 @@ export function AccountPage() {
       </main>
       <TabBar />
     </div>
+  );
+}
+
+/** The name the week menu shows for this editor ("Dirk weg"). */
+function NameForm({ current, online }: { current: string; online: boolean }) {
+  const [name, setName] = useState(current);
+  const [status, setStatus] = useState<string | null>(null);
+  const save = async () => {
+    const result = await authClient.updateUser({ name: name.trim() });
+    setStatus(result.error ? "Bewaren lukt niet." : "Naam bewaard.");
+  };
+  return (
+    <form
+      className="name-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (name.trim()) void save();
+      }}
+    >
+      <label htmlFor="account-name">Je naam in het weekmenu</label>
+      <div>
+        <input
+          id="account-name"
+          className="input"
+          value={name}
+          maxLength={40}
+          onChange={(event) => setName(event.target.value)}
+        />
+        <button
+          type="submit"
+          className="button small"
+          disabled={!online || !name.trim() || name.trim() === current}
+        >
+          Bewaar
+        </button>
+      </div>
+      {status && <p role="status">{status}</p>}
+    </form>
   );
 }

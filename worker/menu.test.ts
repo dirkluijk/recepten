@@ -1,0 +1,181 @@
+import { env, exports } from "cloudflare:workers";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { fixtureRecipes } from "../fixtures/recipes.ts";
+import type { MenuDayBody } from "../shared/schema.ts";
+import type { MenuWeek } from "../shared/types.ts";
+import { hashInviteCode } from "./auth/invite-code.ts";
+import { insertRecipe } from "./db/recipes.ts";
+
+const base = "http://localhost:5173";
+let cookie = "";
+
+function call(method: string, path: string, body?: unknown, headers: Record<string, string> = {}) {
+  return exports.default.fetch(`${base}${path}`, {
+    method,
+    headers: { origin: base, "content-type": "application/json", cookie, ...headers },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+}
+
+const week = async (id: string) =>
+  (await (await call("GET", `/api/menu/weeks/${id}`)).json()) as MenuWeek;
+
+const day: MenuDayBody = {
+  away: ["partner@example.test"],
+  guests: 1,
+  dishes: [
+    { recipe: "kip-uit-de-oven", text: "", url: null },
+    { recipe: null, text: "Makreel rijst spul", url: "https://example.test/makreel" },
+  ],
+};
+
+beforeAll(async () => {
+  await env.DB.prepare("DELETE FROM invites").run();
+  await env.DB.prepare("INSERT INTO invites (code_hash, email, expires_at) VALUES (?, ?, ?)")
+    .bind(await hashInviteCode("menu-tests-1"), "editor@example.test", "2999-01-01T00:00:00.000Z")
+    .run();
+  const response = await exports.default.fetch(`${base}/api/auth/invite/redeem`, {
+    method: "POST",
+    headers: { origin: base, "content-type": "application/json" },
+    body: JSON.stringify({ code: "menu-tests-1" }),
+  });
+  cookie =
+    response.headers
+      .getSetCookie()
+      .find((value) => value.startsWith("better-auth.session_token="))
+      ?.split(";")[0] ?? "";
+  await env.DB.prepare('UPDATE "user" SET name = ? WHERE email = ?')
+    .bind("Dirk", "editor@example.test")
+    .run();
+});
+
+beforeEach(async () => {
+  await env.DB.exec("DELETE FROM menu_days");
+  await env.DB.exec("DELETE FROM recipes");
+  for (const recipe of fixtureRecipes) {
+    await insertRecipe(env.DB, recipe);
+  }
+});
+
+describe("week menu access", () => {
+  it("is private: anonymous visitors get 401 for reading and writing", async () => {
+    const read = await exports.default.fetch(`${base}/api/menu/weeks/2026-W51`);
+    expect(read.status).toBe(401);
+    const write = await exports.default.fetch(`${base}/api/menu/days/2026-12-14`, {
+      method: "PUT",
+      headers: { origin: base, "content-type": "application/json" },
+      body: JSON.stringify(day),
+    });
+    expect(write.status).toBe(401);
+  });
+
+  it("refuses writes from another origin", async () => {
+    const response = await call("PUT", "/api/menu/days/2026-12-14", day, {
+      origin: "https://evil.example.test",
+    });
+    expect(response.status).toBe(403);
+  });
+
+  it("is never stored by shared caches", async () => {
+    const response = await call("GET", "/api/menu/weeks/2026-W51");
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+  });
+
+  it("stays out of the public recipe responses", async () => {
+    await call("PUT", "/api/menu/days/2026-12-14", day);
+    const recipe = await (
+      await exports.default.fetch(`${base}/api/recipes/kip-uit-de-oven`)
+    ).text();
+    const all = await (await exports.default.fetch(`${base}/api/recipes`)).text();
+    for (const body of [recipe, all]) {
+      expect(body).not.toContain("2026-12-14");
+      expect(body).not.toContain("Makreel");
+    }
+  });
+});
+
+describe("week menu", () => {
+  it("lists the seven days of a week with the household", async () => {
+    const menu = await week("2026-W51");
+
+    expect(menu.week).toBe("2026-W51");
+    expect(menu.days.map((d) => d.date)).toEqual([
+      "2026-12-14",
+      "2026-12-15",
+      "2026-12-16",
+      "2026-12-17",
+      "2026-12-18",
+      "2026-12-19",
+      "2026-12-20",
+    ]);
+    expect(menu.days[0]).toEqual({ date: "2026-12-14", away: [], guests: 0, dishes: [] });
+    expect(menu.household).toEqual([
+      { id: "editor@example.test", name: "Dirk" },
+      { id: "partner@example.test", name: "Partner" },
+    ]);
+  });
+
+  it("saves a day with presence, a recipe and free text with a link", async () => {
+    const response = await call("PUT", "/api/menu/days/2026-12-16", day);
+    expect(response.status).toBe(200);
+
+    const saved = (await week("2026-W51")).days[2];
+    expect(saved).toEqual({
+      date: "2026-12-16",
+      away: ["partner@example.test"],
+      guests: 1,
+      dishes: [
+        {
+          recipe: {
+            slug: "kip-uit-de-oven",
+            title: "Kip uit de oven",
+            photoKey: null,
+            servings: { min: 3, max: 4 },
+          },
+          text: "Kip uit de oven",
+          url: null,
+        },
+        { recipe: null, text: "Makreel rijst spul", url: "https://example.test/makreel" },
+      ],
+    });
+  });
+
+  it("replaces a day and forgets an empty one", async () => {
+    await call("PUT", "/api/menu/days/2026-12-16", day);
+    await call("PUT", "/api/menu/days/2026-12-16", { away: [], guests: 0, dishes: [] });
+
+    const row = await env.DB.prepare("SELECT count(*) AS n FROM menu_days").first<{ n: number }>();
+    expect(row?.n).toBe(0);
+    expect((await week("2026-W51")).days[2]?.dishes).toEqual([]);
+  });
+
+  it("keeps the title when the recipe is deleted", async () => {
+    await call("PUT", "/api/menu/days/2026-12-16", day);
+    await env.DB.exec("DELETE FROM recipes WHERE slug = 'kip-uit-de-oven'");
+
+    const dish = (await week("2026-W51")).days[2]?.dishes[0];
+    expect(dish).toEqual({ recipe: null, text: "Kip uit de oven", url: null });
+  });
+
+  it("explains input it cannot take", async () => {
+    const cases: [string, unknown][] = [
+      ["/api/menu/days/2026-02-30", day],
+      ["/api/menu/days/2026-12-16", { ...day, away: ["someone@else.test"] }],
+      [
+        "/api/menu/days/2026-12-16",
+        { ...day, dishes: [{ recipe: "bestaat-niet", text: "", url: null }] },
+      ],
+      ["/api/menu/days/2026-12-16", { ...day, dishes: [{ recipe: null, text: "", url: null }] }],
+      [
+        "/api/menu/days/2026-12-16",
+        { ...day, dishes: [{ recipe: null, text: "x", url: "javascript:alert(1)" }] },
+      ],
+      ["/api/menu/days/2026-12-16", { ...day, guests: 21 }],
+    ];
+    for (const [path, body] of cases) {
+      const response = await call("PUT", path, body);
+      expect(response.status, path).toBe(400);
+    }
+    expect((await call("GET", "/api/menu/weeks/2026-W54")).status).toBe(400);
+  });
+});

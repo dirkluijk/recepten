@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { MenuLink } from "../menu/MenuLink.tsx";
 import { OfflineIndicator } from "../offline/OfflineStatus.tsx";
 import { AccountButton } from "./AccountLink.tsx";
 
@@ -18,6 +19,7 @@ export function TopBar({
         Receptenboek
       </Link>
       <div className="topbar-search">{children}</div>
+      <MenuLink />
       <OfflineIndicator />
       {actions}
       <AccountButton />

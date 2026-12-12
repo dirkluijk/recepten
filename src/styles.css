@@ -2982,3 +2982,263 @@ body:not(:has(.tabbar)) .install-card {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Week menu */
+
+.topbar-link {
+  display: none;
+}
+
+.menu {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-5) var(--space-12);
+}
+
+.menu h1 {
+  font-size: var(--text-xl);
+  margin: 0;
+}
+
+.menu-range {
+  margin: 4px 0 var(--space-4);
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+.menu-switch {
+  margin-bottom: var(--space-4);
+}
+
+.menu-days {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.menu-day {
+  display: grid;
+  grid-template-columns: 52px 1fr auto;
+  align-items: start;
+  gap: var(--space-3);
+  padding: 12px 10px 12px 14px;
+  border-radius: var(--radius-lg);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.menu-day[data-today] {
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-accent);
+}
+
+.menu-day[data-past] {
+  opacity: 0.55;
+}
+
+.menu-day-name {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.menu-day-name b {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.menu-day[data-today] .menu-day-name b {
+  color: var(--color-accent);
+}
+
+.menu-day-name small {
+  font-size: 12px;
+  color: var(--color-text-subtle);
+}
+
+.menu-day-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.menu-dishes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.menu-dish {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.menu-dish.recipe {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.menu-dish small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--color-text-subtle);
+}
+
+.menu-dish svg {
+  margin-top: 3px;
+  color: var(--color-text-subtle);
+  flex: none;
+}
+
+.menu-empty {
+  margin: 0;
+  font-style: italic;
+  color: var(--color-text-subtle);
+}
+
+.presence-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+}
+
+.day-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.presence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.presence-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+}
+
+.presence-toggle[aria-pressed="true"] .presence-dot {
+  background: currentColor;
+}
+
+.guest-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.nobody-home {
+  margin: 0;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  border: 1px dashed var(--color-border-strong);
+  color: var(--color-text-muted);
+}
+
+.dish-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dish-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+}
+
+.dish-title {
+  flex: 1;
+}
+
+.dish-title.recipe {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.dish-picker {
+  position: relative;
+}
+
+.dish-options {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 2;
+  padding: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+
+.dish-options [role="option"] {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.dish-options [role="option"][aria-selected="true"] {
+  background: var(--color-surface-tint);
+}
+
+.name-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+}
+
+.name-form > div {
+  display: flex;
+  gap: 8px;
+}
+
+@media (min-width: 720px) {
+  .topbar-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-text-muted);
+    text-decoration: none;
+  }
+
+  .topbar-link.active {
+    color: var(--color-text);
+  }
+}

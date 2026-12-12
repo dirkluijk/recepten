@@ -88,4 +88,27 @@ export type UnitBody = z.infer<typeof unitBody>;
 
 export const unitOrder = z.strictObject({ ids: z.array(z.number().int().positive()).min(1) });
 
+const menuDish = z
+  .strictObject({
+    recipe: slug.nullable(),
+    text: z.string().trim().max(200),
+    url: z
+      .string()
+      .trim()
+      .max(500)
+      .regex(/^https?:\/\/\S+$/, "Een link begint met http:// of https://.")
+      .nullable(),
+  })
+  .refine((dish) => dish.recipe !== null || dish.text.length > 0, {
+    error: "Een gerecht heeft een recept of een tekst.",
+  });
+
+/** One day of the week menu, as the day sheet and the plan screen send it. */
+export const menuDayBody = z.strictObject({
+  away: z.array(z.string().min(1).max(200)).max(10),
+  guests: z.number().int().min(0).max(20),
+  dishes: z.array(menuDish).max(8),
+});
+export type MenuDayBody = z.infer<typeof menuDayBody>;
+
 export { slug as slugSchema };

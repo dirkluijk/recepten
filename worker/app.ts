@@ -1,6 +1,14 @@
 import { Hono } from "hono";
+import { createMiddleware } from "hono/factory";
 import { z } from "zod";
-import { chapterBody, labelBody, recipeBody, unitBody, unitOrder } from "../shared/schema.ts";
+import {
+  chapterBody,
+  labelBody,
+  menuDayBody,
+  recipeBody,
+  unitBody,
+  unitOrder,
+} from "../shared/schema.ts";
 import {
   aiUsage,
   approveCandidate,
@@ -22,6 +30,7 @@ import {
   updateLabel,
   updateRecipe,
 } from "./db/editing.ts";
+import { getWeek, putDay } from "./db/menu.ts";
 import { getRecipe, listChapters, listLabels, listRecipes } from "./db/recipes.ts";
 import { createUnit, deleteUnit, listUnits, reorderUnits, updateUnit } from "./db/units.ts";
 import { isAllowedHost } from "./host.ts";
@@ -54,22 +63,45 @@ app.use("/edit/*", async (c, next) => {
 app.on(["GET", "POST"], "/auth/*", (c) => createAuth(c.env, c.req.raw).handler(c.req.raw));
 
 // Everything that writes lives under /api/edit and needs an editor session. Reads stay public.
-app.use("/edit/*", async (c, next) => {
-  // SameSite=Lax does not stop requests from sibling subdomains, so writes must come from here.
-  if (!["GET", "HEAD", "OPTIONS"].includes(c.req.method)) {
-    const origin = c.req.header("origin");
-    if (origin !== new URL(c.req.url).origin) {
-      return c.json({ error: "Forbidden" }, 403);
+// Everything that writes lives under /api/edit and needs an editor session. Reads stay public,
+// except the week menu under /api/menu, which is private to the editors for reading too.
+const requireEditor = createMiddleware<{ Bindings: Env; Variables: { editor: Editor } }>(
+  async (c, next) => {
+    // SameSite=Lax does not stop requests from sibling subdomains, so writes must come from here.
+    if (!["GET", "HEAD", "OPTIONS"].includes(c.req.method)) {
+      const origin = c.req.header("origin");
+      if (origin !== new URL(c.req.url).origin) {
+        return c.json({ error: "Forbidden" }, 403);
+      }
     }
+    const session = await createAuth(c.env, c.req.raw).api.getSession({
+      headers: c.req.raw.headers,
+    });
+    if (!session || !isEditor(c.env, session.user.email)) {
+      return c.json({ error: "Unauthorized" }, 401);
+    }
+    c.set("editor", { id: session.user.id, email: session.user.email });
+    await next();
+  },
+);
+
+app.use("/edit/*", requireEditor);
+
+app.use("/menu/*", async (c, next) => {
+  if (!isAllowedHost(new URL(c.req.url).hostname, c.env)) {
+    return c.json({ error: "Not found" }, 404);
   }
-  const session = await createAuth(c.env, c.req.raw).api.getSession({
-    headers: c.req.raw.headers,
-  });
-  if (!session || !isEditor(c.env, session.user.email)) {
-    return c.json({ error: "Unauthorized" }, 401);
-  }
-  c.set("editor", { id: session.user.id, email: session.user.email });
   await next();
+  c.header("cache-control", "private, no-store");
+});
+app.use("/menu/*", requireEditor);
+
+app.get("/menu/weeks/:week", async (c) => c.json(await getWeek(c.env, c.req.param("week"))));
+
+app.put("/menu/days/:date", async (c) => {
+  const date = c.req.param("date");
+  await putDay(c.env, date, await parse(c.req.raw, menuDayBody), c.get("editor").email);
+  return c.json({ date });
 });
 
 app.get("/chapters", async (c) => c.json(await listChapters(c.env.DB)));

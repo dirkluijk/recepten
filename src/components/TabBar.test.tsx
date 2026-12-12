@@ -14,7 +14,8 @@ describe("search tab", () => {
   });
 
   it("holds the keyboard on a stand-in field and hands over to the search field", async () => {
-    renderApp("/beheer", undefined, { editor: "editor" });
+    // Editors get Weekmenu instead of Zoeken; a visitor on another page still has Zoeken.
+    renderApp("/bestaat-niet");
 
     await userEvent.click(screen.getByRole("button", { name: "Zoeken" }));
     expect(await screen.findByRole("heading", { name: "Wat eten we vandaag?" })).toBeDefined();

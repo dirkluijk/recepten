@@ -77,3 +77,36 @@ export interface Recipe {
 }
 
 export type RecipeInput = Omit<Recipe, "id" | "updatedAt" | "photoSource">;
+
+/** An editor who eats at home by default. `id` is the editor's e-mail address. */
+export interface HouseholdMember {
+  id: string;
+  name: string;
+}
+
+export interface MenuDish {
+  /** Null for free text, or when the recipe has been deleted since. */
+  recipe: {
+    slug: string;
+    title: string;
+    photoKey: string | null;
+    servings: Servings | null;
+  } | null;
+  /** The free text, or the recipe title when it was put on the menu. */
+  text: string;
+  url: string | null;
+}
+
+export interface MenuDay {
+  date: string;
+  /** Household members who do not eat at home. */
+  away: string[];
+  guests: number;
+  dishes: MenuDish[];
+}
+
+export interface MenuWeek {
+  week: string;
+  household: HouseholdMember[];
+  days: MenuDay[];
+}

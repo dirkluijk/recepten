@@ -1,0 +1,165 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { MenuWeek } from "../../shared/types.ts";
+import { weekDates } from "../../shared/week.ts";
+import { renderApp } from "../test/render.tsx";
+
+const household = [
+  { id: "dirk@example.test", name: "Dirk" },
+  { id: "mira@example.test", name: "Mira" },
+];
+
+function menu(week: string, filled = true): MenuWeek {
+  const days = weekDates(week).map((date) => ({
+    date,
+    away: [] as string[],
+    guests: 0,
+    dishes: [] as MenuWeek["days"][number]["dishes"],
+  }));
+  if (filled && days[0] && days[1] && days[2]) {
+    days[0].away = ["dirk@example.test"];
+    days[0].guests = 2;
+    days[0].dishes = [
+      {
+        recipe: {
+          slug: "kip-uit-de-oven",
+          title: "Kip uit de oven",
+          photoKey: null,
+          servings: { min: 3, max: 4 },
+        },
+        text: "Kip uit de oven",
+        url: null,
+      },
+    ];
+    days[1].dishes = [
+      { recipe: null, text: "Makreel rijst spul", url: "https://www.example.test/makreel" },
+    ];
+    days[2].away = ["dirk@example.test", "mira@example.test"];
+  }
+  return { week, household, days };
+}
+
+function serveMenu() {
+  const calls: { method: string; url: string; body: unknown }[] = [];
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
+    calls.push({
+      method: init.method ?? "GET",
+      url,
+      body: init.body ? JSON.parse(String(init.body)) : undefined,
+    });
+    const match = /\/api\/menu\/weeks\/(.+)$/.exec(url);
+    if (match?.[1]) return Response.json(menu(match[1]));
+    return Response.json({ date: "x" });
+  });
+  return calls;
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-16T10:00:00"));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  localStorage.clear();
+});
+
+describe("MenuPage", () => {
+  it("asks anonymous visitors to log in and loads nothing", async () => {
+    const calls = serveMenu();
+    const requestEdit = vi.fn();
+    renderApp("/weekmenu", undefined, { requestEdit });
+
+    await userEvent.click(screen.getByRole("button", { name: "Log in" }));
+
+    expect(requestEdit).toHaveBeenCalledWith("/weekmenu");
+    expect(calls).toHaveLength(0);
+  });
+
+  it("shows this week with dishes, presence and today", async () => {
+    serveMenu();
+    renderApp("/weekmenu", undefined, { editor: "editor" });
+
+    expect(await screen.findByText("Week 51 · 14 t/m 20 december")).toBeDefined();
+    const days = screen
+      .getAllByRole("listitem")
+      .filter((item) => item.classList.contains("menu-day"));
+    expect(days).toHaveLength(7);
+    expect(
+      within(days[0] as HTMLElement)
+        .getByRole("link", { name: "Kip uit de oven" })
+        .getAttribute("href"),
+    ).toBe("/recept/kip-uit-de-oven?p=3");
+    expect(
+      within(days[0] as HTMLElement).getByText("Dirk weg · 2 gasten · 3 personen"),
+    ).toBeDefined();
+    expect(
+      within(days[1] as HTMLElement)
+        .getByRole("link", { name: /Makreel rijst spul/ })
+        .getAttribute("href"),
+    ).toBe("https://www.example.test/makreel");
+    expect(within(days[1] as HTMLElement).getByText("example.test")).toBeDefined();
+    expect(within(days[2] as HTMLElement).getByText("Beiden weg")).toBeDefined();
+    expect(within(days[2] as HTMLElement).queryByText("Nog niets")).toBeNull();
+    expect(within(days[3] as HTMLElement).getByText("Nog niets")).toBeDefined();
+    expect(days[2]?.getAttribute("aria-current")).toBe("date");
+  });
+
+  it("switches to next week", async () => {
+    const calls = serveMenu();
+    renderApp("/weekmenu", undefined, { editor: "editor" });
+    await screen.findByText("Week 51 · 14 t/m 20 december");
+
+    await userEvent.click(screen.getByRole("button", { name: "Volgende week" }));
+
+    expect(await screen.findByText("Week 52 · 21 t/m 27 december")).toBeDefined();
+    expect(calls.at(-1)?.url).toBe("/api/menu/weeks/2026-W52");
+  });
+
+  it("edits one day in the day sheet", async () => {
+    const calls = serveMenu();
+    renderApp("/weekmenu", undefined, { editor: "editor" });
+    await screen.findByText("Week 51 · 14 t/m 20 december");
+
+    await userEvent.click(screen.getByRole("button", { name: "Donderdag 17 december aanpassen" }));
+    const sheet = screen.getByRole("dialog", { name: "Donderdag 17 december" });
+    await userEvent.click(within(sheet).getByRole("button", { name: "Mira" }));
+    await userEvent.click(within(sheet).getByRole("button", { name: "Meer gasten" }));
+    const picker = within(sheet).getByRole("combobox", { name: "Recept of eigen tekst" });
+    await userEvent.type(picker, "linzen");
+    await userEvent.click(within(sheet).getByRole("option", { name: /Linzencurry/ }));
+    await userEvent.type(
+      within(sheet).getByRole("combobox", { name: "Nog een gerecht" }),
+      "Restjes{enter}",
+    );
+    await userEvent.click(within(sheet).getByRole("button", { name: "Bewaar" }));
+
+    await waitFor(() => expect(calls.some((call) => call.method === "PUT")).toBe(true));
+    expect(calls.find((call) => call.method === "PUT")).toEqual({
+      method: "PUT",
+      url: "/api/menu/days/2026-12-17",
+      body: {
+        away: ["mira@example.test"],
+        guests: 1,
+        dishes: [
+          { recipe: "linzencurry", text: "Linzencurry", url: null },
+          { recipe: null, text: "Restjes", url: null },
+        ],
+      },
+    });
+  });
+
+  it("puts Weekmenu in the tab bar for editors only", () => {
+    serveMenu();
+    renderApp("/", undefined, { editor: "editor" });
+    expect(screen.getByRole("navigation", { name: "Menu" }).textContent).toContain("Weekmenu");
+    expect(screen.getByRole("navigation", { name: "Menu" }).textContent).not.toContain("Zoeken");
+  });
+
+  it("keeps Zoeken in the tab bar for visitors", () => {
+    renderApp("/");
+    expect(screen.getByRole("navigation", { name: "Menu" }).textContent).toContain("Zoeken");
+  });
+});

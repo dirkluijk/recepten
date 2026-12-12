@@ -2,6 +2,7 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
+import { menuCache } from "./src/menu/cache.ts";
 import { apiCache, photoCache } from "./src/offline/caches.ts";
 
 // RECEPTEN_STATE moves local bindings data elsewhere, so e2e runs never touch the dev database.
@@ -49,6 +50,19 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/api\//],
         cleanupOutdatedCaches: true,
         runtimeCaching: [
+          {
+            // The private week menu, for reading this and next week offline. Only 200 answers are
+            // kept, so a signed-out visitor (401) never fills it; logging out deletes the cache.
+            urlPattern: ({ url, sameOrigin }) =>
+              sameOrigin && url.pathname.startsWith("/api/menu/weeks/"),
+            handler: "NetworkFirst",
+            options: {
+              cacheName: menuCache,
+              networkTimeoutSeconds: 4,
+              cacheableResponse: { statuses: [200] },
+              expiration: { maxEntries: 8 },
+            },
+          },
           {
             urlPattern: ({ url, sameOrigin }) =>
               sameOrigin && url.pathname.startsWith("/api/photos/"),

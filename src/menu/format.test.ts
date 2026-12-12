@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest";
+import type { MenuDay, MenuDish, Servings } from "../../shared/types.ts";
+import {
+  dayMonth,
+  eaters,
+  fullDate,
+  presenceLabel,
+  recipeHref,
+  shortDay,
+  weekRange,
+} from "./format.ts";
+
+const household = [
+  { id: "dirk@example.test", name: "Dirk" },
+  { id: "mira@example.test", name: "Mira" },
+];
+const day = (away: string[], guests = 0): MenuDay => ({
+  date: "2026-12-14",
+  away,
+  guests,
+  dishes: [],
+});
+const dish = (servings: Servings | null): MenuDish => ({
+  recipe: { slug: "kip", title: "Kip", photoKey: null, servings },
+  text: "Kip",
+  url: null,
+});
+
+describe("week menu formatting", () => {
+  it("writes dates the Dutch way", () => {
+    expect(shortDay("2026-12-14")).toBe("Ma");
+    expect(shortDay("2026-12-20")).toBe("Zo");
+    expect(dayMonth("2026-12-14")).toBe("14 dec");
+    expect(fullDate("2026-12-12")).toBe("Zaterdag 12 december");
+    expect(weekRange(["2026-12-14", "2026-12-20"])).toBe("14 t/m 20 december");
+    expect(weekRange(["2026-12-28", "2027-01-03"])).toBe("28 december t/m 3 januari");
+  });
+
+  it("only labels presence that differs from the household", () => {
+    expect(presenceLabel(day([]), household)).toBeNull();
+    expect(presenceLabel(day(["dirk@example.test"]), household)).toBe("Dirk weg");
+    expect(presenceLabel(day(["dirk@example.test", "mira@example.test"]), household)).toBe(
+      "Beiden weg",
+    );
+    expect(presenceLabel(day([], 1), household)).toBe("1 gast · 3 personen");
+  });
+
+  it("counts eaters and links recipes with the servings when they differ", () => {
+    expect(eaters(day(["mira@example.test"], 2), household)).toBe(3);
+    expect(recipeHref(dish({ min: 2, max: null }), 2)).toBe("/recept/kip");
+    expect(recipeHref(dish({ min: 4, max: null }), 2)).toBe("/recept/kip?p=2");
+    expect(recipeHref(dish({ min: 2, max: 3 }), 2)).toBe("/recept/kip?p=2");
+    expect(recipeHref(dish(null), 2)).toBe("/recept/kip");
+  });
+});

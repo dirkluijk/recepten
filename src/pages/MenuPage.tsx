@@ -1,0 +1,302 @@
+import { ExternalLink, Link2, Pencil, Utensils } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router";
+import type { MenuDay, MenuWeek, Recipe } from "../../shared/types.ts";
+import { addWeeks, isoWeekOf, parseIsoWeek, weekNumber } from "../../shared/week.ts";
+import { useEditor } from "../auth/editor.tsx";
+import { iconProps } from "../components/icons.ts";
+import { LoadFailed, RecipeSkeleton } from "../components/States.tsx";
+import { TabBar } from "../components/TabBar.tsx";
+import { Toast } from "../components/Toast.tsx";
+import { TopBar } from "../components/TopBar.tsx";
+import { useBook } from "../data/book.tsx";
+import { useMenuAccess } from "../menu/access.ts";
+import { fetchWeek, MenuError, saveDay } from "../menu/api.ts";
+import { DayEditor, type DraftDay, dayToDraft, draftToBody } from "../menu/DayEditor.tsx";
+import {
+  dayMonth,
+  domain,
+  eaters,
+  fullDate,
+  nobodyHome,
+  presenceLabel,
+  recipeHref,
+  shortDay,
+  today,
+  weekRange,
+} from "../menu/format.ts";
+import { useOffline } from "../offline/context.ts";
+import { OfflineBanner } from "../offline/OfflineStatus.tsx";
+
+type Load =
+  | { status: "loading" }
+  | { status: "error" }
+  | { status: "unauthorized" }
+  | { status: "ready"; menu: MenuWeek };
+
+/** The private week menu of the editors: this week and next, one row per day. */
+export function MenuPage() {
+  const access = useMenuAccess();
+  const [denied, setDenied] = useState(false);
+  const deny = useCallback(() => setDenied(true), []);
+
+  if (access === "unknown") return <RecipeSkeleton />;
+  if (access === "no" || denied) return <MenuLogin />;
+  return <MenuWeekView onUnauthorized={deny} />;
+}
+
+function MenuLogin() {
+  const { requestEdit } = useEditor();
+  return (
+    <div className="page">
+      <TopBar />
+      <main className="auth-page">
+        <h1>Weekmenu</h1>
+        <p>Het weekmenu is alleen voor ons tweeën. Log in om het te zien.</p>
+        <button type="button" className="button primary" onClick={() => requestEdit("/weekmenu")}>
+          Log in
+        </button>
+      </main>
+      <TabBar />
+    </div>
+  );
+}
+
+function MenuWeekView({ onUnauthorized }: { onUnauthorized: () => void }) {
+  const [params, setParams] = useSearchParams();
+  const thisWeek = isoWeekOf(today());
+  const nextWeek = addWeeks(thisWeek, 1);
+  const requested = params.get("week");
+  const week = requested && parseIsoWeek(requested) ? requested : thisWeek;
+  const [load, setLoad] = useState<Load>({ status: "loading" });
+  const [editing, setEditing] = useState<MenuDay | null>(null);
+  const [saved, setSaved] = useState(0);
+  const { online } = useOffline();
+  const book = useBook();
+
+  const reload = useCallback(async () => {
+    try {
+      setLoad({ status: "ready", menu: await fetchWeek(week) });
+    } catch (error) {
+      if (error instanceof MenuError && error.unauthorized) {
+        onUnauthorized();
+      } else {
+        setLoad({ status: "error" });
+      }
+    }
+  }, [week, onUnauthorized]);
+
+  useEffect(() => {
+    setLoad({ status: "loading" });
+    void reload();
+  }, [reload]);
+
+  const showWeek = (target: string) =>
+    setParams(target === thisWeek ? {} : { week: target }, { replace: true });
+
+  return (
+    <div className="page menu-page">
+      <TopBar />
+      <OfflineBanner />
+      <main className="menu">
+        <h1>Weekmenu</h1>
+        {load.status === "ready" && (
+          <p className="menu-range">
+            Week {weekNumber(week)} · {weekRange(load.menu.days.map((day) => day.date))}
+          </p>
+        )}
+        <fieldset className="segmented menu-switch">
+          <legend className="visually-hidden">Week</legend>
+          <button
+            type="button"
+            className="segment"
+            aria-pressed={week === thisWeek}
+            onClick={() => showWeek(thisWeek)}
+          >
+            Deze week
+          </button>
+          <button
+            type="button"
+            className="segment"
+            aria-pressed={week === nextWeek}
+            onClick={() => showWeek(nextWeek)}
+          >
+            Volgende week
+          </button>
+        </fieldset>
+
+        {load.status === "loading" && <RecipeSkeleton />}
+        {load.status === "error" && <LoadFailed />}
+        {load.status === "ready" && (
+          <ol className="menu-days">
+            {load.menu.days.map((day) => (
+              <DayRow
+                key={day.date}
+                day={day}
+                menu={load.menu}
+                canEdit={online}
+                onEdit={() => setEditing(day)}
+              />
+            ))}
+          </ol>
+        )}
+      </main>
+
+      {editing && load.status === "ready" && (
+        <DaySheet
+          day={editing}
+          menu={load.menu}
+          recipes={book.status === "ready" ? book.recipes : []}
+          onClose={() => setEditing(null)}
+          onSaved={async () => {
+            setEditing(null);
+            setSaved((count) => count + 1);
+            await reload();
+          }}
+        />
+      )}
+      <Toast message="Opgeslagen" id={saved} />
+      <TabBar />
+    </div>
+  );
+}
+
+function DayRow({
+  day,
+  menu,
+  canEdit,
+  onEdit,
+}: {
+  day: MenuDay;
+  menu: MenuWeek;
+  canEdit: boolean;
+  onEdit: () => void;
+}) {
+  const now = today();
+  const isToday = day.date === now;
+  const past = day.date < now;
+  const presence = presenceLabel(day, menu.household);
+  const empty = nobodyHome(day, menu.household);
+  const people = eaters(day, menu.household);
+
+  return (
+    <li
+      className="menu-day"
+      aria-current={isToday ? "date" : undefined}
+      data-today={isToday || undefined}
+      data-past={past || undefined}
+    >
+      <div className="menu-day-name">
+        <b>{shortDay(day.date)}</b>
+        <small>{dayMonth(day.date)}</small>
+      </div>
+      <div className="menu-day-body">
+        {!empty &&
+          (day.dishes.length === 0 ? (
+            <p className="menu-empty">Nog niets</p>
+          ) : (
+            <ul className="menu-dishes">
+              {day.dishes.map((dish, index) => {
+                const href = recipeHref(dish, people);
+                return (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: dishes have no ids
+                  <li key={index}>
+                    {href ? (
+                      <Link to={href} className="menu-dish recipe">
+                        {dish.text}
+                      </Link>
+                    ) : dish.url ? (
+                      <a className="menu-dish" href={dish.url} target="_blank" rel="noreferrer">
+                        <Link2 {...iconProps} size={15} />
+                        <span>
+                          {dish.text}
+                          <small>
+                            {domain(dish.url)} <ExternalLink {...iconProps} size={12} />
+                          </small>
+                        </span>
+                      </a>
+                    ) : (
+                      <span className="menu-dish">
+                        <Utensils {...iconProps} size={15} />
+                        {dish.text}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          ))}
+        {presence && <span className="presence-chip">{presence}</span>}
+      </div>
+      <button
+        type="button"
+        className="icon-button"
+        aria-label={`${fullDate(day.date)} aanpassen`}
+        disabled={!canEdit}
+        onClick={onEdit}
+      >
+        <Pencil {...iconProps} size={16} />
+      </button>
+    </li>
+  );
+}
+
+function DaySheet({
+  day,
+  menu,
+  recipes,
+  onClose,
+  onSaved,
+}: {
+  day: MenuDay;
+  menu: MenuWeek;
+  recipes: Recipe[];
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [draft, setDraft] = useState<DraftDay>(() => dayToDraft(day));
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const title = fullDate(day.date);
+
+  useEffect(() => {
+    const close = (event: KeyboardEvent) => event.key === "Escape" && onClose();
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [onClose]);
+
+  const save = async () => {
+    setSaving(true);
+    setError(null);
+    try {
+      await saveDay(day.date, draftToBody(draft, menu.household));
+      onSaved();
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : "Opslaan lukt niet.");
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="sheet-layer">
+      <button type="button" className="sheet-backdrop" aria-label="Sluit dag" onClick={onClose} />
+      <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="day-sheet-title">
+        <h2 id="day-sheet-title">{title}</h2>
+        <DayEditor draft={draft} household={menu.household} recipes={recipes} onChange={setDraft} />
+        {error && (
+          <p role="alert" className="error-banner">
+            {error}
+          </p>
+        )}
+        <div className="sheet-actions">
+          <button type="button" className="button" onClick={onClose}>
+            Annuleer
+          </button>
+          <button type="button" className="button primary" disabled={saving} onClick={save}>
+            Bewaar
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -23,6 +23,7 @@ import {
 } from "../lib/filter.ts";
 import { focusAndRelease } from "../lib/keyboardProxy.ts";
 import { useSheetExit } from "../lib/motion.ts";
+import { MenuLink } from "../menu/MenuLink.tsx";
 import { OfflineIndicator } from "../offline/OfflineStatus.tsx";
 
 export function Overview() {
@@ -113,6 +114,7 @@ function OverviewContent({ book }: { book: Book }) {
             </button>
           </SearchField>
         </div>
+        <MenuLink />
         <OfflineIndicator />
         <NewRecipeButton />
       </header>

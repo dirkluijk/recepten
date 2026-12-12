@@ -327,3 +327,51 @@ test("an editor adds a photo that stays visible offline, then removes it", async
   await page.getByRole("button", { name: "Verwijder foto" }).click();
   await expect(page.getByText("Nog geen foto")).toBeVisible();
 });
+
+test("the week menu is private, reads offline and is forgotten at logout", async ({
+  page,
+  context,
+  baseURL,
+  request,
+}) => {
+  sql('DELETE FROM "user"; DELETE FROM menu_days;');
+  const anonymous = await request.get("/api/menu/weeks/2026-W51");
+  expect(anonymous.status()).toBe(401);
+
+  await addAuthenticator(context, page);
+  await page.goto(createInvite("editor@example.test", baseURL ?? ""));
+  await page.getByRole("button", { name: "Maak passkey" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+  await page.waitForFunction("navigator.serviceWorker.controller !== null");
+
+  await page.goto("/weekmenu");
+  await expect(page.getByRole("heading", { level: 1, name: "Weekmenu" })).toBeVisible();
+  const today = page.locator(".menu-day[aria-current='date']");
+  await today.getByRole("button", { name: /aanpassen$/ }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByRole("button", { name: "Meer gasten" }).click();
+  await sheet.getByRole("combobox", { name: "Recept of eigen tekst" }).fill("Appeltaartje");
+  await sheet.getByRole("option", { name: "Appeltaartje", exact: true }).click();
+  await sheet.getByRole("button", { name: "Bewaar" }).click();
+  await expect(today.getByRole("link", { name: "Appeltaartje" })).toHaveAttribute(
+    "href",
+    "/recept/appeltaartje?p=3",
+  );
+
+  await context.setOffline(true);
+  await page.reload();
+  await expect(
+    page.locator(".menu-day[aria-current='date']").getByRole("link", { name: "Appeltaartje" }),
+  ).toBeVisible();
+  await context.setOffline(false);
+
+  await page.goto("/account");
+  await page.getByRole("button", { name: "Log uit" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect
+    .poll(() =>
+      page.evaluate<boolean>("caches.keys().then((keys) => keys.includes('recepten-menu'))"),
+    )
+    .toBe(false);
+  await expect(page.locator(".tabbar")).toContainText("Zoeken");
+});
