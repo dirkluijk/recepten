@@ -1,7 +1,9 @@
 import { Route, Routes } from "react-router";
 import { AccountPage } from "./pages/AccountPage.tsx";
 import { BookPage } from "./pages/BookPage.tsx";
+import { EditRecipePage } from "./pages/EditRecipePage.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
+import { ManagePage } from "./pages/ManagePage.tsx";
 import { NotFound } from "./pages/NotFound.tsx";
 import { Overview } from "./pages/Overview.tsx";
 import { RecipePage } from "./pages/RecipePage.tsx";
@@ -13,6 +15,9 @@ export function App() {
       <Route path="/" element={<Overview />} />
       <Route path="/recept/:slug" element={<RecipePage />} />
       <Route path="/boek" element={<BookPage />} />
+      <Route path="/nieuw" element={<EditRecipePage />} />
+      <Route path="/recept/:slug/bewerken" element={<EditRecipePage />} />
+      <Route path="/beheer" element={<ManagePage />} />
       <Route path="/welkom" element={<WelcomePage />} />
       <Route path="/inloggen" element={<LoginPage />} />
       <Route path="/account" element={<AccountPage />} />

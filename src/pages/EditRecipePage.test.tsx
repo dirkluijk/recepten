@@ -1,0 +1,170 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { renderApp } from "../test/render.tsx";
+
+function mockFetch(response: unknown = { slug: "nieuwe-soep" }, status = 201) {
+  const calls: { method: string; url: string; body: unknown }[] = [];
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
+    calls.push({
+      method: init.method ?? "GET",
+      url,
+      body: init.body ? JSON.parse(String(init.body)) : undefined,
+    });
+    return new Response(status === 204 ? null : JSON.stringify(response), { status });
+  });
+  return calls;
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("EditRecipePage", () => {
+  it("asks anonymous visitors to log in", async () => {
+    const requestEdit = vi.fn();
+    renderApp("/nieuw", undefined, { requestEdit });
+
+    await userEvent.click(screen.getByRole("button", { name: "Log in" }));
+    expect(requestEdit).toHaveBeenCalledWith("/nieuw");
+  });
+
+  it("creates a recipe with groups, pasted ingredients, steps and labels", async () => {
+    const calls = mockFetch();
+    const reload = vi.fn(async () => {});
+    renderApp("/nieuw", undefined, { editor: "editor", reload });
+
+    await userEvent.type(screen.getByLabelText("Naam"), "Nieuwe soep");
+    await userEvent.selectOptions(screen.getByLabelText("Hoofdstuk"), "soepen");
+    await userEvent.selectOptions(screen.getByLabelText("Land"), "IT");
+    await userEvent.type(screen.getByLabelText("Personen"), "4-6");
+    await userEvent.type(screen.getByLabelText("Hoeveelheid 1"), "1");
+    await userEvent.type(screen.getByLabelText("Ingrediënt 1"), "ui");
+    await userEvent.click(screen.getByRole("button", { name: "Plak als tekst" }));
+    await userEvent.type(
+      screen.getByLabelText("Ingrediënten als tekst"),
+      "2-4 el water, ijskoud{enter}zout naar smaak",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Voeg toe" }));
+    await userEvent.type(screen.getByLabelText("Stap 1"), "Kook alles.");
+    const vegan = screen.getByRole("group", { name: "Vegan" });
+    await userEvent.click(within(vegan).getByRole("button", { name: "Mogelijk" }));
+    await userEvent.click(screen.getByRole("switch", { name: "Mager" }));
+
+    await userEvent.click(screen.getByRole("button", { name: "Bewaar" }));
+
+    await waitFor(() => expect(reload).toHaveBeenCalled());
+    expect(calls[0]).toEqual({
+      method: "POST",
+      url: "/api/edit/recipes",
+      body: {
+        title: "Nieuwe soep",
+        chapter: "soepen",
+        countryCode: "IT",
+        servings: { min: 4, max: 6 },
+        labels: [
+          { slug: "vegan", possible: true },
+          { slug: "mager", possible: false },
+        ],
+        ingredientGroups: [
+          {
+            name: null,
+            ingredients: [
+              { amount: { min: 1, max: null }, unit: null, name: "ui", note: null },
+              { amount: { min: 2, max: 4 }, unit: "el", name: "water", note: "ijskoud" },
+              { amount: null, unit: null, name: "zout naar smaak", note: null },
+            ],
+          },
+        ],
+        steps: ["Kook alles."],
+        note: null,
+      },
+    });
+  });
+
+  it("updates an existing recipe and keeps its content", async () => {
+    const calls = mockFetch({ slug: "appeltaartje" }, 200);
+    renderApp("/recept/appeltaartje/bewerken", undefined, { editor: "editor" });
+
+    expect(screen.getByLabelText("Naam")).toHaveProperty("value", "Appeltaartje");
+    expect(
+      screen
+        .getAllByLabelText("Naam van de groep")
+        .map((input) => (input as HTMLInputElement).value),
+    ).toEqual(["Voor het deeg", "Voor de vulling"]);
+    await userEvent.clear(screen.getByLabelText("Naam"));
+    await userEvent.type(screen.getByLabelText("Naam"), "Appeltaart");
+    await userEvent.click(screen.getByRole("button", { name: "Bewaar" }));
+
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0]?.method).toBe("PUT");
+    expect(calls[0]?.url).toBe("/api/edit/recipes/appeltaartje");
+    expect(calls[0]?.body).toMatchObject({
+      title: "Appeltaart",
+      servings: { min: 6, max: 8 },
+      ingredientGroups: [{ name: "Voor het deeg" }, { name: "Voor de vulling" }],
+    });
+  });
+
+  it("explains what to fix before sending anything", async () => {
+    const calls = mockFetch();
+    renderApp("/nieuw", undefined, { editor: "editor" });
+
+    await userEvent.click(screen.getByRole("button", { name: "Bewaar" }));
+
+    expect(screen.getByRole("alert").textContent).toBe("Geef het recept een naam.");
+    expect(calls).toHaveLength(0);
+  });
+
+  it("shows the server's message and keeps the form", async () => {
+    mockFetch({ error: "Onbekend label: pittig" }, 400);
+    renderApp("/recept/appeltaartje/bewerken", undefined, { editor: "editor" });
+
+    await userEvent.click(screen.getByRole("button", { name: "Bewaar" }));
+
+    expect((await screen.findByRole("alert")).textContent).toContain("Onbekend label: pittig");
+    expect(screen.getByLabelText("Naam")).toHaveProperty("value", "Appeltaartje");
+  });
+
+  it("deletes a recipe after confirming", async () => {
+    const calls = mockFetch(null, 204);
+    renderApp("/recept/appeltaartje/bewerken", undefined, { editor: "editor" });
+
+    await userEvent.click(screen.getByRole("button", { name: "Recept verwijderen" }));
+    const dialog = screen.getByRole("alertdialog", { name: "Appeltaartje verwijderen?" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Verwijder" }));
+
+    await waitFor(() =>
+      expect(calls[0]).toMatchObject({ method: "DELETE", url: "/api/edit/recipes/appeltaartje" }),
+    );
+  });
+
+  it("asks before throwing away changes", async () => {
+    renderApp("/recept/appeltaartje/bewerken", undefined, { editor: "editor" });
+
+    await userEvent.type(screen.getByLabelText("Naam"), "!");
+    await userEvent.click(screen.getByRole("button", { name: "Annuleer" }));
+
+    expect(screen.getByRole("alertdialog", { name: "Weggaan?" })).toBeDefined();
+    await userEvent.click(screen.getByRole("button", { name: "Weggaan" }));
+    expect(screen.getByRole("heading", { level: 1, name: "Appeltaartje" })).toBeDefined();
+  });
+});
+
+describe("edit entry points", () => {
+  it("send anonymous visitors through the login", async () => {
+    const requestEdit = vi.fn();
+    renderApp("/recept/linzencurry", undefined, { requestEdit });
+
+    await userEvent.click(screen.getAllByRole("button", { name: "Bewerken" })[0] as HTMLElement);
+    expect(requestEdit).toHaveBeenCalledWith("/recept/linzencurry/bewerken");
+  });
+
+  it("offer a new recipe from the tab bar", async () => {
+    const requestEdit = vi.fn();
+    renderApp("/", undefined, { requestEdit });
+
+    await userEvent.click(screen.getByRole("button", { name: "Nieuw" }));
+    expect(requestEdit).toHaveBeenCalledWith("/nieuw");
+  });
+});
