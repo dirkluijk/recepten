@@ -1,6 +1,7 @@
 import { BookOpen, Plus, Search, Settings2 } from "lucide-react";
 import { NavLink, useMatch, useNavigate } from "react-router";
 import { useEditor } from "../auth/editor.tsx";
+import { holdKeyboard } from "../lib/keyboardProxy.ts";
 import { useOffline } from "../offline/context.ts";
 import { iconProps } from "./icons.ts";
 
@@ -9,6 +10,17 @@ export function TabBar() {
   const { requestEdit } = useEditor();
   const { online } = useOffline();
   const managing = useMatch("/beheer") !== null;
+  const onOverview = useMatch("/") !== null;
+
+  const search = () => {
+    const field = document.querySelector<HTMLInputElement>(".search input[type='search']");
+    if (onOverview && field) {
+      field.focus();
+      return;
+    }
+    holdKeyboard();
+    navigate("/", { state: { focusSearch: true } });
+  };
   const offlineTitle = online ? undefined : "Bewerken kan weer zodra je online bent.";
   return (
     <nav className="tabbar" aria-label="Menu">
@@ -16,7 +28,7 @@ export function TabBar() {
         <BookOpen {...iconProps} size={23} />
         Recepten
       </NavLink>
-      <button type="button" onClick={() => navigate("/", { state: { focusSearch: true } })}>
+      <button type="button" onClick={search}>
         <Search {...iconProps} size={23} />
         Zoeken
       </button>

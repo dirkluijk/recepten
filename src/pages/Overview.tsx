@@ -21,6 +21,7 @@ import {
   filtersFromParams,
   filtersToParams,
 } from "../lib/filter.ts";
+import { focusAndRelease } from "../lib/keyboardProxy.ts";
 import { useSheetExit } from "../lib/motion.ts";
 import { OfflineIndicator } from "../offline/OfflineStatus.tsx";
 
@@ -52,7 +53,7 @@ function OverviewContent({ book }: { book: Book }) {
 
   useEffect(() => {
     if ((location.state as { focusSearch?: boolean } | null)?.focusSearch) {
-      searchRef.current?.focus();
+      focusAndRelease(searchRef.current);
     }
   }, [location.state]);
 
