@@ -53,10 +53,14 @@ Reading is public. Editing needs a passkey (Better Auth on D1). Only the address
   `npx wrangler secret put EDITOR_EMAILS` (comma-separated). Neither goes into the repo.
 - An editor joins with a one-time invite link: `npm run invite -- <email>` locally, or
   `npm run invite -- <email> --remote --origin https://<app-host>`. The link is valid for 7 days
-  and works once. It signs the editor in and asks for a passkey.
-- Recovery is a second passkey: on `/account` a signed-in editor adds one for another device.
-- Write routes live under `/api/edit/*` and answer 401 without an editor session. Sessions last a
-  year and slide forward on use.
+  and stops working once that editor has a passkey. It signs the editor in and asks for a passkey.
+- Recovery is a second passkey: on `/account` a signed-in editor adds one for another device. A
+  session older than a day first confirms with an existing passkey. The last passkey cannot be
+  removed.
+- Write routes live under `/api/edit/*`: 403 when the `Origin` is not the app itself, 401 without
+  an editor session. Sessions last a year and slide forward on use.
+- `/api/auth/*` is rate limited per IP with the Workers rate limiting binding `AUTH_RATE_LIMIT`.
+- Auth answers 500 when `BETTER_AUTH_SECRET` is missing or shorter than 32 characters.
 
 ## Preview deploy
 
