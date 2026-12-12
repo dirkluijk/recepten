@@ -4,6 +4,7 @@ import type { Recipe } from "../../shared/types.ts";
 import { iconProps } from "../components/icons.ts";
 import { Photo } from "../components/Photo.tsx";
 import { useReloadBook } from "../data/book.tsx";
+import { AiPhoto } from "./AiPhoto.tsx";
 import { resizeImage } from "./resize.ts";
 
 async function check(response: Response) {
@@ -109,6 +110,7 @@ export function PhotoEditor({ recipe, online }: { recipe: Recipe | null; online:
           </button>
         )}
       </div>
+      <AiPhoto recipe={recipe} online={online} />
       {busy && <p role="status">Bezig met de foto…</p>}
       {error && <p role="alert">{error}</p>}
     </div>

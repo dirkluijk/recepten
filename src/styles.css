@@ -1330,6 +1330,65 @@ h3 {
   pointer-events: none;
 }
 
+.ai-photo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.ai-candidate {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  margin: 0;
+}
+
+.ai-photo .ai-candidate img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--radius-lg);
+}
+
+.ai-candidate figcaption {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--color-text-subtle);
+}
+
+.ai-budget {
+  font-size: 13px;
+  color: var(--color-text-subtle);
+}
+
+.ai-photo [role="alert"] {
+  color: var(--color-danger);
+}
+
+.photo-queue {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.photo-queue h3 {
+  font-size: var(--text-lg);
+}
+
+.photo-queue .ai-photo {
+  align-items: flex-start;
+}
+
+.photo-queue-links {
+  display: flex;
+  gap: var(--space-4);
+  font-size: 14px;
+}
+
 /* Editor */
 
 .round-button.edit {

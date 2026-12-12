@@ -14,6 +14,7 @@ vi.mock("./resize.ts", () => ({
 afterEach(() => vi.unstubAllGlobals());
 
 const recipe = recipes[0] as Recipe;
+const usage = { remaining: 9000, images: { "4b": 85, "9b": 6 } };
 
 function renderEditor(withPhoto: boolean, reload = vi.fn(async () => {})) {
   render(
@@ -30,7 +31,8 @@ function renderEditor(withPhoto: boolean, reload = vi.fn(async () => {})) {
 describe("PhotoEditor", () => {
   it("uploads a resized photo and reloads the book", async () => {
     const calls: { url: string; method: string; type: string | null }[] = [];
-    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
+      if ((init.method ?? "GET") === "GET") return Response.json(usage);
       calls.push({
         url,
         method: init.method ?? "GET",
@@ -54,7 +56,8 @@ describe("PhotoEditor", () => {
 
   it("removes a photo", async () => {
     const calls: string[] = [];
-    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
+      if ((init.method ?? "GET") === "GET") return Response.json(usage);
       calls.push(`${init.method} ${url}`);
       return new Response(null, { status: 204 });
     });

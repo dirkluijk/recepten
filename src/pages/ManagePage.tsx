@@ -12,6 +12,7 @@ import { TopBar } from "../components/TopBar.tsx";
 import { useBook, useReloadBook } from "../data/book.tsx";
 import { useOffline } from "../offline/context.ts";
 import { OfflineBanner } from "../offline/OfflineStatus.tsx";
+import { ManagePhotos } from "./ManagePhotos.tsx";
 import { ManageUnits } from "./ManageUnits.tsx";
 
 const colorNames: Record<(typeof chapterColors)[number], string> = {
@@ -144,6 +145,7 @@ export function ManagePage() {
         </section>
 
         <ManageUnits units={book.units} online={online} send={send} run={run} />
+        <ManagePhotos recipes={book.recipes} online={online} />
       </main>
     </div>
   );
