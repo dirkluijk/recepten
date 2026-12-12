@@ -23,6 +23,7 @@ import {
   newKey,
   recipeToDraft,
 } from "../editor/draft.ts";
+import { PhotoEditor } from "../editor/PhotoEditor.tsx";
 import { formatAmountInput, parseIngredientLine } from "../editor/parse.ts";
 import { allCountries, countryFlag, countryName } from "../lib/country.ts";
 import { pickerUnits } from "../lib/units.ts";
@@ -185,6 +186,11 @@ function RecipeEditor({
             {error}
           </p>
         )}
+
+        <PhotoEditor
+          recipe={book.recipes.find((candidate) => candidate.slug === slug) ?? null}
+          online={online}
+        />
 
         <Field label="Naam">
           {(id) => (

@@ -12,6 +12,7 @@ const colors = ["terracotta", "saffron", "herb", "plum", "teal"];
 export const recipes: Recipe[] = fixtureRecipes.map((recipe, index) => ({
   ...recipe,
   id: index + 1,
+  photoSource: null,
   updatedAt: "2026-12-12T00:00:00.000Z",
 }));
 

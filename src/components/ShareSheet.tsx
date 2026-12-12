@@ -54,7 +54,7 @@ export function ShareSheet({
       >
         <h2 id="share-title">Delen</h2>
         <div className="share-card">
-          <Photo decorative />
+          <Photo decorative photoKey={recipe.photoKey} source={recipe.photoSource} />
           <div>
             <p className="share-card-title">{recipe.title}</p>
             <p className="share-card-url">{displayUrl(url)}</p>

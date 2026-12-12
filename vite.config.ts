@@ -48,7 +48,16 @@ export default defineConfig({
             urlPattern: ({ url, sameOrigin }) =>
               sameOrigin && url.pathname.startsWith("/api/photos/"),
             handler: "CacheFirst",
-            options: { cacheName: photoCache, expiration: { maxEntries: 1000 } },
+            // Photos of recipes you looked at, at most 150 and for half a year.
+            options: {
+              cacheName: photoCache,
+              expiration: {
+                maxEntries: 150,
+                maxAgeSeconds: 180 * 24 * 60 * 60,
+                purgeOnQuotaError: true,
+              },
+              cacheableResponse: { statuses: [200] },
+            },
           },
           {
             // Public reads only: auth and edit responses never go into the cache.

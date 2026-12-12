@@ -16,7 +16,7 @@ export function RecipeCard({ recipe, labels }: { recipe: Recipe; labels: Label[]
   return (
     <li className="card">
       <Link to={`/recept/${recipe.slug}`}>
-        <Photo decorative />
+        <Photo decorative photoKey={recipe.photoKey} source={recipe.photoSource} />
         <span className="card-title">{recipe.title}</span>
       </Link>
       <span className="card-meta">

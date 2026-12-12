@@ -4,6 +4,7 @@ import { RecipeLabels } from "../components/Labels.tsx";
 import { formatAmount, formatServings, scaleAmount, servingsFactor } from "../lib/amount.ts";
 import { displayUrl, recipeUrl } from "../lib/share.ts";
 import { unitLabel } from "../lib/units.ts";
+import { photoUrl } from "../offline/caches.ts";
 
 /** One recipe on one A4 page, see "Print" in the design spec. */
 export function PrintRecipe({
@@ -41,6 +42,9 @@ export function PrintRecipe({
       </div>
       <div className="paper-grid">
         <section>
+          {recipe.photoKey && (
+            <img className="paper-photo" src={photoUrl(recipe.photoKey)} alt="" loading="lazy" />
+          )}
           <h3>Ingrediënten</h3>
           {recipe.ingredientGroups.map((group, groupIndex) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: groups have no ids

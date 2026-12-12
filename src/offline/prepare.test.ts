@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Recipe } from "../../shared/types.ts";
 import { recipes } from "../test/render.tsx";
-import { apiCache, photoCache } from "./caches.ts";
+import { apiCache } from "./caches.ts";
 import { prepareOffline } from "./prepare.ts";
 
 function fakeCaches(initial: Record<string, string[]>) {
@@ -23,27 +23,27 @@ afterEach(() => {
 });
 
 describe("prepareOffline", () => {
-  it("fetches whatever the service worker has not cached yet, including photos", async () => {
+  it("fetches the book data the service worker has not cached yet, but no photos", async () => {
     const store = fakeCaches({ [apiCache]: ["/api/chapters", "/api/labels", "/api/units"] });
     const fetched: string[] = [];
     vi.stubGlobal("fetch", async (url: string) => {
       fetched.push(url);
-      const cacheName = url.startsWith("/api/photos/") ? photoCache : apiCache;
-      store.set(cacheName, new Set([...(store.get(cacheName) ?? []), url]));
+      store.set(apiCache, new Set([...(store.get(apiCache) ?? []), url]));
       return new Response("");
     });
 
     expect(await prepareOffline(withPhoto, true)).toBe(true);
-    expect(fetched).toEqual(["/api/recipes", "/api/photos/pasta.jpg"]);
+    expect(fetched).toEqual(["/api/recipes"]);
   });
 
   it("only checks the cache while offline", async () => {
-    fakeCaches({ [apiCache]: ["/api/chapters", "/api/labels", "/api/units", "/api/recipes"] });
+    fakeCaches({ [apiCache]: ["/api/chapters", "/api/labels", "/api/units"] });
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);
 
-    expect(await prepareOffline(recipes, false)).toBe(true);
-    expect(await prepareOffline(withPhoto, false)).toBe(false);
+    expect(await prepareOffline(recipes, false)).toBe(false);
+    fakeCaches({ [apiCache]: ["/api/chapters", "/api/labels", "/api/units", "/api/recipes"] });
+    expect(await prepareOffline(withPhoto, false)).toBe(true);
     expect(fetch).not.toHaveBeenCalled();
   });
 });

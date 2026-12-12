@@ -87,7 +87,12 @@ function RecipeContent({ recipe, book }: { recipe: Recipe; book: Book }) {
       <article className="recipe screen-only">
         <div className="recipe-side">
           <div className="recipe-photo">
-            <Photo />
+            <Photo
+              photoKey={recipe.photoKey}
+              source={recipe.photoSource}
+              alt={`Foto van ${recipe.title}`}
+              eager
+            />
             <Link to="/" className="round-button back" aria-label="Terug">
               <ChevronLeft {...iconProps} size={20} />
             </Link>
