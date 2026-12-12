@@ -30,7 +30,7 @@ Units become a table (singular, plural, order, optional kind for later conversio
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-Migration 0007 adds the units table (name in singular, plural, kind gewicht/volume/stuk or none, position) with 26 units, and normalizes ingredients.unit: gr to g, bollen/bolletje to bol, tenen to teen, st/stuks to stuk, zakje(s) to zak, potje to pot, plakjes to plak, blaadjes to blad, snufje to snuf, scheutje to scheut, stronken to stronk (added as a unit). Any other unit still in use becomes a unit of its own, so nothing is lost: on the imported book that is only 'mg' (Geroosterde aubergine, 50 mg saffraan), which waits for Dirk. 'Geen' is no unit (NULL), not a row.
+Migration 0007 adds the units table (name in singular, plural, kind gewicht/volume/stuk or none, position) with 26 units, and normalizes ingredients.unit: gr to g, bollen/bolletje to bol, tenen to teen, st/stuks to stuk, zakje(s) to zak, potje to pot, plakjes to plak, blaadjes to blad, snufje to snuf, scheutje to scheut, stronken to stronk (added as a unit). Any other unit still in use becomes a unit of its own, so nothing is lost: on the imported book that is only 'mg' (Geroosterde aubergine, 50 mg saffraan); Dirk keeps it as written and mg stays in the list (2026-12-12). 'Geen' is no unit (NULL), not a row.
 
 ingredients.unit keeps the singular name instead of a foreign key, so the recipe API and the import keep their shape; renaming a unit updates the ingredients in the same batch. GET /api/units is public (with usage, cached for offline), /api/edit/units adds, renames, reorders (PUT /order with every id) and deletes only unused units (409 with the number of recipes). Recipe writes refuse units that are not in the list.
 
