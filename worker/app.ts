@@ -1,9 +1,30 @@
 import { Hono } from "hono";
+import { createAuth } from "./auth/auth.ts";
+import { isEditor } from "./auth/editors.ts";
 import { getRecipe, listChapters, listLabels, listRecipes } from "./db/recipes.ts";
 
-export const app = new Hono<{ Bindings: Env }>().basePath("/api");
+interface Editor {
+  id: string;
+  email: string;
+}
+
+export const app = new Hono<{ Bindings: Env; Variables: { editor: Editor } }>().basePath("/api");
 
 app.get("/health", (c) => c.json({ status: "ok" }));
+
+app.on(["GET", "POST"], "/auth/*", (c) => createAuth(c.env, c.req.raw).handler(c.req.raw));
+
+// Everything that writes lives under /api/edit and needs an editor session. Reads stay public.
+app.use("/edit/*", async (c, next) => {
+  const session = await createAuth(c.env, c.req.raw).api.getSession({
+    headers: c.req.raw.headers,
+  });
+  if (!session || !isEditor(c.env, session.user.email)) {
+    return c.json({ error: "Unauthorized" }, 401);
+  }
+  c.set("editor", { id: session.user.id, email: session.user.email });
+  await next();
+});
 
 app.get("/chapters", async (c) => c.json(await listChapters(c.env.DB)));
 

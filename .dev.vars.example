@@ -1,0 +1,3 @@
+# Copy to .dev.vars for local development. Production values are Wrangler secrets.
+BETTER_AUTH_SECRET=local-development-secret-change-me-0123456789
+EDITOR_EMAILS=editor@example.test,partner@example.test

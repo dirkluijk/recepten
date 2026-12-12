@@ -22,7 +22,13 @@ export default defineConfig(async () => {
           plugins: [
             cloudflareTest({
               wrangler: { configPath: "./wrangler.jsonc" },
-              miniflare: { bindings: { TEST_MIGRATIONS: migrations } },
+              miniflare: {
+                bindings: {
+                  TEST_MIGRATIONS: migrations,
+                  BETTER_AUTH_SECRET: "test-secret-0123456789-0123456789-0123456789",
+                  EDITOR_EMAILS: "editor@example.test, Partner@Example.test",
+                },
+              },
             }),
           ],
           test: {
