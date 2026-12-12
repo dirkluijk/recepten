@@ -1,6 +1,20 @@
 import { Hono } from "hono";
+import type { z } from "zod";
+import { chapterBody, labelBody, recipeBody } from "../shared/schema.ts";
 import { createAuth } from "./auth/auth.ts";
 import { isEditor } from "./auth/editors.ts";
+import {
+  createChapter,
+  createLabel,
+  createRecipe,
+  deleteChapter,
+  deleteLabel,
+  deleteRecipe,
+  InputError,
+  updateChapter,
+  updateLabel,
+  updateRecipe,
+} from "./db/editing.ts";
 import { getRecipe, listChapters, listLabels, listRecipes } from "./db/recipes.ts";
 
 interface Editor {
@@ -44,9 +58,71 @@ app.get("/recipes/:slug", async (c) => {
   return recipe ? c.json(recipe) : c.json({ error: "Not found" }, 404);
 });
 
+async function parse<T>(request: Request, schema: z.ZodType<T>): Promise<T> {
+  const body: unknown = await request.json().catch(() => {
+    throw new InputError("De invoer is geen geldige JSON.");
+  });
+  const result = schema.safeParse(body);
+  if (!result.success) {
+    const issue = result.error.issues[0];
+    const where = issue?.path.length ? ` (${issue.path.join(".")})` : "";
+    throw new InputError(`${issue?.message ?? "Ongeldige invoer"}${where}`);
+  }
+  return result.data;
+}
+
+app.post("/edit/recipes", async (c) => {
+  const slug = await createRecipe(c.env.DB, await parse(c.req.raw, recipeBody));
+  return c.json({ slug }, 201);
+});
+
+app.put("/edit/recipes/:slug", async (c) => {
+  const slug = c.req.param("slug");
+  await updateRecipe(c.env.DB, slug, await parse(c.req.raw, recipeBody));
+  return c.json({ slug });
+});
+
+app.delete("/edit/recipes/:slug", async (c) => {
+  await deleteRecipe(c.env.DB, c.req.param("slug"));
+  return c.body(null, 204);
+});
+
+app.post("/edit/chapters", async (c) => {
+  const slug = await createChapter(c.env.DB, await parse(c.req.raw, chapterBody));
+  return c.json({ slug }, 201);
+});
+
+app.put("/edit/chapters/:slug", async (c) => {
+  await updateChapter(c.env.DB, c.req.param("slug"), await parse(c.req.raw, chapterBody));
+  return c.json({ slug: c.req.param("slug") });
+});
+
+app.delete("/edit/chapters/:slug", async (c) => {
+  await deleteChapter(c.env.DB, c.req.param("slug"));
+  return c.body(null, 204);
+});
+
+app.post("/edit/labels", async (c) => {
+  const slug = await createLabel(c.env.DB, await parse(c.req.raw, labelBody));
+  return c.json({ slug }, 201);
+});
+
+app.put("/edit/labels/:slug", async (c) => {
+  await updateLabel(c.env.DB, c.req.param("slug"), await parse(c.req.raw, labelBody));
+  return c.json({ slug: c.req.param("slug") });
+});
+
+app.delete("/edit/labels/:slug", async (c) => {
+  await deleteLabel(c.env.DB, c.req.param("slug"));
+  return c.body(null, 204);
+});
+
 app.notFound((c) => c.json({ error: "Not found" }, 404));
 
 app.onError((error, c) => {
+  if (error instanceof InputError) {
+    return c.json({ error: error.message }, error.status);
+  }
   console.error(error);
   return c.json({ error: "Internal error" }, 500);
 });

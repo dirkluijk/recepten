@@ -1,0 +1,201 @@
+import type { ChapterBody, LabelBody, RecipeBody } from "../../shared/schema.ts";
+import { childStatements, insertRecipe } from "./recipes.ts";
+
+/** A problem with the input that the editor can show next to the form. */
+export class InputError extends Error {
+  status: 400 | 404 | 409;
+
+  constructor(message: string, status: 400 | 404 | 409 = 400) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export function slugify(text: string): string {
+  const slug = text
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .replace(/&/g, " en ")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80)
+    .replace(/-+$/g, "");
+  return slug || "recept";
+}
+
+async function uniqueSlug(db: D1Database, table: "recipes" | "chapters" | "labels", base: string) {
+  const { results } = await db
+    .prepare(`SELECT slug FROM ${table} WHERE slug = ? OR slug LIKE ?`)
+    .bind(base, `${base}-%`)
+    .all<{ slug: string }>();
+  const taken = new Set(results.map((row) => row.slug));
+  if (!taken.has(base)) return base;
+  let suffix = 2;
+  while (taken.has(`${base}-${suffix}`)) suffix++;
+  return `${base}-${suffix}`;
+}
+
+/** Checks references the schema cannot: the chapter exists and "mogelijk" is allowed. */
+async function checkReferences(db: D1Database, body: RecipeBody) {
+  const chapter = await db
+    .prepare("SELECT id FROM chapters WHERE slug = ?")
+    .bind(body.chapter)
+    .first<{ id: number }>();
+  if (!chapter) {
+    throw new InputError(`Onbekend hoofdstuk: ${body.chapter}`);
+  }
+  const { results } = await db
+    .prepare("SELECT slug, allows_possible FROM labels")
+    .all<{ slug: string; allows_possible: number }>();
+  const labels = new Map(results.map((row) => [row.slug, row.allows_possible === 1]));
+  const seen = new Set<string>();
+  for (const label of body.labels) {
+    if (!labels.has(label.slug)) {
+      throw new InputError(`Onbekend label: ${label.slug}`);
+    }
+    if (label.possible && !labels.get(label.slug)) {
+      throw new InputError(`Het label ${label.slug} kan niet 'mogelijk' zijn.`);
+    }
+    if (seen.has(label.slug)) {
+      throw new InputError(`Het label ${label.slug} staat er twee keer in.`);
+    }
+    seen.add(label.slug);
+  }
+  return chapter.id;
+}
+
+const nextNumber = "(SELECT coalesce(max(number), 0) + 1 FROM recipes WHERE chapter_id = ?)";
+
+export async function createRecipe(db: D1Database, body: RecipeBody): Promise<string> {
+  const chapterId = await checkReferences(db, body);
+  const slug = await uniqueSlug(db, "recipes", slugify(body.title));
+  const next = await db
+    .prepare(`SELECT ${nextNumber} AS number`)
+    .bind(chapterId)
+    .first<{ number: number }>();
+  await insertRecipe(db, { ...body, slug, number: next?.number ?? 1, photoKey: null });
+  return slug;
+}
+
+/** Replaces the recipe's content in one batch. The slug stays, so shared links keep working. */
+export async function updateRecipe(db: D1Database, slug: string, body: RecipeBody) {
+  const chapterId = await checkReferences(db, body);
+  const existing = await db
+    .prepare("SELECT id, chapter_id FROM recipes WHERE slug = ?")
+    .bind(slug)
+    .first<{ id: number; chapter_id: number }>();
+  if (!existing) {
+    throw new InputError("Dit recept bestaat niet (meer).", 404);
+  }
+  const moved = existing.chapter_id !== chapterId;
+  await db.batch([
+    db
+      .prepare(
+        `UPDATE recipes SET title = ?, chapter_id = ?, number = ${moved ? nextNumber : "number"},
+           country_code = ?, servings_min = ?, servings_max = ?, note = ?,
+           updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+         WHERE id = ?`,
+      )
+      .bind(
+        body.title,
+        chapterId,
+        ...(moved ? [chapterId] : []),
+        body.countryCode,
+        body.servings?.min ?? null,
+        body.servings?.max ?? null,
+        body.note,
+        existing.id,
+      ),
+    db.prepare("DELETE FROM recipe_labels WHERE recipe_id = ?").bind(existing.id),
+    db.prepare("DELETE FROM ingredient_groups WHERE recipe_id = ?").bind(existing.id),
+    db.prepare("DELETE FROM steps WHERE recipe_id = ?").bind(existing.id),
+    ...childStatements(db, slug, body),
+  ]);
+}
+
+export async function deleteRecipe(db: D1Database, slug: string) {
+  const result = await db.prepare("DELETE FROM recipes WHERE slug = ?").bind(slug).run();
+  if (result.meta.changes === 0) {
+    throw new InputError("Dit recept bestaat niet (meer).", 404);
+  }
+}
+
+export async function createChapter(db: D1Database, body: ChapterBody): Promise<string> {
+  const slug = await uniqueSlug(db, "chapters", slugify(body.name));
+  await db
+    .prepare(
+      `INSERT INTO chapters (slug, name, color, position)
+       VALUES (?, ?, ?, (SELECT coalesce(max(position), 0) + 1 FROM chapters))`,
+    )
+    .bind(slug, body.name, body.color)
+    .run();
+  return slug;
+}
+
+export async function updateChapter(db: D1Database, slug: string, body: ChapterBody) {
+  const result = await db
+    .prepare("UPDATE chapters SET name = ?, color = ? WHERE slug = ?")
+    .bind(body.name, body.color, slug)
+    .run();
+  if (result.meta.changes === 0) {
+    throw new InputError("Dit hoofdstuk bestaat niet (meer).", 404);
+  }
+}
+
+/** Only an empty chapter can go, so no recipe ever loses its chapter. */
+export async function deleteChapter(db: D1Database, slug: string) {
+  const result = await db
+    .prepare(
+      `DELETE FROM chapters WHERE slug = ?
+         AND NOT EXISTS (SELECT 1 FROM recipes WHERE chapter_id = chapters.id)`,
+    )
+    .bind(slug)
+    .run();
+  if (result.meta.changes === 0) {
+    const exists = await db.prepare("SELECT 1 FROM chapters WHERE slug = ?").bind(slug).first();
+    throw exists
+      ? new InputError("Er staan nog recepten in dit hoofdstuk.", 409)
+      : new InputError("Dit hoofdstuk bestaat niet (meer).", 404);
+  }
+}
+
+export async function createLabel(db: D1Database, body: LabelBody): Promise<string> {
+  const slug = await uniqueSlug(db, "labels", slugify(body.name));
+  await db
+    .prepare(
+      `INSERT INTO labels (slug, name, icon, allows_possible, position)
+       VALUES (?, ?, ?, ?, (SELECT coalesce(max(position), 0) + 1 FROM labels))`,
+    )
+    .bind(slug, body.name, body.icon, body.allowsPossible ? 1 : 0)
+    .run();
+  return slug;
+}
+
+export async function updateLabel(db: D1Database, slug: string, body: LabelBody) {
+  // Turning "mogelijk" off would silently change "vegan mogelijk" into "vegan".
+  const result = await db
+    .prepare(
+      `UPDATE labels SET name = ?, icon = ?, allows_possible = ?
+       WHERE slug = ?
+         AND (? = 1 OR NOT EXISTS (
+           SELECT 1 FROM recipe_labels WHERE label_id = labels.id AND possible = 1
+         ))`,
+    )
+    .bind(body.name, body.icon, body.allowsPossible ? 1 : 0, slug, body.allowsPossible ? 1 : 0)
+    .run();
+  if (result.meta.changes === 0) {
+    const exists = await db.prepare("SELECT 1 FROM labels WHERE slug = ?").bind(slug).first();
+    throw exists
+      ? new InputError("Er zijn nog recepten met dit label als 'mogelijk'.", 409)
+      : new InputError("Dit label bestaat niet (meer).", 404);
+  }
+}
+
+/** Removes the label and with it the label from every recipe. */
+export async function deleteLabel(db: D1Database, slug: string) {
+  const result = await db.prepare("DELETE FROM labels WHERE slug = ?").bind(slug).run();
+  if (result.meta.changes === 0) {
+    throw new InputError("Dit label bestaat niet (meer).", 404);
+  }
+}

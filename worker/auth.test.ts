@@ -265,7 +265,7 @@ describe("edit routes", () => {
     await createInvite("editor-code-1", "editor@example.test");
     const cookie = sessionCookie(await redeem("editor-code-1"));
 
-    const response = await request("/api/edit/recipes", {
+    const response = await request("/api/edit/nothing-here", {
       method: "POST",
       body: "{}",
       headers: { cookie },

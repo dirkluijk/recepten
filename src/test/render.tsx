@@ -39,6 +39,7 @@ export const labels: Label[] = [
   name,
   icon,
   position: index + 1,
+  allowsPossible: slug === "vegan" || slug === "alcoholvrij",
 }));
 
 export function renderApp(

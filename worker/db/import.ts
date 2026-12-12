@@ -1,48 +1,11 @@
 import { z } from "zod";
+import { recipeInput } from "../../shared/schema.ts";
 import type { RecipeInput } from "../../shared/types.ts";
 import { insertRecipe } from "./recipes.ts";
 
 // Turns an import file (an array of RecipeInput, see docs/data-model.md) into plain SQL that
 // `wrangler d1 execute --file` can run locally or remotely. The SQL comes from insertRecipe run
 // against a recorder, so it is exactly what the Worker would write.
-
-const amount = z
-  .strictObject({ min: z.number().nonnegative(), max: z.number().nullable() })
-  .refine((a) => a.max === null || a.max >= a.min, { error: "max is below min" });
-
-const recipeInput = z.strictObject({
-  slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
-  title: z.string().min(1),
-  chapter: z.string().min(1),
-  number: z.number().int().positive().nullable(),
-  countryCode: z
-    .string()
-    .regex(/^[A-Z]{2}$/)
-    .nullable(),
-  servings: z
-    .strictObject({ min: z.number().int().positive(), max: z.number().int().nullable() })
-    .refine((s) => s.max === null || s.max >= s.min, { error: "max is below min" })
-    .nullable(),
-  labels: z.array(z.strictObject({ slug: z.string().min(1), possible: z.boolean() })),
-  ingredientGroups: z
-    .array(
-      z.strictObject({
-        name: z.string().min(1).nullable(),
-        ingredients: z.array(
-          z.strictObject({
-            amount: amount.nullable(),
-            unit: z.string().min(1).nullable(),
-            name: z.string().min(1),
-            note: z.string().min(1).nullable(),
-          }),
-        ),
-      }),
-    )
-    .min(1),
-  steps: z.array(z.string().min(1)),
-  note: z.string().min(1).nullable(),
-  photoKey: z.string().min(1).nullable(),
-}) satisfies z.ZodType<RecipeInput>;
 
 /** Validates an import file. Throws with the slug (or index) of the first invalid recipe. */
 export function parseRecipeInputs(value: unknown): RecipeInput[] {

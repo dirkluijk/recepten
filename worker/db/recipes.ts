@@ -74,11 +74,23 @@ export async function listChapters(db: D1Database): Promise<Chapter[]> {
   }));
 }
 
+interface LabelRow {
+  id: number;
+  slug: string;
+  name: string;
+  icon: string;
+  position: number;
+  allows_possible: number;
+}
+
 export async function listLabels(db: D1Database): Promise<Label[]> {
   const { results } = await db
-    .prepare("SELECT id, slug, name, icon, position FROM labels ORDER BY position")
-    .all<Label>();
-  return results;
+    .prepare("SELECT id, slug, name, icon, position, allows_possible FROM labels ORDER BY position")
+    .all<LabelRow>();
+  return results.map(({ allows_possible, ...label }) => ({
+    ...label,
+    allowsPossible: allows_possible === 1,
+  }));
 }
 
 const recipeColumns = `r.id, r.slug, r.title, c.slug AS chapter, r.number, r.country_code,
@@ -240,6 +252,27 @@ export async function insertRecipe(db: D1Database, input: RecipeInput): Promise<
         input.photoKey,
       ),
   ];
+  statements.push(...childStatements(db, input.slug, input));
+  statements.push(db.prepare(`SELECT ${recipeId} AS id`).bind(input.slug));
+
+  const results = await db.batch<{ id: number }>(statements);
+  const id = results.at(-1)?.results[0]?.id;
+  if (id === undefined) {
+    throw new Error(`Could not insert recipe ${input.slug}`);
+  }
+  return id;
+}
+
+const recipeIdBySlug = "(SELECT id FROM recipes WHERE slug = ?)";
+
+/** Inserts for the labels, steps and ingredient groups of the recipe with this slug. */
+export function childStatements(
+  db: D1Database,
+  slug: string,
+  input: Pick<RecipeInput, "labels" | "steps" | "ingredientGroups">,
+): D1PreparedStatement[] {
+  const recipeId = recipeIdBySlug;
+  const statements: D1PreparedStatement[] = [];
   for (const label of input.labels) {
     statements.push(
       db
@@ -247,14 +280,14 @@ export async function insertRecipe(db: D1Database, input: RecipeInput): Promise<
           `INSERT INTO recipe_labels (recipe_id, label_id, possible)
            VALUES (${recipeId}, (SELECT id FROM labels WHERE slug = ?), ?)`,
         )
-        .bind(input.slug, label.slug, label.possible ? 1 : 0),
+        .bind(slug, label.slug, label.possible ? 1 : 0),
     );
   }
   input.steps.forEach((text, index) => {
     statements.push(
       db
         .prepare(`INSERT INTO steps (recipe_id, position, text) VALUES (${recipeId}, ?, ?)`)
-        .bind(input.slug, index, text),
+        .bind(slug, index, text),
     );
   });
   input.ingredientGroups.forEach((group, groupIndex) => {
@@ -263,7 +296,7 @@ export async function insertRecipe(db: D1Database, input: RecipeInput): Promise<
         .prepare(
           `INSERT INTO ingredient_groups (recipe_id, position, name) VALUES (${recipeId}, ?, ?)`,
         )
-        .bind(input.slug, groupIndex, group.name),
+        .bind(slug, groupIndex, group.name),
     );
     group.ingredients.forEach((ingredient, index) => {
       statements.push(
@@ -274,7 +307,7 @@ export async function insertRecipe(db: D1Database, input: RecipeInput): Promise<
                ?, ?, ?, ?, ?, ?)`,
           )
           .bind(
-            input.slug,
+            slug,
             groupIndex,
             index,
             ingredient.amount?.min ?? null,
@@ -286,12 +319,5 @@ export async function insertRecipe(db: D1Database, input: RecipeInput): Promise<
       );
     });
   });
-  statements.push(db.prepare(`SELECT ${recipeId} AS id`).bind(input.slug));
-
-  const results = await db.batch<{ id: number }>(statements);
-  const id = results.at(-1)?.results[0]?.id;
-  if (id === undefined) {
-    throw new Error(`Could not insert recipe ${input.slug}`);
-  }
-  return id;
+  return statements;
 }

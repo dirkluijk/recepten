@@ -13,6 +13,8 @@ export interface Label {
   name: string;
   icon: string;
   position: number;
+  /** Whether recipes can have this label as "mogelijk" (vegan mogelijk). */
+  allowsPossible: boolean;
 }
 
 export interface RecipeLabel {

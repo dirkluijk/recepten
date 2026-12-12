@@ -1,0 +1,75 @@
+import { z } from "zod";
+import type { RecipeInput } from "./types.ts";
+
+// Validation shared by the import, the API and the editor.
+
+const amount = z
+  .strictObject({ min: z.number().nonnegative(), max: z.number().nullable() })
+  .refine((a) => a.max === null || a.max >= a.min, { error: "max is below min" });
+
+export const recipeInput = z.strictObject({
+  slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  title: z.string().min(1),
+  chapter: z.string().min(1),
+  number: z.number().int().positive().nullable(),
+  countryCode: z
+    .string()
+    .regex(/^[A-Z]{2}$/)
+    .nullable(),
+  servings: z
+    .strictObject({ min: z.number().int().positive(), max: z.number().int().nullable() })
+    .refine((s) => s.max === null || s.max >= s.min, { error: "max is below min" })
+    .nullable(),
+  labels: z.array(z.strictObject({ slug: z.string().min(1), possible: z.boolean() })),
+  ingredientGroups: z
+    .array(
+      z.strictObject({
+        name: z.string().min(1).nullable(),
+        ingredients: z.array(
+          z.strictObject({
+            amount: amount.nullable(),
+            unit: z.string().min(1).nullable(),
+            name: z.string().min(1),
+            note: z.string().min(1).nullable(),
+          }),
+        ),
+      }),
+    )
+    .min(1),
+  steps: z.array(z.string().min(1)),
+  note: z.string().min(1).nullable(),
+  photoKey: z.string().min(1).nullable(),
+}) satisfies z.ZodType<RecipeInput>;
+
+const slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+const name = z.string().trim().min(1, "Vul een naam in.").max(80);
+
+/** What the editor sends. The server picks the slug and the number within the chapter. */
+export const recipeBody = recipeInput
+  .omit({ slug: true, number: true, photoKey: true })
+  .extend({ title: z.string().trim().min(1, "Geef het recept een naam.").max(120) });
+
+export type RecipeBody = z.infer<typeof recipeBody>;
+
+export const chapterColors = [
+  "terracotta",
+  "saffron",
+  "herb",
+  "plum",
+  "teal",
+  "indigo",
+  "olive",
+  "blue",
+] as const;
+
+export const chapterBody = z.strictObject({ name, color: z.enum(chapterColors) });
+export type ChapterBody = z.infer<typeof chapterBody>;
+
+export const labelBody = z.strictObject({
+  name,
+  icon: z.string().min(1).max(40),
+  allowsPossible: z.boolean(),
+});
+export type LabelBody = z.infer<typeof labelBody>;
+
+export { slug as slugSchema };

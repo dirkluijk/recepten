@@ -1,0 +1,236 @@
+import { env, exports } from "cloudflare:workers";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { fixtureRecipes } from "../fixtures/recipes.ts";
+import type { RecipeBody } from "../shared/schema.ts";
+import type { Label, Recipe } from "../shared/types.ts";
+import { hashInviteCode } from "./auth/invite-code.ts";
+import { insertRecipe } from "./db/recipes.ts";
+
+const base = "http://localhost:5173";
+let cookie = "";
+
+function call(method: string, path: string, body?: unknown) {
+  return exports.default.fetch(`${base}${path}`, {
+    method,
+    headers: { origin: base, "content-type": "application/json", cookie },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+}
+
+const draft: RecipeBody = {
+  title: "Crème brûlée",
+  chapter: "desserts",
+  countryCode: "FR",
+  servings: { min: 4, max: null },
+  labels: [{ slug: "vegan", possible: true }],
+  ingredientGroups: [
+    {
+      name: null,
+      ingredients: [
+        { amount: { min: 500, max: null }, unit: "ml", name: "room", note: null },
+        { amount: { min: 2, max: 3 }, unit: "el", name: "suiker", note: "bruine" },
+        { amount: null, unit: null, name: "vanille", note: "naar smaak" },
+      ],
+    },
+  ],
+  steps: ["Verwarm de room.", "Karamelliseer de suiker."],
+  note: null,
+};
+
+beforeAll(async () => {
+  await env.DB.prepare("DELETE FROM invites").run();
+  await env.DB.prepare("INSERT INTO invites (code_hash, email, expires_at) VALUES (?, ?, ?)")
+    .bind(await hashInviteCode("edit-tests-1"), "editor@example.test", "2999-01-01T00:00:00.000Z")
+    .run();
+  const response = await exports.default.fetch(`${base}/api/auth/invite/redeem`, {
+    method: "POST",
+    headers: { origin: base, "content-type": "application/json" },
+    body: JSON.stringify({ code: "edit-tests-1" }),
+  });
+  cookie =
+    response.headers
+      .getSetCookie()
+      .find((value) => value.startsWith("better-auth.session_token="))
+      ?.split(";")[0] ?? "";
+});
+
+beforeEach(async () => {
+  await env.DB.exec("DELETE FROM recipes");
+  for (const recipe of fixtureRecipes) {
+    await insertRecipe(env.DB, recipe);
+  }
+  await env.DB.exec(
+    "DELETE FROM chapters WHERE slug NOT IN ('hoofdgerechten','soepen','sauzen','desserts','dranken')",
+  );
+  await env.DB.exec(
+    "DELETE FROM labels WHERE slug NOT IN ('groenten','vlees','vegan','mager','tijdrovend','alcoholvrij')",
+  );
+});
+
+const getRecipe = async (slug: string) =>
+  (await (await call("GET", `/api/recipes/${slug}`)).json()) as Recipe;
+
+describe("recipes", () => {
+  it("are created with a slug and the next number in their chapter", async () => {
+    const response = await call("POST", "/api/edit/recipes", draft);
+    expect(response.status).toBe(201);
+    const { slug } = (await response.json()) as { slug: string };
+    expect(slug).toBe("creme-brulee");
+
+    const recipe = await getRecipe(slug);
+    expect(recipe).toMatchObject({ ...draft, slug, number: 2, photoKey: null });
+
+    const again = (await (await call("POST", "/api/edit/recipes", draft)).json()) as {
+      slug: string;
+    };
+    expect(again.slug).toBe("creme-brulee-2");
+  });
+
+  it("are updated in place, keeping their slug", async () => {
+    const changed = {
+      ...draft,
+      title: "Appeltaart van oma",
+      chapter: "desserts",
+      labels: [],
+      steps: ["Alleen nog deze stap."],
+    };
+    expect((await call("PUT", "/api/edit/recipes/appeltaartje", changed)).status).toBe(200);
+
+    const recipe = await getRecipe("appeltaartje");
+    expect(recipe).toMatchObject({ ...changed, slug: "appeltaartje", number: 1 });
+  });
+
+  it("get a new number when they move to another chapter", async () => {
+    await call("PUT", "/api/edit/recipes/appeltaartje", { ...draft, chapter: "dranken" });
+
+    expect((await getRecipe("appeltaartje")).number).toBe(3);
+  });
+
+  it("are deleted", async () => {
+    expect((await call("DELETE", "/api/edit/recipes/appeltaartje")).status).toBe(204);
+    expect((await call("GET", "/api/recipes/appeltaartje")).status).toBe(404);
+    expect((await call("DELETE", "/api/edit/recipes/appeltaartje")).status).toBe(404);
+  });
+
+  it.each([
+    ["an empty title", { ...draft, title: "  " }, "Geef het recept een naam."],
+    ["an unknown chapter", { ...draft, chapter: "nergens" }, "Onbekend hoofdstuk: nergens"],
+    [
+      "an unknown label",
+      { ...draft, labels: [{ slug: "pittig", possible: false }] },
+      "Onbekend label: pittig",
+    ],
+    [
+      "'mogelijk' on a label that does not allow it",
+      { ...draft, labels: [{ slug: "vlees", possible: true }] },
+      "Het label vlees kan niet 'mogelijk' zijn.",
+    ],
+    [
+      "a range below its start",
+      {
+        ...draft,
+        ingredientGroups: [
+          {
+            name: null,
+            ingredients: [{ amount: { min: 3, max: 1 }, unit: null, name: "ei", note: null }],
+          },
+        ],
+      },
+      "max is below min",
+    ],
+  ])("are refused with %s", async (_, body, message) => {
+    const response = await call("POST", "/api/edit/recipes", body);
+
+    expect(response.status).toBe(400);
+    expect(((await response.json()) as { error: string }).error).toContain(message);
+  });
+
+  it("answer 404 when updating one that does not exist", async () => {
+    expect((await call("PUT", "/api/edit/recipes/bestaat-niet", draft)).status).toBe(404);
+  });
+});
+
+describe("chapters", () => {
+  it("are added, renamed and removed when empty", async () => {
+    const created = await call("POST", "/api/edit/chapters", {
+      name: "Bijgerechten",
+      color: "olive",
+    });
+    expect(created.status).toBe(201);
+
+    await call("PUT", "/api/edit/chapters/bijgerechten", {
+      name: "Bijgerechtjes",
+      color: "indigo",
+    });
+    const chapters = (await (await call("GET", "/api/chapters")).json()) as {
+      slug: string;
+      name: string;
+      color: string;
+    }[];
+    expect(chapters.at(-1)).toMatchObject({
+      slug: "bijgerechten",
+      name: "Bijgerechtjes",
+      color: "indigo",
+    });
+
+    expect((await call("DELETE", "/api/edit/chapters/bijgerechten")).status).toBe(204);
+  });
+
+  it("are kept while they still hold recipes", async () => {
+    const response = await call("DELETE", "/api/edit/chapters/desserts");
+
+    expect(response.status).toBe(409);
+  });
+
+  it("only take a known colour", async () => {
+    expect((await call("POST", "/api/edit/chapters", { name: "X", color: "pink" })).status).toBe(
+      400,
+    );
+  });
+});
+
+describe("labels", () => {
+  const labels = async () => (await (await call("GET", "/api/labels")).json()) as Label[];
+
+  it("say whether they can be 'mogelijk'", async () => {
+    const all = await labels();
+
+    expect(all.filter((label) => label.allowsPossible).map((label) => label.slug)).toEqual([
+      "vegan",
+      "alcoholvrij",
+    ]);
+  });
+
+  it("are added, renamed and removed together with their use in recipes", async () => {
+    await call("POST", "/api/edit/labels", {
+      name: "Pittig",
+      icon: "flame",
+      allowsPossible: false,
+    });
+    await call("PUT", "/api/edit/labels/pittig", {
+      name: "Heet",
+      icon: "flame",
+      allowsPossible: false,
+    });
+    expect((await labels()).at(-1)).toMatchObject({ slug: "pittig", name: "Heet" });
+
+    await call("PUT", "/api/edit/recipes/linzencurry", {
+      ...draft,
+      labels: [{ slug: "pittig", possible: false }],
+    });
+    expect((await getRecipe("linzencurry")).labels).toEqual([{ slug: "pittig", possible: false }]);
+
+    expect((await call("DELETE", "/api/edit/labels/pittig")).status).toBe(204);
+    expect((await getRecipe("linzencurry")).labels).toEqual([]);
+  });
+
+  it("keep 'mogelijk' while recipes use it", async () => {
+    const response = await call("PUT", "/api/edit/labels/vegan", {
+      name: "Vegan",
+      icon: "sprout",
+      allowsPossible: false,
+    });
+
+    expect(response.status).toBe(409);
+  });
+});

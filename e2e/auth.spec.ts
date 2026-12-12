@@ -122,7 +122,7 @@ test("the session survives a reload of the offline-ready app", async ({
   expect(session?.httpOnly).toBe(true);
   expect((session?.expires ?? 0) * 1000 - Date.now()).toBeGreaterThan(360 * 24 * 60 * 60 * 1000);
 
-  const edit = await newPage.request.post("/api/edit/recipes", {
+  const edit = await newPage.request.post("/api/edit/nothing-here", {
     data: {},
     headers: { origin: baseURL ?? "" },
   });
