@@ -115,6 +115,18 @@ Recipe photos live in the R2 bucket `recepten-photos` (binding `PHOTOS`) and are
 editor: the browser scales the photo to at most 1600 px and sends a JPEG. The service worker keeps
 the photos of recipes you looked at (at most 150, for half a year), not all of them.
 
+### AI images
+
+Editors can let Workers AI make a photo (binding `AI`): FLUX.2 Klein 4B at 1024x1024, or 9B on a
+retry. The result is a candidate in R2 under `candidates/` (expires after a day) until an editor
+approves it; then it becomes the recipe photo with the model id as its source, and the app labels
+it "AI-beeld". The free allocation is 10,000 neurons per UTC day (4B about 105, 9B about 1,364);
+`ai_usage` keeps an estimate per day and the API refuses with a clear message when it runs out.
+`/beheer` lists recipes without a photo one at a time; there is no bulk run on purpose.
+
+Workers AI only runs remotely. Tests and e2e run without it; use `RECEPTEN_REMOTE_AI=1 npm run dev`
+with a Wrangler login to try it locally (it uses the real daily budget).
+
 ## Offline
 
 The app is a PWA. The service worker (vite-plugin-pwa, Workbox) precaches the app shell and fonts,

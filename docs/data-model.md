@@ -62,7 +62,7 @@ It takes a `RecipeInput`, which is the JSON shape an import should produce, one 
 | --- | --- |
 | `chapters` | `slug`, `name`, `color` (design token: terracotta, saffron, herb, plum, teal), `position`. Seeded with the five chapters. |
 | `labels` | `slug`, `name`, `icon` (a Lucide icon name such as `timer`), `position`. Seeded with the six labels. |
-| `recipes` | `slug`, `title`, `chapter_id`, `number`, `country_code`, `servings_min`, `servings_max`, `note`, `photo_key`, timestamps. |
+| `recipes` | `slug`, `title`, `chapter_id`, `number`, `country_code`, `servings_min`, `servings_max`, `note`, `photo_key` (R2 key in `recepten-photos`), `photo_source` (`upload` or the Workers AI model id), timestamps. |
 | `recipe_labels` | `recipe_id`, `label_id`, `possible` (0 or 1). |
 | `ingredient_groups` | `recipe_id`, `position`, `name` (nullable). |
 | `ingredients` | `group_id`, `position`, `amount_min`, `amount_max`, `unit`, `name`, `note`. No `amount_min` means free text. |
@@ -70,6 +70,8 @@ It takes a `RecipeInput`, which is the JSON shape an import should produce, one 
 | `steps` | `recipe_id`, `position`, `text`. |
 
 Deleting a recipe cascades to its labels, groups, ingredients and steps.
+
+`ai_usage` keeps the estimated Workers AI neurons per UTC day (`day`, `neurons`).
 
 ## Auth tables
 
