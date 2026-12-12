@@ -56,11 +56,23 @@ Reading is public. Editing needs a passkey (Better Auth on D1). Only the address
   and stops working once that editor has a passkey. It signs the editor in and asks for a passkey.
 - Recovery is a second passkey: on `/account` a signed-in editor adds one for another device. A
   session older than a day first confirms with an existing passkey. The last passkey cannot be
-  removed.
+  removed. Deletes go through `/api/auth/editor/delete-passkey`, which counts and deletes in one
+  statement.
 - Write routes live under `/api/edit/*`: 403 when the `Origin` is not the app itself, 401 without
   an editor session. Sessions last a year and slide forward on use.
 - `/api/auth/*` is rate limited per IP with the Workers rate limiting binding `AUTH_RATE_LIMIT`.
 - Auth answers 500 when `BETTER_AUTH_SECRET` is missing or shorter than 32 characters.
+
+### Lost every device
+
+When an editor has no working passkey left, create a reset invite:
+
+```sh
+npm run invite -- <email> --reset-passkeys --remote --origin https://<app-host>
+```
+
+This removes that editor's passkeys and sessions and voids their older invites, in one batch with
+the new invite. The editor opens the new link and makes a passkey on the new device.
 
 ## Preview deploy
 
