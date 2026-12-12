@@ -2,6 +2,7 @@ import { Route, Routes } from "react-router";
 import { UpdatePrompt } from "./offline/UpdatePrompt.tsx";
 import { AccountPage } from "./pages/AccountPage.tsx";
 import { BookPage } from "./pages/BookPage.tsx";
+import { CookPage } from "./pages/CookPage.tsx";
 import { EditRecipePage } from "./pages/EditRecipePage.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
 import { ManagePage } from "./pages/ManagePage.tsx";
@@ -18,6 +19,7 @@ export function App() {
         <Route path="/" element={<Overview />} />
         <Route path="/recept/:slug" element={<RecipePage />} />
         <Route path="/boek" element={<BookPage />} />
+        <Route path="/recept/:slug/koken" element={<CookPage />} />
         <Route path="/nieuw" element={<EditRecipePage />} />
         <Route path="/recept/:slug/bewerken" element={<EditRecipePage />} />
         <Route path="/beheer" element={<ManagePage />} />

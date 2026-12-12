@@ -1,4 +1,4 @@
-import { ChevronLeft, Minus, Plus, Printer, Share } from "lucide-react";
+import { ChevronLeft, CookingPot, Minus, Plus, Printer, Share } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import type { Ingredient, Recipe, Servings } from "../../shared/types.ts";
@@ -117,6 +117,13 @@ function RecipeContent({ recipe, book }: { recipe: Recipe; book: Book }) {
             {recipe.countryCode && <Country code={recipe.countryCode} />}
             <RecipeLabels labels={recipe.labels} all={book.labels} />
             <div className="recipe-actions">
+              <Link
+                to={`/recept/${recipe.slug}/koken${target ? `?p=${target}` : ""}`}
+                className="button primary action-button"
+              >
+                <CookingPot {...iconProps} size={18} />
+                Start koken
+              </Link>
               <button
                 type="button"
                 className="button action-button"
