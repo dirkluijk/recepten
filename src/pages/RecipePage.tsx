@@ -17,6 +17,7 @@ import { formatAmount, formatServings, scaleAmount, servingsFactor } from "../li
 import { noteRecipeViewed } from "../lib/install.ts";
 import { unitLabel } from "../lib/units.ts";
 import { desktopQuery, useMediaQuery } from "../lib/useMediaQuery.ts";
+import { RecipeMenu } from "../menu/RecipeMenu.tsx";
 import { DownloadPdf } from "../print/DownloadPdf.tsx";
 import { PrintButton } from "../print/PrintButton.tsx";
 import { PrintRecipe } from "../print/PrintRecipe.tsx";
@@ -131,6 +132,7 @@ function RecipeContent({ recipe, book }: { recipe: Recipe; book: Book }) {
             <h1>{recipe.title}</h1>
             {recipe.countryCode && <Country code={recipe.countryCode} />}
             <RecipeLabels labels={recipe.labels} all={book.labels} />
+            <RecipeMenu recipe={recipe} />
             <div className="recipe-actions">
               <Link
                 to={`/recept/${recipe.slug}/koken${target ? `?p=${target}` : ""}`}

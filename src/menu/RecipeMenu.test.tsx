@@ -1,0 +1,118 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { MenuWeek } from "../../shared/types.ts";
+import { weekDates } from "../../shared/week.ts";
+import { renderApp } from "../test/render.tsx";
+
+const household = [
+  { id: "dirk@example.test", name: "Dirk" },
+  { id: "sam@example.test", name: "Sam" },
+];
+
+function serve(
+  info: { lastEaten: string | null; timesThisYear: number; nextPlanned: string | null } = {
+    lastEaten: "2026-11-29",
+    timesThisYear: 4,
+    nextPlanned: "2026-12-20",
+  },
+) {
+  const calls: { method: string; url: string; body: unknown }[] = [];
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
+    calls.push({
+      method: init.method ?? "GET",
+      url,
+      body: init.body ? JSON.parse(String(init.body)) : undefined,
+    });
+    if (url.startsWith("/api/menu/recipes/")) return Response.json(info);
+    const week = /\/api\/menu\/weeks\/(.+)$/.exec(url)?.[1];
+    if (week) {
+      const menu: MenuWeek = {
+        week,
+        household,
+        days: weekDates(week).map((date, index) => ({
+          date,
+          away: index === 4 ? household.map((member) => member.id) : [],
+          guests: 0,
+          dishes: [],
+        })),
+      };
+      return Response.json(menu);
+    }
+    return Response.json({ ok: true }, { status: 201 });
+  });
+  return calls;
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-16T10:00:00"));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  localStorage.clear();
+});
+
+describe("recipe page and the week menu", () => {
+  it("shows when the recipe was eaten and when it is planned", async () => {
+    const calls = serve();
+    renderApp("/recept/linzencurry", undefined, { editor: "editor" });
+
+    const block = await screen.findByRole("region", { name: "Weekmenu" });
+    expect(block.textContent).toContain("Laatst gegeten zo 29 nov · dit jaar 4 keer");
+    expect(within(block).getByRole("link", { name: "Wat aten we?" }).getAttribute("href")).toBe(
+      "/weekmenu/geschiedenis?datum=2026-11-29",
+    );
+    expect(block.textContent).toContain("Op het menu zo 20 dec");
+    expect(calls[0]?.url).toBe("/api/menu/recipes/linzencurry?today=2026-12-16");
+  });
+
+  it("shows nothing and asks nothing for visitors", () => {
+    const calls = serve();
+    renderApp("/recept/linzencurry");
+
+    expect(screen.queryByRole("region", { name: "Weekmenu" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Zet op het weekmenu" })).toBeNull();
+    expect(calls).toHaveLength(0);
+  });
+
+  it("hides itself when the session is gone", async () => {
+    const calls = serve();
+    vi.stubGlobal("fetch", async (url: string) => {
+      calls.push({ method: "GET", url, body: undefined });
+      return Response.json({ error: "Log in" }, { status: 401 });
+    });
+    renderApp("/recept/linzencurry", undefined, { editor: "editor" });
+
+    await waitFor(() => expect(calls).toHaveLength(1));
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Zet op het weekmenu" })).toBeNull(),
+    );
+    expect(screen.queryByRole("region", { name: "Weekmenu" })).toBeNull();
+  });
+
+  it("puts the recipe on a day of the menu", async () => {
+    const calls = serve({ lastEaten: null, timesThisYear: 0, nextPlanned: null });
+    renderApp("/recept/linzencurry", undefined, { editor: "editor" });
+
+    await userEvent.click(await screen.findByRole("button", { name: "Zet op het weekmenu" }));
+    const sheet = screen.getByRole("dialog", { name: "Linzencurry op het menu" });
+    await userEvent.click(within(sheet).getByRole("button", { name: "Volgende week" }));
+    expect(await within(sheet).findByRole("button", { name: /Vr 25/ })).toHaveProperty(
+      "disabled",
+      true,
+    );
+    await userEvent.click(within(sheet).getByRole("button", { name: /Wo 23/ }));
+    await userEvent.click(within(sheet).getByRole("button", { name: "Zet op woensdag" }));
+
+    await waitFor(() => expect(calls.some((call) => call.method === "POST")).toBe(true));
+    expect(calls.find((call) => call.method === "POST")).toEqual({
+      method: "POST",
+      url: "/api/menu/days/2026-12-23/recipes",
+      body: { recipe: "linzencurry" },
+    });
+    expect(await screen.findByText("Op het menu gezet")).toBeDefined();
+  });
+});

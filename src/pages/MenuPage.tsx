@@ -1,4 +1,4 @@
-import { ExternalLink, Link2, Pencil, Utensils } from "lucide-react";
+import { ExternalLink, History, Link2, Pencil, Utensils } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import type { MenuDay, MenuWeek, Recipe } from "../../shared/types.ts";
@@ -162,6 +162,10 @@ function MenuWeekView({ onUnauthorized }: { onUnauthorized: () => void }) {
             ))}
           </ol>
         )}
+        <Link to="/weekmenu/geschiedenis" className="history-link">
+          <History {...iconProps} size={16} />
+          Wat aten we?
+        </Link>
       </main>
 
       {editing && load.status === "ready" && (

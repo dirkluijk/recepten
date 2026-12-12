@@ -3340,3 +3340,175 @@ body:not(:has(.tabbar)) .install-card {
 .plan-bar .button[aria-disabled] {
   opacity: 0.45;
 }
+
+/* Week menu: history, month sheet and the recipe page */
+
+.history-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--space-6);
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+.history-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.history-head h1 {
+  flex: 1;
+}
+
+.history-jump {
+  margin: 0 0 var(--space-3);
+  font-size: 14px;
+}
+
+.history-week {
+  margin-bottom: var(--space-5);
+}
+
+.history-week h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.history-week > p {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: var(--color-text-subtle);
+}
+
+.history-week ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.history-week ul > li {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  font-size: 15px;
+}
+
+.history-week li[data-current] {
+  background: var(--color-surface-tint);
+}
+
+.history-week li em {
+  color: var(--color-text-subtle);
+}
+
+.history-recipe {
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.history-more {
+  width: 100%;
+}
+
+.month-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.month-head h2 {
+  margin: 0;
+  text-transform: capitalize;
+}
+
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin: var(--space-3) 0;
+  text-align: center;
+}
+
+.month-weekday {
+  font-size: 12px;
+  color: var(--color-text-subtle);
+}
+
+.month-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 44px;
+  padding-top: 6px;
+  border-radius: var(--radius-sm);
+  font-size: 15px;
+}
+
+.month-day span {
+  height: 12px;
+  line-height: 12px;
+  color: var(--color-accent);
+}
+
+.month-day[data-today] {
+  font-weight: 700;
+}
+
+.month-day[aria-pressed="true"] {
+  background: var(--color-text);
+  color: #fff;
+}
+
+.month-day[aria-pressed="true"] span {
+  color: #fff;
+}
+
+.eaten-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: var(--space-3);
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.eaten-info p {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+}
+
+.eaten-info p > svg:first-child {
+  margin-top: 2px;
+  flex: none;
+}
+
+.add-to-menu {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 14.5px;
+}
+
+.add-menu-days {
+  margin: var(--space-4) 0;
+}
+
+@media print {
+  .eaten-info,
+  .add-to-menu {
+    display: none;
+  }
+}

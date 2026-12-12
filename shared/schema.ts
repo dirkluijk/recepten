@@ -111,6 +111,9 @@ export const menuDayBody = z.strictObject({
 });
 export type MenuDayBody = z.infer<typeof menuDayBody>;
 
+/** "Zet op het weekmenu" from a recipe page. */
+export const menuAddBody = z.strictObject({ recipe: slug });
+
 /** A whole week from the plan screen, Monday to Sunday. */
 export const menuWeekBody = z.strictObject({ days: z.array(menuDayBody).length(7) });
 

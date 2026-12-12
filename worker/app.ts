@@ -4,6 +4,7 @@ import { z } from "zod";
 import {
   chapterBody,
   labelBody,
+  menuAddBody,
   menuDayBody,
   menuWeekBody,
   recipeBody,
@@ -31,7 +32,15 @@ import {
   updateLabel,
   updateRecipe,
 } from "./db/editing.ts";
-import { getWeek, putDay, putWeek } from "./db/menu.ts";
+import {
+  addRecipeToDay,
+  getHistory,
+  getMonthDates,
+  getRecipeInfo,
+  getWeek,
+  putDay,
+  putWeek,
+} from "./db/menu.ts";
 import { getRecipe, listChapters, listLabels, listRecipes } from "./db/recipes.ts";
 import { createUnit, deleteUnit, listUnits, reorderUnits, updateUnit } from "./db/units.ts";
 import { isAllowedHost } from "./host.ts";
@@ -98,6 +107,26 @@ app.use("/menu/*", async (c, next) => {
 app.use("/menu/*", requireEditor);
 
 app.get("/menu/weeks/:week", async (c) => c.json(await getWeek(c.env, c.req.param("week"))));
+
+app.get("/menu/history", async (c) => {
+  const before = c.req.query("before") ?? "";
+  const weeks = Math.min(Math.max(Number(c.req.query("weeks") ?? 8) || 8, 1), 26);
+  return c.json(await getHistory(c.env, before, weeks));
+});
+
+app.get("/menu/months/:month", async (c) =>
+  c.json(await getMonthDates(c.env, c.req.param("month"))),
+);
+
+app.get("/menu/recipes/:slug", async (c) =>
+  c.json(await getRecipeInfo(c.env, c.req.param("slug"), c.req.query("today") ?? "")),
+);
+
+app.post("/menu/days/:date/recipes", async (c) => {
+  const { recipe } = await parse(c.req.raw, menuAddBody);
+  await addRecipeToDay(c.env, c.req.param("date"), recipe, c.get("editor").email);
+  return c.json({ date: c.req.param("date") }, 201);
+});
 
 app.put("/menu/weeks/:week", async (c) => {
   const week = c.req.param("week");

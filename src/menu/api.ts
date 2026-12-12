@@ -1,5 +1,5 @@
 import type { MenuDayBody } from "../../shared/schema.ts";
-import type { MenuWeek } from "../../shared/types.ts";
+import type { HouseholdMember, MenuDay, MenuWeek } from "../../shared/types.ts";
 import { menuCache } from "./cache.ts";
 
 const readerKey = "recepten-menu-reader";
@@ -49,6 +49,50 @@ export async function saveWeek(week: string, days: MenuDayBody[]): Promise<void>
   if (!response.ok) {
     const data = (await response.json().catch(() => null)) as { error?: string } | null;
     throw new MenuError(data?.error ?? "Opslaan lukt niet.");
+  }
+}
+
+export interface MenuHistory {
+  household: HouseholdMember[];
+  weeks: { week: string; days: MenuDay[] }[];
+  next: string | null;
+}
+
+export interface RecipeMenuInfo {
+  lastEaten: string | null;
+  timesThisYear: number;
+  nextPlanned: string | null;
+}
+
+async function getJson<T>(path: string): Promise<T> {
+  const response = await fetch(path, { headers: { accept: "application/json" } });
+  if (response.status === 401) {
+    forgetMenu();
+    throw new MenuError("Log in om het weekmenu te zien.", true);
+  }
+  if (!response.ok) {
+    throw new MenuError("Het weekmenu laden lukt niet.");
+  }
+  return (await response.json()) as T;
+}
+
+export const fetchHistory = (before: string, weeks = 8) =>
+  getJson<MenuHistory>(`/api/menu/history?before=${before}&weeks=${weeks}`);
+
+export const fetchMonth = (month: string) => getJson<string[]>(`/api/menu/months/${month}`);
+
+export const fetchRecipeInfo = (slug: string, today: string) =>
+  getJson<RecipeMenuInfo>(`/api/menu/recipes/${encodeURIComponent(slug)}?today=${today}`);
+
+export async function addToMenu(date: string, recipe: string): Promise<void> {
+  const response = await fetch(`/api/menu/days/${date}/recipes`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ recipe }),
+  });
+  if (!response.ok) {
+    const data = (await response.json().catch(() => null)) as { error?: string } | null;
+    throw new MenuError(data?.error ?? "Op het menu zetten lukt niet.");
   }
 }
 

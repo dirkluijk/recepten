@@ -204,3 +204,94 @@ describe("week menu", () => {
     );
   });
 });
+
+describe("week menu history and recipes", () => {
+  const recipeDay = (slug: string): MenuDayBody => ({
+    away: [],
+    guests: 0,
+    dishes: [{ recipe: slug, text: "", url: null }],
+  });
+
+  it("lists earlier weeks newest first, only days with something on them", async () => {
+    await call("PUT", "/api/menu/days/2026-11-29", recipeDay("kip-uit-de-oven"));
+    await call("PUT", "/api/menu/days/2026-12-01", recipeDay("linzencurry"));
+    await call("PUT", "/api/menu/days/2026-12-03", {
+      away: ["editor@example.test", "partner@example.test"],
+      guests: 0,
+      dishes: [],
+    });
+    await call("PUT", "/api/menu/days/2026-12-14", recipeDay("linzencurry"));
+    await call("PUT", "/api/menu/days/2026-09-01", recipeDay("linzencurry"));
+
+    const response = await call("GET", "/api/menu/history?before=2026-12-14&weeks=3");
+    const history = (await response.json()) as {
+      weeks: { week: string; days: { date: string }[] }[];
+      next: string | null;
+    };
+
+    expect(history.weeks.map((w) => [w.week, w.days.map((d) => d.date)])).toEqual([
+      ["2026-W49", ["2026-12-01", "2026-12-03"]],
+      ["2026-W48", ["2026-11-29"]],
+    ]);
+    expect(history.next).toBe("2026-11-23");
+    const last = (await (
+      await call("GET", "/api/menu/history?before=2026-11-23&weeks=26")
+    ).json()) as { next: string | null; weeks: unknown[] };
+    expect(last.weeks).toHaveLength(1);
+    expect(last.next).toBeNull();
+  });
+
+  it("gives the dates with a dish in a month", async () => {
+    await call("PUT", "/api/menu/days/2026-11-29", recipeDay("kip-uit-de-oven"));
+    await call("PUT", "/api/menu/days/2026-11-30", {
+      away: ["editor@example.test"],
+      guests: 0,
+      dishes: [],
+    });
+
+    expect(await (await call("GET", "/api/menu/months/2026-11")).json()).toEqual(["2026-11-29"]);
+  });
+
+  it("tells when a recipe was eaten and when it is planned", async () => {
+    await call("PUT", "/api/menu/days/2026-01-05", recipeDay("linzencurry"));
+    await call("PUT", "/api/menu/days/2026-11-29", recipeDay("linzencurry"));
+    await call("PUT", "/api/menu/days/2025-11-29", recipeDay("linzencurry"));
+    await call("PUT", "/api/menu/days/2026-12-20", recipeDay("linzencurry"));
+
+    const info = await (await call("GET", "/api/menu/recipes/linzencurry?today=2026-12-16")).json();
+    expect(info).toEqual({ lastEaten: "2026-11-29", timesThisYear: 2, nextPlanned: "2026-12-20" });
+    const never = await (
+      await call("GET", "/api/menu/recipes/pompoensoep?today=2026-12-16")
+    ).json();
+    expect(never).toEqual({ lastEaten: null, timesThisYear: 0, nextPlanned: null });
+  });
+
+  it("puts a recipe on a day after what is already there", async () => {
+    await call("PUT", "/api/menu/days/2026-12-16", day);
+
+    const response = await call("POST", "/api/menu/days/2026-12-16/recipes", {
+      recipe: "linzencurry",
+    });
+    expect(response.status).toBe(201);
+    await call("POST", "/api/menu/days/2026-12-17/recipes", { recipe: "linzencurry" });
+
+    const menu = await week("2026-W51");
+    expect(menu.days[2]?.dishes.map((d) => d.text)).toEqual([
+      "Kip uit de oven",
+      "Makreel rijst spul",
+      "Linzencurry",
+    ]);
+    expect(menu.days[2]?.guests).toBe(1);
+    expect(menu.days[3]?.dishes.map((d) => d.text)).toEqual(["Linzencurry"]);
+  });
+
+  it("keeps all of this private", async () => {
+    for (const path of [
+      "/api/menu/history?before=2026-12-14",
+      "/api/menu/months/2026-11",
+      "/api/menu/recipes/linzencurry?today=2026-12-16",
+    ]) {
+      expect((await exports.default.fetch(`${base}${path}`)).status, path).toBe(401);
+    }
+  });
+});

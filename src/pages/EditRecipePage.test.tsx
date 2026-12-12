@@ -113,10 +113,12 @@ describe("EditRecipePage", () => {
     await userEvent.type(screen.getByLabelText("Naam"), "Appeltaart");
     await userEvent.click(screen.getByRole("button", { name: "Bewaar" }));
 
-    await waitFor(() => expect(calls).toHaveLength(1));
-    expect(calls[0]?.method).toBe("PUT");
-    expect(calls[0]?.url).toBe("/api/edit/recipes/appeltaartje");
-    expect(calls[0]?.body).toMatchObject({
+    // After saving, the recipe page also asks the week menu when it was eaten.
+    const saves = () => calls.filter((call) => call.method !== "GET");
+    await waitFor(() => expect(saves()).toHaveLength(1));
+    expect(saves()[0]?.method).toBe("PUT");
+    expect(saves()[0]?.url).toBe("/api/edit/recipes/appeltaartje");
+    expect(saves()[0]?.body).toMatchObject({
       title: "Appeltaart",
       servings: { min: 6, max: 8 },
       ingredientGroups: [{ name: "Voor het deeg" }, { name: "Voor de vulling" }],

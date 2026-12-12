@@ -1,6 +1,6 @@
 import type { MenuDayBody } from "../../shared/schema.ts";
 import type { HouseholdMember, MenuDay, MenuDish, MenuWeek } from "../../shared/types.ts";
-import { isDate, parseIsoWeek, weekDates } from "../../shared/week.ts";
+import { addDays, isDate, isoWeekOf, parseIsoWeek, weekDates } from "../../shared/week.ts";
 import { editorEmails } from "../auth/editors.ts";
 import { InputError } from "./editing.ts";
 
@@ -39,39 +39,136 @@ interface DishRow {
   servings_max: number | null;
 }
 
-export async function getWeek(env: Env, week: string): Promise<MenuWeek> {
-  if (!parseIsoWeek(week)) {
-    throw new InputError(`Onbekende week: ${week}`);
-  }
-  const dates = weekDates(week);
-  const first = dates[0] ?? "";
-  const last = dates[6] ?? "";
+async function daysBetween(env: Env, first: string, last: string): Promise<MenuDay[]> {
   const [days, dishes] = await env.DB.batch<unknown>([
-    env.DB.prepare("SELECT date, away, guests FROM menu_days WHERE date BETWEEN ? AND ?").bind(
-      first,
-      last,
-    ),
+    env.DB.prepare(
+      "SELECT date, away, guests FROM menu_days WHERE date BETWEEN ? AND ? ORDER BY date",
+    ).bind(first, last),
     env.DB.prepare(
       `SELECT d.date, d.text, d.url, r.slug, r.title, r.photo_key, r.servings_min, r.servings_max
        FROM menu_dishes d LEFT JOIN recipes r ON r.id = d.recipe_id
        WHERE d.date BETWEEN ? AND ? ORDER BY d.date, d.position`,
     ).bind(first, last),
   ]);
-  const dayRows = new Map(((days?.results ?? []) as DayRow[]).map((row) => [row.date, row]));
   const dishRows = (dishes?.results ?? []) as DishRow[];
+  return ((days?.results ?? []) as DayRow[]).map((row) => ({
+    date: row.date,
+    away: JSON.parse(row.away) as string[],
+    guests: row.guests,
+    dishes: dishRows.filter((dish) => dish.date === row.date).map(toDish),
+  }));
+}
+
+export async function getWeek(env: Env, week: string): Promise<MenuWeek> {
+  if (!parseIsoWeek(week)) {
+    throw new InputError(`Onbekende week: ${week}`);
+  }
+  const dates = weekDates(week);
+  const stored = await daysBetween(env, dates[0] ?? "", dates[6] ?? "");
   return {
     week,
     household: await household(env),
-    days: dates.map((date): MenuDay => {
-      const row = dayRows.get(date);
-      return {
-        date,
-        away: row ? (JSON.parse(row.away) as string[]) : [],
-        guests: row?.guests ?? 0,
-        dishes: dishRows.filter((dish) => dish.date === date).map(toDish),
-      };
-    }),
+    days: dates.map(
+      (date): MenuDay =>
+        stored.find((day) => day.date === date) ?? { date, away: [], guests: 0, dishes: [] },
+    ),
   };
+}
+
+export interface MenuHistory {
+  household: HouseholdMember[];
+  /** Newest first; only weeks and days with something on them. */
+  weeks: { week: string; days: MenuDay[] }[];
+  /** The Monday to ask for next ("before"), or null when nothing older exists. */
+  next: string | null;
+}
+
+/** `count` weeks before the week that starts on or contains `before`, newest first. */
+export async function getHistory(env: Env, before: string, count: number): Promise<MenuHistory> {
+  if (!isDate(before)) {
+    throw new InputError(`Onbekende datum: ${before}`);
+  }
+  const firstExcluded = weekDates(isoWeekOf(before))[0] ?? before;
+  const start = addDays(firstExcluded, -7 * count);
+  const days = await daysBetween(env, start, addDays(firstExcluded, -1));
+  const weeks = new Map<string, MenuDay[]>();
+  for (const day of days.reverse()) {
+    const week = isoWeekOf(day.date);
+    weeks.set(week, [...(weeks.get(week) ?? []), day]);
+  }
+  const older = await env.DB.prepare("SELECT 1 AS found FROM menu_days WHERE date < ? LIMIT 1")
+    .bind(start)
+    .first();
+  return {
+    household: await household(env),
+    weeks: [...weeks].map(([week, weekDays]) => ({ week, days: weekDays.reverse() })),
+    next: older ? start : null,
+  };
+}
+
+/** Dates in a month ("2026-11") that have a dish, for the dots in the month sheet. */
+export async function getMonthDates(env: Env, month: string): Promise<string[]> {
+  if (!/^\d{4}-\d{2}$/.test(month)) {
+    throw new InputError(`Onbekende maand: ${month}`);
+  }
+  const { results } = await env.DB.prepare(
+    "SELECT DISTINCT date FROM menu_dishes WHERE date BETWEEN ? AND ? ORDER BY date",
+  )
+    .bind(`${month}-01`, `${month}-31`)
+    .all<{ date: string }>();
+  return results.map((row) => row.date);
+}
+
+export interface RecipeMenuInfo {
+  lastEaten: string | null;
+  timesThisYear: number;
+  nextPlanned: string | null;
+}
+
+/** When a recipe was last eaten and when it is planned, as seen from `today` on the device. */
+export async function getRecipeInfo(
+  env: Env,
+  slug: string,
+  today: string,
+): Promise<RecipeMenuInfo> {
+  if (!isDate(today)) {
+    throw new InputError(`Onbekende datum: ${today}`);
+  }
+  const row = await env.DB.prepare(
+    `SELECT
+       (SELECT max(d.date) FROM menu_dishes d WHERE d.recipe_id = r.id AND d.date < ?) AS last_eaten,
+       (SELECT count(*) FROM menu_dishes d WHERE d.recipe_id = r.id AND d.date < ? AND d.date >= ?) AS times,
+       (SELECT min(d.date) FROM menu_dishes d WHERE d.recipe_id = r.id AND d.date >= ?) AS next_planned
+     FROM recipes r WHERE r.slug = ?`,
+  )
+    .bind(today, today, `${today.slice(0, 4)}-01-01`, today, slug)
+    .first<{ last_eaten: string | null; times: number; next_planned: string | null }>();
+  if (!row) {
+    throw new InputError("Dit recept bestaat niet (meer).", 404);
+  }
+  return { lastEaten: row.last_eaten, timesThisYear: row.times, nextPlanned: row.next_planned };
+}
+
+/** Adds a recipe as the last dish of a day ("Zet op het weekmenu"). */
+export async function addRecipeToDay(env: Env, date: string, slug: string, editor: string) {
+  if (!isDate(date)) {
+    throw new InputError(`Onbekende datum: ${date}`);
+  }
+  const recipe = await env.DB.prepare("SELECT id, title FROM recipes WHERE slug = ?")
+    .bind(slug)
+    .first<{ id: number; title: string }>();
+  if (!recipe) {
+    throw new InputError("Dit recept bestaat niet (meer).", 404);
+  }
+  await env.DB.batch([
+    env.DB.prepare(
+      "INSERT INTO menu_days (date, updated_by) VALUES (?, ?) ON CONFLICT (date) DO UPDATE SET updated_by = excluded.updated_by, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')",
+    ).bind(date, editor),
+    env.DB.prepare(
+      `INSERT INTO menu_dishes (date, position, recipe_id, text)
+       VALUES (?, (SELECT coalesce(max(position), -1) + 1 FROM menu_dishes WHERE date = ?), ?, ?)`,
+    ).bind(date, date, recipe.id, recipe.title),
+  ]);
 }
 
 function toDish(row: DishRow): MenuDish {
