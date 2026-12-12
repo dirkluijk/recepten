@@ -1366,6 +1366,13 @@ h3 {
   text-align: left;
 }
 
+.ai-hint-text {
+  max-width: 420px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
 .ai-budget {
   font-size: 13px;
   color: var(--color-text-subtle);

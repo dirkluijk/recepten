@@ -22,15 +22,17 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return (response.status === 204 ? null : await response.json()) as T;
 }
 
+const strongerHint = "Volgt het recept beter, maar je kunt er maar een paar per dag maken.";
+
 export function budgetText(usage: Usage | null): string {
   if (!usage) return "";
   if (usage.images["4b"] === 0) return "Het dagbudget voor AI-beelden is op.";
-  return `Vandaag nog ongeveer ${usage.images["4b"]} AI-beelden (of ${usage.images["9b"]} met 9B).`;
+  return `Vandaag nog ongeveer ${usage.images["4b"]} AI-beelden (of ${usage.images["9b"]} met het sterkere model).`;
 }
 
 /**
  * An AI image for a recipe: make a candidate with 4B, look at it, then use it or try again,
- * also with the slower and more expensive 9B. Nothing is stored until the editor approves.
+ * also with the stronger, slower and more expensive 9B. Nothing is stored until the editor approves.
  */
 export function AiPhoto({
   recipe,
@@ -48,6 +50,7 @@ export function AiPhoto({
   const [usage, setUsage] = useState<Usage | null>(null);
   const [hint, setHint] = useState("");
   const hintId = useId();
+  const strongerHintId = useId();
 
   const generate = async (model: "4b" | "9b") => {
     setBusy(model);
@@ -138,10 +141,11 @@ export function AiPhoto({
               type="button"
               className="button small"
               disabled={disabled || (usage !== null && usage.images["9b"] === 0)}
-              title="Trager en ongeveer 13 keer zo duur, vaak trouwer aan het recept"
+              title={strongerHint}
+              aria-describedby={strongerHintId}
               onClick={() => generate("9b")}
             >
-              Opnieuw met 9B
+              Opnieuw (sterker model)
             </button>
             <button type="button" className="link-button" disabled={disabled} onClick={discard}>
               Annuleer
@@ -159,8 +163,15 @@ export function AiPhoto({
           </button>
         )}
       </div>
+      {candidate && (
+        <p id={strongerHintId} className="ai-hint-text">
+          {strongerHint}
+        </p>
+      )}
       {busy === "4b" || busy === "9b" ? (
-        <p role="status">AI-beeld maken… {busy === "9b" ? "(9B duurt wat langer)" : ""}</p>
+        <p role="status">
+          AI-beeld maken… {busy === "9b" ? "(het sterkere model duurt wat langer)" : ""}
+        </p>
       ) : (
         usage && <p className="ai-budget">{budgetText(usage)}</p>
       )}

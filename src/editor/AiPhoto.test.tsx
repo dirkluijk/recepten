@@ -46,10 +46,19 @@ describe("AiPhoto", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Maak AI-beeld" }));
     const image = await screen.findByRole("img", { name: "AI-voorstel voor Linzencurry" });
-    expect(screen.getByText("Vandaag nog ongeveer 80 AI-beelden (of 6 met 9B).")).toBeDefined();
+    expect(
+      screen.getByText("Vandaag nog ongeveer 80 AI-beelden (of 6 met het sterkere model)."),
+    ).toBeDefined();
     expect(image.getAttribute("src")).toBe("/api/edit/ai/candidates/linzencurry-00000001");
 
-    await userEvent.click(screen.getByRole("button", { name: "Opnieuw met 9B" }));
+    const stronger = screen.getByRole("button", { name: "Opnieuw (sterker model)" });
+    expect(stronger.getAttribute("title")).toBe(
+      "Volgt het recept beter, maar je kunt er maar een paar per dag maken.",
+    );
+    expect(
+      screen.getByText("Volgt het recept beter, maar je kunt er maar een paar per dag maken."),
+    ).toBeDefined();
+    await userEvent.click(stronger);
     await waitFor(() =>
       expect(screen.getByRole("img").getAttribute("src")).toBe(
         "/api/edit/ai/candidates/linzencurry-00000002",
@@ -83,7 +92,7 @@ describe("AiPhoto", () => {
       "  meer saus, van bovenaf ",
     );
     await userEvent.click(screen.getByRole("button", { name: "Opnieuw" }));
-    await userEvent.click(screen.getByRole("button", { name: "Opnieuw met 9B" }));
+    await userEvent.click(screen.getByRole("button", { name: "Opnieuw (sterker model)" }));
 
     await waitFor(() => expect(bodies).toHaveLength(3));
     expect(bodies).toEqual([
