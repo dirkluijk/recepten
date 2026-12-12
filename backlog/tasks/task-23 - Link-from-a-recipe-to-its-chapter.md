@@ -1,10 +1,10 @@
 ---
 id: TASK-23
 title: Link from a recipe to its chapter
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-12T22:01:05Z'
-updated_date: '2026-12-12T23:51:25Z'
+updated_date: '2026-12-12T23:56:15Z'
 labels: []
 dependencies: []
 ordinal: 23000
