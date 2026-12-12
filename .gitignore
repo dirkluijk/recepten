@@ -32,10 +32,10 @@ playwright/.cache
 
 # Private recipe data: this repository is public.
 # Recipe exports, the source PDF, photos and import output stay outside Git.
-data/
-input/
-import/
-photos/
+/data/
+/input/
+/import/
+/photos/
 *.pdf
 *.jpg
 *.jpeg
