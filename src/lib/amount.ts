@@ -25,6 +25,19 @@ const countUnits = new Set([
   "zakjes",
   "stengel",
   "stengels",
+  "pot",
+  "zak",
+  "pak",
+  "bosje",
+  "takje",
+  "blad",
+  "stronk",
+  "scheut",
+  "snuf",
+  "glas",
+  "fles",
+  "kom",
+  "hand",
 ]);
 
 function oneDecimal(value: number): string {

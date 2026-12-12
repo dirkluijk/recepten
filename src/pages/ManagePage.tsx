@@ -12,6 +12,7 @@ import { TopBar } from "../components/TopBar.tsx";
 import { useBook, useReloadBook } from "../data/book.tsx";
 import { useOffline } from "../offline/context.ts";
 import { OfflineBanner } from "../offline/OfflineStatus.tsx";
+import { ManageUnits } from "./ManageUnits.tsx";
 
 const colorNames: Record<(typeof chapterColors)[number], string> = {
   terracotta: "Terracotta",
@@ -36,7 +37,7 @@ async function send(method: string, path: string, body?: unknown) {
   }
 }
 
-/** Chapters and labels: add, rename, recolour or remove. */
+/** Chapters, labels and units: add, rename, recolour, reorder or remove. */
 export function ManagePage() {
   const book = useBook();
   const { status, requestEdit } = useEditor();
@@ -78,7 +79,7 @@ export function ManagePage() {
       <TopBar />
       <OfflineBanner />
       <main className="manage">
-        <h1>Hoofdstukken en labels</h1>
+        <h1>Hoofdstukken, labels en eenheden</h1>
         {message && (
           <p
             role={message.error ? "alert" : "status"}
@@ -141,6 +142,8 @@ export function ManagePage() {
             onAdd={(body) => run(() => send("POST", "/api/edit/labels", body), "Label toegevoegd.")}
           />
         </section>
+
+        <ManageUnits units={book.units} online={online} send={send} run={run} />
       </main>
     </div>
   );

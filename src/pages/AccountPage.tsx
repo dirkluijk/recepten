@@ -125,7 +125,7 @@ export function AccountPage() {
         </section>
 
         <Link to="/beheer" className="button">
-          Hoofdstukken en labels
+          Hoofdstukken, labels en eenheden
         </Link>
 
         <button type="button" className="link-button" disabled={!online} onClick={logOut}>

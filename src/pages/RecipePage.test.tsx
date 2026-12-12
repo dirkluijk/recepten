@@ -55,6 +55,14 @@ describe("RecipePage", () => {
     expect(ingredientRows()).toContain("zout en peper naar smaak");
   });
 
+  it("shows the unit in singular or plural for the scaled amount", () => {
+    renderApp("/recept/tomatenpasta-met-basilicum");
+    expect(ingredientRows()).toContain("2 tenen knoflook");
+
+    renderApp("/recept/tomatenpasta-met-basilicum?p=1");
+    expect(ingredientRows()).toContain("1 teen knoflook");
+  });
+
   it("steps servings up and down for a single number", async () => {
     renderApp("/recept/tomatenpasta-met-basilicum");
     expect(screen.getByText("2 personen")).toBeDefined();

@@ -1,5 +1,6 @@
 import type { ChapterBody, LabelBody, RecipeBody } from "../../shared/schema.ts";
 import { childStatements, insertRecipe } from "./recipes.ts";
+import { checkUnits } from "./units.ts";
 
 /** A problem with the input that the editor can show next to the form. */
 export class InputError extends Error {
@@ -62,6 +63,12 @@ async function checkReferences(db: D1Database, body: RecipeBody) {
     }
     seen.add(label.slug);
   }
+  await checkUnits(
+    db,
+    body.ingredientGroups.flatMap((group) =>
+      group.ingredients.map((ingredient) => ingredient.unit),
+    ),
+  );
   return chapter.id;
 }
 

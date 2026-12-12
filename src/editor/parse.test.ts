@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { units } from "../test/render.tsx";
 import {
   formatAmountInput,
   formatServingsInput,
@@ -67,16 +68,24 @@ describe("parseIngredientLine", () => {
     ["4 uien", { amount: { min: 4, max: null }, unit: null, name: "uien", note: null }],
     [
       "2 tenen knoflook",
-      { amount: { min: 2, max: null }, unit: "tenen", name: "knoflook", note: null },
+      { amount: { min: 2, max: null }, unit: "teen", name: "knoflook", note: null },
+    ],
+    [
+      "3 zakjes zwarte thee",
+      { amount: { min: 3, max: null }, unit: "zak", name: "zwarte thee", note: null },
+    ],
+    [
+      "2 emmers water",
+      { amount: { min: 2, max: null }, unit: null, name: "emmers water", note: null },
     ],
     ["½ tl zout", { amount: { min: 0.5, max: null }, unit: "tl", name: "zout", note: null }],
     ["zout naar smaak", { amount: null, unit: null, name: "zout naar smaak", note: null }],
     ["- 1 ui", { amount: { min: 1, max: null }, unit: null, name: "ui", note: null }],
   ])("reads %j", (line, ingredient) => {
-    expect(parseIngredientLine(line)).toEqual(ingredient);
+    expect(parseIngredientLine(line, units)).toEqual(ingredient);
   });
 
   it("skips empty lines", () => {
-    expect(parseIngredientLine("   ")).toBeNull();
+    expect(parseIngredientLine("   ", units)).toBeNull();
   });
 });

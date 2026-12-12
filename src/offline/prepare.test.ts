@@ -24,7 +24,7 @@ afterEach(() => {
 
 describe("prepareOffline", () => {
   it("fetches whatever the service worker has not cached yet, including photos", async () => {
-    const store = fakeCaches({ [apiCache]: ["/api/chapters", "/api/labels"] });
+    const store = fakeCaches({ [apiCache]: ["/api/chapters", "/api/labels", "/api/units"] });
     const fetched: string[] = [];
     vi.stubGlobal("fetch", async (url: string) => {
       fetched.push(url);
@@ -38,7 +38,7 @@ describe("prepareOffline", () => {
   });
 
   it("only checks the cache while offline", async () => {
-    fakeCaches({ [apiCache]: ["/api/chapters", "/api/labels", "/api/recipes"] });
+    fakeCaches({ [apiCache]: ["/api/chapters", "/api/labels", "/api/units", "/api/recipes"] });
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);
 

@@ -9,6 +9,7 @@ import { type CookProgress, clearProgress, loadProgress, saveProgress } from "..
 import { useWakeLock } from "../cook/useWakeLock.ts";
 import { useBook } from "../data/book.tsx";
 import { formatAmount, formatServings, scaleAmount, servingsFactor } from "../lib/amount.ts";
+import { unitLabel } from "../lib/units.ts";
 import { NotFound } from "./NotFound.tsx";
 
 export function CookPage() {
@@ -282,6 +283,8 @@ function TickList({
   ticked: string[];
   onToggle: (key: string) => void;
 }) {
+  const book = useBook();
+  const units = book.status === "ready" ? book.units : [];
   return (
     <ul className="cook-ticks">
       {refs.map(({ key, ingredient }) => {
@@ -298,7 +301,7 @@ function TickList({
             >
               <span className="cook-amount">
                 {amount && formatAmount(amount, ingredient.unit)}
-                {amount && ingredient.unit && ` ${ingredient.unit}`}
+                {amount && ingredient.unit && ` ${unitLabel(ingredient.unit, amount, units)}`}
               </span>
               <span className="cook-name">
                 {ingredient.name}

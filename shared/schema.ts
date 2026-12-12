@@ -72,4 +72,20 @@ export const labelBody = z.strictObject({
 });
 export type LabelBody = z.infer<typeof labelBody>;
 
+const unitName = z
+  .string()
+  .trim()
+  .min(1, "Vul een naam in.")
+  .max(20)
+  .regex(/^\S+$/, "Een eenheid is één woord.");
+
+export const unitBody = z.strictObject({
+  name: unitName,
+  plural: unitName,
+  kind: z.enum(["gewicht", "volume", "stuk"]).nullable(),
+});
+export type UnitBody = z.infer<typeof unitBody>;
+
+export const unitOrder = z.strictObject({ ids: z.array(z.number().int().positive()).min(1) });
+
 export { slug as slugSchema };

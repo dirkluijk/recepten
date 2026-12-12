@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderApp } from "../test/render.tsx";
@@ -51,5 +51,83 @@ describe("ManagePage", () => {
       (b) => b.textContent === "Verwijder",
     );
     expect(remove?.disabled).toBe(true);
+  });
+
+  describe("units", () => {
+    function record() {
+      const calls: { method: string; url: string; body: unknown }[] = [];
+      vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
+        calls.push({
+          method: init.method ?? "GET",
+          url,
+          body: JSON.parse(String(init.body ?? "null")),
+        });
+        return new Response(JSON.stringify({ id: 99 }), { status: 200 });
+      });
+      return calls;
+    }
+
+    it("adds a unit with its plural and kind", async () => {
+      const calls = record();
+      renderApp("/beheer", undefined, { editor: "editor" });
+
+      await userEvent.type(screen.getByLabelText("Nieuwe eenheid"), "kopje");
+      await userEvent.type(screen.getByLabelText("Meervoud van de nieuwe eenheid"), "kopjes");
+      await userEvent.selectOptions(screen.getByLabelText("Soort van de nieuwe eenheid"), "volume");
+      await userEvent.click(screen.getByRole("button", { name: "Eenheid" }));
+
+      await waitFor(() => expect(calls).toHaveLength(1));
+      expect(calls[0]).toEqual({
+        method: "POST",
+        url: "/api/edit/units",
+        body: { name: "kopje", plural: "kopjes", kind: "volume" },
+      });
+    });
+
+    it("renames a unit", async () => {
+      const calls = record();
+      renderApp("/beheer", undefined, { editor: "editor" });
+
+      const name = screen.getByLabelText("Naam van teen");
+      await userEvent.clear(name);
+      await userEvent.type(name, "teentje");
+      const plural = screen.getByLabelText("Meervoud van teen");
+      await userEvent.clear(plural);
+      await userEvent.type(plural, "teentjes");
+      const row = name.closest("li") as HTMLElement;
+      await userEvent.click(within(row).getByRole("button", { name: "Bewaar" }));
+
+      await waitFor(() => expect(calls).toHaveLength(1));
+      expect(calls[0]).toEqual({
+        method: "PUT",
+        url: "/api/edit/units/7",
+        body: { name: "teentje", plural: "teentjes", kind: "stuk" },
+      });
+    });
+
+    it("moves a unit up in the order", async () => {
+      const calls = record();
+      renderApp("/beheer", undefined, { editor: "editor" });
+
+      await userEvent.click(screen.getByRole("button", { name: "el omhoog" }));
+
+      await waitFor(() => expect(calls).toHaveLength(1));
+      const ids = (calls[0]?.body as { ids: number[] } | undefined)?.ids ?? [];
+      expect(calls[0]?.url).toBe("/api/edit/units/order");
+      expect(ids.slice(0, 3)).toEqual([2, 1, 3]);
+      expect(ids).toHaveLength(26);
+    });
+
+    it("only removes units that no recipe uses", () => {
+      renderApp("/beheer", undefined, { editor: "editor" });
+
+      const remove = (unit: string) =>
+        within(screen.getByLabelText(`Naam van ${unit}`).closest("li") as HTMLElement).getByRole(
+          "button",
+          { name: "Verwijder" },
+        ) as HTMLButtonElement;
+      expect(remove("teen").disabled).toBe(true);
+      expect(remove("hand").disabled).toBe(false);
+    });
   });
 });

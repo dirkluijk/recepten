@@ -2623,3 +2623,26 @@ textarea.input {
     display: none;
   }
 }
+
+/* Units in /beheer */
+
+.manage .hint {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.manage-list .unit-name,
+.manage-new .unit-name {
+  flex: 1 1 90px;
+}
+
+.unit-order {
+  display: inline-flex;
+}
+
+.unit-usage {
+  font-size: 13px;
+  color: var(--color-text-subtle);
+  white-space: nowrap;
+}

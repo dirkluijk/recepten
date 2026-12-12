@@ -86,6 +86,7 @@ export function BookPage() {
                 recipe={recipe}
                 chapter={chapter}
                 labels={state.labels}
+                units={state.units}
               />
             ))}
           </section>

@@ -1,20 +1,23 @@
-import type { Chapter, Label, Recipe } from "../../shared/types.ts";
+import type { Chapter, Label, Recipe, Unit } from "../../shared/types.ts";
 import { Country } from "../components/Country.tsx";
 import { RecipeLabels } from "../components/Labels.tsx";
 import { formatAmount, formatServings, scaleAmount, servingsFactor } from "../lib/amount.ts";
 import { displayUrl, recipeUrl } from "../lib/share.ts";
+import { unitLabel } from "../lib/units.ts";
 
 /** One recipe on one A4 page, see "Print" in the design spec. */
 export function PrintRecipe({
   recipe,
   chapter,
   labels,
+  units,
   servings = null,
   id,
 }: {
   recipe: Recipe;
   chapter: Chapter | undefined;
   labels: Label[];
+  units: Unit[];
   /** Scaled servings, or null for the recipe's own. */
   servings?: number | null;
   id?: string;
@@ -51,7 +54,10 @@ export function PrintRecipe({
                     <li key={index}>
                       <b>
                         {amount &&
-                          [formatAmount(amount, ingredient.unit), ingredient.unit]
+                          [
+                            formatAmount(amount, ingredient.unit),
+                            ingredient.unit && unitLabel(ingredient.unit, amount, units),
+                          ]
                             .filter(Boolean)
                             .join(" ")}
                       </b>

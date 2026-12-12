@@ -1,7 +1,7 @@
 import { ClipboardPaste, Plus, X } from "lucide-react";
 import { type ReactNode, useEffect, useId, useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import type { Label } from "../../shared/types.ts";
+import type { Label, Unit } from "../../shared/types.ts";
 import { useEditor } from "../auth/editor.tsx";
 import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
 import { iconProps } from "../components/icons.ts";
@@ -24,6 +24,7 @@ import {
 } from "../editor/draft.ts";
 import { formatAmountInput, parseIngredientLine } from "../editor/parse.ts";
 import { allCountries, countryFlag, countryName } from "../lib/country.ts";
+import { pickerUnits } from "../lib/units.ts";
 import { useOffline } from "../offline/context.ts";
 import { OfflineBanner } from "../offline/OfflineStatus.tsx";
 import { NotFound } from "./NotFound.tsx";
@@ -89,6 +90,7 @@ function RecipeEditor({
   const reload = useReloadBook();
   const { online } = useOffline();
   const [draft, setDraft] = useState(initial);
+  const unitListId = useId();
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -112,7 +114,7 @@ function RecipeEditor({
     setError(null);
     let body: ReturnType<typeof draftToBody>;
     try {
-      body = draftToBody(draft, book.labels);
+      body = draftToBody(draft, book.labels, book.units);
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : String(problem));
       return;
@@ -245,11 +247,22 @@ function RecipeEditor({
 
         <section className="editor-section" aria-labelledby="edit-ingredients">
           <h2 id="edit-ingredients">Ingrediënten</h2>
+          <datalist id={unitListId}>
+            {pickerUnits(book.units).map((unit) => (
+              <option
+                key={unit.id}
+                value={unit.name}
+                label={unit.plural === unit.name ? unit.name : `${unit.name} / ${unit.plural}`}
+              />
+            ))}
+          </datalist>
           {draft.groups.map((group, index) => (
             <GroupEditor
               key={group.key}
               group={group}
               first={index === 0}
+              units={book.units}
+              unitListId={unitListId}
               onChange={(next) =>
                 update({ groups: draft.groups.map((g) => (g.key === group.key ? next : g)) })
               }
@@ -385,11 +398,15 @@ function Field({ label, children }: { label: string; children: (id: string) => R
 function GroupEditor({
   group,
   first,
+  units,
+  unitListId,
   onChange,
   onRemove,
 }: {
   group: DraftGroup;
   first: boolean;
+  units: Unit[];
+  unitListId: string;
   onChange: (group: DraftGroup) => void;
   onRemove: (() => void) | undefined;
 }) {
@@ -405,7 +422,7 @@ function GroupEditor({
   const addPasted = () => {
     const rows = pasted
       .split("\n")
-      .map(parseIngredientLine)
+      .map((line) => parseIngredientLine(line, units))
       .flatMap((ingredient): DraftIngredient[] =>
         ingredient
           ? [
@@ -462,7 +479,9 @@ function GroupEditor({
             <input
               className="input unit-input"
               aria-label={`Eenheid ${index + 1}`}
-              placeholder={index === 0 ? "el" : undefined}
+              placeholder="geen"
+              list={unitListId}
+              autoComplete="off"
               value={row.unit}
               onChange={(event) => setRow({ ...row, unit: event.target.value })}
             />

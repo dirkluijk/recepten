@@ -1,7 +1,7 @@
 import { render } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { fixtureRecipes } from "../../fixtures/recipes.ts";
-import type { Chapter, Label, Recipe } from "../../shared/types.ts";
+import type { Chapter, Label, Recipe, Unit } from "../../shared/types.ts";
 import { App } from "../App.tsx";
 import { EditorContext, type EditorStatus } from "../auth/editor.tsx";
 import { BookContext, BookReloadContext, type BookState } from "../data/book.tsx";
@@ -49,9 +49,50 @@ export interface RenderOptions {
   reload?: () => Promise<void>;
 }
 
+// The seed of migration 0007, with usage counted from the fixtures.
+const seed: [string, string, Unit["kind"]][] = [
+  ["g", "g", "gewicht"],
+  ["el", "el", "volume"],
+  ["tl", "tl", "volume"],
+  ["ml", "ml", "volume"],
+  ["stuk", "stuks", "stuk"],
+  ["bol", "bollen", "stuk"],
+  ["teen", "tenen", "stuk"],
+  ["kg", "kg", "gewicht"],
+  ["l", "l", "volume"],
+  ["cm", "cm", null],
+  ["blik", "blikken", "stuk"],
+  ["pot", "potten", "stuk"],
+  ["zak", "zakken", "stuk"],
+  ["pak", "pakken", "stuk"],
+  ["plak", "plakken", "stuk"],
+  ["bosje", "bosjes", "stuk"],
+  ["stengel", "stengels", "stuk"],
+  ["takje", "takjes", "stuk"],
+  ["blad", "blaadjes", "stuk"],
+  ["stronk", "stronken", "stuk"],
+  ["scheut", "scheuten", null],
+  ["snuf", "snuf", null],
+  ["glas", "glazen", null],
+  ["fles", "flessen", null],
+  ["kom", "kommen", null],
+  ["hand", "handen", null],
+];
+
+export const units: Unit[] = seed.map(([name, plural, kind], index) => ({
+  id: index + 1,
+  name,
+  plural,
+  kind,
+  position: index + 1,
+  usage: recipes
+    .flatMap((recipe) => recipe.ingredientGroups.flatMap((group) => group.ingredients))
+    .filter((ingredient) => ingredient.unit === name).length,
+}));
+
 export function renderApp(
   path = "/",
-  state: BookState = { status: "ready", chapters, labels, recipes },
+  state: BookState = { status: "ready", chapters, labels, units, recipes },
   { editor = "anonymous", requestEdit = () => {}, reload = async () => {} }: RenderOptions = {},
 ) {
   return render(

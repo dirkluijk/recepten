@@ -46,7 +46,7 @@ It takes a `RecipeInput`, which is the JSON shape an import should produce, one 
 | `labels` | Label slugs, in the book's order: `groenten`, `vlees`, `vegan`, `mager`, `tijdrovend`, `alcoholvrij`. `possible: true` for "mogelijk" (only used for vegan and alcoholvrij). `tijdrovend` is the book's own label, copied as is; the app filters it out with "Niet tijdrovend". |
 | `ingredientGroups` | At least one group. `name` is `null` for the ungrouped list, or the heading without the colon ("Voor de kofta"). |
 | `amount` | Number or range (`min`, `max`), decimals as numbers (`0.25`, not "¼"). `null` for free text such as "sambal of chilipepers". |
-| `unit` | As written, lowercase (`g`, `ml`, `el`, `tl`, `bol`, `teen`), or `null` for counts ("4 uien"). |
+| `unit` | The singular name of a unit in the `units` table (`g`, `ml`, `el`, `tl`, `bol`, `teen`), or `null` for counts ("4 uien"). The editor refuses other units; `insertRecipe` does not check them. |
 | `name` | The ingredient itself ("knoflook", "Griekse yoghurt"). |
 | `note` | Extra words after the name ("in blik", "fijngehakt", "naar smaak"), or `null`. |
 | `steps` | Plain text, one string per bullet, without the bullet. |
@@ -66,6 +66,7 @@ It takes a `RecipeInput`, which is the JSON shape an import should produce, one 
 | `recipe_labels` | `recipe_id`, `label_id`, `possible` (0 or 1). |
 | `ingredient_groups` | `recipe_id`, `position`, `name` (nullable). |
 | `ingredients` | `group_id`, `position`, `amount_min`, `amount_max`, `unit`, `name`, `note`. No `amount_min` means free text. |
+| `units` | `name` (singular, unique), `plural`, `kind` (`gewicht`, `volume`, `stuk` or null, for later conversion), `position`. Seeded in migration 0007. Renaming a unit also renames it in `ingredients`; only an unused unit can be deleted. The app shows the plural when the shown amount is above 1. |
 | `steps` | `recipe_id`, `position`, `text`. |
 
 Deleting a recipe cascades to its labels, groups, ingredients and steps.

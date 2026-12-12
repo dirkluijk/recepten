@@ -1,7 +1,7 @@
 import { ChevronLeft, CookingPot, Minus, Plus, Printer, Share } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
-import type { Ingredient, Recipe, Servings } from "../../shared/types.ts";
+import type { Ingredient, Recipe, Servings, Unit } from "../../shared/types.ts";
 import { Country } from "../components/Country.tsx";
 import { EditRecipeButton, SavedToast } from "../components/EditButtons.tsx";
 import { iconProps } from "../components/icons.ts";
@@ -14,6 +14,7 @@ import { Toast } from "../components/Toast.tsx";
 import { TopBar } from "../components/TopBar.tsx";
 import { type Book, useBook } from "../data/book.tsx";
 import { formatAmount, formatServings, scaleAmount, servingsFactor } from "../lib/amount.ts";
+import { unitLabel } from "../lib/units.ts";
 import { desktopQuery, useMediaQuery } from "../lib/useMediaQuery.ts";
 import { PrintRecipe } from "../print/PrintRecipe.tsx";
 import { usePrinting } from "../print/usePrinting.ts";
@@ -97,7 +98,7 @@ function RecipeContent({ recipe, book }: { recipe: Recipe; book: Book }) {
               <ServingsControl servings={recipe.servings} target={target} onChange={setTarget} />
             )}
             <h2 id="ingredients-title">Ingrediënten</h2>
-            <IngredientList recipe={recipe} factor={factor} />
+            <IngredientList recipe={recipe} factor={factor} units={book.units} />
           </section>
         </div>
 
@@ -165,7 +166,13 @@ function RecipeContent({ recipe, book }: { recipe: Recipe; book: Book }) {
 
       {printing && (
         <section className="print-only" aria-label="Afdrukversie">
-          <PrintRecipe recipe={recipe} chapter={chapter} labels={book.labels} servings={target} />
+          <PrintRecipe
+            recipe={recipe}
+            chapter={chapter}
+            labels={book.labels}
+            units={book.units}
+            servings={target}
+          />
         </section>
       )}
     </div>
@@ -310,7 +317,15 @@ function SegmentedServings({
   );
 }
 
-function IngredientList({ recipe, factor }: { recipe: Recipe; factor: number }) {
+function IngredientList({
+  recipe,
+  factor,
+  units,
+}: {
+  recipe: Recipe;
+  factor: number;
+  units: Unit[];
+}) {
   return (
     <div className="ingredients">
       {recipe.ingredientGroups.map((group, groupIndex) => (
@@ -320,7 +335,7 @@ function IngredientList({ recipe, factor }: { recipe: Recipe; factor: number }) 
           <ul>
             {group.ingredients.map((ingredient, index) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: ingredients have no ids
-              <IngredientRow key={index} ingredient={ingredient} factor={factor} />
+              <IngredientRow key={index} ingredient={ingredient} factor={factor} units={units} />
             ))}
           </ul>
         </div>
@@ -329,13 +344,21 @@ function IngredientList({ recipe, factor }: { recipe: Recipe; factor: number }) 
   );
 }
 
-function IngredientRow({ ingredient, factor }: { ingredient: Ingredient; factor: number }) {
+function IngredientRow({
+  ingredient,
+  factor,
+  units,
+}: {
+  ingredient: Ingredient;
+  factor: number;
+  units: Unit[];
+}) {
   const amount = scaleAmount(ingredient.amount, factor);
   return (
     <li>
       <span className="amount">
         {amount && formatAmount(amount, ingredient.unit)}
-        {amount && ingredient.unit && <small> {ingredient.unit}</small>}
+        {amount && ingredient.unit && <small> {unitLabel(ingredient.unit, amount, units)}</small>}
       </span>{" "}
       <span className="name">
         {ingredient.name}

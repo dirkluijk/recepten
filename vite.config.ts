@@ -53,7 +53,7 @@ export default defineConfig({
           {
             // Public reads only: auth and edit responses never go into the cache.
             urlPattern: ({ url, sameOrigin }) =>
-              sameOrigin && /^\/api\/(chapters|labels|recipes)(\/|$)/.test(url.pathname),
+              sameOrigin && /^\/api\/(chapters|labels|units|recipes)(\/|$)/.test(url.pathname),
             handler: "NetworkFirst",
             options: { cacheName: apiCache, networkTimeoutSeconds: 4 },
           },

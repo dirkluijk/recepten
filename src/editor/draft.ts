@@ -1,5 +1,6 @@
 import type { RecipeBody } from "../../shared/schema.ts";
-import type { Label, Recipe } from "../../shared/types.ts";
+import type { Label, Recipe, Unit } from "../../shared/types.ts";
+import { resolveUnit } from "../lib/units.ts";
 import { formatAmountInput, formatServingsInput, parseAmount, parseServings } from "./parse.ts";
 
 export type LabelChoice = "no" | "yes" | "possible";
@@ -98,7 +99,7 @@ const orNull = (text: string) => text.trim() || null;
  * Turns the form into what the API takes. Empty rows, steps and groups are dropped. Throws an
  * error with a Dutch message for input the editor should correct.
  */
-export function draftToBody(draft: Draft, labels: Label[]): RecipeBody {
+export function draftToBody(draft: Draft, labels: Label[], units: Unit[]): RecipeBody {
   const title = draft.title.trim();
   if (!title) throw new Error("Geef het recept een naam.");
 
@@ -112,9 +113,15 @@ export function draftToBody(draft: Draft, labels: Label[]): RecipeBody {
             throw new Error(`Bij de hoeveelheid ${row.amount.trim()} ontbreekt het ingrediënt.`);
           }
           const amount = parseAmount(row.amount);
+          const unit = amount ? resolveUnit(row.unit, units) : null;
+          if (unit === undefined) {
+            throw new Error(
+              `Onbekende eenheid "${row.unit.trim()}" bij ${row.name.trim()}. Kies er een uit de lijst of voeg hem toe in Beheer.`,
+            );
+          }
           return {
             amount,
-            unit: amount ? orNull(row.unit) : null,
+            unit,
             name: row.name.trim(),
             note: orNull(row.note),
           };

@@ -348,7 +348,7 @@ function EditorLinks() {
   return (
     <p className="editor-links">
       <Link to="/account">Account</Link>
-      <Link to="/beheer">Hoofdstukken en labels</Link>
+      <Link to="/beheer">Hoofdstukken, labels en eenheden</Link>
     </p>
   );
 }

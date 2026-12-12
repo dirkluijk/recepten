@@ -1,4 +1,5 @@
-import type { Amount, Ingredient, Servings } from "../../shared/types.ts";
+import type { Amount, Ingredient, Servings, Unit } from "../../shared/types.ts";
+import { resolveUnit } from "../lib/units.ts";
 
 const vulgar: Record<string, number> = { "¼": 0.25, "½": 0.5, "¾": 0.75, "⅓": 1 / 3, "⅔": 2 / 3 };
 
@@ -73,54 +74,14 @@ export function formatServingsInput(servings: Servings | null): string {
   return servings.max === null ? String(servings.min) : `${servings.min}-${servings.max}`;
 }
 
-const units = new Set([
-  "g",
-  "gr",
-  "gram",
-  "kg",
-  "ml",
-  "cl",
-  "dl",
-  "l",
-  "liter",
-  "el",
-  "eetlepel",
-  "eetlepels",
-  "tl",
-  "theelepel",
-  "theelepels",
-  "kopje",
-  "kopjes",
-  "teen",
-  "tenen",
-  "bol",
-  "bollen",
-  "blik",
-  "blikken",
-  "pak",
-  "pakje",
-  "zakje",
-  "zakjes",
-  "plak",
-  "plakjes",
-  "stengel",
-  "stengels",
-  "takje",
-  "takjes",
-  "snufje",
-  "mespunt",
-  "bos",
-  "bosje",
-  "cm",
-  "stuk",
-  "stuks",
-]);
-
 const amountPattern =
   /^((?:\d+\s+)?\d+\/\d+|\d*[¼½¾⅓⅔]|\d+(?:[.,]\d+)?)(?:\s*(?:-|–|tot)\s*((?:\d+\s+)?\d+\/\d+|\d*[¼½¾⅓⅔]|\d+(?:[.,]\d+)?))?/;
 
-/** Reads a pasted line such as "2-4 el water, ijskoud" into a structured ingredient. */
-export function parseIngredientLine(line: string): Ingredient | null {
+/**
+ * Reads a pasted line such as "2-4 el water, ijskoud" into a structured ingredient. A unit is
+ * mapped to the managed list ("tenen" becomes "teen"); a word that is no unit stays in the name.
+ */
+export function parseIngredientLine(line: string, units: Unit[]): Ingredient | null {
   const text = line.trim().replace(/^[-•*]\s*/, "");
   if (!text) return null;
 
@@ -132,12 +93,9 @@ export function parseIngredientLine(line: string): Ingredient | null {
   let rest = text.slice(match[0].length).trim();
   let unit: string | null = null;
   const firstWord = /^([a-zA-Z]+)\.?(?:\s+|$)/.exec(rest);
-  if (
-    firstWord?.[1] &&
-    units.has(firstWord[1].toLowerCase()) &&
-    rest.length > firstWord[0].length
-  ) {
-    unit = firstWord[1].toLowerCase();
+  const known = firstWord?.[1] ? resolveUnit(firstWord[1], units) : undefined;
+  if (firstWord && known && rest.length > firstWord[0].length) {
+    unit = known;
     rest = rest.slice(firstWord[0].length).trim();
   }
   const [name = "", ...noteParts] = rest.split(",");

@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import type { z } from "zod";
-import { chapterBody, labelBody, recipeBody } from "../shared/schema.ts";
+import { chapterBody, labelBody, recipeBody, unitBody, unitOrder } from "../shared/schema.ts";
 import { createAuth } from "./auth/auth.ts";
 import { isEditor } from "./auth/editors.ts";
 import {
@@ -16,6 +16,7 @@ import {
   updateRecipe,
 } from "./db/editing.ts";
 import { getRecipe, listChapters, listLabels, listRecipes } from "./db/recipes.ts";
+import { createUnit, deleteUnit, listUnits, reorderUnits, updateUnit } from "./db/units.ts";
 
 interface Editor {
   id: string;
@@ -50,6 +51,8 @@ app.use("/edit/*", async (c, next) => {
 app.get("/chapters", async (c) => c.json(await listChapters(c.env.DB)));
 
 app.get("/labels", async (c) => c.json(await listLabels(c.env.DB)));
+
+app.get("/units", async (c) => c.json(await listUnits(c.env.DB)));
 
 app.get("/recipes", async (c) => c.json(await listRecipes(c.env.DB)));
 
@@ -114,6 +117,27 @@ app.put("/edit/labels/:slug", async (c) => {
 
 app.delete("/edit/labels/:slug", async (c) => {
   await deleteLabel(c.env.DB, c.req.param("slug"));
+  return c.body(null, 204);
+});
+
+app.post("/edit/units", async (c) => {
+  const id = await createUnit(c.env.DB, await parse(c.req.raw, unitBody));
+  return c.json({ id }, 201);
+});
+
+app.put("/edit/units/order", async (c) => {
+  await reorderUnits(c.env.DB, (await parse(c.req.raw, unitOrder)).ids);
+  return c.json({ ok: true });
+});
+
+app.put("/edit/units/:id{[0-9]+}", async (c) => {
+  const id = Number(c.req.param("id"));
+  await updateUnit(c.env.DB, id, await parse(c.req.raw, unitBody));
+  return c.json({ id });
+});
+
+app.delete("/edit/units/:id{[0-9]+}", async (c) => {
+  await deleteUnit(c.env.DB, Number(c.req.param("id")));
   return c.body(null, 204);
 });
 

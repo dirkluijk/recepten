@@ -1,9 +1,10 @@
 import { createContext, type ReactNode, use, useCallback, useEffect, useState } from "react";
-import type { Chapter, Label, Recipe } from "../../shared/types.ts";
+import type { Chapter, Label, Recipe, Unit } from "../../shared/types.ts";
 
 export interface Book {
   chapters: Chapter[];
   labels: Label[];
+  units: Unit[];
   recipes: Recipe[];
 }
 
@@ -24,12 +25,13 @@ async function getJson<T>(path: string): Promise<T> {
 }
 
 export async function fetchBook(): Promise<Book> {
-  const [chapters, labels, recipes] = await Promise.all([
+  const [chapters, labels, units, recipes] = await Promise.all([
     getJson<Chapter[]>("/api/chapters"),
     getJson<Label[]>("/api/labels"),
+    getJson<Unit[]>("/api/units"),
     getJson<Recipe[]>("/api/recipes"),
   ]);
-  return { chapters, labels, recipes };
+  return { chapters, labels, units, recipes };
 }
 
 export function BookProvider({ children }: { children: ReactNode }) {

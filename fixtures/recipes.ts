@@ -19,7 +19,7 @@ export const fixtureRecipes: RecipeInput[] = [
         ingredients: [
           { amount: { min: 200, max: null }, unit: "g", name: "spaghetti", note: null },
           { amount: { min: 400, max: null }, unit: "g", name: "tomaten", note: "in blik" },
-          { amount: { min: 2, max: null }, unit: "tenen", name: "knoflook", note: null },
+          { amount: { min: 2, max: null }, unit: "teen", name: "knoflook", note: null },
           { amount: { min: 1, max: 2 }, unit: "el", name: "olijfolie", note: null },
           { amount: null, unit: null, name: "verse basilicum", note: null },
           { amount: null, unit: null, name: "zout en peper", note: "naar smaak" },

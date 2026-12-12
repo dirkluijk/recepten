@@ -82,6 +82,23 @@ describe("EditRecipePage", () => {
     });
   });
 
+  it("picks units from the list, most used first, and maps pasted units to it", async () => {
+    renderApp("/nieuw", undefined, { editor: "editor" });
+
+    const unit = screen.getByLabelText("Eenheid 1");
+    const list = document.getElementById(unit.getAttribute("list") ?? "");
+    const options = [...(list?.querySelectorAll("option") ?? [])].map((option) => option.value);
+    expect(options.slice(0, 2)).toEqual(["g", "el"]);
+    expect(options).toContain("teen");
+    expect(list?.querySelector('option[value="teen"]')?.getAttribute("label")).toBe("teen / tenen");
+
+    await userEvent.click(screen.getByRole("button", { name: "Plak als tekst" }));
+    await userEvent.type(screen.getByLabelText("Ingrediënten als tekst"), "2 tenen knoflook");
+    await userEvent.click(screen.getByRole("button", { name: "Voeg toe" }));
+
+    expect(screen.getAllByDisplayValue("teen")).toHaveLength(1);
+  });
+
   it("updates an existing recipe and keeps its content", async () => {
     const calls = mockFetch({ slug: "appeltaartje" }, 200);
     renderApp("/recept/appeltaartje/bewerken", undefined, { editor: "editor" });

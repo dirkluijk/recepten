@@ -17,6 +17,19 @@ export interface Label {
   allowsPossible: boolean;
 }
 
+export type UnitKind = "gewicht" | "volume" | "stuk";
+
+/** A unit from the managed list. Ingredients store its singular `name`. */
+export interface Unit {
+  id: number;
+  name: string;
+  plural: string;
+  kind: UnitKind | null;
+  position: number;
+  /** Number of ingredients that use the unit, for "most used first" in the editor. */
+  usage: number;
+}
+
 export interface RecipeLabel {
   slug: string;
   possible: boolean;
