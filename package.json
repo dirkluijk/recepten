@@ -1,0 +1,46 @@
+{
+  "name": "recepten",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "npm run db:migrate && vite --host 127.0.0.1 --port 5173 --strictPort",
+    "build": "vite build",
+    "preview": "npm run build && vite preview --host 127.0.0.1 --port 4173 --strictPort",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "typecheck": "wrangler types --check && tsc -b",
+    "cf-typegen": "wrangler types",
+    "db:migrate": "wrangler d1 migrations apply DB --local"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
+    "@cloudflare/vite-plugin": "^1.72.2",
+    "@cloudflare/vitest-plugin": "^1.11.3",
+    "@playwright/test": "^1.66.0",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "jsdom": "^31.2.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.173.1"
+  },
+  "allowScripts": {
+    "esbuild": true,
+    "workerd": true,
+    "fsevents": false
+  }
+}
