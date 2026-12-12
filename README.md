@@ -33,7 +33,7 @@ ingredients and steps, in one call for offline caching) and `/api/recipes/:slug`
 | `npm run build` | Production build of the app and the Worker into `dist/` |
 | `npm run preview` | Build, apply local D1 migrations, then serve the build in the Workers runtime |
 | `npm test` | Vitest: app tests in jsdom, Worker tests in the Workers runtime |
-| `npm run e2e` | Playwright tests against `npm run preview`, with seeded fixtures in a separate local state (`.wrangler/e2e`) |
+| `npm run e2e` | Playwright tests against `npm run preview`, with seeded fixtures in a separate local state (`.wrangler/e2e`); set `E2E_PORT` when port 4173 is taken |
 | `npm run lint` | Biome lint and format check (`npm run format` fixes) |
 | `npm run typecheck` | Checks generated Worker types are current, then `tsc -b` |
 | `npm run cf-typegen` | Regenerates `worker-configuration.d.ts` after a `wrangler.jsonc` change |
@@ -107,6 +107,13 @@ The file is validated before anything is written. Recipes with the same slug and
 fixtures are replaced; recipes created in the app with other slugs stay. Running it again gives the
 same result, but it overwrites edits made in the app to the imported recipes. The generated SQL
 goes to a temporary file outside the repository and is removed afterwards.
+
+## Photos
+
+Recipe photos live in the R2 bucket `recepten-photos` (binding `PHOTOS`) and are served from
+`/api/photos/:key` with a long cache; a new photo always gets a new key. Editors upload from the
+editor: the browser scales the photo to at most 1600 px and sends a JPEG. The service worker keeps
+the photos of recipes you looked at (at most 150, for half a year), not all of them.
 
 ## Offline
 
