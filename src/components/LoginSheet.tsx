@@ -1,6 +1,7 @@
 import { LogIn } from "lucide-react";
 import { useEffect, useState } from "react";
 import { authClient } from "../auth/client.ts";
+import { useSheetExit } from "../lib/motion.ts";
 import { useOffline } from "../offline/context.ts";
 import { iconProps } from "./icons.ts";
 
@@ -14,12 +15,13 @@ export function LoginSheet({
   const { online } = useOffline();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [layerRef, close] = useSheetExit(onClose);
 
   useEffect(() => {
-    const close = (event: KeyboardEvent) => event.key === "Escape" && onClose();
-    window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
-  }, [onClose]);
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && close();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [close]);
 
   const logIn = async () => {
     setBusy(true);
@@ -34,8 +36,8 @@ export function LoginSheet({
   };
 
   return (
-    <div className="sheet-layer">
-      <button type="button" className="sheet-backdrop" aria-label="Sluiten" onClick={onClose} />
+    <div className="sheet-layer" ref={layerRef}>
+      <button type="button" className="sheet-backdrop" aria-label="Sluiten" onClick={close} />
       <div
         className="sheet login-sheet"
         role="dialog"

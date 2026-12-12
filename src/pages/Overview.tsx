@@ -1,5 +1,5 @@
 import { Printer, SlidersHorizontal, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import type { Chapter, Recipe } from "../../shared/types.ts";
 import { useEditor } from "../auth/editor.tsx";
@@ -21,6 +21,7 @@ import {
   filtersFromParams,
   filtersToParams,
 } from "../lib/filter.ts";
+import { useSheetExit } from "../lib/motion.ts";
 import { OfflineIndicator } from "../offline/OfflineStatus.tsx";
 
 export function Overview() {
@@ -44,6 +45,7 @@ function OverviewContent({ book }: { book: Book }) {
   const location = useLocation();
   const searchRef = useRef<HTMLInputElement>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheetRef, closeSheet] = useSheetExit(useCallback(() => setSheetOpen(false), []));
   const filters = filtersFromParams(params);
   const setFilters = (next: Filters) => setParams(filtersToParams(next), { replace: true });
   const clearFilters = () => setFilters(emptyFilters);
@@ -56,10 +58,10 @@ function OverviewContent({ book }: { book: Book }) {
 
   useEffect(() => {
     if (!sheetOpen) return;
-    const close = (event: KeyboardEvent) => event.key === "Escape" && setSheetOpen(false);
+    const close = (event: KeyboardEvent) => event.key === "Escape" && closeSheet();
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
-  }, [sheetOpen]);
+  }, [sheetOpen, closeSheet]);
 
   const results = filterRecipes(book.recipes, filters);
   const activeCount = countActiveFilters(filters);
@@ -186,12 +188,12 @@ function OverviewContent({ book }: { book: Book }) {
       <TabBar />
 
       {sheetOpen && (
-        <div className="sheet-layer">
+        <div className="sheet-layer" ref={sheetRef}>
           <button
             type="button"
             className="sheet-backdrop"
             aria-label="Sluit filters"
-            onClick={() => setSheetOpen(false)}
+            onClick={closeSheet}
           />
           <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
             <h2 id="sheet-title">Filters</h2>
@@ -204,7 +206,7 @@ function OverviewContent({ book }: { book: Book }) {
               >
                 Wis alles
               </button>
-              <button type="button" className="button primary" onClick={() => setSheetOpen(false)}>
+              <button type="button" className="button primary" onClick={closeSheet}>
                 {showLabel(results.length)}
               </button>
             </div>

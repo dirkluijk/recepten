@@ -1,6 +1,7 @@
 import { Link2, MessageCircle, Share } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Recipe } from "../../shared/types.ts";
+import { useSheetExit } from "../lib/motion.ts";
 import { copyText, displayUrl, recipeUrl, whatsappUrl } from "../lib/share.ts";
 import { iconProps } from "./icons.ts";
 import { Photo } from "./Photo.tsx";
@@ -21,12 +22,13 @@ export function ShareSheet({
   const [withServings, setWithServings] = useState(servings !== null);
   const url = recipeUrl(window.location.origin, recipe.slug, withServings ? servings : null);
   const canShare = typeof navigator.share === "function";
+  const [layerRef, close] = useSheetExit(onClose);
 
   useEffect(() => {
-    const close = (event: KeyboardEvent) => event.key === "Escape" && onClose();
-    window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
-  }, [onClose]);
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && close();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [close]);
 
   const copy = async () => {
     await copyText(url);
@@ -42,8 +44,8 @@ export function ShareSheet({
   };
 
   return (
-    <div className="sheet-layer">
-      <button type="button" className="sheet-backdrop" aria-label="Sluit delen" onClick={onClose} />
+    <div className="sheet-layer" ref={layerRef}>
+      <button type="button" className="sheet-backdrop" aria-label="Sluit delen" onClick={close} />
       <div
         className="sheet share-sheet"
         role="dialog"

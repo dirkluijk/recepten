@@ -1,4 +1,5 @@
 import { Route, Routes } from "react-router";
+import { useRouteTransition } from "./lib/useRouteTransition.ts";
 import { UpdatePrompt } from "./offline/UpdatePrompt.tsx";
 import { AccountPage } from "./pages/AccountPage.tsx";
 import { BookPage } from "./pages/BookPage.tsx";
@@ -12,10 +13,11 @@ import { RecipePage } from "./pages/RecipePage.tsx";
 import { WelcomePage } from "./pages/WelcomePage.tsx";
 
 export function App() {
+  const location = useRouteTransition();
   return (
     <>
       <UpdatePrompt />
-      <Routes>
+      <Routes location={location}>
         <Route path="/" element={<Overview />} />
         <Route path="/recept/:slug" element={<RecipePage />} />
         <Route path="/boek" element={<BookPage />} />

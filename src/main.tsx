@@ -9,6 +9,7 @@ import { EditorProvider } from "./auth/editor.tsx";
 import { BookProvider } from "./data/book.tsx";
 import { OfflineProvider } from "./offline/OfflineProvider.tsx";
 import "./styles.css";
+import "./motion.css";
 
 const root = document.getElementById("root");
 if (!root) {

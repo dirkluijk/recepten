@@ -1,5 +1,12 @@
 import { Check, ChevronLeft, ChevronRight, ListChecks, Minus, Plus, Sun, X } from "lucide-react";
-import { type PointerEvent, useEffect, useRef, useState } from "react";
+import {
+  type PointerEvent,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import type { Recipe } from "../../shared/types.ts";
 import { iconProps } from "../components/icons.ts";
@@ -9,6 +16,7 @@ import { type CookProgress, clearProgress, loadProgress, saveProgress } from "..
 import { useWakeLock } from "../cook/useWakeLock.ts";
 import { useBook } from "../data/book.tsx";
 import { formatAmount, formatServings, scaleAmount, servingsFactor } from "../lib/amount.ts";
+import { slideIn, useSheetExit } from "../lib/motion.ts";
 import { unitLabel } from "../lib/units.ts";
 import { NotFound } from "./NotFound.tsx";
 
@@ -50,6 +58,16 @@ function Cook({ recipe }: { recipe: Recipe }) {
   const step = progress.step;
 
   useEffect(() => saveProgress(recipe.slug, progress), [recipe.slug, progress]);
+
+  const bodyRef = useRef<HTMLElement>(null);
+  const shownStep = useRef(step);
+  useLayoutEffect(() => {
+    if (shownStep.current === step) return;
+    const direction = (step ?? -1) > (shownStep.current ?? -1) ? "forward" : "back";
+    shownStep.current = step;
+    slideIn(bodyRef.current, direction);
+  }, [step]);
+  const [allRef, closeAll] = useSheetExit(useCallback(() => setShowAll(false), []));
 
   const close = () => navigate(`/recept/${recipe.slug}${target ? `?p=${target}` : ""}`);
   const finish = () => {
@@ -157,7 +175,7 @@ function Cook({ recipe }: { recipe: Recipe }) {
         )}
       </header>
 
-      <main className="cook-body">
+      <main className="cook-body" ref={bodyRef}>
         {step === null ? (
           <>
             <h1 className="cook-title">{recipe.title}</h1>
@@ -245,12 +263,12 @@ function Cook({ recipe }: { recipe: Recipe }) {
       </nav>
 
       {showAll && (
-        <div className="cook-sheet-layer">
+        <div className="cook-sheet-layer" ref={allRef}>
           <button
             type="button"
             className="sheet-backdrop"
             aria-label="Sluiten"
-            onClick={() => setShowAll(false)}
+            onClick={closeAll}
           />
           <div
             className="cook-sheet"
@@ -262,7 +280,7 @@ function Cook({ recipe }: { recipe: Recipe }) {
               Alle ingrediënten
             </h2>
             <TickList refs={refs} factor={factor} ticked={progress.ticked} onToggle={toggle} />
-            <button type="button" className="cook-next" onClick={() => setShowAll(false)}>
+            <button type="button" className="cook-next" onClick={closeAll}>
               Terug naar de stap
             </button>
           </div>

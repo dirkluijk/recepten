@@ -1,0 +1,106 @@
+/* Motion: sheets, dialogs and page transitions. Everything is off with reduced motion. */
+
+:root {
+  --motion-duration: 240ms;
+  --motion-duration-out: 200ms;
+  --motion-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --motion-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --motion-shift: 32px;
+}
+
+@keyframes sheet-up {
+  from {
+    translate: 0 100%;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+@keyframes page-out-left {
+  to {
+    opacity: 0;
+    translate: calc(var(--motion-shift) * -1) 0;
+  }
+}
+
+@keyframes page-in-right {
+  from {
+    opacity: 0;
+    translate: var(--motion-shift) 0;
+  }
+}
+
+@keyframes page-out-right {
+  to {
+    opacity: 0;
+    translate: var(--motion-shift) 0;
+  }
+}
+
+@keyframes page-in-left {
+  from {
+    opacity: 0;
+    translate: calc(var(--motion-shift) * -1) 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sheet,
+  .cook-sheet {
+    animation: sheet-up var(--motion-duration) var(--motion-ease-out);
+  }
+
+  .sheet-backdrop {
+    animation: fade-in var(--motion-duration) var(--motion-ease-out);
+  }
+
+  .dialog {
+    animation: dialog-in var(--motion-duration) var(--motion-ease-out);
+  }
+
+  /* The tab bar stays put while the page underneath changes. */
+  .tabbar {
+    view-transition-name: tabbar;
+  }
+
+  ::view-transition-group(root) {
+    animation-duration: var(--motion-duration);
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: var(--motion-duration);
+    animation-timing-function: var(--motion-ease-out);
+  }
+
+  html[data-nav="forward"]::view-transition-old(root) {
+    animation-name: page-out-left;
+  }
+
+  html[data-nav="forward"]::view-transition-new(root) {
+    animation-name: page-in-right;
+  }
+
+  html[data-nav="back"]::view-transition-old(root) {
+    animation-name: page-out-right;
+  }
+
+  html[data-nav="back"]::view-transition-new(root) {
+    animation-name: page-in-left;
+  }
+}
+
+.cook {
+  overflow-x: clip;
+}
