@@ -8,7 +8,7 @@ import { useBook } from "../data/book.tsx";
 import { useMenuAccess } from "../menu/access.ts";
 import { fetchWeek, saveWeek } from "../menu/api.ts";
 import { DayEditor, type DraftDay, dayToDraft, draftToBody } from "../menu/DayEditor.tsx";
-import { dayMonth, fullDate, today, weekRange } from "../menu/format.ts";
+import { dayMonth, fullDate, themeLabel, today, weekRange } from "../menu/format.ts";
 import { useOffline } from "../offline/context.ts";
 import { OfflineBanner } from "../offline/OfflineStatus.tsx";
 import { MenuPage } from "./MenuPage.tsx";
@@ -140,6 +140,9 @@ function PlanWeek() {
             >
               <legend>
                 {fullDate(day.date).split(" ")[0]} <small>{dayMonth(day.date)}</small>
+                {themeLabel(menu, day.date) && (
+                  <span className="theme-hint">{themeLabel(menu, day.date)}</span>
+                )}
               </legend>
               <DayEditor
                 draft={draft}

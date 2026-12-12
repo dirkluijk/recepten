@@ -11,11 +11,12 @@ describe("ManagePage", () => {
   it("adds a chapter and renames a label", async () => {
     const calls: { method: string; url: string; body: unknown }[] = [];
     vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
-      calls.push({
-        method: init.method ?? "GET",
-        url,
-        body: JSON.parse(String(init.body ?? "null")),
-      });
+      if ((init.method ?? "GET") !== "GET")
+        calls.push({
+          method: init.method ?? "GET",
+          url,
+          body: JSON.parse(String(init.body ?? "null")),
+        });
       return new Response(JSON.stringify({ slug: "x" }), { status: 200 });
     });
     renderApp("/beheer", undefined, { editor: "editor" });
@@ -57,11 +58,12 @@ describe("ManagePage", () => {
     function record() {
       const calls: { method: string; url: string; body: unknown }[] = [];
       vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
-        calls.push({
-          method: init.method ?? "GET",
-          url,
-          body: JSON.parse(String(init.body ?? "null")),
-        });
+        if ((init.method ?? "GET") !== "GET")
+          calls.push({
+            method: init.method ?? "GET",
+            url,
+            body: JSON.parse(String(init.body ?? "null")),
+          });
         return new Response(JSON.stringify({ id: 99 }), { status: 200 });
       });
       return calls;
@@ -128,6 +130,47 @@ describe("ManagePage", () => {
         ) as HTMLButtonElement;
       expect(remove("teen").disabled).toBe(true);
       expect(remove("hand").disabled).toBe(false);
+    });
+  });
+
+  describe("day themes", () => {
+    it("sets a theme per weekday", async () => {
+      const calls: { method: string; url: string; body: unknown }[] = [];
+      vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
+        if ((init.method ?? "GET") !== "GET")
+          calls.push({
+            method: init.method ?? "GET",
+            url,
+            body: JSON.parse(String(init.body ?? "null")),
+          });
+        if (url === "/api/menu/themes") {
+          return Response.json([
+            null,
+            { emoji: "🧩", name: "Vergeten of makkelijk" },
+            null,
+            null,
+            null,
+            null,
+            null,
+          ]);
+        }
+        return Response.json({ ok: true });
+      });
+      renderApp("/beheer", undefined, { editor: "editor" });
+
+      const tuesday = await screen.findByLabelText("Thema voor dinsdag");
+      expect((tuesday as HTMLInputElement).value).toBe("Vergeten of makkelijk");
+      await userEvent.type(screen.getByLabelText("Emoji voor vrijdag"), "🍕");
+      await userEvent.type(screen.getByLabelText("Thema voor vrijdag"), "Pizzadag");
+      const row = screen.getByLabelText("Thema voor vrijdag").closest("li") as HTMLElement;
+      await userEvent.click(within(row).getByRole("button", { name: "Bewaar" }));
+
+      await waitFor(() => expect(calls.some((call) => call.method === "PUT")).toBe(true));
+      expect(calls.find((call) => call.method === "PUT")).toEqual({
+        method: "PUT",
+        url: "/api/menu/themes/5",
+        body: { emoji: "🍕", name: "Pizzadag" },
+      });
     });
   });
 });

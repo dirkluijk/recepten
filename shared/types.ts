@@ -105,8 +105,15 @@ export interface MenuDay {
   dishes: MenuDish[];
 }
 
+export interface DayTheme {
+  emoji: string | null;
+  name: string;
+}
+
 export interface MenuWeek {
   week: string;
   household: HouseholdMember[];
   days: MenuDay[];
+  /** Monday to Sunday; null for a weekday without a theme. */
+  themes: (DayTheme | null)[];
 }

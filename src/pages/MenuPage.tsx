@@ -22,6 +22,7 @@ import {
   presenceLabel,
   recipeHref,
   shortDay,
+  themeLabel,
   today,
   weekRange,
 } from "../menu/format.ts";
@@ -204,6 +205,7 @@ function DayRow({
   const presence = presenceLabel(day, menu.household);
   const empty = nobodyHome(day, menu.household);
   const people = eaters(day, menu.household);
+  const theme = themeLabel(menu, day.date);
 
   return (
     <li
@@ -217,6 +219,7 @@ function DayRow({
         <small>{dayMonth(day.date)}</small>
       </div>
       <div className="menu-day-body">
+        {!empty && theme && <span className="theme-hint">{theme}</span>}
         {!empty &&
           (day.dishes.length === 0 ? (
             <p className="menu-empty">Nog niets</p>
@@ -308,6 +311,7 @@ function DaySheet({
       <button type="button" className="sheet-backdrop" aria-label="Sluit dag" onClick={onClose} />
       <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="day-sheet-title">
         <h2 id="day-sheet-title">{title}</h2>
+        {themeLabel(menu, day.date) && <p className="theme-hint">{themeLabel(menu, day.date)}</p>}
         <DayEditor draft={draft} household={menu.household} recipes={recipes} onChange={setDraft} />
         {error && (
           <p role="alert" className="error-banner">

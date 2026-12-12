@@ -37,7 +37,12 @@ function menu(week: string, filled = true): MenuWeek {
     ];
     days[2].away = ["dirk@example.test", "sam@example.test"];
   }
-  return { week, household, days };
+  return {
+    week,
+    household,
+    days,
+    themes: [null, { emoji: "🧩", name: "Vergeten of makkelijk" }, null, null, null, null, null],
+  };
 }
 
 function serveMenu() {
@@ -104,6 +109,8 @@ describe("MenuPage", () => {
     expect(within(days[2] as HTMLElement).getByText("Beiden weg")).toBeDefined();
     expect(within(days[2] as HTMLElement).queryByText("Nog niets")).toBeNull();
     expect(within(days[3] as HTMLElement).getByText("Nog niets")).toBeDefined();
+    expect(within(days[1] as HTMLElement).getByText("🧩 Vergeten of makkelijk")).toBeDefined();
+    expect(within(days[2] as HTMLElement).queryByText(/Vergeten/)).toBeNull();
     expect(days[2]?.getAttribute("aria-current")).toBe("date");
   });
 

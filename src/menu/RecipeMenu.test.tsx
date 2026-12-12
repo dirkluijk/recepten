@@ -29,6 +29,7 @@ function serve(
     if (week) {
       const menu: MenuWeek = {
         week,
+        themes: [null, null, null, null, null, null, null],
         household,
         days: weekDates(week).map((date, index) => ({
           date,

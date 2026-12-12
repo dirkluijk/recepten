@@ -3,6 +3,7 @@ import { createMiddleware } from "hono/factory";
 import { z } from "zod";
 import {
   chapterBody,
+  dayThemeBody,
   labelBody,
   menuAddBody,
   menuDayBody,
@@ -37,8 +38,10 @@ import {
   getHistory,
   getMonthDates,
   getRecipeInfo,
+  getThemes,
   getWeek,
   putDay,
+  putTheme,
   putWeek,
 } from "./db/menu.ts";
 import { getRecipe, listChapters, listLabels, listRecipes } from "./db/recipes.ts";
@@ -107,6 +110,13 @@ app.use("/menu/*", async (c, next) => {
 app.use("/menu/*", requireEditor);
 
 app.get("/menu/weeks/:week", async (c) => c.json(await getWeek(c.env, c.req.param("week"))));
+
+app.get("/menu/themes", async (c) => c.json(await getThemes(c.env)));
+
+app.put("/menu/themes/:weekday{[1-7]}", async (c) => {
+  await putTheme(c.env, Number(c.req.param("weekday")), await parse(c.req.raw, dayThemeBody));
+  return c.json({ weekday: Number(c.req.param("weekday")) });
+});
 
 app.get("/menu/history", async (c) => {
   const before = c.req.query("before") ?? "";

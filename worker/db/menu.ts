@@ -1,5 +1,5 @@
-import type { MenuDayBody } from "../../shared/schema.ts";
-import type { HouseholdMember, MenuDay, MenuDish, MenuWeek } from "../../shared/types.ts";
+import type { DayThemeBody, MenuDayBody } from "../../shared/schema.ts";
+import type { DayTheme, HouseholdMember, MenuDay, MenuDish, MenuWeek } from "../../shared/types.ts";
 import { addDays, isDate, isoWeekOf, parseIsoWeek, weekDates } from "../../shared/week.ts";
 import { editorEmails } from "../auth/editors.ts";
 import { InputError } from "./editing.ts";
@@ -59,6 +59,39 @@ async function daysBetween(env: Env, first: string, last: string): Promise<MenuD
   }));
 }
 
+export async function getThemes(env: Env): Promise<(DayTheme | null)[]> {
+  const { results } = await env.DB.prepare("SELECT weekday, emoji, name FROM day_themes").all<{
+    weekday: number;
+    emoji: string | null;
+    name: string;
+  }>();
+  return Array.from({ length: 7 }, (_, index) => {
+    const row = results.find((theme) => theme.weekday === index + 1);
+    return row ? { emoji: row.emoji, name: row.name } : null;
+  });
+}
+
+/** Sets or, with an empty name, removes the theme of an ISO weekday (1 = Monday). */
+export async function putTheme(env: Env, weekday: number, body: DayThemeBody) {
+  if (!Number.isInteger(weekday) || weekday < 1 || weekday > 7) {
+    throw new InputError(`Onbekende dag: ${weekday}`);
+  }
+  const emoji = body.emoji || null;
+  if (emoji && [...new Intl.Segmenter().segment(emoji)].length > 1) {
+    throw new InputError("Kies één emoji.");
+  }
+  if (!body.name) {
+    await env.DB.prepare("DELETE FROM day_themes WHERE weekday = ?").bind(weekday).run();
+    return;
+  }
+  await env.DB.prepare(
+    `INSERT INTO day_themes (weekday, emoji, name) VALUES (?, ?, ?)
+     ON CONFLICT (weekday) DO UPDATE SET emoji = excluded.emoji, name = excluded.name`,
+  )
+    .bind(weekday, emoji, body.name)
+    .run();
+}
+
 export async function getWeek(env: Env, week: string): Promise<MenuWeek> {
   if (!parseIsoWeek(week)) {
     throw new InputError(`Onbekende week: ${week}`);
@@ -67,6 +100,7 @@ export async function getWeek(env: Env, week: string): Promise<MenuWeek> {
   const stored = await daysBetween(env, dates[0] ?? "", dates[6] ?? "");
   return {
     week,
+    themes: await getThemes(env),
     household: await household(env),
     days: dates.map(
       (date): MenuDay =>

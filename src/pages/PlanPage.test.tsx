@@ -23,6 +23,7 @@ function serve(planned: (week: string) => number = () => 0) {
       const week = match[1];
       const menu: MenuWeek = {
         week,
+        themes: [null, null, { emoji: "✨", name: "Nieuw recept" }, null, null, null, null],
         household,
         days: weekDates(week).map((date, index) => ({
           date,
@@ -56,6 +57,7 @@ describe("PlanPage", () => {
 
     expect(await screen.findByRole("heading", { name: "Plan volgende week" })).toBeDefined();
     expect(screen.getByText("21 t/m 27 december")).toBeDefined();
+    expect(screen.getByText("✨ Nieuw recept")).toBeDefined();
     const cards = screen.getAllByRole("group");
     expect(cards).toHaveLength(7);
     const monday = cards[0] as HTMLElement;

@@ -111,6 +111,14 @@ export const menuDayBody = z.strictObject({
 });
 export type MenuDayBody = z.infer<typeof menuDayBody>;
 
+/** A day theme in /beheer; an empty name removes the theme. */
+export const dayThemeBody = z.strictObject({
+  emoji: z.string().trim().max(16).nullable(),
+  name: z.string().trim().max(40),
+});
+
+export type DayThemeBody = z.infer<typeof dayThemeBody>;
+
 /** "Zet op het weekmenu" from a recipe page. */
 export const menuAddBody = z.strictObject({ recipe: slug });
 

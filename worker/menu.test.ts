@@ -109,6 +109,15 @@ describe("week menu", () => {
       "2026-12-20",
     ]);
     expect(menu.days[0]).toEqual({ date: "2026-12-14", away: [], guests: 0, dishes: [] });
+    expect(menu.themes).toEqual([
+      null,
+      { emoji: "🧩", name: "Vergeten of makkelijk" },
+      { emoji: "✨", name: "Nieuw recept" },
+      { emoji: "🐟", name: "Visdag" },
+      null,
+      null,
+      { emoji: "🍨", name: "Toetjesdag" },
+    ]);
     expect(menu.household).toEqual([
       { id: "editor@example.test", name: "Dirk" },
       { id: "partner@example.test", name: "Partner" },
@@ -293,5 +302,28 @@ describe("week menu history and recipes", () => {
     ]) {
       expect((await exports.default.fetch(`${base}${path}`)).status, path).toBe(401);
     }
+  });
+
+  it("manages the day themes", async () => {
+    expect(
+      (await call("PUT", "/api/menu/themes/5", { emoji: "🍕", name: "Pizzadag" })).status,
+    ).toBe(200);
+    expect((await call("PUT", "/api/menu/themes/2", { emoji: null, name: "" })).status).toBe(200);
+    expect(
+      (await call("PUT", "/api/menu/themes/4", { emoji: null, name: "Vis of vega" })).status,
+    ).toBe(200);
+    const themes = (await (await call("GET", "/api/menu/themes")).json()) as unknown[];
+    expect(themes[4]).toEqual({ emoji: "🍕", name: "Pizzadag" });
+    expect(themes[3]).toEqual({ emoji: null, name: "Vis of vega" });
+    expect(themes[1]).toBeNull();
+
+    expect((await call("PUT", "/api/menu/themes/5", { emoji: "🍕🍕", name: "Pizza" })).status).toBe(
+      400,
+    );
+    expect((await call("PUT", "/api/menu/themes/8", { emoji: null, name: "X" })).status).toBe(404);
+    expect((await exports.default.fetch(`${base}/api/menu/themes`)).status).toBe(401);
+
+    await call("PUT", "/api/menu/themes/2", { emoji: "🧩", name: "Vergeten of makkelijk" });
+    await call("PUT", "/api/menu/themes/5", { emoji: null, name: "" });
   });
 });

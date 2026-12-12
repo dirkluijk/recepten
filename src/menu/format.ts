@@ -1,4 +1,4 @@
-import type { HouseholdMember, MenuDay, MenuDish } from "../../shared/types.ts";
+import type { HouseholdMember, MenuDay, MenuDish, MenuWeek } from "../../shared/types.ts";
 
 const shortDays = ["Ma", "Di", "Wo", "Do", "Vr", "Za", "Zo"];
 
@@ -92,4 +92,10 @@ export function domain(url: string): string {
   } catch {
     return url;
   }
+}
+
+/** "🧩 Vergeten of makkelijk" for the day's weekday, or null. */
+export function themeLabel(menu: Pick<MenuWeek, "themes">, date: string): string | null {
+  const theme = menu.themes[weekdayIndex(date)];
+  return theme ? [theme.emoji, theme.name].filter(Boolean).join(" ") : null;
 }

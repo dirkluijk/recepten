@@ -3512,3 +3512,30 @@ body:not(:has(.tabbar)) .install-card {
     display: none;
   }
 }
+
+/* Week menu: day themes */
+
+.theme-hint {
+  font-size: var(--text-xs);
+  color: var(--color-text-subtle);
+}
+
+.day-editor + .theme-hint,
+.sheet > .theme-hint {
+  margin: -12px 0 var(--space-3);
+}
+
+.plan-day legend .theme-hint {
+  float: right;
+  font-family: var(--font-body);
+  font-weight: 400;
+}
+
+.theme-weekday {
+  min-width: 90px;
+}
+
+.manage-list .theme-emoji {
+  flex: 0 0 56px;
+  text-align: center;
+}
