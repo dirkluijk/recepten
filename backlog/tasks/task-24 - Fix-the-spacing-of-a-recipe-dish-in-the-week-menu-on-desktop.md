@@ -1,10 +1,10 @@
 ---
 id: TASK-24
 title: Fix the spacing of a recipe dish in the week menu on desktop
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-12T22:25:41Z'
-updated_date: '2026-12-12T23:44:16Z'
+updated_date: '2026-12-12T23:50:33Z'
 labels:
   - bug
 dependencies: []
