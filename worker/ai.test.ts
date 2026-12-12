@@ -16,7 +16,7 @@ type Run = (
   model: string,
   input: { multipart: { body: ReadableStream; contentType: string } },
 ) => Promise<unknown>;
-let runs: { model: string; prompt: string; width: string }[] = [];
+let runs: { model: string; prompt: string; width: string; seed: string }[] = [];
 let answer: Run;
 
 const fakeAi = {
@@ -27,7 +27,12 @@ const fakeAi = {
     const form = await new Response(input.multipart.body, {
       headers: { "content-type": input.multipart.contentType },
     }).formData();
-    runs.push({ model, prompt: String(form.get("prompt")), width: String(form.get("width")) });
+    runs.push({
+      model,
+      prompt: String(form.get("prompt")),
+      width: String(form.get("width")),
+      seed: String(form.get("seed")),
+    });
     return answer(model, input);
   },
 } as unknown as Ai;
@@ -129,6 +134,20 @@ describe("AI images", () => {
     expect(response.status).toBe(400);
     expect(((await response.json()) as { error: string }).error).toContain("200 tekens");
     expect(runs).toEqual([]);
+  });
+
+  it("use a new random seed for every try and keep it with the candidate", async () => {
+    const first = (await (
+      await call("POST", "/api/edit/recipes/linzencurry/photo/generate", { model: "4b" })
+    ).json()) as { candidate: string };
+    await call("POST", "/api/edit/recipes/linzencurry/photo/generate", { model: "4b" });
+
+    expect(runs).toHaveLength(2);
+    expect(runs[0]?.prompt).toBe(runs[1]?.prompt);
+    for (const run of runs) expect(run.seed).toMatch(/^\d+$/);
+    expect(runs[0]?.seed).not.toBe(runs[1]?.seed);
+    const stored = await env.PHOTOS.head(`candidates/${first.candidate}.jpg`);
+    expect(stored?.customMetadata?.seed).toBe(runs[0]?.seed);
   });
 
   it("try again with 9B, which costs more", async () => {

@@ -96,8 +96,12 @@ export async function generateCandidate(env: Env, slug: string, model: ImageMode
     throw outOfBudget();
   }
 
+  // Without a seed the model starts from the same noise for the same prompt, so "Opnieuw" gave
+  // (nearly) the same image. A fresh seed per try gives a new image; it is kept for later.
+  const seed = String(crypto.getRandomValues(new Uint32Array(1))[0] ?? 0);
   const form = new FormData();
   form.append("prompt", photoPrompt(recipe, hint));
+  form.append("seed", seed);
   form.append("width", "1024");
   form.append("height", "1024");
   const body = new Response(form);
@@ -130,7 +134,7 @@ export async function generateCandidate(env: Env, slug: string, model: ImageMode
   const bytes = Uint8Array.from(atob(image), (char) => char.charCodeAt(0));
   await env.PHOTOS.put(candidateKey(id), bytes, {
     httpMetadata: { contentType: "image/jpeg" },
-    customMetadata: { slug, model: modelId },
+    customMetadata: { slug, model: modelId, seed },
   });
   return { candidate: id, model: modelId, usage: await aiUsage(env.DB) };
 }
