@@ -1,6 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const port = 4173;
+// Other checkouts on this machine may run their own preview, so pick a port with E2E_PORT and
+// never reuse a server that happens to be listening: it could be serving another database.
+const port = Number(process.env.E2E_PORT ?? 4173);
 
 export default defineConfig({
   testDir: "./e2e",
@@ -18,10 +20,10 @@ export default defineConfig({
     { name: "mobile", use: { ...devices["Pixel 7"] }, testIgnore: /auth\.spec\.ts/ },
   ],
   webServer: {
-    command: "npm run db:seed && npm run preview",
+    command: `npm run db:seed && npm run build && npm run db:migrate && vite preview --host 127.0.0.1 --port ${port} --strictPort`,
     env: { RECEPTEN_STATE: ".wrangler/e2e" },
     url: `http://127.0.0.1:${port}/api/health`,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 120_000,
   },
 });

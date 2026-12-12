@@ -275,3 +275,55 @@ test("anonymous visitors get the login sheet when they want to edit", async ({ b
   expect(write.status()).toBe(401);
   await page.close();
 });
+
+test("an editor adds a photo that stays visible offline, then removes it", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  sql('DELETE FROM "user";');
+  await addAuthenticator(context, page);
+  await page.goto(createInvite("editor@example.test", baseURL ?? ""));
+  await page.getByRole("button", { name: "Maak passkey" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+
+  // A 2400x1800 JPEG made in the browser; the editor scales it down to 1600x1200.
+  const photo = (await page.evaluate(`(async () => {
+    const canvas = new OffscreenCanvas(2400, 1800);
+    const context2d = canvas.getContext("2d");
+    context2d.fillStyle = "#c8553d";
+    context2d.fillRect(0, 0, 2400, 1800);
+    const blob = await canvas.convertToBlob({ type: "image/jpeg" });
+    return [...new Uint8Array(await blob.arrayBuffer())];
+  })()`)) as number[];
+
+  await page.goto("/recept/linzencurry/bewerken");
+  await page.getByLabel("Kies uit album").setInputFiles({
+    name: "curry.jpg",
+    mimeType: "image/jpeg",
+    buffer: Buffer.from(photo),
+  });
+  const preview = page.locator(".photo-editor img");
+  await expect(preview).toBeVisible();
+
+  await page.goto("/recept/linzencurry");
+  const hero = page.getByRole("img", { name: "Foto van Linzencurry" });
+  await expect(hero).toBeVisible();
+  const naturalSize = () =>
+    hero.evaluate((element) => {
+      const image = element as unknown as { naturalWidth: number; naturalHeight: number };
+      return [image.naturalWidth, image.naturalHeight];
+    });
+  const size = await naturalSize();
+  expect(size).toEqual([1600, 1200]);
+
+  await context.setOffline(true);
+  await page.reload();
+  await expect(hero).toBeVisible();
+  expect(await naturalSize()).toEqual([1600, 1200]);
+  await context.setOffline(false);
+
+  await page.goto("/recept/linzencurry/bewerken");
+  await page.getByRole("button", { name: "Verwijder foto" }).click();
+  await expect(page.getByText("Nog geen foto")).toBeVisible();
+});
