@@ -65,4 +65,20 @@ describe("BookPage", () => {
       "/boek",
     );
   });
+
+  it("shows one recipe page for the PDF of that recipe", () => {
+    renderApp("/boek?recept=kip-uit-de-oven&p=6");
+
+    expect(document.querySelectorAll(".print-recipe")).toHaveLength(1);
+    expect(screen.getByRole("heading", { name: "Kip uit de oven" })).toBeDefined();
+    expect(screen.getByText("6 personen")).toBeDefined();
+    expect(screen.queryByRole("navigation", { name: "Inhoud" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Hele boek afdrukken" })).toBeNull();
+  });
+
+  it("offers the book as PDF", () => {
+    renderApp("/boek");
+
+    expect(screen.getByRole("button", { name: "Download PDF" })).toBeDefined();
+  });
 });

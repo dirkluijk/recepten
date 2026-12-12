@@ -19,8 +19,16 @@
       "name": "AUTH_RATE_LIMIT",
       "namespace_id": "1001",
       "simple": { "limit": 30, "period": 60 }
+    },
+    {
+      // New PDF renders (cache misses); Browser Run on Workers Free allows one every 10 s.
+      "name": "PDF_RATE_LIMIT",
+      "namespace_id": "1002",
+      "simple": { "limit": 4, "period": 60 }
     }
   ],
+  // Browser Run Quick Actions render /boek as PDF (worker/pdf.ts). Workers Free: 10 min a day.
+  "browser": { "binding": "BROWSER" },
   "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "recepten-photos" }],
   "d1_databases": [
     {

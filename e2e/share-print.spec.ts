@@ -84,3 +84,28 @@ for (const width of [1280, 1440, 1920]) {
     }
   });
 }
+
+test("the print route for one recipe renders one A4 page, as Browser Run sees it", async ({
+  page,
+}) => {
+  await page.goto("/boek?recept=kip-uit-de-oven&p=6");
+  await expect(page.locator(".print-recipe")).toHaveCount(1);
+  await page.emulateMedia({ media: "print" });
+
+  const pdf = await page.pdf({ format: "A4", preferCSSPageSize: true, printBackground: true });
+
+  expect(pdfPages(pdf)).toBe(1);
+});
+
+test("download a recipe as PDF", async ({ page, isMobile }) => {
+  test.skip(isMobile, "the mobile project emulates a phone without file sharing");
+  await page.route("**/api/pdf/recept/**", (route) =>
+    route.fulfill({ status: 200, contentType: "application/pdf", body: "%PDF-1.7 test" }),
+  );
+  await page.goto("/recept/kip-uit-de-oven?p=6");
+
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download PDF" }).click();
+
+  expect((await download).suggestedFilename()).toBe("Kip uit de oven.pdf");
+});

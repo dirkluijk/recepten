@@ -144,6 +144,17 @@ describe("RecipePage", () => {
     });
   });
 
+  it("offers the recipe as PDF with the scaled servings", async () => {
+    const fetch = vi.fn(async () => Response.json({ error: "Even niet." }, { status: 503 }));
+    vi.stubGlobal("fetch", fetch);
+    renderApp("/recept/kip-uit-de-oven?p=6");
+
+    await userEvent.click(screen.getByRole("button", { name: "Download PDF" }));
+
+    expect(fetch).toHaveBeenCalledWith("/api/pdf/recept/kip-uit-de-oven?p=6");
+    vi.unstubAllGlobals();
+  });
+
   describe("print", () => {
     afterEach(() => {
       vi.unstubAllGlobals();

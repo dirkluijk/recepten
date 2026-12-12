@@ -1,12 +1,15 @@
 import { Printer } from "lucide-react";
 import { useEffect } from "react";
+import { useSearchParams } from "react-router";
 import type { Chapter, Recipe } from "../../shared/types.ts";
 import { iconProps } from "../components/icons.ts";
 import { LoadFailed, RecipeSkeleton } from "../components/States.tsx";
 import { TopBar } from "../components/TopBar.tsx";
-import { useBook } from "../data/book.tsx";
+import { type Book, useBook } from "../data/book.tsx";
+import { DownloadPdf } from "../print/DownloadPdf.tsx";
 import { PrintButton } from "../print/PrintButton.tsx";
 import { PrintRecipe } from "../print/PrintRecipe.tsx";
+import { NotFound } from "./NotFound.tsx";
 
 const twoDigits = (value: number) => String(value).padStart(2, "0");
 
@@ -17,9 +20,14 @@ function byNumber(a: Recipe, b: Recipe) {
   );
 }
 
-/** The whole book as A4 pages: cover, table of contents, a title page per chapter, recipes. */
+/**
+ * The whole book as A4 pages: cover, table of contents, a title page per chapter, recipes. With
+ * ?recept=<slug> (and ?p=<servings>) it shows that one recipe page, for the PDF of one recipe.
+ */
 export function BookPage() {
   const state = useBook();
+  const [params] = useSearchParams();
+  const only = params.get("recept");
 
   useEffect(() => {
     const previous = document.title;
@@ -38,6 +46,10 @@ export function BookPage() {
     );
   }
 
+  if (only !== null) {
+    return <SingleRecipe book={state} slug={only} servings={params.get("p")} />;
+  }
+
   const chapters = [...state.chapters]
     .sort((a, b) => a.position - b.position)
     .map((chapter) => ({
@@ -51,10 +63,17 @@ export function BookPage() {
       <TopBar />
       <div className="book-toolbar screen-only">
         <p>{state.recipes.length} recepten op A4, met inhoud en een titelpagina per hoofdstuk.</p>
-        <PrintButton className="button primary" onPrint={() => window.print()}>
-          <Printer {...iconProps} size={18} />
-          Hele boek afdrukken
-        </PrintButton>
+        <div className="book-actions">
+          <DownloadPdf url="/api/pdf/boek" name="Ons receptenboek" />
+          <PrintButton
+            className="button primary"
+            onPrint={() => window.print()}
+            pdf={{ url: "/api/pdf/boek", name: "Ons receptenboek" }}
+          >
+            <Printer {...iconProps} size={18} />
+            Hele boek afdrukken
+          </PrintButton>
+        </div>
       </div>
 
       <div className="book">
@@ -117,6 +136,37 @@ function TocChapter({ chapter, recipes }: { chapter: Chapter; recipes: Recipe[] 
           </li>
         ))}
       </ol>
+    </div>
+  );
+}
+
+function SingleRecipe({
+  book,
+  slug,
+  servings,
+}: {
+  book: Book;
+  slug: string;
+  servings: string | null;
+}) {
+  const recipe = book.recipes.find((candidate) => candidate.slug === slug);
+  if (!recipe) {
+    return <NotFound />;
+  }
+  const number = Number(servings);
+  const target =
+    recipe.servings && servings && Number.isInteger(number) && number > 0 && number <= 99
+      ? number
+      : null;
+  return (
+    <div className="book">
+      <PrintRecipe
+        recipe={recipe}
+        chapter={book.chapters.find((chapter) => chapter.slug === recipe.chapter)}
+        labels={book.labels}
+        units={book.units}
+        servings={target}
+      />
     </div>
   );
 }

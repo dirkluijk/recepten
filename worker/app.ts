@@ -17,6 +17,7 @@ import {
 } from "./db/editing.ts";
 import { getRecipe, listChapters, listLabels, listRecipes } from "./db/recipes.ts";
 import { createUnit, deleteUnit, listUnits, reorderUnits, updateUnit } from "./db/units.ts";
+import { bookPdf, recipePdf } from "./pdf.ts";
 import { removePhoto, servePhoto, storePhoto } from "./photos.ts";
 
 interface Editor {
@@ -144,6 +145,10 @@ app.delete("/edit/units/:id{[0-9]+}", async (c) => {
 });
 
 app.get("/photos/:key", (c) => servePhoto(c.env.PHOTOS, c.req.param("key")));
+
+app.get("/pdf/boek", (c) => bookPdf(c.req.raw, c.env));
+
+app.get("/pdf/recept/:slug", (c) => recipePdf(c.req.raw, c.env, c.req.param("slug")));
 
 app.put("/edit/recipes/:slug/photo", async (c) => {
   const bytes = new Uint8Array(await c.req.arrayBuffer());

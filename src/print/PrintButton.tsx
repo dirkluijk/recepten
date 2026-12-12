@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useState } from "react";
+import { DownloadPdf } from "./DownloadPdf.tsx";
 
 // iOS 27 ignores window.print() in a web app opened from the home screen (WebKit bug 327504): no
 // print sheet and no beforeprint. Safari itself still prints, so the app offers to open it there.
@@ -11,10 +12,13 @@ const inIosHomeScreenApp = () =>
 export function PrintButton({
   onPrint,
   className = "button",
+  pdf,
   children,
 }: {
   onPrint: () => void;
   className?: string;
+  /** Offered as the other way out when printing does not start. */
+  pdf?: { url: string; name: string };
   children: ReactNode;
 }) {
   const [blocked, setBlocked] = useState(false);
@@ -41,12 +45,18 @@ export function PrintButton({
       <button type="button" className={className} onClick={print}>
         {children}
       </button>
-      {blocked && <PrintBlocked onClose={() => setBlocked(false)} />}
+      {blocked && <PrintBlocked pdf={pdf} onClose={() => setBlocked(false)} />}
     </>
   );
 }
 
-function PrintBlocked({ onClose }: { onClose: () => void }) {
+function PrintBlocked({
+  pdf,
+  onClose,
+}: {
+  pdf: { url: string; name: string } | undefined;
+  onClose: () => void;
+}) {
   useEffect(() => {
     const close = (event: KeyboardEvent) => event.key === "Escape" && onClose();
     window.addEventListener("keydown", close);
@@ -65,8 +75,10 @@ function PrintBlocked({ onClose }: { onClose: () => void }) {
         <h2 id="print-blocked">Afdrukken lukt hier niet</h2>
         <p>
           Vanuit de app op je beginscherm kan iOS op dit moment niet afdrukken. Open deze pagina in
-          Safari en kies daar Afdrukken.
+          Safari en kies daar Afdrukken
+          {pdf ? ", of bewaar een PDF en druk die af." : "."}
         </p>
+        {pdf && <DownloadPdf url={pdf.url} name={pdf.name} />}
         <div className="dialog-actions">
           <button type="button" className="button" onClick={onClose}>
             Sluiten

@@ -16,6 +16,7 @@ import { type Book, useBook } from "../data/book.tsx";
 import { formatAmount, formatServings, scaleAmount, servingsFactor } from "../lib/amount.ts";
 import { unitLabel } from "../lib/units.ts";
 import { desktopQuery, useMediaQuery } from "../lib/useMediaQuery.ts";
+import { DownloadPdf } from "../print/DownloadPdf.tsx";
 import { PrintButton } from "../print/PrintButton.tsx";
 import { PrintRecipe } from "../print/PrintRecipe.tsx";
 import { usePrinting } from "../print/usePrinting.ts";
@@ -71,6 +72,10 @@ function RecipeContent({ recipe, book }: { recipe: Recipe; book: Book }) {
   const [copied, setCopied] = useState(0);
   const [printing, print] = usePrinting();
   const closeShare = useCallback(() => setSharing(false), []);
+  const pdf = {
+    url: `/api/pdf/recept/${encodeURIComponent(recipe.slug)}${target ? `?p=${target}` : ""}`,
+    name: recipe.title,
+  };
 
   useEffect(() => {
     const previous = document.title;
@@ -140,10 +145,11 @@ function RecipeContent({ recipe, book }: { recipe: Recipe; book: Book }) {
                 <Share {...iconProps} size={18} />
                 Delen
               </button>
-              <PrintButton className="button action-button" onPrint={print}>
+              <PrintButton className="button action-button" onPrint={print} pdf={pdf}>
                 <Printer {...iconProps} size={18} />
                 Afdrukken
               </PrintButton>
+              <DownloadPdf className="button action-button" url={pdf.url} name={pdf.name} />
             </div>
           </header>
 
