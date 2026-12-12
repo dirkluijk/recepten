@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
 import { authClient, deletePasskey, deviceName } from "../auth/client.ts";
 import { iconProps } from "../components/icons.ts";
+import { TabBar } from "../components/TabBar.tsx";
 import { TopBar } from "../components/TopBar.tsx";
 import { useOffline } from "../offline/context.ts";
 import { OfflineBanner } from "../offline/OfflineStatus.tsx";
@@ -41,6 +42,7 @@ export function AccountPage() {
       <div className="page">
         <TopBar />
         <p className="auth-page">Laden…</p>
+        <TabBar />
       </div>
     );
   }
@@ -132,6 +134,7 @@ export function AccountPage() {
           Log uit
         </button>
       </main>
+      <TabBar />
     </div>
   );
 }
