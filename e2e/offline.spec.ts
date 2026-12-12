@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("every recipe stays readable without a network", async ({ page, context }) => {
+test("every recipe stays readable without a network", async ({ page, context, isMobile }) => {
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("data-offline", "ready", {
     timeout: 15_000,
@@ -29,6 +29,19 @@ test("every recipe stays readable without a network", async ({ page, context }) 
     "aria-pressed",
     "true",
   );
+
+  await page.getByRole("link", { name: "Desserts", exact: true }).click();
+  await expect(page).toHaveURL(/\/\?hoofdstuk=desserts$/);
+  await expect(page.getByRole("heading", { level: 2, name: "Desserts" })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1, name: "Appeltaartje" })).toBeVisible();
+  if (isMobile) {
+    // The round back button on the photo; on desktop the top bar takes over.
+    await page.getByRole("link", { name: "Terug" }).click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Wat eten we vandaag?" }),
+    ).toBeVisible();
+  }
 });
 
 test("the app has a web manifest with icons", async ({ request }) => {

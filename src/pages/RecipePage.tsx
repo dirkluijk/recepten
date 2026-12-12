@@ -121,7 +121,12 @@ function RecipeContent({ recipe, book }: { recipe: Recipe; book: Book }) {
           <header className="recipe-head">
             {chapter && (
               <p className="kicker" data-color={chapter.color}>
-                {chapter.name}
+                <Link
+                  to={`/?hoofdstuk=${encodeURIComponent(chapter.slug)}`}
+                  className="chapter-link"
+                >
+                  {chapter.name}
+                </Link>
                 {recipe.number !== null && (
                   <span className="page-no">
                     {chapter.position}·{recipe.number}

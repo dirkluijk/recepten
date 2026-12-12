@@ -23,6 +23,17 @@ describe("RecipePage", () => {
     expect(ingredientRows()).toContain("2-4 el water ijskoud");
   });
 
+  it("links the chapter to the overview of that chapter", async () => {
+    renderApp("/recept/gemberlimonade");
+
+    const chapter = screen.getByRole("link", { name: "Dranken" });
+    expect(chapter.getAttribute("href")).toBe("/?hoofdstuk=dranken");
+    await userEvent.click(chapter);
+
+    expect(screen.getByRole("heading", { level: 2, name: "Dranken" })).toBeDefined();
+    expect(screen.getAllByRole("link", { name: /Gemberlimonade|Winterpunch/ })).toHaveLength(2);
+  });
+
   it("marks possible labels", () => {
     renderApp("/recept/linzencurry");
 
