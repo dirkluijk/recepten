@@ -6,8 +6,8 @@ import {
   type LucideProps,
   Sprout,
   Tag,
+  Timer,
   WineOff,
-  Zap,
 } from "lucide-react";
 
 /** Icons a label can use. Stored by Lucide name in labels.icon. */
@@ -16,7 +16,7 @@ export const labelIcons: Record<string, LucideIcon> = {
   beef: Beef,
   sprout: Sprout,
   feather: Feather,
-  zap: Zap,
+  timer: Timer,
   "wine-off": WineOff,
 };
 

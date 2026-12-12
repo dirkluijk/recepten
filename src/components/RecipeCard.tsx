@@ -4,7 +4,7 @@ import { Country } from "./Country.tsx";
 import { LabelIcon } from "./Labels.tsx";
 import { Photo } from "./Photo.tsx";
 
-const cardLabels = ["snel", "vegan"];
+const cardLabels = ["vegan", "tijdrovend"];
 
 export function RecipeCard({ recipe, labels }: { recipe: Recipe; labels: Label[] }) {
   const shown = cardLabels.flatMap((slug) => {

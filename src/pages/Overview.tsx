@@ -251,6 +251,15 @@ function ActiveFilters({
   onChange: (filters: Filters) => void;
 }) {
   const tokens = [
+    ...(filters.notSlow
+      ? [
+          {
+            key: "niet-tijdrovend",
+            name: "Niet tijdrovend",
+            remove: () => onChange({ ...filters, notSlow: false }),
+          },
+        ]
+      : []),
     ...filters.labels.map((slug) => ({
       key: `label-${slug}`,
       name: book.labels.find((label) => label.slug === slug)?.name ?? slug,

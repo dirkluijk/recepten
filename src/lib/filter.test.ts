@@ -47,9 +47,15 @@ describe("filterRecipes", () => {
       "tomatenpasta-met-basilicum",
       "pompoensoep",
     ]);
-    expect(slugs(filterRecipes(recipes, { ...emptyFilters, labels: ["vegan", "snel"] }))).toEqual([
-      "tomatenpasta-met-basilicum",
-    ]);
+  });
+
+  it("leaves out time-consuming recipes when asked", () => {
+    expect(
+      slugs(filterRecipes(recipes, { ...emptyFilters, labels: ["vegan"], notSlow: true })),
+    ).toEqual(["tomatenpasta-met-basilicum", "linzencurry"]);
+    expect(slugs(filterRecipes(recipes, { ...emptyFilters, notSlow: true }))).not.toContain(
+      "appeltaartje",
+    );
   });
 
   it("matches any selected country", () => {
@@ -71,7 +77,8 @@ describe("filter params", () => {
     const filters = {
       query: "soep",
       chapter: "soepen",
-      labels: ["vegan", "snel"],
+      labels: ["vegan", "mager"],
+      notSlow: true,
       includePossible: false,
       countries: ["IT"],
       ingredients: ["feta"],

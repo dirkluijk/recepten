@@ -2,7 +2,7 @@ import { X } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import type { Chapter, Label, Recipe } from "../../shared/types.ts";
 import { countryFlag, countryName } from "../lib/country.ts";
-import type { Filters } from "../lib/filter.ts";
+import { type Filters, slowLabel } from "../lib/filter.ts";
 import { iconProps } from "./icons.ts";
 import { LabelIcon } from "./Labels.tsx";
 import { Switch } from "./Switch.tsx";
@@ -46,6 +46,8 @@ export function FilterPanel({ variant, filters, onChange, chapters, labels, reci
     : countries.filter((code, index) => index < topCountries || filters.countries.includes(code));
   const hiddenCountries = countries.length - shownCountries.length;
   const sheet = variant === "sheet";
+  const lookFor = labels.filter((label) => label.slug !== slowLabel);
+  const slow = labels.find((label) => label.slug === slowLabel);
 
   return (
     <div className={`filters filters-${variant}`}>
@@ -104,7 +106,7 @@ export function FilterPanel({ variant, filters, onChange, chapters, labels, reci
         <legend>Label</legend>
         {sheet ? (
           <div className="chips">
-            {labels.map((label) => (
+            {lookFor.map((label) => (
               <button
                 key={label.slug}
                 type="button"
@@ -119,7 +121,7 @@ export function FilterPanel({ variant, filters, onChange, chapters, labels, reci
           </div>
         ) : (
           <div className="checks">
-            {labels.map((label) => (
+            {lookFor.map((label) => (
               <label key={label.slug} data-label={label.slug}>
                 <input
                   type="checkbox"
@@ -132,7 +134,25 @@ export function FilterPanel({ variant, filters, onChange, chapters, labels, reci
                 {label.name}
               </label>
             ))}
+            {slow && (
+              <label data-label={slow.slug}>
+                <input
+                  type="checkbox"
+                  checked={filters.notSlow}
+                  onChange={(event) => onChange({ ...filters, notSlow: event.target.checked })}
+                />
+                <LabelIcon label={slow} />
+                Niet tijdrovend
+              </label>
+            )}
           </div>
+        )}
+        {sheet && slow && (
+          <Switch
+            label="Niet tijdrovend"
+            checked={filters.notSlow}
+            onChange={(notSlow) => onChange({ ...filters, notSlow })}
+          />
         )}
         {sheet ? (
           <Switch

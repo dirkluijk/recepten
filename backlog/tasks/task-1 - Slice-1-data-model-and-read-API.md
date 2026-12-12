@@ -4,7 +4,7 @@ title: 'Slice 1: data model and read API'
 status: Done
 assignee: []
 created_date: '2026-12-12T15:57:14Z'
-updated_date: '2026-12-12T16:10:17Z'
+updated_date: '2026-12-12T17:37:35Z'
 labels:
   - mvp
 dependencies: []
@@ -31,4 +31,6 @@ D1 schema for recipes and public read endpoints. Uses fake fixture data only; re
 
 <!-- SECTION:NOTES:BEGIN -->
 Hono router in worker/app.ts. Ingredients have an optional note ("in blik") next to unit and name; a missing amount means free text. Country is an ISO 3166 alpha-2 code; the app derives name and flag. Chapters and the six labels (Tijdrovend replaced by snel, Snel/makkelijk) are seeded in migration 0002. insertRecipe writes everything in one D1 batch, so a bad label or chapter rolls the whole recipe back. npm run db:seed loads fixtures/recipes.ts into local D1 via getPlatformProxy.
+
+Later: migration 0005 turned the quick label back into the book's 'Tijdrovend' (slug tijdrovend).
 <!-- SECTION:NOTES:END -->

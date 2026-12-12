@@ -48,15 +48,18 @@ describe("Overview", () => {
     await userEvent.click(within(sidebar()).getByRole("checkbox", { name: "Ook “mogelijk”" }));
     expect(cardTitles()).toEqual(["Tomatenpasta met basilicum", "Pompoensoep"]);
 
-    await userEvent.click(within(sidebar()).getByRole("checkbox", { name: "Snel & makkelijk" }));
+    await userEvent.click(within(sidebar()).getByRole("checkbox", { name: "Niet tijdrovend" }));
     expect(cardTitles()).toEqual(["Tomatenpasta met basilicum"]);
 
     await userEvent.click(screen.getByRole("button", { name: "Verwijder filter Vegan" }));
     expect(cardTitles()).toEqual([
       "Tomatenpasta met basilicum",
+      "Linzencurry",
       "Kruidenyoghurtsaus",
       "Gemberlimonade",
+      "Winterpunch",
     ]);
+    expect(within(sidebar()).queryByRole("checkbox", { name: "Tijdrovend" })).toBeNull();
   });
 
   it("filters on country and ingredient", async () => {
@@ -87,6 +90,7 @@ describe("Overview", () => {
     const sheet = screen.getByRole("dialog", { name: "Filters" });
     await userEvent.click(within(sheet).getByRole("button", { name: "Soepen" }));
     expect(within(sheet).getByRole("switch", { name: /Telt ook als het kan/ })).toBeDefined();
+    expect(within(sheet).getByRole("switch", { name: "Niet tijdrovend" })).toBeDefined();
     await userEvent.click(within(sheet).getByRole("button", { name: "Toon 1 recept" }));
 
     expect(screen.queryByRole("dialog")).toBeNull();
