@@ -109,6 +109,28 @@ describe("AI images", () => {
     expect((await call("GET", `/api/edit/ai/candidates/${candidate}`)).status).toBe(404);
   });
 
+  it("add the editor's hint at the end of the prompt, untranslated", async () => {
+    await call("POST", "/api/edit/recipes/linzencurry/photo/generate", {
+      model: "4b",
+      hint: "  meer saus,\n donker bord  ",
+    });
+
+    expect(runs[0]?.prompt).toMatch(
+      /no people\. Extra wishes, these go before the style above: meer saus, donker bord\.$/,
+    );
+  });
+
+  it("refuse a hint longer than 200 characters", async () => {
+    const response = await call("POST", "/api/edit/recipes/linzencurry/photo/generate", {
+      model: "4b",
+      hint: "x".repeat(201),
+    });
+
+    expect(response.status).toBe(400);
+    expect(((await response.json()) as { error: string }).error).toContain("200 tekens");
+    expect(runs).toEqual([]);
+  });
+
   it("try again with 9B, which costs more", async () => {
     await call("POST", "/api/edit/recipes/linzencurry/photo/generate", { model: "9b" });
 

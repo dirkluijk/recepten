@@ -70,7 +70,10 @@ app.get("/recipes/:slug", async (c) => {
   return recipe ? c.json(recipe) : c.json({ error: "Not found" }, 404);
 });
 
-const generateBody = z.strictObject({ model: z.enum(["4b", "9b"]) });
+const generateBody = z.strictObject({
+  model: z.enum(["4b", "9b"]),
+  hint: z.string().max(200, "De aanwijzing mag hooguit 200 tekens zijn.").optional(),
+});
 const approveBody = z.strictObject({ candidate: z.string().min(1).max(120) });
 
 async function parse<T>(request: Request, schema: z.ZodType<T>): Promise<T> {
@@ -169,8 +172,8 @@ app.put("/edit/recipes/:slug/photo", async (c) => {
 app.get("/edit/ai/usage", async (c) => c.json(await aiUsage(c.env.DB)));
 
 app.post("/edit/recipes/:slug/photo/generate", async (c) => {
-  const { model } = await parse(c.req.raw, generateBody);
-  return c.json(await generateCandidate(c.env, c.req.param("slug"), model));
+  const { model, hint } = await parse(c.req.raw, generateBody);
+  return c.json(await generateCandidate(c.env, c.req.param("slug"), model, hint));
 });
 
 app.get("/edit/ai/candidates/:id", (c) => serveCandidate(c.env, c.req.param("id")));

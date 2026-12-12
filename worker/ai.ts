@@ -19,8 +19,11 @@ const plateStyle =
 const glassStyle =
   "Three-quarter view drink photograph, natural window daylight, served in a simple glass on a wooden kitchen table, realistic homemade look, shallow depth of field, no text, no hands, no people.";
 
-/** The photo trial's style sentence, filled with the recipe's title and main ingredients. */
-export function photoPrompt(recipe: Recipe): string {
+/**
+ * The photo trial's style sentence, filled with the recipe's title and main ingredients, plus the
+ * editor's hint as typed (often Dutch; FLUX copes with simple Dutch and English).
+ */
+export function photoPrompt(recipe: Recipe, hint?: string): string {
   const ingredients = recipe.ingredientGroups
     .flatMap((group) => group.ingredients)
     .filter((ingredient) => ingredient.amount !== null)
@@ -29,7 +32,13 @@ export function photoPrompt(recipe: Recipe): string {
   const dish = `A home-cooked dish called "${recipe.title}"${
     ingredients.length > 0 ? `, made with ${ingredients.join(", ")}` : ""
   }.`;
-  return `${dish} ${recipe.chapter === "dranken" ? glassStyle : plateStyle}`;
+  const wishes = hint
+    ?.replace(/\s+/g, " ")
+    .trim()
+    .replace(/[.!]+$/, "");
+  return `${dish} ${recipe.chapter === "dranken" ? glassStyle : plateStyle}${
+    wishes ? ` Extra wishes, these go before the style above: ${wishes}.` : ""
+  }`;
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -77,7 +86,7 @@ const candidateKey = (id: string) => `candidates/${id}.jpg`;
 const candidateId = /^[a-z0-9-]+-[a-f0-9]{8}$/;
 
 /** Makes an AI image for the recipe and keeps it as a candidate until an editor approves it. */
-export async function generateCandidate(env: Env, slug: string, model: ImageModel) {
+export async function generateCandidate(env: Env, slug: string, model: ImageModel, hint?: string) {
   const recipe = await getRecipe(env.DB, slug);
   if (!recipe) {
     throw new InputError("Dit recept bestaat niet (meer).", 404);
@@ -88,7 +97,7 @@ export async function generateCandidate(env: Env, slug: string, model: ImageMode
   }
 
   const form = new FormData();
-  form.append("prompt", photoPrompt(recipe));
+  form.append("prompt", photoPrompt(recipe, hint));
   form.append("width", "1024");
   form.append("height", "1024");
   const body = new Response(form);
