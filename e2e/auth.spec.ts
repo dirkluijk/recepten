@@ -392,3 +392,58 @@ test("the week menu is private, reads offline and is forgotten at logout", async
     .toBe(false);
   await expect(page.locator(".tabbar")).toContainText("Zoeken");
 });
+
+test("Inspiratie and Vriezer are private and read offline", async ({
+  page,
+  context,
+  baseURL,
+  request,
+}) => {
+  sql('DELETE FROM "user"; DELETE FROM menu_ideas; DELETE FROM freezer_items;');
+  expect((await request.get("/api/menu/ideas")).status()).toBe(401);
+  expect((await request.get("/api/menu/freezer")).status()).toBe(401);
+
+  await addAuthenticator(context, page);
+  await page.goto(createInvite("editor@example.test", baseURL ?? ""));
+  await page.getByRole("button", { name: "Maak passkey" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+  await page.waitForFunction("navigator.serviceWorker.controller !== null");
+
+  await page.goto("/weekmenu");
+  await page
+    .getByRole("navigation", { name: "Weekmenu" })
+    .getByRole("link", { name: "Inspiratie" })
+    .click();
+  await page.getByRole("textbox", { name: "Nieuw ideetje" }).fill("Bibimbap");
+  await page.getByRole("textbox", { name: "Nieuw ideetje" }).press("Enter");
+  await expect(page.getByRole("button", { name: "Pas Bibimbap aan" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Vriezer" }).click();
+  await page.getByRole("textbox", { name: "Nieuw in de vriezer" }).fill("boontjes 2 zakken");
+  await page.getByRole("textbox", { name: "Nieuw in de vriezer" }).press("Enter");
+  await expect(page.getByText("2 zakken")).toBeVisible();
+  const refreshed = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/api/menu/freezer") && response.request().method() === "GET",
+  );
+  await page.getByRole("button", { name: "Meer Boontjes" }).click();
+  await expect(page.getByText("3 zakken")).toBeVisible();
+  await refreshed;
+
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Pas Boontjes aan" })).toBeVisible();
+  await expect(page.getByText("3 zakken")).toBeVisible();
+  await page.getByRole("link", { name: "Inspiratie" }).click();
+  await expect(page.getByRole("button", { name: "Pas Bibimbap aan" })).toBeVisible();
+  await context.setOffline(false);
+
+  await page.goto("/account");
+  await page.getByRole("button", { name: "Log uit" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect
+    .poll(() =>
+      page.evaluate<boolean>("caches.keys().then((keys) => keys.includes('recepten-menu'))"),
+    )
+    .toBe(false);
+});

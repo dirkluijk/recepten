@@ -3550,3 +3550,259 @@ body:not(:has(.tabbar)) .install-card {
   flex: 0 0 56px;
   text-align: center;
 }
+
+/* Week menu: tabs, Inspiratie and Vriezer */
+
+.menu-tabs {
+  display: flex;
+  gap: 22px;
+  margin: var(--space-2) 0 var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.menu-tabs a {
+  position: relative;
+  padding: 8px 0 11px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-subtle);
+  text-decoration: none;
+}
+
+.menu-tabs a[aria-current="page"] {
+  color: var(--color-text);
+}
+
+.menu-tabs a[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2.5px;
+  border-radius: 2px;
+  background: var(--color-accent);
+}
+
+.list-section {
+  margin-bottom: var(--space-6);
+}
+
+.list-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: var(--space-5) 0 4px;
+}
+
+.list-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 600;
+}
+
+.list-count {
+  font-size: 12.5px;
+  color: var(--color-text-subtle);
+}
+
+.list-paste {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.list-hint {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: var(--color-text-subtle);
+}
+
+.list-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.list-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.list-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.list-row-main:disabled {
+  cursor: default;
+}
+
+.list-icon {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--color-surface-sunken);
+  color: var(--color-text-subtle);
+}
+
+.list-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 15.5px;
+  font-weight: 500;
+}
+
+.list-domain {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-text-subtle);
+}
+
+.quick-add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  margin-top: 8px;
+  padding: 0 12px;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-subtle);
+}
+
+.quick-add:focus-within {
+  border: 1.5px solid var(--color-accent);
+  box-shadow: var(--focus-ring);
+  color: var(--color-text);
+}
+
+.quick-add input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-size: 16px;
+  color: var(--color-text);
+}
+
+.freezer-count {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+}
+
+.freezer-step {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.freezer-step:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.freezer-count-label {
+  min-width: 64px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet-hint {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.paste-target {
+  margin-bottom: 10px;
+}
+
+.paste-field {
+  min-height: 170px;
+}
+
+.paste-preview {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.paste-preview ul {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.paste-preview ul > li {
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: var(--color-surface-sunken);
+  color: var(--color-text);
+}
+
+.list-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.list-remove {
+  align-self: flex-start;
+  color: var(--color-text-muted);
+}
+
+.toast-action {
+  pointer-events: auto;
+  margin-left: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}

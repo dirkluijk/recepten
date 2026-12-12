@@ -6,7 +6,9 @@ import { AccountPage } from "./pages/AccountPage.tsx";
 import { BookPage } from "./pages/BookPage.tsx";
 import { CookPage } from "./pages/CookPage.tsx";
 import { EditRecipePage } from "./pages/EditRecipePage.tsx";
+import { FreezerPage } from "./pages/FreezerPage.tsx";
 import { HistoryPage } from "./pages/HistoryPage.tsx";
+import { InspirationPage } from "./pages/InspirationPage.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
 import { ManagePage } from "./pages/ManagePage.tsx";
 import { MenuPage } from "./pages/MenuPage.tsx";
@@ -33,6 +35,8 @@ export function App() {
         <Route path="/weekmenu" element={<MenuPage />} />
         <Route path="/weekmenu/plannen" element={<PlanPage />} />
         <Route path="/weekmenu/geschiedenis" element={<HistoryPage />} />
+        <Route path="/weekmenu/inspiratie" element={<InspirationPage />} />
+        <Route path="/weekmenu/vriezer" element={<FreezerPage />} />
         <Route path="/welkom" element={<WelcomePage />} />
         <Route path="/inloggen" element={<LoginPage />} />
         <Route path="/account" element={<AccountPage />} />

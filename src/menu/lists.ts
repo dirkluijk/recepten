@@ -1,5 +1,8 @@
 // Turns pasted text (for example a list from a notes app) into items for Inspiratie and Vriezer.
 
+/** Freezer items set aside for this person get a group of their own. */
+export const setAsideFor = "Pip";
+
 const bullet = /^(?:[-*•·☐☑✓✔]|\[[ xX]?\]|\d{1,3}[.)](?=\s))\s*/;
 
 const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);

@@ -1,0 +1,371 @@
+import { Baby, Minus, Plus, Snowflake } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { FreezerItem } from "../../shared/types.ts";
+import { iconProps } from "../components/icons.ts";
+import { LoadFailed, RecipeSkeleton } from "../components/States.tsx";
+import { Switch } from "../components/Switch.tsx";
+import { Toast } from "../components/Toast.tsx";
+import { useMenuAccess } from "../menu/access.ts";
+import {
+  addFreezerItems,
+  fetchFreezer,
+  MenuError,
+  removeFreezerItem,
+  saveFreezerItem,
+} from "../menu/api.ts";
+import {
+  EditSheet,
+  ListPage,
+  ListSection,
+  PasteSheet,
+  type PasteTarget,
+  QuickAdd,
+} from "../menu/ListParts.tsx";
+import { parseFreezerLines, setAsideFor } from "../menu/lists.ts";
+import { useOffline } from "../offline/context.ts";
+import { MenuLogin, MenuPage } from "./MenuPage.tsx";
+
+/** Vriezer: what is in the freezer, with a group set aside for one person. */
+export function FreezerPage() {
+  if (useMenuAccess() !== "yes") return <MenuPage />;
+  return <Freezer />;
+}
+
+type Load = "loading" | "error" | "unauthorized" | FreezerItem[];
+
+const toBody = ({ id: _, ...item }: FreezerItem) => item;
+
+export const countLabel = (item: Pick<FreezerItem, "count" | "unit">) =>
+  item.count === null ? null : `${item.count}${item.unit ? ` ${item.unit}` : ""}`;
+
+function Freezer() {
+  const [items, setItems] = useState<Load>("loading");
+  const [pasting, setPasting] = useState<PasteTarget | null>(null);
+  const [editing, setEditing] = useState<FreezerItem | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [emptied, setEmptied] = useState<{ item: FreezerItem; id: number } | null>(null);
+  const removal = useRef<{ item: FreezerItem; timer: number } | null>(null);
+  const { online } = useOffline();
+
+  const reload = useCallback(async () => {
+    try {
+      const loaded = await fetchFreezer();
+      // An item that is "op" stays away until its removal went through or was undone.
+      setItems(loaded.filter((item) => item.id !== removal.current?.item.id));
+    } catch (problem) {
+      setItems(problem instanceof MenuError && problem.unauthorized ? "unauthorized" : "error");
+    }
+  }, []);
+
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+
+  const remove = useCallback(async (item: FreezerItem) => {
+    try {
+      await removeFreezerItem(item.id);
+      // Reading again also refreshes the offline copy in the service worker.
+      void reload();
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : "Verwijderen lukt niet.");
+      setItems((current) => (Array.isArray(current) ? [...current, item] : current));
+    }
+  }, [reload]);
+
+  // A pending removal still happens when the page closes.
+  useEffect(
+    () => () => {
+      const pending = removal.current;
+      if (pending) {
+        window.clearTimeout(pending.timer);
+        void removeFreezerItem(pending.item.id).catch(() => {});
+      }
+    },
+    [],
+  );
+
+  if (items === "unauthorized") return <MenuLogin />;
+
+  const replace = (item: FreezerItem) =>
+    setItems((current) =>
+      Array.isArray(current)
+        ? current.map((other) => (other.id === item.id ? item : other))
+        : current,
+    );
+
+  const change = async (item: FreezerItem, count: number) => {
+    setError(null);
+    if (count === 0) {
+      const pending = removal.current;
+      if (pending) {
+        window.clearTimeout(pending.timer);
+        void remove(pending.item);
+      }
+      setItems((current) =>
+        Array.isArray(current) ? current.filter((other) => other.id !== item.id) : current,
+      );
+      const timer = window.setTimeout(() => {
+        removal.current = null;
+        setEmptied(null);
+        void remove(item);
+      }, 4000);
+      removal.current = { item, timer };
+      setEmptied({ item, id: Date.now() });
+      return;
+    }
+    const updated = { ...item, count };
+    replace(updated);
+    try {
+      await saveFreezerItem(item.id, toBody(updated));
+      void reload();
+    } catch (problem) {
+      replace(item);
+      setError(problem instanceof Error ? problem.message : "Opslaan lukt niet.");
+    }
+  };
+
+  const undo = () => {
+    const pending = removal.current;
+    if (!pending) return;
+    window.clearTimeout(pending.timer);
+    removal.current = null;
+    setEmptied(null);
+    setItems((current) =>
+      Array.isArray(current) ? [...current, pending.item].sort((a, b) => a.id - b.id) : current,
+    );
+  };
+
+  const add = async (forWhom: string | null, text: string) => {
+    setError(null);
+    try {
+      const added = await addFreezerItems(
+        parseFreezerLines(text).map((item) => ({ ...item, forWhom })),
+      );
+      setItems((current) => (Array.isArray(current) ? [...current, ...added] : current));
+      void reload();
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : "Toevoegen lukt niet.");
+      throw problem;
+    }
+  };
+
+  return (
+    <ListPage>
+      {items === "loading" && <RecipeSkeleton />}
+      {items === "error" && <LoadFailed />}
+      {error && (
+        <p role="alert" className="error-banner">
+          {error}
+        </p>
+      )}
+      {Array.isArray(items) &&
+        (
+          [
+            [null, "Vriezer", "freezer", "Nieuw in de vriezer", "Bijv. boontjes 2 zakken"],
+            [setAsideFor, `Voor ${setAsideFor}`, "setAside", `Nieuw voor ${setAsideFor}`, null],
+          ] as const
+        ).map(([forWhom, title, target, addLabel, placeholder]) => {
+          const list = items.filter((item) => (item.forWhom !== null) === (forWhom !== null));
+          return (
+            <ListSection
+              key={target}
+              title={title}
+              count={list.length}
+              onPaste={online ? () => setPasting(target) : undefined}
+            >
+              {list.length === 0 && forWhom === null && (
+                <p className="menu-empty">De vriezer is leeg.</p>
+              )}
+              <ul className="list-rows">
+                {list.map((item) => (
+                  <FreezerRow
+                    key={item.id}
+                    item={item}
+                    disabled={!online}
+                    onEdit={() => setEditing(item)}
+                    onCount={(count) => change(item, count)}
+                  />
+                ))}
+              </ul>
+              <QuickAdd
+                label={addLabel}
+                placeholder={placeholder ?? undefined}
+                disabled={!online}
+                onAdd={(text) => add(forWhom, text)}
+              />
+            </ListSection>
+          );
+        })}
+
+      {pasting && (
+        <PasteSheet
+          initial={pasting}
+          onClose={() => setPasting(null)}
+          onAdded={() => {
+            setPasting(null);
+            void reload();
+          }}
+        />
+      )}
+      {editing && (
+        <FreezerSheet
+          item={editing}
+          onClose={() => setEditing(null)}
+          onDone={() => {
+            setEditing(null);
+            void reload();
+          }}
+        />
+      )}
+      <Toast
+        message={emptied ? `${emptied.item.name} is op` : null}
+        id={emptied?.id ?? 0}
+        duration={4000}
+        action={{ label: "Ongedaan maken", onClick: undo }}
+      />
+    </ListPage>
+  );
+}
+
+function FreezerRow({
+  item,
+  disabled,
+  onEdit,
+  onCount,
+}: {
+  item: FreezerItem;
+  disabled: boolean;
+  onEdit: () => void;
+  onCount: (count: number) => void;
+}) {
+  const Icon = item.forWhom ? Baby : Snowflake;
+  return (
+    <li className="list-row">
+      <button
+        type="button"
+        className="list-row-main"
+        aria-label={`Pas ${item.name} aan`}
+        disabled={disabled}
+        onClick={onEdit}
+      >
+        <span className="list-icon">
+          <Icon {...iconProps} size={16} />
+        </span>
+        <span className="list-text">
+          <span>{item.name}</span>
+        </span>
+      </button>
+      {item.count !== null && (
+        <span className="freezer-count">
+          <button
+            type="button"
+            className="freezer-step"
+            aria-label={`Minder ${item.name}`}
+            disabled={disabled}
+            onClick={() => onCount((item.count ?? 1) - 1)}
+          >
+            <Minus {...iconProps} size={14} />
+          </button>
+          <span className="freezer-count-label">{countLabel(item)}</span>
+          <button
+            type="button"
+            className="freezer-step"
+            aria-label={`Meer ${item.name}`}
+            disabled={disabled || item.count >= 999}
+            onClick={() => onCount((item.count ?? 0) + 1)}
+          >
+            <Plus {...iconProps} size={14} />
+          </button>
+        </span>
+      )}
+    </li>
+  );
+}
+
+function FreezerSheet({
+  item,
+  onClose,
+  onDone,
+}: {
+  item: FreezerItem;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const [name, setName] = useState(item.name);
+  const [count, setCount] = useState(item.count === null ? "" : String(item.count));
+  const [unit, setUnit] = useState(item.unit ?? "");
+  const [setAside, setSetAside] = useState(item.forWhom !== null);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const run = async (action: () => Promise<unknown>) => {
+    setSaving(true);
+    setError(null);
+    try {
+      await action();
+      onDone();
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : "Opslaan lukt niet.");
+      setSaving(false);
+    }
+  };
+
+  const save = () => {
+    const amount = count.trim() ? Number(count) : null;
+    run(() =>
+      saveFreezerItem(item.id, {
+        name: name.trim(),
+        count: amount,
+        unit: amount === null ? null : unit.trim() || null,
+        forWhom: setAside ? (item.forWhom ?? setAsideFor) : null,
+      }),
+    );
+  };
+
+  return (
+    <EditSheet
+      title={item.name}
+      error={error}
+      saving={saving}
+      onClose={onClose}
+      onSave={save}
+      onRemove={() => run(() => removeFreezerItem(item.id))}
+    >
+      <div className="field">
+        <label htmlFor="freezer-name">Naam</label>
+        <input
+          id="freezer-name"
+          className="input"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+        />
+      </div>
+      <div className="field-row">
+        <div className="field">
+          <label htmlFor="freezer-count">Aantal</label>
+          <input
+            id="freezer-count"
+            className="input"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={999}
+            value={count}
+            onChange={(event) => setCount(event.target.value)}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="freezer-unit">Eenheid</label>
+          <input
+            id="freezer-unit"
+            className="input"
+            placeholder="zakken"
+            value={unit}
+            onChange={(event) => setUnit(event.target.value)}
+          />
+        </div>
+      </div>
+      <Switch checked={setAside} onChange={setSetAside} label={`Voor ${setAsideFor}`} />
+    </EditSheet>
+  );
+}

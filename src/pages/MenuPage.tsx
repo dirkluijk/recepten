@@ -26,6 +26,7 @@ import {
   today,
   weekRange,
 } from "../menu/format.ts";
+import { MenuTabs } from "../menu/MenuTabs.tsx";
 import { useOffline } from "../offline/context.ts";
 import { OfflineBanner } from "../offline/OfflineStatus.tsx";
 
@@ -46,7 +47,7 @@ export function MenuPage() {
   return <MenuWeekView onUnauthorized={deny} />;
 }
 
-function MenuLogin() {
+export function MenuLogin() {
   const { requestEdit } = useEditor();
   return (
     <div className="page">
@@ -113,6 +114,7 @@ function MenuWeekView({ onUnauthorized }: { onUnauthorized: () => void }) {
       <OfflineBanner />
       <main className="menu">
         <h1>Weekmenu</h1>
+        <MenuTabs />
         {load.status === "ready" && (
           <p className="menu-range">
             Week {weekNumber(week)} · {weekRange(load.menu.days.map((day) => day.date))}
