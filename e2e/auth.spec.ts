@@ -26,10 +26,10 @@ test.beforeAll(() => {
   sql('DELETE FROM invites; DELETE FROM "user";');
 });
 
-function createInvite(email: string, origin: string): string {
+function createInvite(email: string, origin: string, ...extra: string[]): string {
   return execFileSync(
     "node",
-    ["scripts/invite.ts", email, "--state", ".wrangler/e2e", "--origin", origin],
+    ["scripts/invite.ts", email, "--state", ".wrangler/e2e", "--origin", origin, ...extra],
     { encoding: "utf8" },
   ).trim();
 }
@@ -186,5 +186,34 @@ test("an older session confirms with its passkey before adding another", async (
   expect(await sessionToken()).not.toBe(before);
   await expect(page.locator(".passkeys li")).toHaveCount(2);
   await page.getByRole("button", { name: "Verwijder" }).first().click();
+  await expect(page.locator(".passkeys li")).toHaveCount(1);
+});
+
+test("an editor who lost every device gets back in with a reset invite", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  sql('DELETE FROM "user";');
+  const lostDevice = await addAuthenticator(context, page);
+  await page.goto(createInvite("editor@example.test", baseURL ?? ""));
+  await page.getByRole("button", { name: "Maak passkey" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+  const unusedOldLink = createInvite("editor@example.test", baseURL ?? "");
+
+  await removeAuthenticator(context, page, lostDevice);
+  const resetLink = createInvite("editor@example.test", baseURL ?? "", "--reset-passkeys");
+
+  // The old session and the older invite are gone.
+  await page.goto("/account");
+  await expect(page).toHaveURL(/\/inloggen$/);
+  await page.goto(unusedOldLink);
+  await page.getByRole("button", { name: "Maak passkey" }).click();
+  await expect(page.getByRole("alert")).toContainText("werkt niet");
+
+  await addAuthenticator(context, page);
+  await page.goto(resetLink);
+  await page.getByRole("button", { name: "Maak passkey" }).click();
+  await expect(page).toHaveURL(/\/account$/);
   await expect(page.locator(".passkeys li")).toHaveCount(1);
 });
