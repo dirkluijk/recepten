@@ -77,7 +77,16 @@ npm run invite -- <email> --reset-passkeys --remote --origin https://<app-host>
 This removes that editor's passkeys and sessions and voids their older invites, in one batch with
 the new invite. The editor opens the new link and makes a passkey on the new device.
 
-## Preview deploy
+## Production
+
+The app runs on https://recepten.dirkluijk.nl, a Workers Custom Domain (`routes` in
+`wrangler.jsonc`, `APP_HOST`). Every request goes through the Worker (`run_worker_first: true`):
+the old https://recepten.dirkluijk.workers.dev address answers with a 301 (308 for writes) to the
+same path on the new domain, and its `/sw.js` is a small service worker that clears the old
+caches, unregisters itself and opens the page on the new domain, so installed apps move along.
+Login and editing only work on `APP_HOST` and on localhost; passkeys belong to that host.
+
+## Deploy
 
 There is no deploy from CI yet. With a local `wrangler login` on the Cloudflare account:
 
