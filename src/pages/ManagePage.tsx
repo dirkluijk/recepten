@@ -3,6 +3,7 @@ import { useState } from "react";
 import { chapterColors } from "../../shared/schema.ts";
 import type { Chapter, Label } from "../../shared/types.ts";
 import { useEditor } from "../auth/editor.tsx";
+import { AccountRow } from "../components/AccountLink.tsx";
 import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
 import { iconProps, labelIcons } from "../components/icons.ts";
 import { LabelIcon } from "../components/Labels.tsx";
@@ -82,6 +83,7 @@ export function ManagePage() {
       <OfflineBanner />
       <main className="manage">
         <h1>Hoofdstukken, labels en eenheden</h1>
+        <AccountRow />
         {message && (
           <p
             role={message.error ? "alert" : "status"}

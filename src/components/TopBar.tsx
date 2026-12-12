@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { OfflineIndicator } from "../offline/OfflineStatus.tsx";
+import { AccountButton } from "./AccountLink.tsx";
 
 export function TopBar({
   children,
@@ -19,6 +20,7 @@ export function TopBar({
       <div className="topbar-search">{children}</div>
       <OfflineIndicator />
       {actions}
+      <AccountButton />
     </header>
   );
 }
