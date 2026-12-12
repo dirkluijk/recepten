@@ -93,7 +93,7 @@ function RecipeContent({ recipe, book }: { recipe: Recipe; book: Book }) {
     <div className="page recipe-page">
       <RecipeTopBar slug={recipe.slug} />
       <SavedToast />
-      <article className="recipe screen-only">
+      <article className="recipe-layout screen-only">
         <div className="recipe-side">
           <div className="recipe-photo">
             <Photo

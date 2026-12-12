@@ -4,6 +4,7 @@ title: Fix the spacing of a recipe dish in the week menu on desktop
 status: To Do
 assignee: []
 created_date: '2026-12-12T22:25:41Z'
+updated_date: '2026-12-12T23:44:16Z'
 labels:
   - bug
 dependencies: []
@@ -18,7 +19,13 @@ On desktop, a day whose dish links to a book recipe (seen with Palak Paneer on W
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A recipe dish in the week menu has the same row height and alignment as a free-text dish on desktop
-- [ ] #2 Mobile layout is unchanged
-- [ ] #3 A visual or e2e check covers a recipe dish on a desktop viewport
+- [x] #1 A recipe dish in the week menu has the same row height and alignment as a free-text dish on desktop
+- [x] #2 Mobile layout is unchanged
+- [x] #3 A visual or e2e check covers a recipe dish on a desktop viewport
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Cause: the recipe page's article had the class 'recipe', and the menu marks a recipe dish with the modifier 'recipe' (.menu-dish.recipe, .dish-title.recipe). On desktop (min-width 1080px) the page rule turned that dish into a 420px grid with page padding. The page class is now 'recipe-layout'; MenuPage is untouched. On mobile the old rule only set flex-direction column on a single-text element, so nothing changes there. The week menu e2e (desktop Chrome) adds a free-text dish next to a recipe dish and checks that both line up with the same height, in the edit sheet and in the menu row; it failed with a 92px difference before the fix.
+<!-- SECTION:NOTES:END -->

@@ -932,7 +932,7 @@ h3 {
 
 /* Recipe */
 
-.recipe {
+.recipe-layout {
   display: flex;
   flex-direction: column;
 }
@@ -2266,7 +2266,7 @@ textarea.auto-grow {
     grid-template-columns: repeat(4, 1fr);
   }
 
-  .recipe {
+  .recipe-layout {
     display: grid;
     grid-template-columns: 420px 1fr;
     gap: var(--space-14);

@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { type BrowserContext, expect, type Page, test } from "@playwright/test";
+import { type BrowserContext, expect, type Locator, type Page, test } from "@playwright/test";
 
 function sql(command: string) {
   execFileSync(
@@ -328,6 +328,15 @@ test("an editor adds a photo that stays visible offline, then removes it", async
   await expect(page.getByText("Nog geen foto")).toBeVisible();
 });
 
+/** A recipe dish and a free-text dish line up: same left edge and about the same height. */
+async function expectSameRow(recipe: Locator, text: Locator) {
+  const [a, b] = [await recipe.boundingBox(), await text.boundingBox()];
+  expect(a && b).toBeTruthy();
+  if (!a || !b) return;
+  expect(Math.abs(a.x - b.x)).toBeLessThan(2);
+  expect(Math.abs(a.height - b.height)).toBeLessThan(8);
+}
+
 test("the week menu is private, reads offline and is forgotten at logout", async ({
   page,
   context,
@@ -352,11 +361,14 @@ test("the week menu is private, reads offline and is forgotten at logout", async
   await sheet.getByRole("button", { name: "Meer gasten" }).click();
   await sheet.getByRole("combobox", { name: "Recept of eigen tekst" }).fill("Appeltaartje");
   await sheet.getByRole("option", { name: "Appeltaartje", exact: true }).click();
+  await sheet.getByRole("combobox", { name: "Nog een gerecht" }).fill("Restjes");
+  await sheet.getByRole("option", { name: /Restjes.*eigen gerecht/ }).click();
+  // On desktop the recipe page layout once leaked into a recipe dish (TASK-24).
+  await expectSameRow(sheet.getByText("Appeltaartje"), sheet.getByText("Restjes"));
   await sheet.getByRole("button", { name: "Bewaar" }).click();
-  await expect(today.getByRole("link", { name: "Appeltaartje" })).toHaveAttribute(
-    "href",
-    "/recept/appeltaartje?p=3",
-  );
+  const recipeDish = today.getByRole("link", { name: "Appeltaartje" });
+  await expect(recipeDish).toHaveAttribute("href", "/recept/appeltaartje?p=3");
+  await expectSameRow(recipeDish, today.getByText("Restjes"));
 
   await context.setOffline(true);
   await page.reload();
