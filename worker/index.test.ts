@@ -43,11 +43,11 @@ describe("API worker", () => {
     const labels = (await (await get("/api/labels")).json()) as Label[];
 
     expect(labels.map((l) => [l.slug, l.name, l.icon])).toEqual([
-      ["snel", "Snel & makkelijk", "zap"],
-      ["vegan", "Vegan", "sprout"],
       ["groenten", "Groenten", "leaf"],
       ["vlees", "Vlees", "beef"],
+      ["vegan", "Vegan", "sprout"],
       ["mager", "Mager", "feather"],
+      ["tijdrovend", "Tijdrovend", "timer"],
       ["alcoholvrij", "Alcoholvrij", "wine-off"],
     ]);
   });

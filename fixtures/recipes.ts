@@ -10,9 +10,8 @@ export const fixtureRecipes: RecipeInput[] = [
     countryCode: "IT",
     servings: { min: 2, max: null },
     labels: [
-      { slug: "snel", possible: false },
-      { slug: "vegan", possible: false },
       { slug: "groenten", possible: false },
+      { slug: "vegan", possible: false },
     ],
     ingredientGroups: [
       {
@@ -46,6 +45,7 @@ export const fixtureRecipes: RecipeInput[] = [
     labels: [
       { slug: "vlees", possible: false },
       { slug: "mager", possible: false },
+      { slug: "tijdrovend", possible: false },
     ],
     ingredientGroups: [
       {
@@ -82,8 +82,8 @@ export const fixtureRecipes: RecipeInput[] = [
     countryCode: "IN",
     servings: { min: 4, max: null },
     labels: [
-      { slug: "vegan", possible: true },
       { slug: "groenten", possible: false },
+      { slug: "vegan", possible: true },
     ],
     ingredientGroups: [
       {
@@ -119,9 +119,10 @@ export const fixtureRecipes: RecipeInput[] = [
     countryCode: null,
     servings: { min: 4, max: 6 },
     labels: [
-      { slug: "vegan", possible: false },
       { slug: "groenten", possible: false },
+      { slug: "vegan", possible: false },
       { slug: "mager", possible: false },
+      { slug: "tijdrovend", possible: false },
     ],
     ingredientGroups: [
       {
@@ -149,7 +150,7 @@ export const fixtureRecipes: RecipeInput[] = [
     number: 1,
     countryCode: "GR",
     servings: null,
-    labels: [{ slug: "snel", possible: false }],
+    labels: [],
     ingredientGroups: [
       {
         name: null,
@@ -172,7 +173,7 @@ export const fixtureRecipes: RecipeInput[] = [
     number: 1,
     countryCode: "NL",
     servings: { min: 6, max: 8 },
-    labels: [],
+    labels: [{ slug: "tijdrovend", possible: false }],
     ingredientGroups: [
       {
         name: "Voor het deeg",
@@ -208,10 +209,7 @@ export const fixtureRecipes: RecipeInput[] = [
     number: 1,
     countryCode: null,
     servings: { min: 4, max: null },
-    labels: [
-      { slug: "snel", possible: false },
-      { slug: "alcoholvrij", possible: false },
-    ],
+    labels: [{ slug: "alcoholvrij", possible: false }],
     ingredientGroups: [
       {
         name: null,

@@ -41,7 +41,7 @@ It takes a `RecipeInput`, which is the JSON shape an import should produce, one 
 | `number` | Position in the chapter (the `7` in page code `1-7`), or `null`. |
 | `countryCode` | ISO 3166 alpha-2 code in capitals (`GR`, `SR`, `ID`), or `null`. The app derives the Dutch name and the flag. |
 | `servings` | `{ "min": 2, "max": 3 }` for "2-3 personen", `{ "min": 4, "max": null }` for "4 personen", or `null` when the book gives none. Whole numbers, `max >= min`. |
-| `labels` | Label slugs, in this order: `snel` (Snel & makkelijk), `vegan`, `groenten`, `vlees`, `mager`, `alcoholvrij`. `possible: true` for "mogelijk" (only used for vegan and alcoholvrij). `snel` replaces the book's "Tijdrovend" as a positive label; which recipes get it is still to be decided. |
+| `labels` | Label slugs, in the book's order: `groenten`, `vlees`, `vegan`, `mager`, `tijdrovend`, `alcoholvrij`. `possible: true` for "mogelijk" (only used for vegan and alcoholvrij). `tijdrovend` is the book's own label, copied as is; the app filters it out with "Niet tijdrovend". |
 | `ingredientGroups` | At least one group. `name` is `null` for the ungrouped list, or the heading without the colon ("Voor de kofta"). |
 | `amount` | Number or range (`min`, `max`), decimals as numbers (`0.25`, not "¼"). `null` for free text such as "sambal of chilipepers". |
 | `unit` | As written, lowercase (`g`, `ml`, `el`, `tl`, `bol`, `teen`), or `null` for counts ("4 uien"). |
@@ -59,7 +59,7 @@ It takes a `RecipeInput`, which is the JSON shape an import should produce, one 
 | Table | Holds |
 | --- | --- |
 | `chapters` | `slug`, `name`, `color` (design token: terracotta, saffron, herb, plum, teal), `position`. Seeded with the five chapters. |
-| `labels` | `slug`, `name`, `icon` (a Lucide icon name such as `zap`), `position`. Seeded with the six labels. |
+| `labels` | `slug`, `name`, `icon` (a Lucide icon name such as `timer`), `position`. Seeded with the six labels. |
 | `recipes` | `slug`, `title`, `chapter_id`, `number`, `country_code`, `servings_min`, `servings_max`, `note`, `photo_key`, timestamps. |
 | `recipe_labels` | `recipe_id`, `label_id`, `possible` (0 or 1). |
 | `ingredient_groups` | `recipe_id`, `position`, `name` (nullable). |
