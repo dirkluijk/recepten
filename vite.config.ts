@@ -48,7 +48,9 @@ export default defineConfig({
             options: { cacheName: photoCache, expiration: { maxEntries: 1000 } },
           },
           {
-            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith("/api/"),
+            // Public reads only: auth and edit responses never go into the cache.
+            urlPattern: ({ url, sameOrigin }) =>
+              sameOrigin && /^\/api\/(chapters|labels|recipes)(\/|$)/.test(url.pathname),
             handler: "NetworkFirst",
             options: { cacheName: apiCache, networkTimeoutSeconds: 4 },
           },

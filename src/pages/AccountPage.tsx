@@ -1,0 +1,97 @@
+import { KeyRound, Plus } from "lucide-react";
+import { useState } from "react";
+import { Navigate, useNavigate } from "react-router";
+import { authClient, deviceName } from "../auth/client.ts";
+import { iconProps } from "../components/icons.ts";
+import { TopBar } from "../components/TopBar.tsx";
+import { useOffline } from "../offline/context.ts";
+import { OfflineBanner } from "../offline/OfflineStatus.tsx";
+
+const dateFormat = new Intl.DateTimeFormat("nl-NL", { dateStyle: "long" });
+
+export function AccountPage() {
+  const session = authClient.useSession();
+  const passkeys = authClient.useListPasskeys();
+  const navigate = useNavigate();
+  const { online } = useOffline();
+  const [message, setMessage] = useState<string | null>(null);
+
+  if (session.isPending) {
+    return (
+      <div className="page">
+        <TopBar />
+        <p className="auth-page">Laden…</p>
+      </div>
+    );
+  }
+  if (!session.data) {
+    return <Navigate to="/inloggen" replace />;
+  }
+
+  const list = passkeys.data ?? [];
+
+  const addPasskey = async () => {
+    setMessage(null);
+    const result = await authClient.passkey.addPasskey({ name: deviceName() });
+    setMessage(result.error ? "De passkey is niet toegevoegd." : "Passkey toegevoegd.");
+  };
+
+  const removePasskey = async (id: string) => {
+    setMessage(null);
+    const result = await authClient.passkey.deletePasskey({ id });
+    setMessage(result.error ? "Verwijderen lukt niet." : "Passkey verwijderd.");
+  };
+
+  const logOut = async () => {
+    await authClient.signOut();
+    navigate("/", { replace: true });
+  };
+
+  return (
+    <div className="page">
+      <TopBar />
+      <OfflineBanner />
+      <main className="auth-page account">
+        <h1>Account</h1>
+        <p>Ingelogd als {session.data.user.email}.</p>
+
+        <section aria-labelledby="passkeys-title">
+          <h2 id="passkeys-title">Passkeys</h2>
+          <p className="hint">
+            Voeg een tweede passkey toe voor een ander apparaat of als reserve. Zonder passkey kun
+            je niet meer inloggen.
+          </p>
+          <ul className="passkeys">
+            {list.map((passkey) => (
+              <li key={passkey.id}>
+                <KeyRound {...iconProps} size={18} />
+                <span>
+                  {passkey.name ?? "Passkey"}
+                  <small> sinds {dateFormat.format(new Date(passkey.createdAt))}</small>
+                </span>
+                <button
+                  type="button"
+                  className="link-button"
+                  disabled={!online || list.length < 2}
+                  title={list.length < 2 ? "Voeg eerst een tweede passkey toe." : undefined}
+                  onClick={() => removePasskey(passkey.id)}
+                >
+                  Verwijder
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button type="button" className="button" disabled={!online} onClick={addPasskey}>
+            <Plus {...iconProps} size={18} />
+            Passkey toevoegen
+          </button>
+          {message && <p role="status">{message}</p>}
+        </section>
+
+        <button type="button" className="link-button" disabled={!online} onClick={logOut}>
+          Log uit
+        </button>
+      </main>
+    </div>
+  );
+}

@@ -1178,6 +1178,88 @@ h3 {
   margin: var(--space-4) 0 0;
 }
 
+/* Login, invite and account */
+
+.auth-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 480px;
+  margin: 0 auto;
+  padding: var(--space-12) var(--space-5);
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+.auth-page h1 {
+  font-size: var(--text-xl);
+  color: var(--color-text);
+}
+
+.auth-page p {
+  margin: 0;
+}
+
+.auth-page [role="alert"] {
+  color: var(--color-danger);
+}
+
+.auth-page .button {
+  margin-top: var(--space-2);
+}
+
+.auth-page .button:disabled,
+.auth-page .link-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.account {
+  align-items: stretch;
+  text-align: left;
+}
+
+.account section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: var(--space-4) 0;
+}
+
+.account h2 {
+  font-size: var(--text-lg);
+  color: var(--color-text);
+}
+
+.account .hint {
+  font-size: 14px;
+}
+
+.passkeys {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.passkeys li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text);
+}
+
+.passkeys span {
+  flex: 1;
+}
+
+.passkeys small {
+  color: var(--color-text-subtle);
+  font-size: 13px;
+}
+
 /* Tablet and up: top bar instead of the mobile header */
 
 @media (min-width: 720px) {
