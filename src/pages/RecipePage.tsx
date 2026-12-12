@@ -16,6 +16,7 @@ import { type Book, useBook } from "../data/book.tsx";
 import { formatAmount, formatServings, scaleAmount, servingsFactor } from "../lib/amount.ts";
 import { unitLabel } from "../lib/units.ts";
 import { desktopQuery, useMediaQuery } from "../lib/useMediaQuery.ts";
+import { PrintButton } from "../print/PrintButton.tsx";
 import { PrintRecipe } from "../print/PrintRecipe.tsx";
 import { usePrinting } from "../print/usePrinting.ts";
 import { NotFound } from "./NotFound.tsx";
@@ -134,10 +135,10 @@ function RecipeContent({ recipe, book }: { recipe: Recipe; book: Book }) {
                 <Share {...iconProps} size={18} />
                 Delen
               </button>
-              <button type="button" className="button action-button" onClick={print}>
+              <PrintButton className="button action-button" onPrint={print}>
                 <Printer {...iconProps} size={18} />
                 Afdrukken
-              </button>
+              </PrintButton>
             </div>
           </header>
 

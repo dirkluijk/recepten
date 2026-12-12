@@ -70,3 +70,17 @@ test("print the whole book with a page per chapter and per recipe", async ({ pag
   // Cover, contents, five chapter title pages and one page per recipe.
   expect(pdfPages(pdf)).toBe(2 + 5 + recipes);
 });
+
+for (const width of [1280, 1440, 1920]) {
+  test(`the recipe actions are visible on a ${width} px desktop`, async ({ page, isMobile }) => {
+    test.skip(isMobile, "desktop only");
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/recept/kip-uit-de-oven");
+
+    for (const name of ["Start koken", "Delen", "Afdrukken"]) {
+      const action = page.getByRole(name === "Start koken" ? "link" : "button", { name });
+      await expect(action).toBeVisible();
+      await expect(action).toBeInViewport();
+    }
+  });
+}

@@ -2555,7 +2555,8 @@ textarea.auto-grow {
   .topbar,
   .tabbar,
   .toast,
-  .sheet-layer {
+  .sheet-layer,
+  .dialog-layer {
     display: none;
   }
 

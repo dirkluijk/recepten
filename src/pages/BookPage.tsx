@@ -5,6 +5,7 @@ import { iconProps } from "../components/icons.ts";
 import { LoadFailed, RecipeSkeleton } from "../components/States.tsx";
 import { TopBar } from "../components/TopBar.tsx";
 import { useBook } from "../data/book.tsx";
+import { PrintButton } from "../print/PrintButton.tsx";
 import { PrintRecipe } from "../print/PrintRecipe.tsx";
 
 const twoDigits = (value: number) => String(value).padStart(2, "0");
@@ -50,10 +51,10 @@ export function BookPage() {
       <TopBar />
       <div className="book-toolbar screen-only">
         <p>{state.recipes.length} recepten op A4, met inhoud en een titelpagina per hoofdstuk.</p>
-        <button type="button" className="button primary" onClick={() => window.print()}>
+        <PrintButton className="button primary" onPrint={() => window.print()}>
           <Printer {...iconProps} size={18} />
           Hele boek afdrukken
-        </button>
+        </PrintButton>
       </div>
 
       <div className="book">
