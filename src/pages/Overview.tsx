@@ -1,4 +1,4 @@
-import { SlidersHorizontal, X } from "lucide-react";
+import { Printer, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import type { Chapter, Recipe } from "../../shared/types.ts";
@@ -170,6 +170,13 @@ function OverviewContent({ book }: { book: Book }) {
             onShowAll={() => setFilters({ ...filters, chapter: chapter.slug })}
           />
         ))}
+
+        <p className="book-link">
+          <Link to="/boek">
+            <Printer {...iconProps} size={16} />
+            Hele boek afdrukken
+          </Link>
+        </p>
       </main>
 
       <TabBar />

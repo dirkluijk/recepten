@@ -1,5 +1,5 @@
-import { ChevronLeft, Minus, Plus } from "lucide-react";
-import { useState } from "react";
+import { ChevronLeft, Minus, Plus, Printer, Share } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import type { Ingredient, Recipe, Servings } from "../../shared/types.ts";
 import { Country } from "../components/Country.tsx";
@@ -7,11 +7,15 @@ import { iconProps } from "../components/icons.ts";
 import { RecipeLabels } from "../components/Labels.tsx";
 import { Photo } from "../components/Photo.tsx";
 import { SearchField } from "../components/SearchField.tsx";
+import { ShareSheet } from "../components/ShareSheet.tsx";
 import { LoadFailed, RecipeSkeleton } from "../components/States.tsx";
+import { Toast } from "../components/Toast.tsx";
 import { TopBar } from "../components/TopBar.tsx";
 import { type Book, useBook } from "../data/book.tsx";
 import { formatAmount, formatServings, scaleAmount, servingsFactor } from "../lib/amount.ts";
 import { desktopQuery, useMediaQuery } from "../lib/useMediaQuery.ts";
+import { PrintRecipe } from "../print/PrintRecipe.tsx";
+import { usePrinting } from "../print/usePrinting.ts";
 import { NotFound } from "./NotFound.tsx";
 
 export function RecipePage() {
@@ -60,10 +64,23 @@ function RecipeContent({ recipe, book }: { recipe: Recipe; book: Book }) {
   const setTarget = (value: number | null) =>
     setParams(value === null ? {} : { p: String(value) }, { replace: true });
 
+  const [sharing, setSharing] = useState(false);
+  const [copied, setCopied] = useState(0);
+  const [printing, print] = usePrinting();
+  const closeShare = useCallback(() => setSharing(false), []);
+
+  useEffect(() => {
+    const previous = document.title;
+    document.title = `${recipe.title} · Ons receptenboek`;
+    return () => {
+      document.title = previous;
+    };
+  }, [recipe.title]);
+
   return (
     <div className="page recipe-page">
       <RecipeTopBar />
-      <article className="recipe">
+      <article className="recipe screen-only">
         <div className="recipe-side">
           <div className="recipe-photo">
             <Photo />
@@ -96,6 +113,21 @@ function RecipeContent({ recipe, book }: { recipe: Recipe; book: Book }) {
             <h1>{recipe.title}</h1>
             {recipe.countryCode && <Country code={recipe.countryCode} />}
             <RecipeLabels labels={recipe.labels} all={book.labels} />
+            <div className="recipe-actions">
+              <button
+                type="button"
+                className="button action-button"
+                aria-haspopup="dialog"
+                onClick={() => setSharing(true)}
+              >
+                <Share {...iconProps} size={18} />
+                Delen
+              </button>
+              <button type="button" className="button action-button" onClick={print}>
+                <Printer {...iconProps} size={18} />
+                Afdrukken
+              </button>
+            </div>
           </header>
 
           <section className="recipe-steps" aria-labelledby="steps-title">
@@ -110,6 +142,22 @@ function RecipeContent({ recipe, book }: { recipe: Recipe; book: Book }) {
           </section>
         </div>
       </article>
+
+      {sharing && (
+        <ShareSheet
+          recipe={recipe}
+          servings={target}
+          onClose={closeShare}
+          onCopied={() => setCopied((count) => count + 1)}
+        />
+      )}
+      <Toast message="Link gekopieerd" id={copied} />
+
+      {printing && (
+        <section className="print-only" aria-label="Afdrukversie">
+          <PrintRecipe recipe={recipe} chapter={chapter} labels={book.labels} servings={target} />
+        </section>
+      )}
     </div>
   );
 }

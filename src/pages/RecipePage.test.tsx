@@ -1,6 +1,6 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderApp } from "../test/render.tsx";
 
 const ingredientRows = () =>
@@ -83,5 +83,81 @@ describe("RecipePage", () => {
     renderApp("/recept/bestaat-niet");
 
     expect(screen.getByRole("heading", { name: "Recept niet gevonden" })).toBeDefined();
+  });
+
+  describe("share", () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it("copies a link with the scaled servings", async () => {
+      const user = userEvent.setup();
+      renderApp("/recept/tomatenpasta-met-basilicum?p=4");
+
+      await user.click(screen.getByRole("button", { name: "Delen" }));
+      const sheet = screen.getByRole("dialog", { name: "Delen" });
+      const url = `${window.location.origin}/recept/tomatenpasta-met-basilicum`;
+      expect(within(sheet).getByText(`${url.replace(/^https?:\/\//, "")}?p=4`)).toBeDefined();
+
+      await user.click(within(sheet).getByRole("button", { name: "Kopieer link" }));
+      expect(await navigator.clipboard.readText()).toBe(`${url}?p=4`);
+      expect(screen.getByRole("status").textContent).toContain("Link gekopieerd");
+
+      await user.click(within(sheet).getByRole("switch", { name: /Voor 4 personen/ }));
+      await user.click(within(sheet).getByRole("button", { name: "Kopieer link" }));
+      expect(await navigator.clipboard.readText()).toBe(url);
+    });
+
+    it("offers the system share sheet only where the Web Share API exists", async () => {
+      const user = userEvent.setup();
+      renderApp("/recept/appeltaartje");
+      await user.click(screen.getByRole("button", { name: "Delen" }));
+      expect(screen.queryByRole("button", { name: "Meer opties" })).toBeNull();
+      await user.keyboard("{Escape}");
+      expect(screen.queryByRole("dialog")).toBeNull();
+
+      const share = vi.fn().mockResolvedValue(undefined);
+      vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { share }));
+      await user.click(screen.getByRole("button", { name: "Delen" }));
+      await user.click(screen.getByRole("button", { name: "Meer opties" }));
+      expect(share).toHaveBeenCalledWith({
+        title: "Appeltaartje",
+        url: `${window.location.origin}/recept/appeltaartje`,
+      });
+    });
+
+    it("links to WhatsApp with the title and link", async () => {
+      renderApp("/recept/appeltaartje");
+      await userEvent.click(screen.getByRole("button", { name: "Delen" }));
+
+      expect(screen.getByRole("link", { name: "Stuur via WhatsApp" }).getAttribute("href")).toMatch(
+        /^https:\/\/wa\.me\/\?text=Appeltaartje%20http/,
+      );
+    });
+  });
+
+  describe("print", () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it("prints the recipe in the print layout", async () => {
+      const print = vi.fn();
+      vi.stubGlobal("print", print);
+      renderApp("/recept/kip-uit-de-oven?p=6");
+      expect(screen.queryByRole("region", { name: "Afdrukversie" })).toBeNull();
+
+      await userEvent.click(screen.getByRole("button", { name: "Afdrukken" }));
+
+      expect(print).toHaveBeenCalledOnce();
+      const sheet = screen.getByRole("region", { name: "Afdrukversie" });
+      expect(within(sheet).getByRole("heading", { name: "Kip uit de oven" })).toBeDefined();
+      expect(within(sheet).getAllByText("1·2")).toHaveLength(2);
+      expect(within(sheet).getByText("6 personen")).toBeDefined();
+      expect(within(sheet).getByText("1030 g")).toBeDefined();
+      expect(
+        within(sheet).getByText(`${window.location.host}/recept/kip-uit-de-oven?p=6`),
+      ).toBeDefined();
+    });
   });
 });
