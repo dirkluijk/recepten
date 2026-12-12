@@ -16,7 +16,8 @@ export default defineConfig({
     { name: "mobile", use: { ...devices["Pixel 7"] } },
   ],
   webServer: {
-    command: "npm run preview",
+    command: "npm run db:seed && npm run preview",
+    env: { RECEPTEN_STATE: ".wrangler/e2e" },
     url: `http://127.0.0.1:${port}/api/health`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

@@ -1,9 +1,10 @@
 ---
 id: TASK-2
 title: 'Slice 2: browse recipes'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-12T15:57:14Z'
+updated_date: '2026-12-12T16:17:13Z'
 labels:
   - mvp
 dependencies:
@@ -19,11 +20,17 @@ Design direction A (Markt): overview by chapter, search and filters, recipe deta
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Overview lists recipes grouped by chapter
-- [ ] #2 Search matches recipe name and ingredient
-- [ ] #3 Filters for chapter, label, country and Snel/makkelijk can be combined
-- [ ] #4 Recipe detail shows ingredients by group, steps, notes, labels and country
-- [ ] #5 Servings scaler recalculates amounts and ranges; free-text amounts stay unchanged
-- [ ] #6 Layout works on a phone and a laptop; UI text is Dutch
-- [ ] #7 Component tests and a Playwright test cover search, filter and scaling
+- [x] #1 Overview lists recipes grouped by chapter
+- [x] #2 Search matches recipe name and ingredient
+- [x] #3 Filters for chapter, label, country and Snel/makkelijk can be combined
+- [x] #4 Recipe detail shows ingredients by group, steps, notes, labels and country
+- [x] #5 Servings scaler recalculates amounts and ranges; free-text amounts stay unchanged
+- [x] #6 Layout works on a phone and a laptop; UI text is Dutch
+- [x] #7 Component tests and a Playwright test cover search, filter and scaling
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+React Router (declarative) with / and /recept/:slug. Filters and servings live in the URL (q, hoofdstuk, label, mogelijk=nee, land, met, p), so links keep the view. Search matches title and ingredient names, ignoring case and accents. Labels combine with AND, countries with OR, 'possible' labels count unless switched off. Scaling uses the midpoint of a servings range; amounts get kitchen rounding (fractions below 10, whole numbers above, steps of 5 from 100). Deviations from design A: the laptop sidebar uses the same chips as the mobile sheet instead of checkbox lists, the recipe page top bar has no search yet, and the mobile tab bar waits for slice 5 (Nieuw). Fonts are self-hosted via Fontsource for offline use. e2e runs on a separate local state (RECEPTEN_STATE=.wrangler/e2e) so it never overwrites the dev database.
+<!-- SECTION:NOTES:END -->

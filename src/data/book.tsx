@@ -1,0 +1,57 @@
+import { createContext, type ReactNode, use, useEffect, useState } from "react";
+import type { Chapter, Label, Recipe } from "../../shared/types.ts";
+
+export interface Book {
+  chapters: Chapter[];
+  labels: Label[];
+  recipes: Recipe[];
+}
+
+export type BookState =
+  { status: "loading" } | { status: "error"; error: string } | ({ status: "ready" } & Book);
+
+export const BookContext = createContext<BookState>({ status: "loading" });
+
+async function getJson<T>(path: string): Promise<T> {
+  const response = await fetch(path, { headers: { accept: "application/json" } });
+  if (!response.ok) {
+    throw new Error(`${path} answered ${response.status}`);
+  }
+  return (await response.json()) as T;
+}
+
+export async function fetchBook(): Promise<Book> {
+  const [chapters, labels, recipes] = await Promise.all([
+    getJson<Chapter[]>("/api/chapters"),
+    getJson<Label[]>("/api/labels"),
+    getJson<Recipe[]>("/api/recipes"),
+  ]);
+  return { chapters, labels, recipes };
+}
+
+export function BookProvider({ children }: { children: ReactNode }) {
+  const [state, setState] = useState<BookState>({ status: "loading" });
+
+  useEffect(() => {
+    let active = true;
+    fetchBook()
+      .then((book) => active && setState({ status: "ready", ...book }))
+      .catch((error: unknown) => {
+        if (active) {
+          setState({
+            status: "error",
+            error: error instanceof Error ? error.message : String(error),
+          });
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return <BookContext value={state}>{children}</BookContext>;
+}
+
+export function useBook(): BookState {
+  return use(BookContext);
+}

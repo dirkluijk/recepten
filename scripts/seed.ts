@@ -3,7 +3,10 @@ import { fixtureRecipes } from "../fixtures/recipes.ts";
 import { insertRecipe } from "../worker/db/recipes.ts";
 
 // Replaces all recipes in the local D1 database with the made-up fixtures.
-const { env, dispose } = await getPlatformProxy<Env>();
+const statePath = process.env.RECEPTEN_STATE;
+const { env, dispose } = await getPlatformProxy<Env>({
+  persist: statePath ? { path: `${statePath}/v3` } : true,
+});
 try {
   await env.DB.exec("DELETE FROM recipes");
   for (const recipe of fixtureRecipes) {

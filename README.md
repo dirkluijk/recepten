@@ -27,17 +27,18 @@ ingredients and steps, in one call for offline caching) and `/api/recipes/:slug`
 
 ## Scripts
 
-| Script               | What it does                                                            |
-| -------------------- | ----------------------------------------------------------------------- |
-| `npm run dev`        | Local dev server with HMR and the Worker in the Workers runtime         |
-| `npm run build`      | Production build of the app and the Worker into `dist/`                 |
-| `npm run preview`    | Build, then serve the build locally in the Workers runtime              |
-| `npm test`           | Vitest: app tests in jsdom, Worker tests in the Workers runtime         |
-| `npm run e2e`        | Playwright smoke tests against `npm run preview`                        |
-| `npm run lint`       | Biome lint and format check (`npm run format` fixes)                    |
-| `npm run typecheck`  | Checks generated Worker types are current, then `tsc -b`                |
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Local dev server with HMR and the Worker in the Workers runtime |
+| `npm run build` | Production build of the app and the Worker into `dist/` |
+| `npm run preview` | Build, apply local D1 migrations, then serve the build in the Workers runtime |
+| `npm test` | Vitest: app tests in jsdom, Worker tests in the Workers runtime |
+| `npm run e2e` | Playwright tests against `npm run preview`, with seeded fixtures in a separate local state (`.wrangler/e2e`) |
+| `npm run lint` | Biome lint and format check (`npm run format` fixes) |
+| `npm run typecheck` | Checks generated Worker types are current, then `tsc -b` |
 | `npm run cf-typegen` | Regenerates `worker-configuration.d.ts` after a `wrangler.jsonc` change |
-| `npm run db:migrate` | Applies D1 migrations to the local database                             |
+| `npm run db:migrate` | Applies D1 migrations to the local database |
+| `npm run db:seed` | Replaces the local recipes with the made-up fixtures in `fixtures/` |
 
 ## Layout
 

@@ -1,7 +1,12 @@
+import "@fontsource-variable/fraunces/opsz.css";
+import "@fontsource-variable/fraunces/opsz-italic.css";
+import "@fontsource-variable/inter";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import "./index.css";
+import { BrowserRouter } from "react-router";
 import { App } from "./App.tsx";
+import { BookProvider } from "./data/book.tsx";
+import "./styles.css";
 
 const root = document.getElementById("root");
 if (!root) {
@@ -10,6 +15,10 @@ if (!root) {
 
 createRoot(root).render(
   <StrictMode>
-    <App />
+    <BrowserRouter>
+      <BookProvider>
+        <App />
+      </BookProvider>
+    </BrowserRouter>
   </StrictMode>,
 );
