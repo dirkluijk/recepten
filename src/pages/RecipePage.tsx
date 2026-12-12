@@ -14,6 +14,7 @@ import { Toast } from "../components/Toast.tsx";
 import { TopBar } from "../components/TopBar.tsx";
 import { type Book, useBook } from "../data/book.tsx";
 import { formatAmount, formatServings, scaleAmount, servingsFactor } from "../lib/amount.ts";
+import { noteRecipeViewed } from "../lib/install.ts";
 import { unitLabel } from "../lib/units.ts";
 import { desktopQuery, useMediaQuery } from "../lib/useMediaQuery.ts";
 import { DownloadPdf } from "../print/DownloadPdf.tsx";
@@ -84,6 +85,8 @@ function RecipeContent({ recipe, book }: { recipe: Recipe; book: Book }) {
       document.title = previous;
     };
   }, [recipe.title]);
+
+  useEffect(() => noteRecipeViewed(), []);
 
   return (
     <div className="page recipe-page">

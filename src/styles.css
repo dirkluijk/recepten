@@ -2858,3 +2858,89 @@ textarea.auto-grow {
 .dialog .pdf-download {
   margin-top: var(--space-3);
 }
+
+/* Install prompt */
+
+.install-card {
+  position: fixed;
+  left: var(--space-3);
+  right: var(--space-3);
+  bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + var(--space-3));
+  z-index: 19;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-2) var(--space-3) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+
+.install-card img {
+  flex: none;
+  border-radius: 10px;
+}
+
+.install-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.install-text p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: var(--color-text-muted);
+}
+
+.install-text svg {
+  vertical-align: -2px;
+}
+
+.install-text .install-title {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.install-button {
+  flex: none;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.install-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--color-text-subtle);
+}
+
+body:not(:has(.tabbar)) .install-card {
+  bottom: calc(env(safe-area-inset-bottom) + var(--space-3));
+}
+
+@media (min-width: 720px) {
+  .install-card {
+    left: auto;
+    right: var(--space-6);
+    bottom: var(--space-6);
+    width: 400px;
+  }
+}
+
+@media print {
+  .install-card {
+    display: none;
+  }
+}

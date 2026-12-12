@@ -1,4 +1,5 @@
 import { Route, Routes } from "react-router";
+import { InstallPrompt } from "./components/InstallPrompt.tsx";
 import { useRouteTransition } from "./lib/useRouteTransition.ts";
 import { UpdatePrompt } from "./offline/UpdatePrompt.tsx";
 import { AccountPage } from "./pages/AccountPage.tsx";
@@ -17,6 +18,7 @@ export function App() {
   return (
     <>
       <UpdatePrompt />
+      <InstallPrompt />
       <Routes location={location}>
         <Route path="/" element={<Overview />} />
         <Route path="/recept/:slug" element={<RecipePage />} />

@@ -120,3 +120,16 @@
     animation: fade-out var(--motion-duration-out) var(--motion-ease-in) forwards;
   }
 }
+
+@keyframes card-up {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .install-card {
+    animation: card-up var(--motion-duration) var(--motion-ease-out);
+  }
+}

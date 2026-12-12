@@ -61,7 +61,7 @@ describe("CookPage", () => {
     await userEvent.click(screen.getByRole("button", { name: /Klaar/ }));
 
     expect(screen.getByRole("heading", { level: 1, name: "Kruidenyoghurtsaus" })).toBeDefined();
-    expect(localStorage.length).toBe(0);
+    expect(Object.keys(localStorage).filter((key) => !key.startsWith("install-"))).toEqual([]);
   });
 
   it("lists all ingredients on request", async () => {
