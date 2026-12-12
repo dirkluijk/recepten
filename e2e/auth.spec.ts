@@ -217,3 +217,58 @@ test("an editor who lost every device gets back in with a reset invite", async (
   await expect(page).toHaveURL(/\/account$/);
   await expect(page.locator(".passkeys li")).toHaveCount(1);
 });
+
+test("an editor creates, changes and deletes a recipe", async ({ page, context, baseURL }) => {
+  sql("DELETE FROM \"user\"; DELETE FROM recipes WHERE slug LIKE 'e2e-%';");
+  await addAuthenticator(context, page);
+  await page.goto(createInvite("editor@example.test", baseURL ?? ""));
+  await page.getByRole("button", { name: "Maak passkey" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Nieuw recept" }).click();
+  await expect(page.getByRole("heading", { name: "Nieuw recept" })).toBeVisible();
+  await page.getByLabel("Naam", { exact: true }).fill("E2E stoofpot");
+  await page.getByLabel("Personen").fill("2-3");
+  await page.getByLabel("Hoeveelheid 1", { exact: true }).fill("500");
+  await page.getByLabel("Eenheid 1", { exact: true }).fill("g");
+  await page.getByLabel("Ingrediënt 1", { exact: true }).fill("runderlappen");
+  await page.getByLabel("Stap 1", { exact: true }).fill("Laat drie uur stoven.");
+  await page.getByRole("switch", { name: "Tijdrovend" }).click();
+  await page.getByRole("button", { name: "Bewaar" }).click();
+
+  await expect(page).toHaveURL(/\/recept\/e2e-stoofpot$/);
+  await expect(page.getByRole("status").filter({ hasText: "Opgeslagen" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "E2E stoofpot" })).toBeVisible();
+  await expect(page.locator(".ingredients li").first()).toContainText("500 g runderlappen");
+  await expect(page.locator(".recipe-head")).toContainText("Tijdrovend");
+
+  await page.getByRole("banner").getByRole("button", { name: "Bewerken" }).click();
+  await page.getByLabel("Naam", { exact: true }).fill("E2E stoofpot van oma");
+  await page.getByRole("button", { name: "Bewaar" }).click();
+  await expect(page).toHaveURL(/\/recept\/e2e-stoofpot$/);
+  await expect(page.getByRole("heading", { level: 1, name: "E2E stoofpot van oma" })).toBeVisible();
+
+  await page.getByRole("banner").getByRole("button", { name: "Bewerken" }).click();
+  await page.getByRole("button", { name: "Recept verwijderen" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Verwijder" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("link", { name: "E2E stoofpot van oma" })).toHaveCount(0);
+});
+
+test("anonymous visitors get the login sheet when they want to edit", async ({ browser }) => {
+  const page = await browser.newPage();
+  await page.goto("/recept/linzencurry");
+  await page.getByRole("banner").getByRole("button", { name: "Bewerken" }).click();
+
+  const sheet = page.getByRole("dialog", { name: "Inloggen" });
+  await expect(sheet).toBeVisible();
+  await expect(sheet).toContainText("Alleen nodig om te bewerken.");
+
+  const write = await page.request.post("/api/edit/recipes", {
+    data: {},
+    headers: { origin: page.url().replace(/\/recept.*/, "") },
+  });
+  expect(write.status()).toBe(401);
+  await page.close();
+});
