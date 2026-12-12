@@ -7,7 +7,7 @@ import { renderApp } from "../test/render.tsx";
 
 const household = [
   { id: "dirk@example.test", name: "Dirk" },
-  { id: "mira@example.test", name: "Mira" },
+  { id: "sam@example.test", name: "Sam" },
 ];
 
 function menu(week: string, filled = true): MenuWeek {
@@ -35,7 +35,7 @@ function menu(week: string, filled = true): MenuWeek {
     days[1].dishes = [
       { recipe: null, text: "Makreel rijst spul", url: "https://www.example.test/makreel" },
     ];
-    days[2].away = ["dirk@example.test", "mira@example.test"];
+    days[2].away = ["dirk@example.test", "sam@example.test"];
   }
   return { week, household, days };
 }
@@ -107,6 +107,20 @@ describe("MenuPage", () => {
     expect(days[2]?.getAttribute("aria-current")).toBe("date");
   });
 
+  it("fetches next week in the background, so it reads offline later", async () => {
+    const calls = serveMenu();
+    renderApp("/weekmenu", undefined, { editor: "editor" });
+    await screen.findByText("Week 51 · 14 t/m 20 december");
+
+    await waitFor(() =>
+      expect(calls.map((call) => call.url)).toEqual([
+        "/api/menu/weeks/2026-W51",
+        "/api/menu/weeks/2026-W52",
+      ]),
+    );
+    expect(screen.getByText("Week 51 · 14 t/m 20 december")).toBeDefined();
+  });
+
   it("switches to next week", async () => {
     const calls = serveMenu();
     renderApp("/weekmenu", undefined, { editor: "editor" });
@@ -125,7 +139,7 @@ describe("MenuPage", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Donderdag 17 december aanpassen" }));
     const sheet = screen.getByRole("dialog", { name: "Donderdag 17 december" });
-    await userEvent.click(within(sheet).getByRole("button", { name: "Mira" }));
+    await userEvent.click(within(sheet).getByRole("button", { name: "Sam" }));
     await userEvent.click(within(sheet).getByRole("button", { name: "Meer gasten" }));
     const picker = within(sheet).getByRole("combobox", { name: "Recept of eigen tekst" });
     await userEvent.type(picker, "linzen");
@@ -141,7 +155,7 @@ describe("MenuPage", () => {
       method: "PUT",
       url: "/api/menu/days/2026-12-17",
       body: {
-        away: ["mira@example.test"],
+        away: ["sam@example.test"],
         guests: 1,
         dishes: [
           { recipe: "linzencurry", text: "Linzencurry", url: null },

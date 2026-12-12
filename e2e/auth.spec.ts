@@ -363,6 +363,11 @@ test("the week menu is private, reads offline and is forgotten at logout", async
   await expect(
     page.locator(".menu-day[aria-current='date']").getByRole("link", { name: "Appeltaartje" }),
   ).toBeVisible();
+  // Next week was fetched in the background, so it opens offline without a visit before.
+  await page.getByRole("button", { name: "Volgende week" }).click();
+  await expect(page.getByText(/^Week \d+ · /)).toBeVisible();
+  await expect(page.locator(".menu-day")).toHaveCount(7);
+  await expect(page.getByRole("button", { name: "Opnieuw" })).toHaveCount(0);
   await context.setOffline(false);
 
   await page.goto("/account");

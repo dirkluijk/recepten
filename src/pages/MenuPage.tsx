@@ -77,6 +77,10 @@ function MenuWeekView({ onUnauthorized }: { onUnauthorized: () => void }) {
   const reload = useCallback(async () => {
     try {
       setLoad({ status: "ready", menu: await fetchWeek(week) });
+      // Also fetch next week, so the service worker has it for reading offline.
+      if (week === thisWeek && navigator.onLine) {
+        void fetchWeek(nextWeek).catch(() => {});
+      }
     } catch (error) {
       if (error instanceof MenuError && error.unauthorized) {
         onUnauthorized();
@@ -84,7 +88,7 @@ function MenuWeekView({ onUnauthorized }: { onUnauthorized: () => void }) {
         setLoad({ status: "error" });
       }
     }
-  }, [week, onUnauthorized]);
+  }, [week, thisWeek, nextWeek, onUnauthorized]);
 
   useEffect(() => {
     setLoad({ status: "loading" });

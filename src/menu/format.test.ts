@@ -12,7 +12,7 @@ import {
 
 const household = [
   { id: "dirk@example.test", name: "Dirk" },
-  { id: "mira@example.test", name: "Mira" },
+  { id: "sam@example.test", name: "Sam" },
 ];
 const day = (away: string[], guests = 0): MenuDay => ({
   date: "2026-12-14",
@@ -39,14 +39,14 @@ describe("week menu formatting", () => {
   it("only labels presence that differs from the household", () => {
     expect(presenceLabel(day([]), household)).toBeNull();
     expect(presenceLabel(day(["dirk@example.test"]), household)).toBe("Dirk weg");
-    expect(presenceLabel(day(["dirk@example.test", "mira@example.test"]), household)).toBe(
+    expect(presenceLabel(day(["dirk@example.test", "sam@example.test"]), household)).toBe(
       "Beiden weg",
     );
     expect(presenceLabel(day([], 1), household)).toBe("1 gast · 3 personen");
   });
 
   it("counts eaters and links recipes with the servings when they differ", () => {
-    expect(eaters(day(["mira@example.test"], 2), household)).toBe(3);
+    expect(eaters(day(["sam@example.test"], 2), household)).toBe(3);
     expect(recipeHref(dish({ min: 2, max: null }), 2)).toBe("/recept/kip");
     expect(recipeHref(dish({ min: 4, max: null }), 2)).toBe("/recept/kip?p=2");
     expect(recipeHref(dish({ min: 2, max: 3 }), 2)).toBe("/recept/kip?p=2");
