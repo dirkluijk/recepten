@@ -1294,22 +1294,6 @@ h3 {
   color: var(--color-text-muted);
 }
 
-.toast {
-  position: fixed;
-  top: calc(var(--space-4) + env(safe-area-inset-top));
-  left: 50%;
-  z-index: 20;
-  transform: translateX(-50%);
-  margin: 0;
-  padding: 8px 16px;
-  border-radius: var(--radius-pill);
-  background: var(--color-text);
-  color: var(--color-on-accent);
-  font-size: 14px;
-  font-weight: 500;
-  box-shadow: var(--shadow-md);
-}
-
 .login-sheet {
   display: flex;
   flex-direction: column;

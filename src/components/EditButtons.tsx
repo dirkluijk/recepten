@@ -1,9 +1,9 @@
 import { Pencil, Plus } from "lucide-react";
-import { useEffect, useState } from "react";
 import { useLocation } from "react-router";
 import { useEditor } from "../auth/editor.tsx";
 import { useOffline } from "../offline/context.ts";
 import { iconProps } from "./icons.ts";
+import { Toast } from "./Toast.tsx";
 
 const offlineHint = "Bewerken kan weer zodra je online bent.";
 
@@ -45,18 +45,5 @@ export function EditRecipeButton({ slug, className }: { slug: string; className?
 export function SavedToast() {
   const location = useLocation();
   const saved = (location.state as { saved?: boolean } | null)?.saved === true;
-  const [visible, setVisible] = useState(saved);
-
-  useEffect(() => {
-    if (!saved) return;
-    setVisible(true);
-    const timer = setTimeout(() => setVisible(false), 2500);
-    return () => clearTimeout(timer);
-  }, [saved]);
-
-  return visible ? (
-    <p className="toast" role="status">
-      Opgeslagen
-    </p>
-  ) : null;
+  return saved ? <Toast message="Opgeslagen" id={1} /> : null;
 }
