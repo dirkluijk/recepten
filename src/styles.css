@@ -3674,12 +3674,20 @@ body:not(:has(.tabbar)) .install-card {
   font-weight: 500;
 }
 
-.list-domain {
+.list-row-body {
+  flex: 1;
+  min-width: 0;
   display: flex;
+  flex-direction: column;
+}
+
+.list-domain {
+  align-self: flex-start;
+  display: inline-flex;
   align-items: center;
   gap: 4px;
+  margin: -10px 0 8px 44px;
   font-size: 12px;
-  font-weight: 400;
   color: var(--color-text-subtle);
 }
 

@@ -54,6 +54,9 @@ describe("InspirationPage", () => {
         .getAllByRole("listitem")
         .map((item) => item.textContent),
     ).toEqual(["Pho", "Shakshukaexample.test"]);
+    expect(within(idea).getByRole("link", { name: "example.test" }).getAttribute("href")).toBe(
+      "https://www.example.test/shakshuka",
+    );
     const easy = screen.getByRole("region", { name: "Makkelijk" });
     expect(
       within(easy)

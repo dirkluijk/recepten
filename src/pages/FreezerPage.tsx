@@ -61,16 +61,19 @@ function Freezer() {
     void reload();
   }, [reload]);
 
-  const remove = useCallback(async (item: FreezerItem) => {
-    try {
-      await removeFreezerItem(item.id);
-      // Reading again also refreshes the offline copy in the service worker.
-      void reload();
-    } catch (problem) {
-      setError(problem instanceof Error ? problem.message : "Verwijderen lukt niet.");
-      setItems((current) => (Array.isArray(current) ? [...current, item] : current));
-    }
-  }, [reload]);
+  const remove = useCallback(
+    async (item: FreezerItem) => {
+      try {
+        await removeFreezerItem(item.id);
+        // Reading again also refreshes the offline copy in the service worker.
+        void reload();
+      } catch (problem) {
+        setError(problem instanceof Error ? problem.message : "Verwijderen lukt niet.");
+        setItems((current) => (Array.isArray(current) ? [...current, item] : current));
+      }
+    },
+    [reload],
+  );
 
   // A pending removal still happens when the page closes.
   useEffect(

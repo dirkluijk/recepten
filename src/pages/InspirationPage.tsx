@@ -144,26 +144,26 @@ function IdeaRow({
   const Icon = idea.kind === "easy" ? Smile : idea.url ? Link2 : Lightbulb;
   return (
     <li className="list-row">
-      <button
-        type="button"
-        className="list-row-main"
-        aria-label={`Pas ${idea.text} aan`}
-        disabled={disabled}
-        onClick={onEdit}
-      >
-        <span className="list-icon">
-          <Icon {...iconProps} size={16} />
-        </span>
-        <span className="list-text">
-          <span>{idea.text}</span>
-          {idea.url && (
-            <small className="list-domain">
-              <ExternalLink {...iconProps} size={12} />
-              {domain(idea.url)}
-            </small>
-          )}
-        </span>
-      </button>
+      <div className="list-row-body">
+        <button
+          type="button"
+          className="list-row-main"
+          aria-label={`Pas ${idea.text} aan`}
+          disabled={disabled}
+          onClick={onEdit}
+        >
+          <span className="list-icon">
+            <Icon {...iconProps} size={16} />
+          </span>
+          <span className="list-text">{idea.text}</span>
+        </button>
+        {idea.url && (
+          <a className="list-domain" href={idea.url} target="_blank" rel="noreferrer">
+            <ExternalLink {...iconProps} size={12} />
+            {domain(idea.url)}
+          </a>
+        )}
+      </div>
     </li>
   );
 }
