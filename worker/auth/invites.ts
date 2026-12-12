@@ -10,7 +10,7 @@ interface InviteRow {
 }
 
 /**
- * Bootstrap without e-mail: an editor redeems a one-time invite code, gets a session and then
+ * Bootstrap without e-mail: an editor redeems an invite code, gets a fresh session and then
  * registers a passkey. Codes are created with scripts/invite.ts.
  */
 export function invites(env: Env) {
@@ -22,9 +22,16 @@ export function invites(env: Env) {
         { method: "POST", body: z.object({ code: z.string().min(8).max(200) }) },
         async (ctx) => {
           const codeHash = await hashInviteCode(ctx.body.code);
+          // A code stays valid until it expires or its editor has a passkey, so a failed or
+          // cancelled first registration can be retried later with the same link.
           const invite = await env.DB.prepare(
-            `UPDATE invites SET used_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-             WHERE code_hash = ? AND used_at IS NULL AND expires_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+            `UPDATE invites SET used_at = coalesce(used_at, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+             WHERE code_hash = ?
+               AND expires_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+               AND NOT EXISTS (
+                 SELECT 1 FROM passkey JOIN "user" ON "user".id = passkey."userId"
+                 WHERE lower("user".email) = lower(invites.email)
+               )
              RETURNING email`,
           )
             .bind(codeHash)

@@ -16,6 +16,13 @@ app.on(["GET", "POST"], "/auth/*", (c) => createAuth(c.env, c.req.raw).handler(c
 
 // Everything that writes lives under /api/edit and needs an editor session. Reads stay public.
 app.use("/edit/*", async (c, next) => {
+  // SameSite=Lax does not stop requests from sibling subdomains, so writes must come from here.
+  if (!["GET", "HEAD", "OPTIONS"].includes(c.req.method)) {
+    const origin = c.req.header("origin");
+    if (origin !== new URL(c.req.url).origin) {
+      return c.json({ error: "Forbidden" }, 403);
+    }
+  }
   const session = await createAuth(c.env, c.req.raw).api.getSession({
     headers: c.req.raw.headers,
   });

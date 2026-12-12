@@ -11,6 +11,14 @@
     "enabled": true
   },
   "upload_source_maps": true,
+  "ratelimits": [
+    {
+      // Per IP and auth path, 30 calls a minute in each Cloudflare location. Backs Better Auth's limiter.
+      "name": "AUTH_RATE_LIMIT",
+      "namespace_id": "1001",
+      "simple": { "limit": 30, "period": 60 }
+    }
+  ],
   "d1_databases": [
     {
       "binding": "DB",
