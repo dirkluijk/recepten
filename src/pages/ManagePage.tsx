@@ -8,6 +8,7 @@ import { iconProps, labelIcons } from "../components/icons.ts";
 import { LabelIcon } from "../components/Labels.tsx";
 import { RecipeSkeleton } from "../components/States.tsx";
 import { Switch } from "../components/Switch.tsx";
+import { TabBar } from "../components/TabBar.tsx";
 import { TopBar } from "../components/TopBar.tsx";
 import { useBook, useReloadBook } from "../data/book.tsx";
 import { useOffline } from "../offline/context.ts";
@@ -147,6 +148,7 @@ export function ManagePage() {
         <ManageUnits units={book.units} online={online} send={send} run={run} />
         <ManagePhotos recipes={book.recipes} online={online} />
       </main>
+      <TabBar />
     </div>
   );
 }

@@ -1,5 +1,5 @@
-import { BookOpen, Plus, Search } from "lucide-react";
-import { NavLink, useNavigate } from "react-router";
+import { BookOpen, Plus, Search, Settings2 } from "lucide-react";
+import { NavLink, useMatch, useNavigate } from "react-router";
 import { useEditor } from "../auth/editor.tsx";
 import { useOffline } from "../offline/context.ts";
 import { iconProps } from "./icons.ts";
@@ -8,6 +8,8 @@ export function TabBar() {
   const navigate = useNavigate();
   const { requestEdit } = useEditor();
   const { online } = useOffline();
+  const managing = useMatch("/beheer") !== null;
+  const offlineTitle = online ? undefined : "Bewerken kan weer zodra je online bent.";
   return (
     <nav className="tabbar" aria-label="Menu">
       <NavLink to="/" end>
@@ -21,11 +23,22 @@ export function TabBar() {
       <button
         type="button"
         disabled={!online}
-        title={online ? undefined : "Bewerken kan weer zodra je online bent."}
+        title={offlineTitle}
         onClick={() => requestEdit("/nieuw")}
       >
         <Plus {...iconProps} size={23} />
         Nieuw
+      </button>
+      <button
+        type="button"
+        className={managing ? "active" : undefined}
+        aria-current={managing ? "page" : undefined}
+        disabled={!online}
+        title={offlineTitle}
+        onClick={() => requestEdit("/beheer")}
+      >
+        <Settings2 {...iconProps} size={23} />
+        Beheer
       </button>
     </nav>
   );
