@@ -2,9 +2,10 @@ import { expect, test } from "@playwright/test";
 
 test("every recipe stays readable without a network", async ({ page, context }) => {
   await page.goto("/");
-  const status = page.getByRole("status").filter({ hasText: "Offline klaar" });
-  await expect(status).toBeVisible({ timeout: 15_000 });
-  await expect(status).toContainText("Alle 8 recepten staan klaar voor offline gebruik.");
+  await expect(page.locator("html")).toHaveAttribute("data-offline", "ready", {
+    timeout: 15_000,
+  });
+  await expect(page.getByRole("status").filter({ hasText: "Offline" })).toHaveCount(0);
 
   await context.setOffline(true);
 

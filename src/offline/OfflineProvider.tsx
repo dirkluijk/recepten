@@ -46,6 +46,11 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
     };
   }, [supported, recipes, online]);
 
+  // Not shown in the UI; tests and debugging read it from <html data-offline>.
+  useEffect(() => {
+    document.documentElement.dataset.offline = state;
+  }, [state]);
+
   return (
     <OfflineContext
       value={{

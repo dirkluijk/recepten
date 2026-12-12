@@ -18,6 +18,7 @@ import { useBook } from "../data/book.tsx";
 import { formatAmount, formatServings, scaleAmount, servingsFactor } from "../lib/amount.ts";
 import { slideIn, useSheetExit } from "../lib/motion.ts";
 import { unitLabel } from "../lib/units.ts";
+import { OfflineIndicator } from "../offline/OfflineStatus.tsx";
 import { NotFound } from "./NotFound.tsx";
 
 export function CookPage() {
@@ -143,7 +144,9 @@ function Cook({ recipe }: { recipe: Recipe }) {
           <X {...iconProps} size={20} />
         </button>
         {step === null ? (
-          <span className="cook-title-small" />
+          <span className="cook-title-small">
+            <OfflineIndicator />
+          </span>
         ) : (
           <span className="cook-title-small">
             {recipe.title}
@@ -164,14 +167,17 @@ function Cook({ recipe }: { recipe: Recipe }) {
             </span>
           )
         ) : (
-          <button
-            type="button"
-            className="cook-icon"
-            aria-label="Alle ingrediënten"
-            onClick={() => setShowAll(true)}
-          >
-            <ListChecks {...iconProps} size={20} />
-          </button>
+          <>
+            <OfflineIndicator />
+            <button
+              type="button"
+              className="cook-icon"
+              aria-label="Alle ingrediënten"
+              onClick={() => setShowAll(true)}
+            >
+              <ListChecks {...iconProps} size={20} />
+            </button>
+          </>
         )}
       </header>
 

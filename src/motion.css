@@ -104,3 +104,19 @@
 .cook {
   overflow-x: clip;
 }
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .offline-indicator.offline {
+    animation: fade-in var(--motion-duration) var(--motion-ease-out);
+  }
+
+  .offline-indicator.offline.leaving {
+    animation: fade-out var(--motion-duration-out) var(--motion-ease-in) forwards;
+  }
+}

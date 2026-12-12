@@ -108,7 +108,7 @@ test("the session survives a reload of the offline-ready app", async ({
   await expect(page).toHaveURL(/\/account$/);
 
   await page.goto("/");
-  await expect(page.getByRole("status").filter({ hasText: "Offline klaar" })).toBeVisible({
+  await expect(page.locator("html")).toHaveAttribute("data-offline", "ready", {
     timeout: 15_000,
   });
   expect(await page.evaluate("Boolean(navigator.serviceWorker.controller)")).toBe(true);

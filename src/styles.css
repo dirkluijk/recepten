@@ -486,8 +486,10 @@ h3 {
   color: var(--color-text-muted);
 }
 
-.offline-indicator.failed {
-  color: var(--color-danger);
+.cook .offline-indicator.offline {
+  flex: none;
+  background: var(--cook-surface-raised);
+  color: var(--cook-text-muted);
 }
 
 .offline-banner {

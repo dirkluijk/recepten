@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("cook a recipe offline, one step at a time", async ({ page, context }) => {
   await page.goto("/");
-  await expect(page.getByRole("status").filter({ hasText: "Offline klaar" })).toBeVisible({
+  await expect(page.locator("html")).toHaveAttribute("data-offline", "ready", {
     timeout: 15_000,
   });
   await context.setOffline(true);
@@ -11,6 +11,7 @@ test("cook a recipe offline, one step at a time", async ({ page, context }) => {
   await page.getByRole("link", { name: "Start koken" }).click();
   await expect(page).toHaveURL(/\/recept\/tomatenpasta-met-basilicum\/koken\?p=4$/);
   await expect(page.getByRole("heading", { name: "Zet klaar" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: /^Offline$/ })).toBeVisible();
   await page.getByRole("button", { name: /spaghetti/ }).click();
   await expect(page.getByRole("button", { name: /spaghetti/ })).toHaveAttribute(
     "aria-pressed",

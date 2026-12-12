@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { OfflineContext, type OfflineState } from "./context.ts";
 import { OfflineBanner, OfflineIndicator } from "./OfflineStatus.tsx";
@@ -20,19 +20,12 @@ function renderWith(state: OfflineState, online = true, done = 12) {
 }
 
 describe("offline status", () => {
-  it("shows progress while saving for offline use", () => {
-    renderWith("preparing", true, 5);
-
-    expect(screen.getByRole("status").textContent).toBe("5 van 12 offline");
-  });
-
-  it("says when everything is ready", () => {
-    renderWith("ready");
-
-    expect(screen.getByRole("status").textContent).toContain("Offline klaar");
-    expect(screen.getByRole("status").textContent).toContain(
-      "Alle 12 recepten staan klaar voor offline gebruik.",
-    );
+  it("stays out of sight while online, whatever the cache does", () => {
+    for (const state of ["preparing", "ready", "failed", "unsupported"] as const) {
+      const { container, unmount } = renderWith(state);
+      expect(container.textContent).toBe("");
+      unmount();
+    }
   });
 
   it("shows the offline state and the banner without a network", () => {
@@ -43,12 +36,25 @@ describe("offline status", () => {
     expect(statuses[1]).toContain("Je bent offline.");
   });
 
-  it("reports a failure and stays quiet without service worker support", () => {
-    const failed = renderWith("failed");
-    expect(screen.getByRole("status").textContent).toBe("Offline bewaren mislukt");
-    failed.unmount();
+  it("goes away when the network comes back", async () => {
+    const value = (online: boolean) => ({
+      state: "ready" as const,
+      online,
+      progress: { done: 12, total: 12 },
+      update: { available: false, apply: () => {} },
+    });
+    const { rerender } = render(
+      <OfflineContext value={value(false)}>
+        <OfflineIndicator />
+      </OfflineContext>,
+    );
+    expect(screen.getByRole("status").textContent).toBe("Offline");
 
-    const { container } = renderWith("unsupported");
-    expect(container.textContent).toBe("");
+    rerender(
+      <OfflineContext value={value(true)}>
+        <OfflineIndicator />
+      </OfflineContext>,
+    );
+    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
   });
 });
