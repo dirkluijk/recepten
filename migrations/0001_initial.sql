@@ -1,0 +1,2 @@
+-- Migration number: 0001
+-- Intentionally empty: the schema starts in slice 1.
