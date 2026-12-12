@@ -5,7 +5,7 @@ import { iconProps } from "../components/icons.ts";
 import { useOffline } from "./context.ts";
 
 // Reloading would throw away an unsaved recipe, so the prompt waits until the editor is closed.
-const editing = /^\/(nieuw|beheer|recept\/[^/]+\/bewerken)\/?$/;
+const editing = /^\/(nieuw|beheer|recept\/[^/]+\/(bewerken|koken))\/?$/;
 
 /** Shows that a new version of the app is waiting; it only reloads when asked. */
 export function UpdatePrompt() {

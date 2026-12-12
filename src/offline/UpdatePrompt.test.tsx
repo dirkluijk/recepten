@@ -47,7 +47,7 @@ describe("UpdatePrompt", () => {
     expect(apply).not.toHaveBeenCalled();
   });
 
-  it.each(["/nieuw", "/recept/appeltaartje/bewerken", "/beheer"])(
+  it.each(["/nieuw", "/recept/appeltaartje/bewerken", "/beheer", "/recept/appeltaartje/koken"])(
     "waits while editing on %s",
     (path) => {
       renderAt(path, true);
