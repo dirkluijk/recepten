@@ -40,6 +40,15 @@ beforeAll(async () => {
   }
 });
 
+describe("other recipe routes", () => {
+  it("serve the app shell for the editor", async () => {
+    const { response, html } = await page("/recept/tomatenpasta-met-basilicum/bewerken");
+
+    expect(response.status).toBe(200);
+    expect(html).toContain('<div id="root">');
+  });
+});
+
 describe("recipe link previews", () => {
   it("puts the recipe in the title and the Open Graph tags", async () => {
     const { response, html } = await page("/recept/tomatenpasta-met-basilicum");

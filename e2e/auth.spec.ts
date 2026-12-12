@@ -265,6 +265,9 @@ test("anonymous visitors get the login sheet when they want to edit", async ({ b
   await expect(sheet).toBeVisible();
   await expect(sheet).toContainText("Alleen nodig om te bewerken.");
 
+  await page.goto("/recept/linzencurry/bewerken");
+  await expect(page.getByRole("heading", { level: 1, name: "Inloggen" })).toBeVisible();
+
   const write = await page.request.post("/api/edit/recipes", {
     data: {},
     headers: { origin: page.url().replace(/\/recept.*/, "") },
