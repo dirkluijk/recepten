@@ -67,3 +67,9 @@ It takes a `RecipeInput`, which is the JSON shape an import should produce, one 
 | `steps` | `recipe_id`, `position`, `text`. |
 
 Deleting a recipe cascades to its labels, groups, ingredients and steps.
+
+## Auth tables
+
+`user`, `session`, `account`, `verification` and `passkey` belong to Better Auth (migration
+`0004_auth.sql`, generated for v1.7.30 with the passkey plugin). `invites` holds one-time invite
+codes: `code_hash` (SHA-256 of the code), `email`, `created_at`, `expires_at` and `used_at`.

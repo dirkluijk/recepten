@@ -1,9 +1,10 @@
 ---
 id: TASK-4
 title: 'Slice 4: authentication'
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-12T15:57:14Z'
+updated_date: '2026-12-12T16:44:18Z'
 labels:
   - mvp
 dependencies:
@@ -19,10 +20,17 @@ Better Auth with passkeys, a sliding database-backed session cookie, Google logi
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Editors can register and sign in with a passkey
-- [ ] #2 Google login works as a recovery route for allowlisted emails only
-- [ ] #3 Sessions are stored in D1 and slide on use
-- [ ] #4 Write routes live on protected paths separate from the public read paths and return 401 without a session
-- [ ] #5 Secrets come from Wrangler secrets or .dev.vars and are never committed
-- [ ] #6 Login and session renewal are verified inside the installed iOS PWA
+- [x] #1 Editors can register and sign in with a passkey
+- [x] #2 Sessions are stored in D1 and slide on use
+- [x] #3 Write routes live on protected paths separate from the public read paths and return 401 without a session
+- [x] #4 Secrets come from Wrangler secrets or .dev.vars and are never committed
+- [ ] #5 Login and session renewal are verified inside the installed iOS PWA
+- [x] #6 Recovery: a signed-in editor can add a second passkey; there is no Google login (decision Dirk, 2026-12-12)
+- [x] #7 Editors join without e-mail through one-time invite codes created with a script, bound to an allowlist of two editors kept as a secret
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Better Auth 1.7.30 with @better-auth/passkey on the D1 binding (Kysely D1 dialect), one auth instance per request so rpID and origin follow the host (localhost, workers.dev, custom domain). Email/password off, sessions 365 days with updateAge 1 day. A databaseHooks.user.create guard and the invite endpoint both check EDITOR_EMAILS. Invites: custom plugin endpoint POST /api/auth/invite/redeem marks a hashed code used in one UPDATE ... RETURNING, creates the user if needed and sets the session cookie; the client then registers a passkey. Codes come from npm run invite (scripts/invite.ts). Write routes: /api/edit/* behind a session and allowlist check (401 otherwise); there are none yet. Pages: /welkom?code=, /inloggen, /account (list, add and remove passkeys, the last one cannot be removed; log out). No link to them in the UI yet; slice 5 puts login behind the edit button as the spec describes. The service worker caches only the public reads now, never /api/auth or /api/edit. Tests: worker tests for invites, allowlist, sliding session and 401; Playwright with a Chromium virtual authenticator for invite, backup passkey after losing the first device, log out and passkey login, and for a session that survives reload and a new page with the service worker active. AC 5 (installed iOS PWA) is Dirk's device test. Local and CI e2e use .dev.vars.example; wrangler types reads it too, so Env knows the secret names without values.
+<!-- SECTION:NOTES:END -->

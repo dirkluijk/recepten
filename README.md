@@ -40,7 +40,23 @@ ingredients and steps, in one call for offline caching) and `/api/recipes/:slug`
 | `npm run db:migrate` | Applies D1 migrations to the local database |
 | `npm run db:seed` | Replaces the local recipes with the made-up fixtures in `fixtures/` |
 | `npm run deploy` | Build and deploy the Worker with your local Wrangler login (see below) |
+| `npm run invite` | Creates a one-time invite link for an editor (see Editors and login) |
 | `npm run icons` | Regenerates the app icons in `public/icons/` from `logo.svg` |
+
+## Editors and login
+
+Reading is public. Editing needs a passkey (Better Auth on D1). Only the addresses in
+`EDITOR_EMAILS` can become editors; there is no e-mail or password login.
+
+- Local: `cp .dev.vars.example .dev.vars`. The example lists two test addresses.
+- Production: `npx wrangler secret put BETTER_AUTH_SECRET` (a long random string) and
+  `npx wrangler secret put EDITOR_EMAILS` (comma-separated). Neither goes into the repo.
+- An editor joins with a one-time invite link: `npm run invite -- <email>` locally, or
+  `npm run invite -- <email> --remote --origin https://<app-host>`. The link is valid for 7 days
+  and works once. It signs the editor in and asks for a passkey.
+- Recovery is a second passkey: on `/account` a signed-in editor adds one for another device.
+- Write routes live under `/api/edit/*` and answer 401 without an editor session. Sessions last a
+  year and slide forward on use.
 
 ## Preview deploy
 
