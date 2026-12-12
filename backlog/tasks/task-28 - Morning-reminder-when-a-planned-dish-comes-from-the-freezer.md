@@ -4,6 +4,7 @@ title: Morning reminder when a planned dish comes from the freezer
 status: To Do
 assignee: []
 created_date: '2026-12-12T23:46:45Z'
+updated_date: '2026-12-12T23:48:09Z'
 labels:
   - weekmenu
 dependencies: []
@@ -23,4 +24,5 @@ When today's (or tomorrow's) menu has a freezer item, send a push notification i
 - [ ] #3 The app badge shows when there is a freezer reminder and clears when the week menu is opened
 - [ ] #4 Push subscriptions and endpoints are editor-only; expired subscriptions are removed
 - [ ] #5 Works in the installed iOS PWA and in Chromium on Android and desktop
+- [ ] #6 Each editor chooses per device when the reminder comes: the evening before (time of choice) or the morning of the day itself (time of choice)
 <!-- AC:END -->
