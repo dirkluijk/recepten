@@ -4,8 +4,27 @@ import { useBook } from "../data/book.tsx";
 import { OfflineContext, type OfflineState, useOnlineStatus } from "./context.ts";
 import { prepareOffline, waitForController } from "./prepare.ts";
 
+const updateCheckMs = 60 * 60 * 1000;
+
+/** Looks for a new version every hour and whenever the app comes back to the foreground. */
+function checkForUpdates(registration: ServiceWorkerRegistration) {
+  const check = () => {
+    if (navigator.onLine) void registration.update();
+  };
+  setInterval(check, updateCheckMs);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") check();
+  });
+}
+
 export function OfflineProvider({ children }: { children: ReactNode }) {
-  useRegisterSW({ immediate: true });
+  const {
+    needRefresh: [updateAvailable],
+    updateServiceWorker,
+  } = useRegisterSW({
+    immediate: true,
+    onRegisteredSW: (_url, registration) => registration && checkForUpdates(registration),
+  });
   const book = useBook();
   const online = useOnlineStatus();
   const supported = "serviceWorker" in navigator && "caches" in window;
@@ -28,7 +47,14 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
   }, [supported, recipes, online]);
 
   return (
-    <OfflineContext value={{ state, online, progress: { done, total: recipes?.length ?? 0 } }}>
+    <OfflineContext
+      value={{
+        state,
+        online,
+        progress: { done, total: recipes?.length ?? 0 },
+        update: { available: updateAvailable, apply: () => void updateServiceWorker(true) },
+      }}
+    >
       {children}
     </OfflineContext>
   );

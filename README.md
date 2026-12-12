@@ -116,6 +116,10 @@ has loaded, the app checks that the book data and every photo are in the cache a
 everything is ready for offline use. The service worker only runs in builds, so use
 `npm run preview` to try it locally.
 
+After a deploy the new service worker waits. The app checks for it every hour and when it comes
+back to the foreground, then shows "Nieuwe versie beschikbaar" with a Vernieuwen button. It never
+reloads by itself, and it holds the message back while a recipe, chapter or label is being edited.
+
 ## Layout
 
 - `src/`: the React app

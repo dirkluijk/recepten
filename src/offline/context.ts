@@ -7,12 +7,15 @@ export interface Offline {
   online: boolean;
   /** Recipes whose data and photo are cached, out of all recipes. */
   progress: { done: number; total: number };
+  /** A new version of the app is installed and waits for a reload. */
+  update: { available: boolean; apply: () => void };
 }
 
 export const OfflineContext = createContext<Offline>({
   state: "unsupported",
   online: true,
   progress: { done: 0, total: 0 },
+  update: { available: false, apply: () => {} },
 });
 
 function subscribe(callback: () => void) {

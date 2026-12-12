@@ -12,7 +12,8 @@ export default defineConfig({
     react(),
     cloudflare({ persistState: statePath ? { path: statePath } : true }),
     VitePWA({
-      registerType: "autoUpdate",
+      // A new version waits until the user taps Vernieuwen (src/offline/UpdatePrompt.tsx).
+      registerType: "prompt",
       injectRegister: null,
       manifest: {
         name: "Ons receptenboek",
@@ -37,6 +38,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,ico}", "**/*-latin-*.woff2"],
+        // The first install still takes over the open page, so offline caching starts at once.
+        clientsClaim: true,
         navigateFallback: "index.html",
         navigateFallbackDenylist: [/^\/api\//],
         cleanupOutdatedCaches: true,

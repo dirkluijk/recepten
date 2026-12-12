@@ -5,7 +5,14 @@ import { OfflineBanner, OfflineIndicator } from "./OfflineStatus.tsx";
 
 function renderWith(state: OfflineState, online = true, done = 12) {
   return render(
-    <OfflineContext value={{ state, online, progress: { done, total: 12 } }}>
+    <OfflineContext
+      value={{
+        state,
+        online,
+        progress: { done, total: 12 },
+        update: { available: false, apply: () => {} },
+      }}
+    >
       <OfflineIndicator />
       <OfflineBanner />
     </OfflineContext>,
