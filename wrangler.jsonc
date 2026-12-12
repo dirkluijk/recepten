@@ -21,6 +21,7 @@
       "simple": { "limit": 30, "period": 60 }
     }
   ],
+  "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "recepten-photos" }],
   "d1_databases": [
     {
       "binding": "DB",

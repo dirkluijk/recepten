@@ -17,6 +17,7 @@ import {
 } from "./db/editing.ts";
 import { getRecipe, listChapters, listLabels, listRecipes } from "./db/recipes.ts";
 import { createUnit, deleteUnit, listUnits, reorderUnits, updateUnit } from "./db/units.ts";
+import { removePhoto, servePhoto, storePhoto } from "./photos.ts";
 
 interface Editor {
   id: string;
@@ -86,7 +87,8 @@ app.put("/edit/recipes/:slug", async (c) => {
 });
 
 app.delete("/edit/recipes/:slug", async (c) => {
-  await deleteRecipe(c.env.DB, c.req.param("slug"));
+  const photoKey = await deleteRecipe(c.env.DB, c.req.param("slug"));
+  if (photoKey) await c.env.PHOTOS.delete(photoKey);
   return c.body(null, 204);
 });
 
@@ -138,6 +140,19 @@ app.put("/edit/units/:id{[0-9]+}", async (c) => {
 
 app.delete("/edit/units/:id{[0-9]+}", async (c) => {
   await deleteUnit(c.env.DB, Number(c.req.param("id")));
+  return c.body(null, 204);
+});
+
+app.get("/photos/:key", (c) => servePhoto(c.env.PHOTOS, c.req.param("key")));
+
+app.put("/edit/recipes/:slug/photo", async (c) => {
+  const bytes = new Uint8Array(await c.req.arrayBuffer());
+  const photoKey = await storePhoto(c.env, c.req.param("slug"), bytes, "upload");
+  return c.json({ photoKey, photoSource: "upload" });
+});
+
+app.delete("/edit/recipes/:slug/photo", async (c) => {
+  await removePhoto(c.env, c.req.param("slug"));
   return c.body(null, 204);
 });
 

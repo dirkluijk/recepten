@@ -121,11 +121,16 @@ export async function updateRecipe(db: D1Database, slug: string, body: RecipeBod
   ]);
 }
 
-export async function deleteRecipe(db: D1Database, slug: string) {
-  const result = await db.prepare("DELETE FROM recipes WHERE slug = ?").bind(slug).run();
-  if (result.meta.changes === 0) {
+/** Deletes the recipe and returns the key of its photo, if any, for the caller to remove. */
+export async function deleteRecipe(db: D1Database, slug: string): Promise<string | null> {
+  const deleted = await db
+    .prepare("DELETE FROM recipes WHERE slug = ? RETURNING photo_key")
+    .bind(slug)
+    .first<{ photo_key: string | null }>();
+  if (!deleted) {
     throw new InputError("Dit recept bestaat niet (meer).", 404);
   }
+  return deleted.photo_key;
 }
 
 export async function createChapter(db: D1Database, body: ChapterBody): Promise<string> {

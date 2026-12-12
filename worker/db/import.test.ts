@@ -90,10 +90,12 @@ describe("importStatements", () => {
     const {
       id: _id,
       updatedAt: _updatedAt,
+      photoSource: _photoSource,
       ...stored
     } = (await getRecipe(env.DB, recipe.slug)) ?? {
       id: 0,
       updatedAt: "",
+      photoSource: null,
     };
     expect(stored).toEqual(recipe);
   });

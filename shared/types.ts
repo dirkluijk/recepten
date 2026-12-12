@@ -71,7 +71,9 @@ export interface Recipe {
   steps: string[];
   note: string | null;
   photoKey: string | null;
+  /** "upload", or the id of the Workers AI model that made the image. */
+  photoSource: string | null;
   updatedAt: string;
 }
 
-export type RecipeInput = Omit<Recipe, "id" | "updatedAt">;
+export type RecipeInput = Omit<Recipe, "id" | "updatedAt" | "photoSource">;

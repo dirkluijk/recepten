@@ -27,6 +27,7 @@ interface RecipeRow {
   servings_max: number | null;
   note: string | null;
   photo_key: string | null;
+  photo_source: string | null;
   updated_at: string;
 }
 
@@ -94,7 +95,7 @@ export async function listLabels(db: D1Database): Promise<Label[]> {
 }
 
 const recipeColumns = `r.id, r.slug, r.title, c.slug AS chapter, r.number, r.country_code,
-  r.servings_min, r.servings_max, r.note, r.photo_key, r.updated_at`;
+  r.servings_min, r.servings_max, r.note, r.photo_key, r.photo_source, r.updated_at`;
 
 export async function listRecipes(db: D1Database): Promise<Recipe[]> {
   const [recipes, labels, groups, ingredients, steps] = await db.batch<unknown>([
@@ -215,6 +216,7 @@ function assemble(
     steps: (stepsByRecipe.get(row.id) ?? []).map((step) => step.text),
     note: row.note,
     photoKey: row.photo_key,
+    photoSource: row.photo_source,
     updatedAt: row.updated_at,
   }));
 }
