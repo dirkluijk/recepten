@@ -15,6 +15,7 @@
     {
       "binding": "DB",
       "database_name": "recepten",
+      "database_id": "c994f5a2-7fc1-42ec-a875-ab5f637c5ba7",
       "migrations_dir": "migrations"
     }
   ]

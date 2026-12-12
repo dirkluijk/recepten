@@ -39,7 +39,18 @@ ingredients and steps, in one call for offline caching) and `/api/recipes/:slug`
 | `npm run cf-typegen` | Regenerates `worker-configuration.d.ts` after a `wrangler.jsonc` change |
 | `npm run db:migrate` | Applies D1 migrations to the local database |
 | `npm run db:seed` | Replaces the local recipes with the made-up fixtures in `fixtures/` |
+| `npm run deploy` | Build and deploy the Worker with your local Wrangler login (see below) |
 | `npm run icons` | Regenerates the app icons in `public/icons/` from `logo.svg` |
+
+## Preview deploy
+
+There is no deploy from CI yet. With a local `wrangler login` on the Cloudflare account:
+
+```sh
+npm run db:migrate:remote                  # apply migrations to the remote D1 database
+SEED_FIXTURES=yes npm run db:seed:remote   # preview only: replaces all remote recipes with fixtures
+npm run deploy                             # build and deploy the Worker to workers.dev
+```
 
 ## Offline
 
