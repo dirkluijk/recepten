@@ -1,6 +1,7 @@
 import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
+import { isAllowedHost } from "../host.ts";
 import { isEditor } from "./editors.ts";
 import { invites } from "./invites.ts";
 import { passkeyGuard } from "./passkeys.ts";
@@ -26,14 +27,24 @@ export function authSecret(env: Pick<Env, "BETTER_AUTH_SECRET">): string {
 }
 
 /**
- * One instance per request: the relying party (passkeys) and the base URL follow the host the app
- * runs on, so the same build works on localhost, workers.dev and a custom domain.
+ * The origin auth runs on: https://APP_HOST in production, or the local dev or test server. Any
+ * other host is refused, so passkeys and sessions belong to one login host.
  */
-export function createAuth(env: Env, request: Request) {
+export function authOrigin(env: Pick<Env, "APP_HOST">, request: Request): URL {
   const url = new URL(request.url);
+  if (!isAllowedHost(url.hostname, env)) {
+    throw new Error(`Auth is not available on ${url.hostname}`);
+  }
+  return url.hostname === env.APP_HOST ? new URL(`https://${env.APP_HOST}`) : new URL(url.origin);
+}
+
+/** One instance per request, because the Worker's env only exists inside a request. */
+export function createAuth(env: Env, request: Request) {
+  const url = authOrigin(env, request);
   return betterAuth({
     appName: "Ons receptenboek",
     baseURL: url.origin,
+    trustedOrigins: [url.origin],
     basePath: "/api/auth",
     secret: authSecret(env),
     database: env.DB,

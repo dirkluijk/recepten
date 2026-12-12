@@ -24,6 +24,7 @@ import {
 } from "./db/editing.ts";
 import { getRecipe, listChapters, listLabels, listRecipes } from "./db/recipes.ts";
 import { createUnit, deleteUnit, listUnits, reorderUnits, updateUnit } from "./db/units.ts";
+import { isAllowedHost } from "./host.ts";
 import { bookPdf, recipePdf } from "./pdf.ts";
 import { removePhoto, servePhoto, storePhoto } from "./photos.ts";
 
@@ -35,6 +36,20 @@ interface Editor {
 export const app = new Hono<{ Bindings: Env; Variables: { editor: Editor } }>().basePath("/api");
 
 app.get("/health", (c) => c.json({ status: "ok" }));
+
+// Login and editing only on the app's own host (and local development).
+app.use("/auth/*", async (c, next) => {
+  if (!isAllowedHost(new URL(c.req.url).hostname, c.env)) {
+    return c.json({ error: "Not found" }, 404);
+  }
+  await next();
+});
+app.use("/edit/*", async (c, next) => {
+  if (!isAllowedHost(new URL(c.req.url).hostname, c.env)) {
+    return c.json({ error: "Not found" }, 404);
+  }
+  await next();
+});
 
 app.on(["GET", "POST"], "/auth/*", (c) => createAuth(c.env, c.req.raw).handler(c.req.raw));
 

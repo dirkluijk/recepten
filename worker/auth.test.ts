@@ -1,7 +1,7 @@
 import { env, exports } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { app } from "./app.ts";
-import { authSecret, isLocalKey } from "./auth/auth.ts";
+import { authOrigin, authSecret, isLocalKey } from "./auth/auth.ts";
 import { hashInviteCode } from "./auth/invite-code.ts";
 
 const base = "http://localhost:5173";
@@ -188,6 +188,28 @@ describe("passkeys", () => {
     });
 
     expect(response.status).toBe(404);
+  });
+});
+
+describe("hosts", () => {
+  it("refuse login and editing anywhere but the app host and local development", async () => {
+    for (const path of ["/api/auth/get-session", "/api/edit/recipes"]) {
+      const response = await exports.default.fetch(`https://elders.example${path}`);
+      expect(response.status).toBe(404);
+    }
+    expect((await request("/api/auth/get-session")).status).toBe(200);
+  });
+
+  it("use https://APP_HOST as the origin on the app host", () => {
+    const appEnv = { APP_HOST: "recepten.dirkluijk.nl" } as const;
+
+    expect(authOrigin(appEnv, new Request("http://recepten.dirkluijk.nl/api/auth/x")).origin).toBe(
+      "https://recepten.dirkluijk.nl",
+    );
+    expect(authOrigin(appEnv, new Request("http://localhost:5173/api/auth/x")).origin).toBe(
+      "http://localhost:5173",
+    );
+    expect(() => authOrigin(appEnv, new Request("https://elders.example/api/auth/x"))).toThrow();
   });
 });
 

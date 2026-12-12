@@ -6,9 +6,15 @@
   "assets": {
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    // /recept/* gets the recipe's link preview tags in the app shell (worker/share.ts).
-    "run_worker_first": ["/api/*", "/recept/*"]
+    // Every request goes through the Worker: it moves the old workers.dev address to APP_HOST,
+    // fills in link previews for /recept/* (worker/share.ts) and hands everything else to ASSETS.
+    "run_worker_first": true
   },
+  "vars": { "APP_HOST": "recepten.dirkluijk.nl" },
+  "routes": [{ "pattern": "recepten.dirkluijk.nl", "custom_domain": true }],
+  // workers.dev stays on only to redirect to the custom domain; no preview URLs.
+  "workers_dev": true,
+  "preview_urls": false,
   "observability": {
     "enabled": true
   },
