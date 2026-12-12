@@ -1,5 +1,5 @@
 import { RefreshCw, Sparkles } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { Recipe } from "../../shared/types.ts";
 import { iconProps } from "../components/icons.ts";
 import { useReloadBook } from "../data/book.tsx";
@@ -46,6 +46,8 @@ export function AiPhoto({
   const [busy, setBusy] = useState<"4b" | "9b" | "approve" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [usage, setUsage] = useState<Usage | null>(null);
+  const [hint, setHint] = useState("");
+  const hintId = useId();
 
   const generate = async (model: "4b" | "9b") => {
     setBusy(model);
@@ -55,7 +57,7 @@ export function AiPhoto({
       const result = await request<{ candidate: string; usage: Usage }>(
         "POST",
         `/api/edit/recipes/${recipe.slug}/photo/generate`,
-        { model },
+        hint.trim() ? { model, hint: hint.trim() } : { model },
       );
       setCandidate(result.candidate);
       setUsage(result.usage);
@@ -101,6 +103,17 @@ export function AiPhoto({
           <figcaption>AI-beeld, nog niet bewaard</figcaption>
         </figure>
       )}
+      <div className="field ai-hint">
+        <label htmlFor={hintId}>Aanwijzing (optioneel)</label>
+        <input
+          id={hintId}
+          className="input"
+          maxLength={200}
+          placeholder="bijv. meer saus, donker bord, van bovenaf"
+          value={hint}
+          onChange={(event) => setHint(event.target.value)}
+        />
+      </div>
       <div className="photo-actions">
         {candidate ? (
           <>

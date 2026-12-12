@@ -1360,6 +1360,12 @@ h3 {
   color: var(--color-text-subtle);
 }
 
+.ai-hint {
+  width: 100%;
+  max-width: 420px;
+  text-align: left;
+}
+
 .ai-budget {
   font-size: 13px;
   color: var(--color-text-subtle);

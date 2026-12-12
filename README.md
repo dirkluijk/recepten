@@ -123,6 +123,8 @@ approves it; then it becomes the recipe photo with the model id as its source, a
 it "AI-beeld". The free allocation is 10,000 neurons per UTC day (4B about 105, 9B about 1,364);
 `ai_usage` keeps an estimate per day and the API refuses with a clear message when it runs out.
 `/beheer` lists recipes without a photo one at a time; there is no bulk run on purpose.
+An optional hint ("Aanwijzing", at most 200 characters, not stored) is added to the prompt as
+extra wishes that go before the style, in the language it was typed in.
 
 Workers AI only runs remotely. Tests and e2e run without it; use `RECEPTEN_REMOTE_AI=1 npm run dev`
 with a Wrangler login to try it locally (it uses the real daily budget).

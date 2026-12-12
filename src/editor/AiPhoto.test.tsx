@@ -66,6 +66,34 @@ describe("AiPhoto", () => {
     ]);
   });
 
+  it("sends the hint with every try", async () => {
+    const bodies: unknown[] = [];
+    stubApi({
+      "POST /api/edit/recipes/linzencurry/photo/generate": (body) => {
+        bodies.push(body);
+        return Response.json({ candidate: "linzencurry-0000000a", usage: usage(80, 6) });
+      },
+    });
+    render(<AiPhoto recipe={recipe} online />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Maak AI-beeld" }));
+    await screen.findByRole("img");
+    await userEvent.type(
+      screen.getByLabelText("Aanwijzing (optioneel)"),
+      "  meer saus, van bovenaf ",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Opnieuw" }));
+    await userEvent.click(screen.getByRole("button", { name: "Opnieuw met 9B" }));
+
+    await waitFor(() => expect(bodies).toHaveLength(3));
+    expect(bodies).toEqual([
+      { model: "4b" },
+      { model: "4b", hint: "meer saus, van bovenaf" },
+      { model: "9b", hint: "meer saus, van bovenaf" },
+    ]);
+    expect(screen.getByLabelText("Aanwijzing (optioneel)").getAttribute("maxlength")).toBe("200");
+  });
+
   it("explains an empty daily budget", async () => {
     stubApi({
       "GET /api/edit/ai/usage": () => Response.json(usage(3, 0)),
