@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, use, useEffect, useState } from "react";
+import { createContext, type ReactNode, use, useCallback, useEffect, useState } from "react";
 import type { Chapter, Label, Recipe } from "../../shared/types.ts";
 
 export interface Book {
@@ -11,6 +11,9 @@ export type BookState =
   { status: "loading" } | { status: "error"; error: string } | ({ status: "ready" } & Book);
 
 export const BookContext = createContext<BookState>({ status: "loading" });
+
+/** Loads the book again, for example after an edit. */
+export const BookReloadContext = createContext<() => Promise<void>>(async () => {});
 
 async function getJson<T>(path: string): Promise<T> {
   const response = await fetch(path, { headers: { accept: "application/json" } });
@@ -32,6 +35,10 @@ export async function fetchBook(): Promise<Book> {
 export function BookProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<BookState>({ status: "loading" });
 
+  const reload = useCallback(async () => {
+    setState({ status: "ready", ...(await fetchBook()) });
+  }, []);
+
   useEffect(() => {
     let active = true;
     fetchBook()
@@ -49,9 +56,17 @@ export function BookProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  return <BookContext value={state}>{children}</BookContext>;
+  return (
+    <BookContext value={state}>
+      <BookReloadContext value={reload}>{children}</BookReloadContext>
+    </BookContext>
+  );
 }
 
 export function useBook(): BookState {
   return use(BookContext);
+}
+
+export function useReloadBook(): () => Promise<void> {
+  return use(BookReloadContext);
 }

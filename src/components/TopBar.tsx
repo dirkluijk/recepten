@@ -2,7 +2,15 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { OfflineIndicator } from "../offline/OfflineStatus.tsx";
 
-export function TopBar({ children, className }: { children?: ReactNode; className?: string }) {
+export function TopBar({
+  children,
+  actions,
+  className,
+}: {
+  children?: ReactNode;
+  actions?: ReactNode;
+  className?: string;
+}) {
   return (
     <header className={className ? `topbar ${className}` : "topbar"}>
       <Link to="/" className="wordmark">
@@ -10,6 +18,7 @@ export function TopBar({ children, className }: { children?: ReactNode; classNam
       </Link>
       <div className="topbar-search">{children}</div>
       <OfflineIndicator />
+      {actions}
     </header>
   );
 }

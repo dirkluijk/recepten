@@ -5,6 +5,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import { App } from "./App.tsx";
+import { EditorProvider } from "./auth/editor.tsx";
 import { BookProvider } from "./data/book.tsx";
 import { OfflineProvider } from "./offline/OfflineProvider.tsx";
 import "./styles.css";
@@ -19,7 +20,9 @@ createRoot(root).render(
     <BrowserRouter>
       <BookProvider>
         <OfflineProvider>
-          <App />
+          <EditorProvider>
+            <App />
+          </EditorProvider>
         </OfflineProvider>
       </BookProvider>
     </BrowserRouter>

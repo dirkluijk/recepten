@@ -3,7 +3,8 @@ import { MemoryRouter } from "react-router";
 import { fixtureRecipes } from "../../fixtures/recipes.ts";
 import type { Chapter, Label, Recipe } from "../../shared/types.ts";
 import { App } from "../App.tsx";
-import { BookContext, type BookState } from "../data/book.tsx";
+import { EditorContext, type EditorStatus } from "../auth/editor.tsx";
+import { BookContext, BookReloadContext, type BookState } from "../data/book.tsx";
 
 const chapterNames = ["Hoofdgerechten", "Soepen", "Sauzen", "Desserts", "Dranken"];
 const colors = ["terracotta", "saffron", "herb", "plum", "teal"];
@@ -42,14 +43,25 @@ export const labels: Label[] = [
   allowsPossible: slug === "vegan" || slug === "alcoholvrij",
 }));
 
+export interface RenderOptions {
+  editor?: EditorStatus;
+  requestEdit?: (path: string) => void;
+  reload?: () => Promise<void>;
+}
+
 export function renderApp(
   path = "/",
   state: BookState = { status: "ready", chapters, labels, recipes },
+  { editor = "anonymous", requestEdit = () => {}, reload = async () => {} }: RenderOptions = {},
 ) {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <BookContext value={state}>
-        <App />
+        <BookReloadContext value={reload}>
+          <EditorContext value={{ status: editor, requestEdit }}>
+            <App />
+          </EditorContext>
+        </BookReloadContext>
       </BookContext>
     </MemoryRouter>,
   );

@@ -12,6 +12,9 @@ export async function redeemInvite(code: string): Promise<boolean> {
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ code }),
   });
+  if (response.ok) {
+    authClient.$store.notify("$sessionSignal");
+  }
   return response.ok;
 }
 
