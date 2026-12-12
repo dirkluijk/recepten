@@ -1,0 +1,69 @@
+# Data model
+
+The recipe book lives in Cloudflare D1. The schema is defined in `migrations/0002_recipes.sql`; the
+TypeScript shapes are in `shared/types.ts`.
+
+## Import format
+
+Imports and the dev seed write recipes with `insertRecipe(db, recipe)` from `worker/db/recipes.ts`.
+It takes a `RecipeInput`, which is the JSON shape an import should produce, one object per recipe:
+
+```json
+{
+  "slug": "appeltaartje",
+  "title": "Appeltaartje",
+  "chapter": "desserts",
+  "number": 1,
+  "countryCode": "NL",
+  "servings": { "min": 6, "max": 8 },
+  "labels": [{ "slug": "vegan", "possible": true }],
+  "ingredientGroups": [
+    {
+      "name": "Voor het deeg",
+      "ingredients": [
+        { "amount": { "min": 200, "max": null }, "unit": "g", "name": "bloem", "note": null },
+        { "amount": { "min": 2, "max": 4 }, "unit": "el", "name": "water", "note": "ijskoud" },
+        { "amount": null, "unit": null, "name": "zout", "note": "naar smaak" }
+      ]
+    }
+  ],
+  "steps": ["Kneed het deeg.", "Bak 45 minuten."],
+  "note": "Kan een dag van tevoren gemaakt worden.",
+  "photoKey": null
+}
+```
+
+| Field | Rules |
+| --- | --- |
+| `slug` | Unique, lowercase, words joined with `-`. Used in the URL `/recept/<slug>`. |
+| `title` | As shown in the book. |
+| `chapter` | Slug of an existing chapter: `hoofdgerechten`, `soepen`, `sauzen`, `desserts`, `dranken`. |
+| `number` | Position in the chapter (the `7` in page code `1-7`), or `null`. |
+| `countryCode` | ISO 3166 alpha-2 code in capitals (`GR`, `SR`, `ID`), or `null`. The app derives the Dutch name and the flag. |
+| `servings` | `{ "min": 2, "max": 3 }` for "2-3 personen", `{ "min": 4, "max": null }` for "4 personen", or `null` when the book gives none. Whole numbers, `max >= min`. |
+| `labels` | Label slugs: `groenten`, `vlees`, `vegan`, `mager`, `snel`, `alcoholvrij`. `possible: true` for "mogelijk". The book's "Tijdrovend" maps to the absence of `snel`; recipes that are quick get `snel`. Ordered like the label list. |
+| `ingredientGroups` | At least one group. `name` is `null` for the ungrouped list, or the heading without the colon ("Voor de kofta"). |
+| `amount` | Number or range (`min`, `max`), decimals as numbers (`0.25`, not "¼"). `null` for free text such as "sambal of chilipepers". |
+| `unit` | As written, lowercase (`g`, `ml`, `el`, `tl`, `bol`, `teen`), or `null` for counts ("4 uien"). |
+| `name` | The ingredient itself ("knoflook", "Griekse yoghurt"). |
+| `note` | Extra words after the name ("in blik", "fijngehakt", "naar smaak"), or `null`. |
+| `steps` | Plain text, one string per bullet, without the bullet. |
+| `note` (recipe) | Free text below the ingredients (serving tip, variation), or `null`. |
+| `photoKey` | `null` until photos exist (slice 6). |
+
+`insertRecipe` writes a recipe in one batch: an unknown chapter or label slug, a negative amount or
+`max < min` fails the whole recipe.
+
+## Tables
+
+| Table | Holds |
+| --- | --- |
+| `chapters` | `slug`, `name`, `color` (design token: terracotta, saffron, herb, plum, teal), `position`. Seeded with the five chapters. |
+| `labels` | `slug`, `name`, `icon`, `position`. Seeded with the six labels. |
+| `recipes` | `slug`, `title`, `chapter_id`, `number`, `country_code`, `servings_min`, `servings_max`, `note`, `photo_key`, timestamps. |
+| `recipe_labels` | `recipe_id`, `label_id`, `possible` (0 or 1). |
+| `ingredient_groups` | `recipe_id`, `position`, `name` (nullable). |
+| `ingredients` | `group_id`, `position`, `amount_min`, `amount_max`, `unit`, `name`, `note`. No `amount_min` means free text. |
+| `steps` | `recipe_id`, `position`, `text`. |
+
+Deleting a recipe cascades to its labels, groups, ingredients and steps.

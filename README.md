@@ -58,6 +58,7 @@ everything is ready for offline use. The service worker only runs in builds, so 
 - `scripts/`: local maintenance scripts
 - `migrations/`: D1 migrations (`npx wrangler d1 migrations create DB <name>`)
 - `e2e/`: Playwright tests
+- `docs/`: data model and import format
 - `backlog/`: tasks, managed with [Backlog.md](https://github.com/MrLesk/Backlog.md)
 
 ## Private data
