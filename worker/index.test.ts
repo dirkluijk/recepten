@@ -42,13 +42,13 @@ describe("API worker", () => {
   it("GET /api/labels lists the seeded labels", async () => {
     const labels = (await (await get("/api/labels")).json()) as Label[];
 
-    expect(labels.map((l) => l.slug)).toEqual([
-      "groenten",
-      "vlees",
-      "vegan",
-      "mager",
-      "snel",
-      "alcoholvrij",
+    expect(labels.map((l) => [l.slug, l.name, l.icon])).toEqual([
+      ["snel", "Snel & makkelijk", "zap"],
+      ["vegan", "Vegan", "sprout"],
+      ["groenten", "Groenten", "leaf"],
+      ["vlees", "Vlees", "beef"],
+      ["mager", "Mager", "feather"],
+      ["alcoholvrij", "Alcoholvrij", "wine-off"],
     ]);
   });
 

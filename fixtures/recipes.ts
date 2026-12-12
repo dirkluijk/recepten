@@ -10,9 +10,9 @@ export const fixtureRecipes: RecipeInput[] = [
     countryCode: "IT",
     servings: { min: 2, max: null },
     labels: [
-      { slug: "groenten", possible: false },
-      { slug: "vegan", possible: false },
       { slug: "snel", possible: false },
+      { slug: "vegan", possible: false },
+      { slug: "groenten", possible: false },
     ],
     ingredientGroups: [
       {
@@ -82,8 +82,8 @@ export const fixtureRecipes: RecipeInput[] = [
     countryCode: "IN",
     servings: { min: 4, max: null },
     labels: [
-      { slug: "groenten", possible: false },
       { slug: "vegan", possible: true },
+      { slug: "groenten", possible: false },
     ],
     ingredientGroups: [
       {
@@ -119,8 +119,8 @@ export const fixtureRecipes: RecipeInput[] = [
     countryCode: null,
     servings: { min: 4, max: 6 },
     labels: [
-      { slug: "groenten", possible: false },
       { slug: "vegan", possible: false },
+      { slug: "groenten", possible: false },
       { slug: "mager", possible: false },
     ],
     ingredientGroups: [
