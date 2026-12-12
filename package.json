@@ -4,12 +4,12 @@
   "version": "0.0.0",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=26"
   },
   "scripts": {
     "dev": "npm run db:migrate && vite --host 127.0.0.1 --port 5173 --strictPort",
     "build": "vite build",
-    "preview": "npm run build && vite preview --host 127.0.0.1 --port 4173 --strictPort",
+    "preview": "npm run build && npm run db:migrate && vite preview --host 127.0.0.1 --port 4173 --strictPort",
     "test": "vitest run",
     "e2e": "playwright test",
     "lint": "biome check .",

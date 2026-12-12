@@ -25,6 +25,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      - run: npm install --global npm@12
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
@@ -39,6 +40,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      - run: npm install --global npm@12
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e

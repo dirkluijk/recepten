@@ -5,7 +5,8 @@ Cloudflare Worker with Static Assets and backed by D1.
 
 ## Requirements
 
-- Node.js 26 (see `.nvmrc`) with npm 12
+- Node.js 26 (see `.nvmrc`) with npm 12. npm 12 only runs the dependency install scripts listed
+  in `allowScripts` in `package.json`; CI installs npm 12 for the same reason.
 - No Cloudflare account needed for local development
 
 ## Run locally
