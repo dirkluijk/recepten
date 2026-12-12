@@ -1662,8 +1662,14 @@ textarea.auto-grow {
 .note-input {
   grid-area: note;
   min-height: 36px;
-  font-size: 14px;
+  font-size: 16px; /* below 16px iOS zooms in on focus */
   color: var(--color-text-muted);
+}
+
+@media (min-width: 720px) {
+  .note-input {
+    font-size: 14px;
+  }
 }
 
 .icon-button {
