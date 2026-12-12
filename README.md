@@ -59,7 +59,9 @@ Reading is public. Editing needs a passkey (Better Auth on D1). Only the address
   session older than a day first confirms with an existing passkey. The last passkey cannot be
   removed. Deletes go through `/api/auth/editor/delete-passkey`, which counts and deletes in one
   statement.
-- Write routes live under `/api/edit/*`: 403 when the `Origin` is not the app itself, 401 without
+- Editors edit in the app: the pencil on a recipe, "Nieuw" in the tab bar or "Nieuw recept" on a
+  laptop, and `/beheer` for chapters and labels. Visitors who are not signed in get a login sheet.
+- Write routes live under `/api/edit/*` (recipes, chapters, labels): 403 when the `Origin` is not the app itself, 401 without
   an editor session. Sessions last a year and slide forward on use.
 - `/api/auth/*` is rate limited per IP with the Workers rate limiting binding `AUTH_RATE_LIMIT`.
 - Auth answers 500 when `BETTER_AUTH_SECRET` is missing or shorter than 32 characters.
