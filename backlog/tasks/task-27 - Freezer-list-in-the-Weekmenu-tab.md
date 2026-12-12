@@ -1,10 +1,10 @@
 ---
 id: TASK-27
 title: Freezer list in the Weekmenu tab
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-12T23:37:24Z'
-updated_date: '2026-12-12T23:52:34Z'
+updated_date: '2026-12-12T23:57:42Z'
 labels:
   - weekmenu
 dependencies: []

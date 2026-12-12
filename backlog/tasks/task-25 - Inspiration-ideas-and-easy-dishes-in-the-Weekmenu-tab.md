@@ -1,10 +1,10 @@
 ---
 id: TASK-25
 title: 'Inspiration: ideas and easy dishes in the Weekmenu tab'
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-12T23:37:23Z'
-updated_date: '2026-12-12T23:55:33Z'
+updated_date: '2026-12-12T23:57:41Z'
 labels:
   - weekmenu
 dependencies: []
