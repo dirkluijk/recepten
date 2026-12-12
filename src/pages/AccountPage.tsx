@@ -1,6 +1,6 @@
 import { KeyRound, Plus } from "lucide-react";
-import { useState } from "react";
-import { Navigate, useNavigate } from "react-router";
+import { useEffect, useState } from "react";
+import { Link, Navigate, useNavigate } from "react-router";
 import { authClient, deletePasskey, deviceName } from "../auth/client.ts";
 import { iconProps } from "../components/icons.ts";
 import { TopBar } from "../components/TopBar.tsx";
@@ -15,8 +15,28 @@ export function AccountPage() {
   const navigate = useNavigate();
   const { online } = useOffline();
   const [message, setMessage] = useState<string | null>(null);
+  const [checked, setChecked] = useState(false);
+  const hasSession = Boolean(session.data);
 
-  if (session.isPending) {
+  // The shared session state can be stale right after an invite or a login elsewhere, so ask
+  // the server once before sending the visitor to the login page.
+  useEffect(() => {
+    if (session.isPending || hasSession) return;
+    let active = true;
+    void authClient.getSession().then(({ data }) => {
+      if (!active) return;
+      if (data) {
+        authClient.$store.notify("$sessionSignal");
+      } else {
+        setChecked(true);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [session.isPending, hasSession]);
+
+  if (session.isPending || (!session.data && !checked)) {
     return (
       <div className="page">
         <TopBar />
@@ -103,6 +123,10 @@ export function AccountPage() {
           </button>
           {message && <p role="status">{message}</p>}
         </section>
+
+        <Link to="/beheer" className="button">
+          Hoofdstukken en labels
+        </Link>
 
         <button type="button" className="link-button" disabled={!online} onClick={logOut}>
           Log uit

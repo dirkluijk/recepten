@@ -2,6 +2,8 @@ import { Printer, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import type { Chapter, Recipe } from "../../shared/types.ts";
+import { useEditor } from "../auth/editor.tsx";
+import { NewRecipeButton } from "../components/EditButtons.tsx";
 import { FilterPanel } from "../components/FilterPanel.tsx";
 import { iconProps } from "../components/icons.ts";
 import { RecipeCard } from "../components/RecipeCard.tsx";
@@ -109,6 +111,7 @@ function OverviewContent({ book }: { book: Book }) {
           </SearchField>
         </div>
         <OfflineIndicator />
+        <NewRecipeButton />
       </header>
 
       <aside className="sidebar" aria-label="Filters">
@@ -177,6 +180,7 @@ function OverviewContent({ book }: { book: Book }) {
             Hele boek afdrukken
           </Link>
         </p>
+        <EditorLinks />
       </main>
 
       <TabBar />
@@ -336,4 +340,15 @@ function showLabel(count: number): string {
 
 function describeResults(found: number, total: number): string {
   return found === total ? `${total} recepten` : `${found} van ${total}`;
+}
+
+function EditorLinks() {
+  const { status } = useEditor();
+  if (status !== "editor") return null;
+  return (
+    <p className="editor-links">
+      <Link to="/account">Account</Link>
+      <Link to="/beheer">Hoofdstukken en labels</Link>
+    </p>
+  );
 }

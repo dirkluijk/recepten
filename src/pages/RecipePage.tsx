@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import type { Ingredient, Recipe, Servings } from "../../shared/types.ts";
 import { Country } from "../components/Country.tsx";
+import { EditRecipeButton, SavedToast } from "../components/EditButtons.tsx";
 import { iconProps } from "../components/icons.ts";
 import { RecipeLabels } from "../components/Labels.tsx";
 import { Photo } from "../components/Photo.tsx";
@@ -36,11 +37,11 @@ export function RecipePage() {
   return <RecipeContent recipe={recipe} book={state} />;
 }
 
-function RecipeTopBar() {
+function RecipeTopBar({ slug }: { slug?: string }) {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   return (
-    <TopBar className="recipe-top">
+    <TopBar className="recipe-top" actions={slug && <EditRecipeButton slug={slug} />}>
       <SearchField
         value={query}
         onChange={setQuery}
@@ -79,7 +80,8 @@ function RecipeContent({ recipe, book }: { recipe: Recipe; book: Book }) {
 
   return (
     <div className="page recipe-page">
-      <RecipeTopBar />
+      <RecipeTopBar slug={recipe.slug} />
+      <SavedToast />
       <article className="recipe screen-only">
         <div className="recipe-side">
           <div className="recipe-photo">
@@ -87,6 +89,7 @@ function RecipeContent({ recipe, book }: { recipe: Recipe; book: Book }) {
             <Link to="/" className="round-button back" aria-label="Terug">
               <ChevronLeft {...iconProps} size={20} />
             </Link>
+            <EditRecipeButton slug={recipe.slug} className="edit" />
           </div>
 
           <section className="recipe-ingredients" aria-labelledby="ingredients-title">
