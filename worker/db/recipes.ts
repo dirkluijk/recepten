@@ -1,3 +1,4 @@
+import type { ChapterMode } from "../../shared/schema.ts";
 import type {
   Chapter,
   Ingredient,
@@ -14,6 +15,7 @@ interface ChapterRow {
   color: string;
   position: number;
   recipe_count: number;
+  mode: ChapterMode;
 }
 
 interface RecipeRow {
@@ -60,7 +62,7 @@ interface StepRow {
 export async function listChapters(db: D1Database): Promise<Chapter[]> {
   const { results } = await db
     .prepare(
-      `SELECT c.id, c.slug, c.name, c.color, c.position, count(r.id) AS recipe_count
+      `SELECT c.id, c.slug, c.name, c.color, c.position, c.mode, count(r.id) AS recipe_count
        FROM chapters c LEFT JOIN recipes r ON r.chapter_id = c.id
        GROUP BY c.id ORDER BY c.position`,
     )
@@ -72,6 +74,7 @@ export async function listChapters(db: D1Database): Promise<Chapter[]> {
     color: row.color,
     position: row.position,
     recipeCount: row.recipe_count,
+    mode: row.mode,
   }));
 }
 

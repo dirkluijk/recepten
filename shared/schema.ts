@@ -62,7 +62,15 @@ export const chapterColors = [
   "blue",
 ] as const;
 
-export const chapterBody = z.strictObject({ name, color: z.enum(chapterColors) });
+export const chapterModes = ["koken", "bakken", "bereiden", "mixen"] as const;
+export type ChapterMode = (typeof chapterModes)[number];
+
+// mode is optional so an app from before the modes can still save a chapter without resetting it.
+export const chapterBody = z.strictObject({
+  name,
+  color: z.enum(chapterColors),
+  mode: z.enum(chapterModes).optional(),
+});
 export type ChapterBody = z.infer<typeof chapterBody>;
 
 export const labelBody = z.strictObject({

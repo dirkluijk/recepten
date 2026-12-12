@@ -157,21 +157,30 @@ describe("chapters", () => {
       color: "olive",
     });
     expect(created.status).toBe(201);
+    const list = async () =>
+      (await (await call("GET", "/api/chapters")).json()) as {
+        slug: string;
+        name: string;
+        color: string;
+        mode: string;
+      }[];
+    expect((await list()).at(-1)?.mode).toBe("bereiden");
 
     await call("PUT", "/api/edit/chapters/bijgerechten", {
       name: "Bijgerechtjes",
       color: "indigo",
+      mode: "bakken",
     });
-    const chapters = (await (await call("GET", "/api/chapters")).json()) as {
-      slug: string;
-      name: string;
-      color: string;
-    }[];
-    expect(chapters.at(-1)).toMatchObject({
+    expect((await list()).at(-1)).toMatchObject({
       slug: "bijgerechten",
       name: "Bijgerechtjes",
       color: "indigo",
+      mode: "bakken",
     });
+
+    // An older app without the mode field keeps the mode.
+    await call("PUT", "/api/edit/chapters/bijgerechten", { name: "Bijgerechten", color: "indigo" });
+    expect((await list()).at(-1)?.mode).toBe("bakken");
 
     expect((await call("DELETE", "/api/edit/chapters/bijgerechten")).status).toBe(204);
   });
@@ -180,6 +189,15 @@ describe("chapters", () => {
     const response = await call("DELETE", "/api/edit/chapters/desserts");
 
     expect(response.status).toBe(409);
+  });
+
+  it("only take a known mode", async () => {
+    const response = await call("POST", "/api/edit/chapters", {
+      name: "X",
+      color: "olive",
+      mode: "frituren",
+    });
+    expect(response.status).toBe(400);
   });
 
   it("only take a known colour", async () => {

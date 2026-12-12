@@ -27,7 +27,7 @@ describe("ManagePage", () => {
     expect(calls[0]).toEqual({
       method: "POST",
       url: "/api/edit/chapters",
-      body: { name: "Bijgerechten", color: "indigo" },
+      body: { name: "Bijgerechten", color: "indigo", mode: "bereiden" },
     });
     expect((await screen.findByRole("status")).textContent).toBe("Hoofdstuk toegevoegd.");
 
@@ -41,6 +41,32 @@ describe("ManagePage", () => {
       method: "PUT",
       url: "/api/edit/labels/mager",
       body: { name: "Licht", icon: "feather", allowsPossible: false },
+    });
+  });
+
+  it("sets the mode of a chapter", async () => {
+    const calls: { method: string; url: string; body: unknown }[] = [];
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
+      calls.push({
+        method: init.method ?? "GET",
+        url,
+        body: JSON.parse(String(init.body ?? "null")),
+      });
+      return new Response(JSON.stringify({ slug: "x" }), { status: 200 });
+    });
+    renderApp("/beheer", undefined, { editor: "editor" });
+
+    const mode = screen.getByLabelText("Modus van Desserts");
+    expect((mode as HTMLSelectElement).value).toBe("bereiden");
+    await userEvent.selectOptions(mode, "bakken");
+    const row = mode.closest("li") as HTMLElement;
+    await userEvent.click(row.querySelector("button.button") as HTMLElement);
+
+    await waitFor(() => expect(calls.filter((c) => c.method === "PUT")).toHaveLength(1));
+    expect(calls.find((c) => c.method === "PUT")).toEqual({
+      method: "PUT",
+      url: "/api/edit/chapters/desserts",
+      body: { name: "Desserts", color: "plum", mode: "bakken" },
     });
   });
 

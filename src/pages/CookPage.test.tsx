@@ -1,7 +1,8 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
-import { renderApp } from "../test/render.tsx";
+import type { Chapter } from "../../shared/types.ts";
+import { chapters, labels, recipes, renderApp, units } from "../test/render.tsx";
 
 const ticks = () =>
   within(screen.getByRole("main"))
@@ -78,5 +79,23 @@ describe("CookPage", () => {
 
     const start = screen.getByRole("link", { name: "Start koken" });
     expect(start.getAttribute("href")).toBe("/recept/kip-uit-de-oven/koken?p=6");
+  });
+
+  it("follows the chapter's mode in the button and in cook mode", async () => {
+    renderApp("/recept/gemberlimonade");
+    await userEvent.click(screen.getByRole("link", { name: "Start mixen" }));
+    expect(screen.getByRole("button", { name: "Stop met mixen" })).toBeDefined();
+  });
+
+  it("falls back to a neutral button for a chapter without a mode", () => {
+    const withoutMode = chapters.map(({ mode: _mode, ...chapter }) => chapter) as Chapter[];
+    renderApp("/recept/kip-uit-de-oven", {
+      status: "ready",
+      chapters: withoutMode,
+      labels,
+      units,
+      recipes,
+    });
+    expect(screen.getByRole("link", { name: "Aan de slag" })).toBeDefined();
   });
 });

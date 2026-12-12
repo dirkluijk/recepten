@@ -1,4 +1,4 @@
-import { ChevronLeft, CookingPot, Minus, Plus, Printer, Share } from "lucide-react";
+import { ChevronLeft, Minus, Plus, Printer, Share } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import type { Ingredient, Recipe, Servings, Unit } from "../../shared/types.ts";
@@ -14,6 +14,7 @@ import { Toast } from "../components/Toast.tsx";
 import { TopBar } from "../components/TopBar.tsx";
 import { type Book, useBook } from "../data/book.tsx";
 import { formatAmount, formatServings, scaleAmount, servingsFactor } from "../lib/amount.ts";
+import { modeOf, modeTexts } from "../lib/chapterMode.ts";
 import { noteRecipeViewed } from "../lib/install.ts";
 import { unitLabel } from "../lib/units.ts";
 import { desktopQuery, useMediaQuery } from "../lib/useMediaQuery.ts";
@@ -66,6 +67,8 @@ function RecipeContent({ recipe, book }: { recipe: Recipe; book: Book }) {
   const target = recipe.servings ? parseServings(params.get("p")) : null;
   const factor = servingsFactor(recipe.servings, target);
   const chapter = book.chapters.find((candidate) => candidate.slug === recipe.chapter);
+  const mode = modeTexts[modeOf(chapter)];
+  const ModeIcon = mode.icon;
 
   const setTarget = (value: number | null) =>
     setParams(value === null ? {} : { p: String(value) }, { replace: true });
@@ -143,8 +146,8 @@ function RecipeContent({ recipe, book }: { recipe: Recipe; book: Book }) {
                 to={`/recept/${recipe.slug}/koken${target ? `?p=${target}` : ""}`}
                 className="button primary action-button"
               >
-                <CookingPot {...iconProps} size={18} />
-                Start koken
+                <ModeIcon {...iconProps} size={18} />
+                {mode.start}
               </Link>
               <button
                 type="button"

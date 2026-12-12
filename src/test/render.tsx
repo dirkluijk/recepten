@@ -8,6 +8,7 @@ import { BookContext, BookReloadContext, type BookState } from "../data/book.tsx
 
 const chapterNames = ["Hoofdgerechten", "Soepen", "Sauzen", "Desserts", "Dranken"];
 const colors = ["terracotta", "saffron", "herb", "plum", "teal"];
+const modes = ["koken", "koken", "koken", "bereiden", "mixen"] as const;
 
 export const recipes: Recipe[] = fixtureRecipes.map((recipe, index) => ({
   ...recipe,
@@ -23,6 +24,7 @@ export const chapters: Chapter[] = chapterNames.map((name, index) => {
     slug,
     name,
     color: colors[index] ?? "terracotta",
+    mode: modes[index] ?? "bereiden",
     position: index + 1,
     recipeCount: recipes.filter((recipe) => recipe.chapter === slug).length,
   };

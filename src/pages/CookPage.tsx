@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
+import type { ChapterMode } from "../../shared/schema.ts";
 import type { Recipe } from "../../shared/types.ts";
 import { iconProps } from "../components/icons.ts";
 import { RecipeSkeleton } from "../components/States.tsx";
@@ -16,6 +17,7 @@ import { type CookProgress, clearProgress, loadProgress, saveProgress } from "..
 import { useWakeLock } from "../cook/useWakeLock.ts";
 import { useBook } from "../data/book.tsx";
 import { formatAmount, formatServings, scaleAmount, servingsFactor } from "../lib/amount.ts";
+import { modeOf, modeTexts } from "../lib/chapterMode.ts";
 import { slideIn, useSheetExit } from "../lib/motion.ts";
 import { unitLabel } from "../lib/units.ts";
 import { OfflineIndicator } from "../offline/OfflineStatus.tsx";
@@ -28,7 +30,9 @@ export function CookPage() {
   const recipe =
     book.status === "ready" ? book.recipes.find((candidate) => candidate.slug === slug) : undefined;
   if (!recipe) return <NotFound />;
-  return <Cook recipe={recipe} />;
+  const chapter =
+    book.status === "ready" ? book.chapters.find((c) => c.slug === recipe.chapter) : undefined;
+  return <Cook recipe={recipe} mode={modeOf(chapter)} />;
 }
 
 function parseServings(value: string | null): number | null {
@@ -38,7 +42,7 @@ function parseServings(value: string | null): number | null {
 
 const swipeDistance = 60;
 
-function Cook({ recipe }: { recipe: Recipe }) {
+function Cook({ recipe, mode }: { recipe: Recipe; mode: ChapterMode }) {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [progress, setProgress] = useState<CookProgress>(() => loadProgress(recipe.slug));
@@ -140,7 +144,12 @@ function Cook({ recipe }: { recipe: Recipe }) {
       )}
 
       <header className="cook-head">
-        <button type="button" className="cook-icon" aria-label="Stop met koken" onClick={close}>
+        <button
+          type="button"
+          className="cook-icon"
+          aria-label={`Stop met ${modeTexts[mode].verb}`}
+          onClick={close}
+        >
           <X {...iconProps} size={20} />
         </button>
         {step === null ? (

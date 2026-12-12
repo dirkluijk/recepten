@@ -1,6 +1,6 @@
 import { Plus } from "lucide-react";
 import { useState } from "react";
-import { chapterColors } from "../../shared/schema.ts";
+import { type ChapterMode, chapterColors, chapterModes } from "../../shared/schema.ts";
 import type { Chapter, Label } from "../../shared/types.ts";
 import { useEditor } from "../auth/editor.tsx";
 import { AccountRow } from "../components/AccountLink.tsx";
@@ -12,6 +12,7 @@ import { Switch } from "../components/Switch.tsx";
 import { TabBar } from "../components/TabBar.tsx";
 import { TopBar } from "../components/TopBar.tsx";
 import { useBook, useReloadBook } from "../data/book.tsx";
+import { modeOf, modeTexts } from "../lib/chapterMode.ts";
 import { useOffline } from "../offline/context.ts";
 import { OfflineBanner } from "../offline/OfflineStatus.tsx";
 import { ManagePhotos } from "./ManagePhotos.tsx";
@@ -158,7 +159,33 @@ export function ManagePage() {
   );
 }
 
-type ChapterInput = { name: string; color: (typeof chapterColors)[number] };
+type ChapterInput = { name: string; color: (typeof chapterColors)[number]; mode: ChapterMode };
+
+function ModeSelect({
+  value,
+  onChange,
+  label,
+}: {
+  value: ChapterMode;
+  onChange: (mode: ChapterMode) => void;
+  label: string;
+}) {
+  return (
+    <select
+      className="input"
+      aria-label={label}
+      title="Knop op de receptpagina"
+      value={value}
+      onChange={(event) => onChange(event.target.value as ChapterMode)}
+    >
+      {chapterModes.map((mode) => (
+        <option key={mode} value={mode}>
+          {modeTexts[mode].name} ({modeTexts[mode].start})
+        </option>
+      ))}
+    </select>
+  );
+}
 
 function ColorSelect({
   value,
@@ -203,8 +230,9 @@ function ChapterRow({
       ? (chapter.color as ChapterInput["color"])
       : "terracotta",
   );
+  const [mode, setMode] = useState(modeOf(chapter));
   const [confirm, setConfirm] = useState(false);
-  const changed = name !== chapter.name || color !== chapter.color;
+  const changed = name !== chapter.name || color !== chapter.color || mode !== modeOf(chapter);
 
   return (
     <li>
@@ -216,11 +244,12 @@ function ChapterRow({
         onChange={(event) => setName(event.target.value)}
       />
       <ColorSelect value={color} onChange={setColor} label={`Kleur van ${chapter.name}`} />
+      <ModeSelect value={mode} onChange={setMode} label={`Modus van ${chapter.name}`} />
       <button
         type="button"
         className="button small"
         disabled={!online || !changed}
-        onClick={() => onSave({ name, color })}
+        onClick={() => onSave({ name, color, mode })}
       >
         Bewaar
       </button>
@@ -253,13 +282,14 @@ function ChapterRow({
 function NewChapter({ online, onAdd }: { online: boolean; onAdd: (body: ChapterInput) => void }) {
   const [name, setName] = useState("");
   const [color, setColor] = useState<ChapterInput["color"]>("indigo");
+  const [mode, setMode] = useState<ChapterMode>("bereiden");
   return (
     <form
       className="manage-new"
       onSubmit={(event) => {
         event.preventDefault();
         if (!name.trim()) return;
-        onAdd({ name: name.trim(), color });
+        onAdd({ name: name.trim(), color, mode });
         setName("");
       }}
     >
@@ -271,6 +301,7 @@ function NewChapter({ online, onAdd }: { online: boolean; onAdd: (body: ChapterI
         onChange={(event) => setName(event.target.value)}
       />
       <ColorSelect value={color} onChange={setColor} label="Kleur van het nieuwe hoofdstuk" />
+      <ModeSelect value={mode} onChange={setMode} label="Modus van het nieuwe hoofdstuk" />
       <button type="submit" className="button small" disabled={!online || !name.trim()}>
         <Plus {...iconProps} size={16} />
         Hoofdstuk

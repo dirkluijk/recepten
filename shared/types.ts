@@ -1,3 +1,5 @@
+import type { ChapterMode } from "./schema.ts";
+
 export interface Chapter {
   id: number;
   slug: string;
@@ -5,6 +7,7 @@ export interface Chapter {
   color: string;
   position: number;
   recipeCount: number;
+  mode: ChapterMode;
 }
 
 export interface Label {

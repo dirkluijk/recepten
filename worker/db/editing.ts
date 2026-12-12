@@ -137,18 +137,18 @@ export async function createChapter(db: D1Database, body: ChapterBody): Promise<
   const slug = await uniqueSlug(db, "chapters", slugify(body.name));
   await db
     .prepare(
-      `INSERT INTO chapters (slug, name, color, position)
-       VALUES (?, ?, ?, (SELECT coalesce(max(position), 0) + 1 FROM chapters))`,
+      `INSERT INTO chapters (slug, name, color, mode, position)
+       VALUES (?, ?, ?, ?, (SELECT coalesce(max(position), 0) + 1 FROM chapters))`,
     )
-    .bind(slug, body.name, body.color)
+    .bind(slug, body.name, body.color, body.mode ?? "bereiden")
     .run();
   return slug;
 }
 
 export async function updateChapter(db: D1Database, slug: string, body: ChapterBody) {
   const result = await db
-    .prepare("UPDATE chapters SET name = ?, color = ? WHERE slug = ?")
-    .bind(body.name, body.color, slug)
+    .prepare("UPDATE chapters SET name = ?, color = ?, mode = coalesce(?, mode) WHERE slug = ?")
+    .bind(body.name, body.color, body.mode ?? null, slug)
     .run();
   if (result.meta.changes === 0) {
     throw new InputError("Dit hoofdstuk bestaat niet (meer).", 404);
