@@ -1,11 +1,5 @@
+import { app } from "./app.ts";
+
 export default {
-  fetch(request) {
-    const url = new URL(request.url);
-
-    if (request.method === "GET" && url.pathname === "/api/health") {
-      return Response.json({ status: "ok" });
-    }
-
-    return Response.json({ error: "Not found" }, { status: 404 });
-  },
+  fetch: (request, env, ctx) => app.fetch(request, env, ctx),
 } satisfies ExportedHandler<Env>;

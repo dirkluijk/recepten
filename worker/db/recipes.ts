@@ -1,0 +1,297 @@
+import type {
+  Chapter,
+  Ingredient,
+  IngredientGroup,
+  Label,
+  Recipe,
+  RecipeInput,
+} from "../../shared/types.ts";
+
+interface ChapterRow {
+  id: number;
+  slug: string;
+  name: string;
+  color: string;
+  position: number;
+  recipe_count: number;
+}
+
+interface RecipeRow {
+  id: number;
+  slug: string;
+  title: string;
+  chapter: string;
+  number: number | null;
+  country_code: string | null;
+  servings_min: number | null;
+  servings_max: number | null;
+  note: string | null;
+  photo_key: string | null;
+  updated_at: string;
+}
+
+interface RecipeLabelRow {
+  recipe_id: number;
+  slug: string;
+  possible: number;
+}
+
+interface GroupRow {
+  id: number;
+  recipe_id: number;
+  name: string | null;
+}
+
+interface IngredientRow {
+  group_id: number;
+  amount_min: number | null;
+  amount_max: number | null;
+  unit: string | null;
+  name: string;
+  note: string | null;
+}
+
+interface StepRow {
+  recipe_id: number;
+  text: string;
+}
+
+export async function listChapters(db: D1Database): Promise<Chapter[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT c.id, c.slug, c.name, c.color, c.position, count(r.id) AS recipe_count
+       FROM chapters c LEFT JOIN recipes r ON r.chapter_id = c.id
+       GROUP BY c.id ORDER BY c.position`,
+    )
+    .all<ChapterRow>();
+  return results.map((row) => ({
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    color: row.color,
+    position: row.position,
+    recipeCount: row.recipe_count,
+  }));
+}
+
+export async function listLabels(db: D1Database): Promise<Label[]> {
+  const { results } = await db
+    .prepare("SELECT id, slug, name, icon, position FROM labels ORDER BY position")
+    .all<Label>();
+  return results;
+}
+
+const recipeColumns = `r.id, r.slug, r.title, c.slug AS chapter, r.number, r.country_code,
+  r.servings_min, r.servings_max, r.note, r.photo_key, r.updated_at`;
+
+export async function listRecipes(db: D1Database): Promise<Recipe[]> {
+  const [recipes, labels, groups, ingredients, steps] = await db.batch<unknown>([
+    db.prepare(
+      `SELECT ${recipeColumns} FROM recipes r JOIN chapters c ON c.id = r.chapter_id
+       ORDER BY c.position, r.number, r.title`,
+    ),
+    db.prepare(
+      `SELECT rl.recipe_id, l.slug, rl.possible FROM recipe_labels rl
+       JOIN labels l ON l.id = rl.label_id ORDER BY l.position`,
+    ),
+    db.prepare("SELECT id, recipe_id, name FROM ingredient_groups ORDER BY position"),
+    db.prepare(
+      "SELECT group_id, amount_min, amount_max, unit, name, note FROM ingredients ORDER BY position",
+    ),
+    db.prepare("SELECT recipe_id, text FROM steps ORDER BY position"),
+  ]);
+  return assemble(
+    rows<RecipeRow>(recipes),
+    rows<RecipeLabelRow>(labels),
+    rows<GroupRow>(groups),
+    rows<IngredientRow>(ingredients),
+    rows<StepRow>(steps),
+  );
+}
+
+export async function getRecipe(db: D1Database, slug: string): Promise<Recipe | null> {
+  const recipe = await db
+    .prepare(
+      `SELECT ${recipeColumns} FROM recipes r JOIN chapters c ON c.id = r.chapter_id
+       WHERE r.slug = ?`,
+    )
+    .bind(slug)
+    .first<RecipeRow>();
+  if (!recipe) {
+    return null;
+  }
+  const [labels, groups, ingredients, steps] = await db.batch<unknown>([
+    db
+      .prepare(
+        `SELECT rl.recipe_id, l.slug, rl.possible FROM recipe_labels rl
+         JOIN labels l ON l.id = rl.label_id WHERE rl.recipe_id = ? ORDER BY l.position`,
+      )
+      .bind(recipe.id),
+    db
+      .prepare(
+        "SELECT id, recipe_id, name FROM ingredient_groups WHERE recipe_id = ? ORDER BY position",
+      )
+      .bind(recipe.id),
+    db
+      .prepare(
+        `SELECT i.group_id, i.amount_min, i.amount_max, i.unit, i.name, i.note FROM ingredients i
+         JOIN ingredient_groups g ON g.id = i.group_id WHERE g.recipe_id = ? ORDER BY i.position`,
+      )
+      .bind(recipe.id),
+    db
+      .prepare("SELECT recipe_id, text FROM steps WHERE recipe_id = ? ORDER BY position")
+      .bind(recipe.id),
+  ]);
+  const [assembled] = assemble(
+    [recipe],
+    rows<RecipeLabelRow>(labels),
+    rows<GroupRow>(groups),
+    rows<IngredientRow>(ingredients),
+    rows<StepRow>(steps),
+  );
+  return assembled ?? null;
+}
+
+function rows<T>(result: D1Result<unknown> | undefined): T[] {
+  return (result?.results ?? []) as T[];
+}
+
+function groupBy<T, K>(items: T[], key: (item: T) => K): Map<K, T[]> {
+  const map = new Map<K, T[]>();
+  for (const item of items) {
+    const k = key(item);
+    const list = map.get(k);
+    if (list) {
+      list.push(item);
+    } else {
+      map.set(k, [item]);
+    }
+  }
+  return map;
+}
+
+function assemble(
+  recipes: RecipeRow[],
+  labels: RecipeLabelRow[],
+  groups: GroupRow[],
+  ingredients: IngredientRow[],
+  steps: StepRow[],
+): Recipe[] {
+  const labelsByRecipe = groupBy(labels, (row) => row.recipe_id);
+  const groupsByRecipe = groupBy(groups, (row) => row.recipe_id);
+  const ingredientsByGroup = groupBy(ingredients, (row) => row.group_id);
+  const stepsByRecipe = groupBy(steps, (row) => row.recipe_id);
+
+  return recipes.map((row) => ({
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    chapter: row.chapter,
+    number: row.number,
+    countryCode: row.country_code,
+    servings: row.servings_min === null ? null : { min: row.servings_min, max: row.servings_max },
+    labels: (labelsByRecipe.get(row.id) ?? []).map((label) => ({
+      slug: label.slug,
+      possible: label.possible === 1,
+    })),
+    ingredientGroups: (groupsByRecipe.get(row.id) ?? []).map(
+      (group): IngredientGroup => ({
+        name: group.name,
+        ingredients: (ingredientsByGroup.get(group.id) ?? []).map(toIngredient),
+      }),
+    ),
+    steps: (stepsByRecipe.get(row.id) ?? []).map((step) => step.text),
+    note: row.note,
+    photoKey: row.photo_key,
+    updatedAt: row.updated_at,
+  }));
+}
+
+function toIngredient(row: IngredientRow): Ingredient {
+  return {
+    amount: row.amount_min === null ? null : { min: row.amount_min, max: row.amount_max },
+    unit: row.unit,
+    name: row.name,
+    note: row.note,
+  };
+}
+
+/**
+ * Inserts a recipe with its labels, ingredients and steps in one batch, so it lands completely or
+ * not at all. Used by the dev seed and tests now, and by the editor and the import later.
+ */
+export async function insertRecipe(db: D1Database, input: RecipeInput): Promise<number> {
+  const recipeId = "(SELECT id FROM recipes WHERE slug = ?)";
+  const statements: D1PreparedStatement[] = [
+    db
+      .prepare(
+        `INSERT INTO recipes (slug, title, chapter_id, number, country_code, servings_min, servings_max, note, photo_key)
+         VALUES (?, ?, (SELECT id FROM chapters WHERE slug = ?), ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(
+        input.slug,
+        input.title,
+        input.chapter,
+        input.number,
+        input.countryCode,
+        input.servings?.min ?? null,
+        input.servings?.max ?? null,
+        input.note,
+        input.photoKey,
+      ),
+  ];
+  for (const label of input.labels) {
+    statements.push(
+      db
+        .prepare(
+          `INSERT INTO recipe_labels (recipe_id, label_id, possible)
+           VALUES (${recipeId}, (SELECT id FROM labels WHERE slug = ?), ?)`,
+        )
+        .bind(input.slug, label.slug, label.possible ? 1 : 0),
+    );
+  }
+  input.steps.forEach((text, index) => {
+    statements.push(
+      db
+        .prepare(`INSERT INTO steps (recipe_id, position, text) VALUES (${recipeId}, ?, ?)`)
+        .bind(input.slug, index, text),
+    );
+  });
+  input.ingredientGroups.forEach((group, groupIndex) => {
+    statements.push(
+      db
+        .prepare(
+          `INSERT INTO ingredient_groups (recipe_id, position, name) VALUES (${recipeId}, ?, ?)`,
+        )
+        .bind(input.slug, groupIndex, group.name),
+    );
+    group.ingredients.forEach((ingredient, index) => {
+      statements.push(
+        db
+          .prepare(
+            `INSERT INTO ingredients (group_id, position, amount_min, amount_max, unit, name, note)
+             VALUES ((SELECT id FROM ingredient_groups WHERE recipe_id = ${recipeId} AND position = ?),
+               ?, ?, ?, ?, ?, ?)`,
+          )
+          .bind(
+            input.slug,
+            groupIndex,
+            index,
+            ingredient.amount?.min ?? null,
+            ingredient.amount?.max ?? null,
+            ingredient.unit,
+            ingredient.name,
+            ingredient.note,
+          ),
+      );
+    });
+  });
+  statements.push(db.prepare(`SELECT ${recipeId} AS id`).bind(input.slug));
+
+  const results = await db.batch<{ id: number }>(statements);
+  const id = results.at(-1)?.results[0]?.id;
+  if (id === undefined) {
+    throw new Error(`Could not insert recipe ${input.slug}`);
+  }
+  return id;
+}

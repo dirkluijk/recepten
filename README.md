@@ -14,12 +14,16 @@ Cloudflare Worker with Static Assets and backed by D1.
 ```sh
 npm ci
 npx playwright install chromium   # once, for the e2e tests
+npm run db:seed                   # optional: made-up recipes in the local database
 npm run dev
 ```
 
 `npm run dev` applies the D1 migrations to a local database in `.wrangler/` and starts Vite with the
 Worker on <http://127.0.0.1:5173>. The API lives under `/api`, for example
 <http://127.0.0.1:5173/api/health>.
+
+Public read endpoints: `GET /api/chapters`, `/api/labels`, `/api/recipes` (all recipes with
+ingredients and steps, in one call for offline caching) and `/api/recipes/:slug`.
 
 ## Scripts
 
@@ -39,6 +43,9 @@ Worker on <http://127.0.0.1:5173>. The API lives under `/api`, for example
 
 - `src/`: the React app
 - `worker/`: the API Worker
+- `shared/`: types shared by the app and the Worker
+- `fixtures/`: made-up recipes for development and tests
+- `scripts/`: local maintenance scripts
 - `migrations/`: D1 migrations (`npx wrangler d1 migrations create DB <name>`)
 - `e2e/`: Playwright tests
 - `backlog/`: tasks, managed with [Backlog.md](https://github.com/MrLesk/Backlog.md)
