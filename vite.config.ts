@@ -10,7 +10,12 @@ const statePath = process.env.RECEPTEN_STATE;
 export default defineConfig({
   plugins: [
     react(),
-    cloudflare({ persistState: statePath ? { path: statePath } : true }),
+    cloudflare({
+      persistState: statePath ? { path: statePath } : true,
+      // Workers AI only runs remotely and needs a Wrangler login. Set RECEPTEN_REMOTE_AI=1 to use
+      // it in dev; CI and e2e run without it.
+      remoteBindings: process.env.RECEPTEN_REMOTE_AI === "1",
+    }),
     VitePWA({
       // A new version waits until the user taps Vernieuwen (src/offline/UpdatePrompt.tsx).
       registerType: "prompt",

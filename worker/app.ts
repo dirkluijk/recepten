@@ -1,6 +1,13 @@
 import { Hono } from "hono";
-import type { z } from "zod";
+import { z } from "zod";
 import { chapterBody, labelBody, recipeBody, unitBody, unitOrder } from "../shared/schema.ts";
+import {
+  aiUsage,
+  approveCandidate,
+  discardCandidate,
+  generateCandidate,
+  serveCandidate,
+} from "./ai.ts";
 import { createAuth } from "./auth/auth.ts";
 import { isEditor } from "./auth/editors.ts";
 import {
@@ -62,6 +69,9 @@ app.get("/recipes/:slug", async (c) => {
   const recipe = await getRecipe(c.env.DB, c.req.param("slug"));
   return recipe ? c.json(recipe) : c.json({ error: "Not found" }, 404);
 });
+
+const generateBody = z.strictObject({ model: z.enum(["4b", "9b"]) });
+const approveBody = z.strictObject({ candidate: z.string().min(1).max(120) });
 
 async function parse<T>(request: Request, schema: z.ZodType<T>): Promise<T> {
   const body: unknown = await request.json().catch(() => {
@@ -154,6 +164,26 @@ app.put("/edit/recipes/:slug/photo", async (c) => {
   const bytes = new Uint8Array(await c.req.arrayBuffer());
   const photoKey = await storePhoto(c.env, c.req.param("slug"), bytes, "upload");
   return c.json({ photoKey, photoSource: "upload" });
+});
+
+app.get("/edit/ai/usage", async (c) => c.json(await aiUsage(c.env.DB)));
+
+app.post("/edit/recipes/:slug/photo/generate", async (c) => {
+  const { model } = await parse(c.req.raw, generateBody);
+  return c.json(await generateCandidate(c.env, c.req.param("slug"), model));
+});
+
+app.get("/edit/ai/candidates/:id", (c) => serveCandidate(c.env, c.req.param("id")));
+
+app.delete("/edit/ai/candidates/:id", async (c) => {
+  await discardCandidate(c.env, c.req.param("id"));
+  return c.body(null, 204);
+});
+
+app.post("/edit/recipes/:slug/photo/approve", async (c) => {
+  const { candidate } = await parse(c.req.raw, approveBody);
+  const photoKey = await approveCandidate(c.env, c.req.param("slug"), candidate);
+  return c.json({ photoKey });
 });
 
 app.delete("/edit/recipes/:slug/photo", async (c) => {

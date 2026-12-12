@@ -4,9 +4,9 @@ import { checkUnits } from "./units.ts";
 
 /** A problem with the input that the editor can show next to the form. */
 export class InputError extends Error {
-  status: 400 | 404 | 409;
+  status: 400 | 404 | 409 | 429 | 502;
 
-  constructor(message: string, status: 400 | 404 | 409 = 400) {
+  constructor(message: string, status: 400 | 404 | 409 | 429 | 502 = 400) {
     super(message);
     this.status = status;
   }

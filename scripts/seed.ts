@@ -6,6 +6,7 @@ import { insertRecipe } from "../worker/db/recipes.ts";
 const statePath = process.env.RECEPTEN_STATE;
 const { env, dispose } = await getPlatformProxy<Env>({
   persist: statePath ? { path: `${statePath}/v3` } : true,
+  remoteBindings: false,
 });
 try {
   await env.DB.exec("DELETE FROM recipes");
