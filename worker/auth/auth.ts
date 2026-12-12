@@ -1,11 +1,18 @@
 import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
-import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
+import { APIError } from "better-auth/api";
 import { isEditor } from "./editors.ts";
 import { invites } from "./invites.ts";
+import { passkeyGuard } from "./passkeys.ts";
 
 const day = 60 * 60 * 24;
 const minimumSecretLength = 32;
+
+const localKeyPrefixes = ["no-trusted-ip|", "127.", "::1|", "0:0:0:0:0:0:0:1"];
+
+export function isLocalKey(key: string): boolean {
+  return localKeyPrefixes.some((prefix) => key.startsWith(prefix));
+}
 
 /** Refuses to run auth with a missing or weak secret instead of falling back to a known default. */
 export function authSecret(env: Pick<Env, "BETTER_AUTH_SECRET">): string {
@@ -48,27 +55,15 @@ export function createAuth(env: Env, request: Request) {
       // D1 write quota. Its limit is fixed in wrangler.jsonc, so Better Auth's rule is ignored.
       customStorage: {
         consume: async (key) => {
+          // Requests through Cloudflare always carry a public client IP. Local dev and e2e runs
+          // come from loopback (or have no IP at all) and would otherwise share one bucket.
+          if (isLocalKey(key)) {
+            return { allowed: true, retryAfter: null };
+          }
           const { success } = await env.AUTH_RATE_LIMIT.limit({ key });
           return { allowed: success, retryAfter: success ? null : 60 };
         },
       },
-    },
-    hooks: {
-      before: createAuthMiddleware(async (ctx) => {
-        if (ctx.path !== "/passkey/delete-passkey") return;
-        const session = await getSessionFromCtx(ctx);
-        if (!session) return;
-        const count = await ctx.context.adapter.count({
-          model: "passkey",
-          where: [{ field: "userId", value: session.user.id }],
-        });
-        if (count <= 1) {
-          throw new APIError("FORBIDDEN", {
-            message: "The last passkey cannot be removed",
-            code: "LAST_PASSKEY",
-          });
-        }
-      }),
     },
     databaseHooks: {
       user: {
@@ -84,6 +79,7 @@ export function createAuth(env: Env, request: Request) {
     plugins: [
       passkey({ rpID: url.hostname, rpName: "Ons receptenboek", origin: url.origin }),
       invites(env),
+      passkeyGuard(env),
     ],
   });
 }

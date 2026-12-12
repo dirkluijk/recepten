@@ -1,7 +1,7 @@
 import { env, exports } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { app } from "./app.ts";
-import { authSecret } from "./auth/auth.ts";
+import { authSecret, isLocalKey } from "./auth/auth.ts";
 import { hashInviteCode } from "./auth/invite-code.ts";
 
 const base = "http://localhost:5173";
@@ -141,7 +141,7 @@ describe("passkeys", () => {
     const cookie = sessionCookie(await redeem("delete-code-1"));
     await addPasskey("editor@example.test", "one");
     const remove = (id: string) =>
-      request("/api/auth/passkey/delete-passkey", {
+      request("/api/auth/editor/delete-passkey", {
         method: "POST",
         body: JSON.stringify({ id }),
         headers: { cookie },
@@ -153,6 +153,41 @@ describe("passkeys", () => {
 
     await addPasskey("editor@example.test", "two");
     expect((await remove("one")).status).toBe(200);
+    expect((await remove("one")).status).toBe(404);
+  });
+
+  it("never lose the last one to simultaneous deletes", async () => {
+    await createInvite("race-code-123", "editor@example.test");
+    const cookie = sessionCookie(await redeem("race-code-123"));
+    await addPasskey("editor@example.test", "a");
+    await addPasskey("editor@example.test", "b");
+    const remove = (id: string) =>
+      request("/api/auth/editor/delete-passkey", {
+        method: "POST",
+        body: JSON.stringify({ id }),
+        headers: { cookie },
+      });
+
+    const statuses = (await Promise.all([remove("a"), remove("b")])).map((r) => r.status).sort();
+
+    expect(statuses).toEqual([200, 403]);
+    const left = await env.DB.prepare("SELECT count(*) AS n FROM passkey").first<{ n: number }>();
+    expect(left?.n).toBe(1);
+  });
+
+  it("can only be deleted through the guarded endpoint", async () => {
+    await createInvite("plugin-code-1", "editor@example.test");
+    const cookie = sessionCookie(await redeem("plugin-code-1"));
+    await addPasskey("editor@example.test", "x");
+    await addPasskey("editor@example.test", "y");
+
+    const response = await request("/api/auth/passkey/delete-passkey", {
+      method: "POST",
+      body: JSON.stringify({ id: "x" }),
+      headers: { cookie },
+    });
+
+    expect(response.status).toBe(404);
   });
 });
 
@@ -179,6 +214,14 @@ describe("configuration", () => {
 });
 
 describe("rate limiting", () => {
+  it("leaves local requests alone", () => {
+    expect(isLocalKey("127.0.0.1|/get-session")).toBe(true);
+    expect(isLocalKey("::1|/get-session")).toBe(true);
+    expect(isLocalKey("no-trusted-ip|/get-session")).toBe(true);
+    expect(isLocalKey("203.0.113.9|/get-session")).toBe(false);
+    expect(isLocalKey("2001:db8::|/get-session")).toBe(false);
+  });
+
   it("slows down repeated calls to auth endpoints", async () => {
     const statuses: number[] = [];
     for (let attempt = 0; attempt < 40; attempt++) {

@@ -1,7 +1,7 @@
 import { KeyRound, Plus } from "lucide-react";
 import { useState } from "react";
 import { Navigate, useNavigate } from "react-router";
-import { authClient, deviceName } from "../auth/client.ts";
+import { authClient, deletePasskey, deviceName } from "../auth/client.ts";
 import { iconProps } from "../components/icons.ts";
 import { TopBar } from "../components/TopBar.tsx";
 import { useOffline } from "../offline/context.ts";
@@ -48,14 +48,14 @@ export function AccountPage() {
 
   const removePasskey = async (id: string) => {
     setMessage(null);
-    const result = await authClient.passkey.deletePasskey({ id });
-    if (!result.error) {
-      setMessage("Passkey verwijderd.");
-    } else if ("code" in result.error && result.error.code === "LAST_PASSKEY") {
-      setMessage("Je laatste passkey kun je niet verwijderen.");
-    } else {
-      setMessage("Verwijderen lukt niet.");
-    }
+    const result = await deletePasskey(id);
+    setMessage(
+      result === "deleted"
+        ? "Passkey verwijderd."
+        : result === "last"
+          ? "Je laatste passkey kun je niet verwijderen."
+          : "Verwijderen lukt niet.",
+    );
   };
 
   const logOut = async () => {

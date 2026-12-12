@@ -15,6 +15,21 @@ export async function redeemInvite(code: string): Promise<boolean> {
   return response.ok;
 }
 
+/** Deletes a passkey through the server-side guard that always keeps one. */
+export async function deletePasskey(id: string): Promise<"deleted" | "last" | "failed"> {
+  const response = await fetch("/api/auth/editor/delete-passkey", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ id }),
+  });
+  if (response.ok) {
+    authClient.$store.notify("$listPasskeys");
+    return "deleted";
+  }
+  const body = (await response.json().catch(() => null)) as { code?: string } | null;
+  return body?.code === "LAST_PASSKEY" ? "last" : "failed";
+}
+
 /** A readable default name for a new passkey, so two passkeys can be told apart. */
 export function deviceName(userAgent: string = navigator.userAgent): string {
   if (/iPhone/.test(userAgent)) return "iPhone";
