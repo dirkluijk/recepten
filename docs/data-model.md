@@ -6,6 +6,8 @@ TypeScript shapes are in `shared/types.ts`.
 ## Import format
 
 Imports and the dev seed write recipes with `insertRecipe(db, recipe)` from `worker/db/recipes.ts`.
+An import file is a JSON array of these objects; `npm run db:import -- <file>` validates it
+(`worker/db/import.ts`) and loads it (see the README).
 It takes a `RecipeInput`, which is the JSON shape an import should produce, one object per recipe:
 
 ```json

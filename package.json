@@ -20,6 +20,8 @@
     "db:migrate": "wrangler d1 migrations apply DB --local ${RECEPTEN_STATE:+--persist-to $RECEPTEN_STATE}",
     "db:seed": "npm run db:migrate && node scripts/seed.ts",
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
+    "db:import": "npm run db:migrate && node scripts/import-recipes.ts",
+    "db:import:remote": "node scripts/import-recipes.ts --remote",
     "db:seed:remote": "test \"$SEED_FIXTURES\" = yes || { echo 'This replaces every remote recipe with the made-up fixtures. Run with SEED_FIXTURES=yes.'; exit 1; } && node scripts/seed-sql.ts > .wrangler/seed.sql && wrangler d1 execute DB --remote --file .wrangler/seed.sql",
     "deploy": "npm run build && wrangler deploy",
     "invite": "node scripts/invite.ts"

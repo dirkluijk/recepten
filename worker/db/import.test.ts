@@ -1,0 +1,123 @@
+import { env } from "cloudflare:workers";
+import { beforeEach, describe, expect, it } from "vitest";
+import { fixtureRecipes } from "../../fixtures/recipes.ts";
+import type { RecipeInput } from "../../shared/types.ts";
+import { importStatements, parseRecipeInputs } from "./import.ts";
+import { getRecipe, insertRecipe } from "./recipes.ts";
+
+const recipe: RecipeInput = {
+  slug: "test-stoof",
+  title: "Test stoof",
+  chapter: "hoofdgerechten",
+  number: 1,
+  countryCode: "NL",
+  servings: { min: 2, max: 3 },
+  labels: [
+    { slug: "vegan", possible: true },
+    { slug: "tijdrovend", possible: false },
+  ],
+  ingredientGroups: [
+    {
+      name: null,
+      ingredients: [
+        { amount: { min: 0.5, max: null }, unit: "bol", name: "knoflook", note: null },
+        { amount: { min: 2, max: 4 }, unit: "el", name: "water", note: "ijskoud" },
+        { amount: null, unit: null, name: "zout", note: "naar smaak" },
+      ],
+    },
+    {
+      name: "Voor de saus",
+      ingredients: [
+        { amount: { min: 125, max: null }, unit: "g", name: "crème fraîche", note: null },
+      ],
+    },
+  ],
+  steps: ["Fruit de ui.", "Laat 's avonds stoven."],
+  note: "Serveren met rijst.",
+  photoKey: null,
+};
+
+async function run(statements: string[]) {
+  await env.DB.batch(statements.map((sql) => env.DB.prepare(sql)));
+}
+
+async function slugs() {
+  const { results } = await env.DB.prepare("SELECT slug FROM recipes ORDER BY slug").all<{
+    slug: string;
+  }>();
+  return results.map((r) => r.slug);
+}
+
+describe("parseRecipeInputs", () => {
+  it("accepts an array of RecipeInput", () => {
+    expect(parseRecipeInputs([recipe])).toEqual([recipe]);
+  });
+
+  it("rejects keys that are not part of RecipeInput", () => {
+    expect(() => parseRecipeInputs([{ ...recipe, import: { page: 6 } }])).toThrow(/test-stoof/);
+  });
+
+  it("rejects a range with max below min", () => {
+    const bad: RecipeInput = {
+      ...recipe,
+      ingredientGroups: [
+        {
+          name: null,
+          ingredients: [{ amount: { min: 4, max: 2 }, unit: "el", name: "water", note: null }],
+        },
+      ],
+    };
+    expect(() => parseRecipeInputs([bad])).toThrow(/test-stoof/);
+  });
+
+  it("rejects duplicate slugs", () => {
+    expect(() => parseRecipeInputs([recipe, recipe])).toThrow(/duplicate slug test-stoof/i);
+  });
+});
+
+describe("importStatements", () => {
+  beforeEach(async () => {
+    await env.DB.exec("DELETE FROM recipes");
+    for (const fixture of fixtureRecipes) {
+      await insertRecipe(env.DB, fixture);
+    }
+    await insertRecipe(env.DB, { ...recipe, slug: "made-in-the-app" });
+  });
+
+  it("writes recipes that read back exactly as imported", async () => {
+    await run(await importStatements([recipe], { replace: [] }));
+
+    const {
+      id: _id,
+      updatedAt: _updatedAt,
+      ...stored
+    } = (await getRecipe(env.DB, recipe.slug)) ?? {
+      id: 0,
+      updatedAt: "",
+    };
+    expect(stored).toEqual(recipe);
+  });
+
+  it("replaces the listed slugs and keeps recipes made in the app", async () => {
+    const fixtureSlugs = fixtureRecipes.map((r) => r.slug);
+
+    await run(await importStatements([recipe], { replace: fixtureSlugs }));
+
+    expect(await slugs()).toEqual(["made-in-the-app", "test-stoof"]);
+  });
+
+  it("is idempotent", async () => {
+    const statements = await importStatements([recipe], { replace: [] });
+
+    await run(statements);
+    await run(statements);
+
+    expect(await slugs()).toContain("test-stoof");
+    const { results } = await env.DB.prepare(
+      "SELECT count(*) AS n FROM ingredients i JOIN ingredient_groups g ON g.id = i.group_id JOIN recipes r ON r.id = g.recipe_id WHERE r.slug = ?",
+    )
+      .bind(recipe.slug)
+      .all<{ n: number }>();
+    expect(results[0]?.n).toBe(4);
+  });
+});

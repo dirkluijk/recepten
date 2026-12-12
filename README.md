@@ -39,6 +39,7 @@ ingredients and steps, in one call for offline caching) and `/api/recipes/:slug`
 | `npm run cf-typegen` | Regenerates `worker-configuration.d.ts` after a `wrangler.jsonc` change |
 | `npm run db:migrate` | Applies D1 migrations to the local database |
 | `npm run db:seed` | Replaces the local recipes with the made-up fixtures in `fixtures/` |
+| `npm run db:import -- <file>` | Loads a recipe import file into the local database (see Importing recipes; `db:import:remote` for production) |
 | `npm run deploy` | Build and deploy the Worker with your local Wrangler login (see below) |
 | `npm run invite` | Creates a one-time invite link for an editor (see Editors and login) |
 | `npm run icons` | Regenerates the app icons in `public/icons/` from `logo.svg` |
@@ -83,6 +84,22 @@ npm run db:migrate:remote                  # apply migrations to the remote D1 d
 SEED_FIXTURES=yes npm run db:seed:remote   # preview only: replaces all remote recipes with fixtures
 npm run deploy                             # build and deploy the Worker to workers.dev
 ```
+
+## Importing recipes
+
+The real recipes live outside this repository, in an import file: a JSON array of `RecipeInput`
+(see `docs/data-model.md`). Load it with:
+
+```sh
+npm run db:import -- /path/to/recipes.json          # local database (applies migrations first)
+npm run db:migrate:remote                           # remote: migrations first
+npm run db:import:remote -- /path/to/recipes.json   # remote database
+```
+
+The file is validated before anything is written. Recipes with the same slug and the made-up
+fixtures are replaced; recipes created in the app with other slugs stay. Running it again gives the
+same result, but it overwrites edits made in the app to the imported recipes. The generated SQL
+goes to a temporary file outside the repository and is removed afterwards.
 
 ## Offline
 
