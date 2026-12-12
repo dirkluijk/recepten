@@ -10,7 +10,7 @@ import { importStatements, parseRecipeInputs } from "../worker/db/import.ts";
 // recipes stay outside this public repo: pass the path of the file.
 //
 //   npm run db:import -- <recipes.json>               local database
-//   npm run db:import:remote -- <recipes.json>        remote database
+//   npm run db:import:remote -- <recipes.json>        remote database (see the README warning first)
 //
 // Recipes with the same slug and the made-up fixtures are replaced; recipes made in the app keep
 // their place. Running it again gives the same result. The SQL goes to a temporary file that is
