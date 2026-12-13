@@ -36,9 +36,33 @@ function serve(items: FreezerItem[]) {
 }
 
 const items = (): FreezerItem[] => [
-  { id: 1, name: "Boontjes", count: 2, unit: "zakken", forWhom: null, planned: null },
-  { id: 2, name: "Pizzadeeg", count: null, unit: null, forWhom: null, planned: null },
-  { id: 3, name: "Pastasaus", count: 1, unit: "bakje", forWhom: "Pip", planned: null },
+  {
+    id: 1,
+    name: "Boontjes",
+    count: 2,
+    unit: "zakken",
+    forWhom: null,
+    planned: null,
+    plannedAmount: 0,
+  },
+  {
+    id: 2,
+    name: "Pizzadeeg",
+    count: null,
+    unit: null,
+    forWhom: null,
+    planned: null,
+    plannedAmount: 0,
+  },
+  {
+    id: 3,
+    name: "Pastasaus",
+    count: 1,
+    unit: "bakje",
+    forWhom: "Pip",
+    planned: null,
+    plannedAmount: 0,
+  },
 ];
 
 afterEach(() => {
@@ -60,6 +84,23 @@ describe("FreezerPage", () => {
     expect(within(setAside).getByText("Pastasaus")).toBeDefined();
     expect(within(setAside).getByRole("heading").textContent).toBe("Voor Pip 💛");
     expect(within(setAside).getAllByRole("listitem")[0]?.textContent).toBe("💛Pastasaus1 bakje");
+  });
+
+  it("shows how much of an item is planned", async () => {
+    const list = items();
+    list[0] = { ...(list[0] as FreezerItem), planned: "2026-12-18", plannedAmount: 1 };
+    list[1] = { ...(list[1] as FreezerItem), planned: "2026-12-18", plannedAmount: 1 };
+    serve(list);
+    renderApp("/weekmenu/vriezer", undefined, { editor: "editor" });
+
+    const freezer = await screen.findByRole("region", { name: "Vriezer" });
+    const rows = within(freezer).getAllByRole("listitem");
+    expect(rows[0]?.textContent).toContain("gepland 1 van 2");
+    expect(
+      within(rows[1] as HTMLElement)
+        .getByRole("img")
+        .getAttribute("aria-label"),
+    ).toBe("Gepland op vrijdag 18 december");
   });
 
   it("counts up and down with the stepper", async () => {

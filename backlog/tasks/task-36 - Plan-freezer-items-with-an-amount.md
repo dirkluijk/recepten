@@ -1,0 +1,33 @@
+---
+id: TASK-36
+title: Plan freezer items with an amount
+status: In Progress
+assignee: []
+created_date: '2026-12-13T08:23:41Z'
+updated_date: '2026-12-13T08:30:22Z'
+labels:
+  - weekmenu
+dependencies: []
+ordinal: 35000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+A freezer item with a count can be planned in parts. When a freezer item with a count is picked in the planner (day sheet or Plan volgende week), you choose how many you use that day (default 1, at most what is still free). What is left stays available for other days: the picker and the Vriezer list show 'gepland 1 van 2' until everything is planned, then the item is fully 'gepland'. After the day the freezer counts down the chosen amount; removing or changing the dish before the day puts it back. Items without a count work as before. Request from Dirk via Vera.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [x] #1 Picking a freezer item with a count shows a stepper in the dish row, default 1, at most what is still free
+- [x] #2 The picker and the Vriezer list show how much is planned ('gepland 1 van 2'); a fully planned item shows the planned chip as before and is not suggested
+- [x] #3 After the day the count drops by the chosen amount; removing or changing the dish before the day changes nothing in the list
+- [x] #4 Items without a count work as before
+- [x] #5 Migration 0013 adds the amount to menu_dishes; tests cover the API, the picker and the dish row
+<!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Migration 0013 adds menu_dishes.amount (null counts as one). A dish source takes an optional amount; GET /api/menu/freezer returns plannedAmount (sum of amounts on the menu from today on), and settling after the day takes the summed amount per item and day off the count once. In the planner, picking a freezer item with a count adds it with amount 1 and a stepper '1 van 3 porties' in the dish row, up to what is free. What is free accounts for the editor's own unsaved changes: the day sheet compares its draft with the saved day, the plan screen the whole week (freezerChange in src/menu/pantry.ts). The picker labels a freezer item 'Vriezer · gepland 1 van 2' once part is planned and leaves it out when all of it is; the Vriezer list shows 'gepland 1 van 2' under the name, and the planned chip only once all of it is planned. The server does not check the amount against the count. The e2e test now waits until the service worker has stored the freezer list before it goes offline; that step was racy before.
+<!-- SECTION:NOTES:END -->

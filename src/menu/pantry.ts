@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { fetchFreezer, fetchIdeas, fetchLastEaten } from "./api.ts";
-import type { PantryItem } from "./DishPicker.tsx";
+import type { DishSource, PantryItem } from "./DishPicker.tsx";
 import { today } from "./format.ts";
 
 /**
@@ -23,8 +23,10 @@ export function usePantry(): PantryItem[] {
               id: item.id,
               text: item.name,
               url: null,
-              detail:
-                item.count === null ? null : `${item.count}${item.unit ? ` ${item.unit}` : ""}`,
+              detail: null,
+              count: item.count,
+              unit: item.unit,
+              plannedAmount: item.plannedAmount ?? 0,
             })),
           ...ideas.map((idea) => ({
             kind: idea.kind,
@@ -63,4 +65,57 @@ export function useLastEaten(): Record<string, string> {
   }, []);
 
   return eaten;
+}
+
+/** How many of each freezer item a set of dishes uses, by item id. */
+export function freezerUse(
+  dishes: {
+    source: DishSource | { id: number | null; kind: string; amount?: number | null } | null;
+  }[],
+): Map<number, number> {
+  const use = new Map<number, number>();
+  for (const dish of dishes) {
+    if (dish.source?.kind !== "freezer" || !dish.source.id) continue;
+    use.set(dish.source.id, (use.get(dish.source.id) ?? 0) + (dish.source.amount ?? 1));
+  }
+  return use;
+}
+
+/** What an editor adds on top of the saved menu: the drafts' use minus what the saved days used. */
+export function freezerChange(
+  drafts: Parameters<typeof freezerUse>[0],
+  saved: Parameters<typeof freezerUse>[0],
+): Map<number, number> {
+  const change = freezerUse(drafts);
+  for (const [id, amount] of freezerUse(saved)) change.set(id, (change.get(id) ?? 0) - amount);
+  return change;
+}
+
+/** How many of a freezer item are still free, or null for an item without a count. */
+export function freeAmount(item: PantryItem, change: Map<number, number>): number | null {
+  if (item.kind !== "freezer" || item.count == null) return null;
+  return item.count - (item.plannedAmount ?? 0) - (change.get(item.id) ?? 0);
+}
+
+const amountLabel = (count: number, unit: string | null | undefined) =>
+  `${count}${unit ? ` ${unit}` : ""}`;
+
+/**
+ * The pantry as the dish picker shows it: a freezer item says how much is planned
+ * ("gepland 1 van 2") or how much there is ("2 porties"), and is left out once all of it is planned.
+ */
+export function pickerPantry(pantry: PantryItem[], change: Map<number, number>): PantryItem[] {
+  return pantry.flatMap((item) => {
+    const free = freeAmount(item, change);
+    if (free === null || item.count == null) return [item];
+    if (free <= 0) return [];
+    const planned = item.count - free;
+    return [
+      {
+        ...item,
+        detail:
+          planned > 0 ? `gepland ${planned} van ${item.count}` : amountLabel(item.count, item.unit),
+      },
+    ];
+  });
 }

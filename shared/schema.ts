@@ -104,6 +104,8 @@ const menuDish = z
       .strictObject({
         kind: z.enum(["idea", "easy", "freezer"]),
         id: z.number().int().positive(),
+        /** How many of a freezer item with a count the dish uses; null counts as one. */
+        amount: z.number().int().min(1).max(999).nullable().default(null),
       })
       .nullable()
       .default(null),

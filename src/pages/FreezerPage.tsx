@@ -33,7 +33,7 @@ export function FreezerPage() {
 
 type Load = "loading" | "error" | "unauthorized" | FreezerItem[];
 
-const toBody = ({ id: _, planned: __, ...item }: FreezerItem) => item;
+const toBody = ({ id: _, planned: __, plannedAmount: ___, ...item }: FreezerItem) => item;
 
 export const countLabel = (item: Pick<FreezerItem, "count" | "unit">) =>
   item.count === null ? null : `${item.count}${item.unit ? ` ${item.unit}` : ""}`;
@@ -241,6 +241,10 @@ function Freezer() {
   );
 }
 
+/** Some of an item with a count is on the menu, but not all of it. */
+const partlyPlanned = (item: FreezerItem) =>
+  item.count !== null && item.plannedAmount > 0 && item.plannedAmount < item.count;
+
 function FreezerRow({
   item,
   disabled,
@@ -266,9 +270,14 @@ function FreezerRow({
         </span>
         <span className="list-text">
           <span>{item.name}</span>
+          {partlyPlanned(item) && (
+            <small className="list-sub">
+              gepland {item.plannedAmount} van {item.count}
+            </small>
+          )}
         </span>
       </button>
-      <PlannedChip date={item.planned} />
+      {!partlyPlanned(item) && <PlannedChip date={item.planned} />}
       {item.count !== null && (
         <span className="freezer-count">
           <button

@@ -20,6 +20,7 @@ interface FreezerRow {
   unit: string | null;
   for_whom: string | null;
   planned: string | null;
+  planned_amount: number;
 }
 
 const toFreezerItem = (row: FreezerRow): FreezerItem => ({
@@ -29,6 +30,7 @@ const toFreezerItem = (row: FreezerRow): FreezerItem => ({
   unit: row.unit,
   forWhom: row.for_whom,
   planned: row.planned,
+  plannedAmount: row.planned_amount,
 });
 
 const orNull = (value: string | null) => value || null;
@@ -78,18 +80,20 @@ export async function deleteIdea(env: Env, id: number): Promise<void> {
   if (meta.changes === 0) throw new InputError("Dit ideetje bestaat niet meer.", 404);
 }
 
-// Freezer dishes of days before today that did not take one off the count yet.
-const unused = `SELECT d.freezer_id, d.date FROM menu_dishes d
+// Freezer dishes of days before today that did not take their amount off the count yet.
+const unused = `SELECT d.freezer_id, d.date, sum(coalesce(d.amount, 1)) AS amount FROM menu_dishes d
   WHERE d.freezer_id IS NOT NULL AND d.date < ?1
     AND NOT EXISTS (SELECT 1 FROM freezer_used u WHERE u.freezer_id = d.freezer_id AND u.date = d.date)
   GROUP BY d.freezer_id, d.date`;
 
 /**
- * The freezer list. Each day that had a freezer item on the menu before today takes one off its
- * count once; an item without a count counts as one, and an item at 0 is removed.
+ * The freezer list. Each day that had a freezer item on the menu before today takes the dish's
+ * amount (or one) off its count once; an item without a count counts as one, and an item at 0 is
+ * removed.
  */
 export async function listFreezer(env: Env, today: string): Promise<FreezerItem[]> {
-  const eaten = `(SELECT count(*) FROM (${unused}) e WHERE e.freezer_id = freezer_items.id)`;
+  const eaten = `(SELECT coalesce(sum(e.amount), 0) FROM (${unused}) e
+    WHERE e.freezer_id = freezer_items.id)`;
   const [, , , list] = await env.DB.batch<FreezerRow>([
     env.DB.prepare(`DELETE FROM freezer_items WHERE coalesce(count, 1) - ${eaten} <= 0`).bind(
       today,
@@ -102,7 +106,9 @@ export async function listFreezer(env: Env, today: string): Promise<FreezerItem[
     ).bind(today),
     env.DB.prepare(
       `SELECT f.id, f.name, f.count, f.unit, f.for_whom,
-         (SELECT min(d.date) FROM menu_dishes d WHERE d.freezer_id = f.id AND d.date >= ?1) AS planned
+         (SELECT min(d.date) FROM menu_dishes d WHERE d.freezer_id = f.id AND d.date >= ?1) AS planned,
+         (SELECT coalesce(sum(coalesce(d.amount, 1)), 0) FROM menu_dishes d
+          WHERE d.freezer_id = f.id AND d.date >= ?1) AS planned_amount
        FROM freezer_items f ORDER BY f.id`,
     ).bind(today),
   ]);
@@ -118,7 +124,7 @@ export async function addFreezerItems(
     items.map((item) =>
       env.DB.prepare(
         `INSERT INTO freezer_items (name, count, unit, for_whom, created_by) VALUES (?, ?, ?, ?, ?)
-         RETURNING id, name, count, unit, for_whom, NULL AS planned`,
+         RETURNING id, name, count, unit, for_whom, NULL AS planned, 0 AS planned_amount`,
       ).bind(item.name, item.count, orNull(item.unit), orNull(item.forWhom), by),
     ),
   );

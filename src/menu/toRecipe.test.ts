@@ -6,7 +6,7 @@ const idea: MenuDish = {
   recipe: null,
   text: "Khoresh fesenjan",
   url: "https://example.test/fesenjan",
-  source: { kind: "idea", id: 3 },
+  source: { kind: "idea", id: 3, amount: null },
 };
 
 beforeEach(() => {
@@ -31,7 +31,7 @@ describe("Maak er een recept van", () => {
   });
 
   it("only applies to ideas", () => {
-    const easy: MenuDish = { ...idea, source: { kind: "easy", id: 4 } };
+    const easy: MenuDish = { ...idea, source: { kind: "easy", id: 4, amount: null } };
     expect(toRecipeHref(easy, "2026-12-09", new Set())).toBeNull();
   });
 });

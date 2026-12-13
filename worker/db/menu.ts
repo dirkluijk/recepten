@@ -35,6 +35,7 @@ interface DishRow {
   source: "idea" | "easy" | "freezer" | null;
   idea_id: number | null;
   freezer_id: number | null;
+  amount: number | null;
   slug: string | null;
   title: string | null;
   photo_key: string | null;
@@ -48,7 +49,7 @@ async function daysBetween(env: Env, first: string, last: string): Promise<MenuD
       "SELECT date, away, guests FROM menu_days WHERE date BETWEEN ? AND ? ORDER BY date",
     ).bind(first, last),
     env.DB.prepare(
-      `SELECT d.date, d.text, d.url, d.source, d.idea_id, d.freezer_id, r.slug, r.title, r.photo_key, r.servings_min, r.servings_max
+      `SELECT d.date, d.text, d.url, d.source, d.idea_id, d.freezer_id, d.amount, r.slug, r.title, r.photo_key, r.servings_min, r.servings_max
        FROM menu_dishes d LEFT JOIN recipes r ON r.id = d.recipe_id
        WHERE d.date BETWEEN ? AND ? ORDER BY d.date, d.position`,
     ).bind(first, last),
@@ -237,7 +238,11 @@ function toDish(row: DishRow): MenuDish {
     text: row.text,
     url: row.url,
     source: row.source
-      ? { kind: row.source, id: row.source === "freezer" ? row.freezer_id : row.idea_id }
+      ? {
+          kind: row.source,
+          id: row.source === "freezer" ? row.freezer_id : row.idea_id,
+          amount: row.amount,
+        }
       : null,
   };
 }
@@ -327,8 +332,9 @@ async function putDays(env: Env, days: [string, MenuDayBody][], editor: string) 
           ? sources.get(`${dish.source.kind}:${dish.source.id}`)
           : undefined;
         return env.DB.prepare(
-          `INSERT INTO menu_dishes (date, position, recipe_id, text, url, source, idea_id, freezer_id)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO menu_dishes
+             (date, position, recipe_id, text, url, source, idea_id, freezer_id, amount)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         ).bind(
           date,
           position,
@@ -338,6 +344,7 @@ async function putDays(env: Env, days: [string, MenuDayBody][], editor: string) 
           source?.kind ?? null,
           source && source.kind !== "freezer" ? source.id : null,
           source?.kind === "freezer" ? source.id : null,
+          source?.kind === "freezer" ? (dish.source?.amount ?? null) : null,
         );
       }),
     );

@@ -7,14 +7,20 @@ import { eatenAgo, today } from "./format.ts";
 export interface DishSource {
   kind: "idea" | "easy" | "freezer";
   id: number;
+  /** How many of a freezer item with a count; null counts as one. */
+  amount?: number | null;
 }
 
 /** An item from Inspiratie or Vriezer that the picker can suggest. */
 export interface PantryItem extends DishSource {
   text: string;
   url: string | null;
-  /** "2 porties" for a freezer item with a count. */
+  /** "2 porties" or "gepland 1 van 2" for a freezer item with a count. */
   detail: string | null;
+  /** Freezer items: the count and unit, and how many are on the menu from today on. */
+  count?: number | null;
+  unit?: string | null;
+  plannedAmount?: number;
 }
 
 export interface PickedDish {
@@ -70,7 +76,11 @@ function pantryOption(item: PantryItem, group: string | null): Option {
       recipe: null,
       text: item.text,
       url: item.url,
-      source: { kind: item.kind, id: item.id },
+      source: {
+        kind: item.kind,
+        id: item.id,
+        amount: item.kind === "freezer" && item.count != null ? 1 : null,
+      },
     },
     icon: <Icon {...iconProps} size={15} />,
     label: item.text,

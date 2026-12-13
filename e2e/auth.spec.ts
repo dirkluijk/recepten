@@ -427,7 +427,9 @@ test("Inspiratie and Vriezer are private and read offline", async ({
   baseURL,
   request,
 }) => {
-  sql('DELETE FROM "user"; DELETE FROM menu_ideas; DELETE FROM freezer_items;');
+  sql(
+    'DELETE FROM "user"; DELETE FROM menu_ideas; DELETE FROM freezer_items; DELETE FROM menu_days;',
+  );
   expect((await request.get("/api/menu/ideas")).status()).toBe(401);
   expect((await request.get("/api/menu/freezer")).status()).toBe(401);
 
@@ -457,6 +459,15 @@ test("Inspiratie and Vriezer are private and read offline", async ({
   await page.getByRole("button", { name: "Meer Boontjes" }).click();
   await expect(page.getByText("3 zakken")).toBeVisible();
   await refreshed;
+  // The service worker stores the answer just after it arrives; wait for that before going offline.
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const cached = await (await caches.open("recepten-menu")).match("/api/menu/freezer");
+        return cached ? ((await cached.json()) as { count: number }[])[0]?.count : null;
+      }),
+    )
+    .toBe(3);
 
   await context.setOffline(true);
   await page.reload();
@@ -465,6 +476,22 @@ test("Inspiratie and Vriezer are private and read offline", async ({
   await page.getByRole("link", { name: "Inspiratie" }).click();
   await expect(page.getByRole("button", { name: "Pas Bibimbap aan" })).toBeVisible();
   await context.setOffline(false);
+
+  // Plan two of the three bags on today's menu; the freezer shows what is planned.
+  await page.goto("/weekmenu");
+  await page
+    .locator(".menu-day[aria-current='date']")
+    .getByRole("button", { name: /aanpassen$/ })
+    .click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByRole("combobox", { name: "Recept of eigen tekst" }).click();
+  await sheet.getByRole("option", { name: /Boontjes/ }).click();
+  await sheet.getByRole("button", { name: "Meer Boontjes" }).click();
+  await expect(sheet.getByText("2 van 3 zakken")).toBeVisible();
+  await sheet.getByRole("button", { name: "Bewaar" }).click();
+  await expect(sheet).toBeHidden();
+  await page.goto("/weekmenu/vriezer");
+  await expect(page.getByText("gepland 2 van 3")).toBeVisible();
 
   await page.goto("/account");
   await page.getByRole("button", { name: "Log uit" }).click();

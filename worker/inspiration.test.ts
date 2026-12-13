@@ -180,9 +180,30 @@ describe("freezer", () => {
 
     const items = await freezer();
     expect(items.map(({ id: _, ...item }) => item)).toEqual([
-      { name: "Boontjes", count: 2, unit: "zakken", forWhom: null, planned: null },
-      { name: "Bladerdeeg", count: 3, unit: "plakjes", forWhom: null, planned: null },
-      { name: "Pompoensoep", count: null, unit: null, forWhom: "Pip", planned: null },
+      {
+        name: "Boontjes",
+        count: 2,
+        unit: "zakken",
+        forWhom: null,
+        planned: null,
+        plannedAmount: 0,
+      },
+      {
+        name: "Bladerdeeg",
+        count: 3,
+        unit: "plakjes",
+        forWhom: null,
+        planned: null,
+        plannedAmount: 0,
+      },
+      {
+        name: "Pompoensoep",
+        count: null,
+        unit: null,
+        forWhom: "Pip",
+        planned: null,
+        plannedAmount: 0,
+      },
     ]);
   });
 
@@ -206,6 +227,7 @@ describe("freezer", () => {
         unit: "bakjes",
         forWhom: "Pip",
         planned: null,
+        plannedAmount: 0,
       },
     ]);
 
@@ -297,9 +319,9 @@ describe("lists and the week menu", () => {
       (menuDay) => menuDay.date === day(1),
     )?.dishes;
     expect(dishes?.map((dish) => dish.source)).toEqual([
-      { kind: "idea", id: idea?.id },
-      { kind: "freezer", id: soup?.id },
-      { kind: "easy", id: burger?.id },
+      { kind: "idea", id: idea?.id, amount: null },
+      { kind: "freezer", id: soup?.id, amount: null },
+      { kind: "easy", id: burger?.id, amount: null },
     ]);
 
     const ideas = await listIdeas();
@@ -325,7 +347,15 @@ describe("lists and the week menu", () => {
     expect(ideas.map((item) => item.text)).toEqual(["Bibimbap", "Hamburgers"]);
     expect(ideas.find((item) => item.id === burger?.id)?.planned).toBeNull();
     expect(await listFreezer()).toEqual([
-      { id: soup?.id, name: "Erwtensoep", count: 1, unit: "porties", forWhom: null, planned: null },
+      {
+        id: soup?.id,
+        name: "Erwtensoep",
+        count: 1,
+        unit: "porties",
+        forWhom: null,
+        planned: null,
+        plannedAmount: 0,
+      },
     ]);
     // Reading again, or saving the past day again, does not count it twice.
     await call(
@@ -339,6 +369,99 @@ describe("lists and the week menu", () => {
 
     const history = await (await call("GET", `/api/menu/history?before=${day(7)}&weeks=2`)).json();
     expect(JSON.stringify(history)).toContain("Erwtensoep");
+  });
+
+  it("plans part of a freezer item and shows how much is planned", async () => {
+    const { soup } = await seed();
+    const freezerDish = (amount: number | null) => ({
+      recipe: null,
+      text: "Erwtensoep",
+      url: null,
+      source: { kind: "freezer", id: soup?.id, amount },
+    });
+    await call("PUT", `/api/menu/days/${day(1)}`, dayWith([freezerDish(1)]));
+
+    let item = (await listFreezer()).find((other) => other.id === soup?.id);
+    expect(item).toMatchObject({ count: 2, planned: day(1), plannedAmount: 1 });
+    const menu = (await (await call("GET", `/api/menu/weeks/${isoWeekOf(day(1))}`)).json()) as {
+      days: { date: string; dishes: { source: unknown }[] }[];
+    };
+    expect(menu.days.find((menuDay) => menuDay.date === day(1))?.dishes[0]?.source).toEqual({
+      kind: "freezer",
+      id: soup?.id,
+      amount: 1,
+    });
+
+    await call("PUT", `/api/menu/days/${day(2)}`, dayWith([freezerDish(null)]));
+    item = (await listFreezer()).find((other) => other.id === soup?.id);
+    expect(item).toMatchObject({ planned: day(1), plannedAmount: 2 });
+  });
+
+  it("counts down the chosen amount after the day", async () => {
+    const { soup, pasta } = await seed();
+    await call(
+      "PUT",
+      `/api/menu/days/${day(-2)}`,
+      dayWith([
+        {
+          recipe: null,
+          text: "Erwtensoep",
+          url: null,
+          source: { kind: "freezer", id: soup?.id, amount: 1 },
+        },
+      ]),
+    );
+    expect((await listFreezer()).find((item) => item.id === soup?.id)?.count).toBe(1);
+
+    await call(
+      "PUT",
+      `/api/menu/days/${day(-1)}`,
+      dayWith([
+        {
+          recipe: null,
+          text: "Erwtensoep",
+          url: null,
+          source: { kind: "freezer", id: soup?.id, amount: 1 },
+        },
+      ]),
+    );
+    const items = await listFreezer();
+    expect(items.map((item) => item.id)).toEqual([pasta?.id]);
+  });
+
+  it("removes a freezer item when the chosen amount uses it all up", async () => {
+    const { soup } = await seed();
+    await call(
+      "PUT",
+      `/api/menu/days/${day(-1)}`,
+      dayWith([
+        {
+          recipe: null,
+          text: "Erwtensoep",
+          url: null,
+          source: { kind: "freezer", id: soup?.id, amount: 2 },
+        },
+      ]),
+    );
+
+    expect((await listFreezer()).some((item) => item.id === soup?.id)).toBe(false);
+  });
+
+  it("refuses an amount below 1", async () => {
+    const { soup } = await seed();
+    const response = await call(
+      "PUT",
+      `/api/menu/days/${day(1)}`,
+      dayWith([
+        {
+          recipe: null,
+          text: "Erwtensoep",
+          url: null,
+          source: { kind: "freezer", id: soup?.id, amount: 0 },
+        },
+      ]),
+    );
+    expect(response.status).toBe(400);
   });
 
   it("puts nothing back or away when a planned dish is removed before the day", async () => {

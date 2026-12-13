@@ -9,7 +9,7 @@ import { useMenuAccess } from "../menu/access.ts";
 import { fetchWeek, saveWeek } from "../menu/api.ts";
 import { DayEditor, type DraftDay, dayToDraft, draftToBody } from "../menu/DayEditor.tsx";
 import { dayMonth, fullDate, isEasyDay, themeLabel, today, weekRange } from "../menu/format.ts";
-import { useLastEaten, usePantry } from "../menu/pantry.ts";
+import { freezerChange, useLastEaten, usePantry } from "../menu/pantry.ts";
 import { useOffline } from "../offline/context.ts";
 import { OfflineBanner } from "../offline/OfflineStatus.tsx";
 import { MenuPage } from "./MenuPage.tsx";
@@ -133,6 +133,10 @@ function PlanWeek() {
       <main className="plan">
         {menu.days.map((day, index) => {
           const draft = days[index];
+          const weekChange = freezerChange(
+            days.flatMap((other) => other.dishes),
+            menu.days.flatMap((other) => other.dishes),
+          );
           if (!draft) return null;
           return (
             <fieldset
@@ -154,6 +158,7 @@ function PlanWeek() {
                 pantry={pantry}
                 lastEaten={lastEaten}
                 easyFirst={isEasyDay(menu, day.date)}
+                freezerChange={weekChange}
                 onChange={(next) => change(index, next)}
               />
             </fieldset>

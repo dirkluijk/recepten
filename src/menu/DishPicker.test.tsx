@@ -88,7 +88,7 @@ describe("DishPicker with Inspiratie and Vriezer", () => {
       recipe: null,
       text: "Pho",
       url: "https://example.test/pho",
-      source: { kind: "idea", id: 3 },
+      source: { kind: "idea", id: 3, amount: null },
     });
   });
 });

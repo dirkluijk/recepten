@@ -99,7 +99,7 @@ export interface MenuDish {
   text: string;
   url: string | null;
   /** The list item it was picked from; the id is null once that item is gone. */
-  source: { kind: "idea" | "easy" | "freezer"; id: number | null } | null;
+  source: { kind: "idea" | "easy" | "freezer"; id: number | null; amount: number | null } | null;
 }
 
 export interface MenuDay {
@@ -143,4 +143,6 @@ export interface FreezerItem {
   forWhom: string | null;
   /** The first day on the menu from today on, or null. */
   planned: string | null;
+  /** How many are on the menu from today on (a dish without an amount counts as one). */
+  plannedAmount: number;
 }
