@@ -19,6 +19,13 @@
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180x180.png" />
     <meta name="apple-mobile-web-app-title" content="Recepten" />
     <title>Ons receptenboek</title>
+    <!-- Pins a manual theme before the first paint; src/lib/theme.ts owns the same key. -->
+    <script>
+      try {
+        const theme = localStorage.getItem("recepten.theme");
+        if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
