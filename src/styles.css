@@ -675,6 +675,10 @@ h3 {
 
 .page:has(.tabbar) {
   padding-bottom: calc(var(--tabbar-height) + var(--safe-bottom-max));
+  /* Safety net: nothing may make a page with the tab bar wider than the screen. Chrome on Android
+     would then enlarge the layout viewport and the fixed tab bar would sit below what you see.
+     clip, not hidden: it creates no scroll container, so sticky bars keep working. */
+  overflow-x: clip;
 }
 
 /* Overview */
@@ -759,7 +763,8 @@ h3 {
 
 .grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* minmax(0, …): a long recipe name may not widen a column, or the page gets wider than the phone. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px 14px;
   list-style: none;
   margin: 0;
@@ -773,6 +778,7 @@ h3 {
 
 .card-title {
   display: block;
+  overflow-wrap: anywhere;
   font-family: var(--font-display);
   font-size: 16.5px;
   font-weight: 600;

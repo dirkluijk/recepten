@@ -4,7 +4,7 @@ title: 'Dark theme on Android: tab bar, system bar and broken week menu'
 status: In Progress
 assignee: []
 created_date: '2026-12-13T08:30:00Z'
-updated_date: '2026-12-13T19:32:48Z'
+updated_date: '2026-12-13T19:49:40Z'
 labels:
   - bug
 dependencies: []
@@ -47,4 +47,6 @@ Reported by Mira on a Samsung Android phone with the dark theme (2026-12-13, 09:
 - Review nit, fixed: `e2e/tabbar.spec.ts` now checks that it found tab bar items, so the label checks cannot pass on an empty list.
 - Follow-up: the Deze week / Volgende week switch moved down when the week finished loading, because the "Week 50 · 7 t/m 13 december" label only appeared then. The label now comes from the requested week itself (`weekDates`), so it is there while loading. Checked in Chromium emulation: the switch sits at the same y while loading and after (169.5px). A unit test checks the label is rendered before the switch while the week loads.
 - Follow-up (overview tab bar under the navigation bar on Android, Mira's phone): not reproducible in Playwright, where the inset emulation is static and the tab bar sits the same on every page. Added a temporary debug panel: ?debug=insets shows live safe-area-inset-bottom, safe-area-max-inset-bottom, --safe-bottom-max, innerHeight, visualViewport, scroll, display-mode, Chrome version and the tab bar's rect, kept in sessionStorage for the session; ?debug=off turns it off. It reads env() through the width of a hidden absolute probe, not a padding, so it does not change how Chrome handles its chin. Remove it once the cause is found (src/debug/InsetsDebug.tsx and the block at the end of styles.css).
+
+Cause of the overview tab bar on Mira's phone (debug panel: innerHeight 676 vs visualViewport 646, the same ratio after scrolling): the overview was wider than the screen there, so Chrome enlarged the layout viewport and the fixed tab bar sat below what you see. The recipe grid used 1fr 1fr, whose minimum is the longest word, so a long Dutch recipe name or a larger system font widened a column beyond a narrow phone. Now repeat(2, minmax(0, 1fr)) with overflow-wrap: anywhere on the card title, and as a safety net overflow-x: clip on pages with the tab bar (clip keeps sticky bars working). New e2e test at 360px with a long title and wide letter spacing fails without the fix. Full-page screenshots of /, a recipe, the week menu and /boek in Chromium, Pixel 7 and iPhone are byte for byte the same as before. Not changed: /boek on a phone was already wider than the screen (the steps run past the paper); it has no tab bar, so the safety net leaves it alone. The debug panel now also shows the widths, the visual viewport scale and the elements that stick out.
 <!-- SECTION:NOTES:END -->

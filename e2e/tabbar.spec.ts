@@ -46,3 +46,34 @@ test("the tab bar stays above the navigation bar while the chin slides away", as
   // Only its position moves with the chin; a changing height would relayout on every scroll.
   expect(withoutChin.bar?.height).toBe(withChin.bar?.height);
 });
+
+// A page wider than the screen makes Chrome on Android enlarge the layout viewport, and the fixed
+// tab bar then sits below what you see. Long Dutch recipe names and larger system fonts on narrow
+// phones did that on the overview.
+test("the overview never gets wider than a narrow phone", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "The overview grid is for small screens");
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/");
+  await expect(page.locator(".card").first()).toBeVisible();
+  await page
+    .locator(".card-title")
+    .first()
+    .evaluate((title) => {
+      title.textContent = "Hutspotmetklapstukenjusvangrootmoeder";
+    });
+  await page.addStyleTag({ content: "body * { letter-spacing: 0.2em !important; }" });
+
+  const widths = await page.evaluate<{ clientWidth: number; scrollWidth: number }>(
+    "({ clientWidth: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth })",
+  );
+  const cards = await page.locator(".card").all();
+  const rights = await Promise.all(
+    cards.map(async (card) => {
+      const box = await card.boundingBox();
+      return box ? box.x + box.width : 0;
+    }),
+  );
+  expect(cards.length).toBeGreaterThan(0);
+  expect(Math.max(...rights)).toBeLessThanOrEqual(widths.clientWidth);
+  expect(widths.scrollWidth).toBeLessThanOrEqual(widths.clientWidth);
+});

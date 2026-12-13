@@ -20,6 +20,8 @@ describe("InsetsDebug", () => {
     expect(panel.textContent).toContain("safe-area-inset-bottom");
     expect(panel.textContent).toContain("innerHeight");
     expect(panel.textContent).toContain("tabbar");
+    expect(panel.textContent).toContain("width scroll / client / inner");
+    expect(panel.textContent).toContain("wider than the page");
     expect(sessionStorage.getItem("recepten-debug-insets")).toBe("1");
   });
 

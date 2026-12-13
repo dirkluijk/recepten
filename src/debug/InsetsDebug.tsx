@@ -25,6 +25,21 @@ function probe(value: string): string {
   return width;
 }
 
+/** The elements that stick out beyond the page width, widest first: "li.card 382". */
+function overflowing(): string {
+  const width = document.documentElement.clientWidth;
+  const wide = [...document.querySelectorAll("body *")]
+    .map((element) => ({ element, right: element.getBoundingClientRect().right }))
+    .filter(({ right }) => right > width + 0.5)
+    .sort((a, b) => b.right - a.right)
+    .slice(0, 3)
+    .map(({ element, right }) => {
+      const name = String((element as HTMLElement).className || "").split(" ")[0];
+      return `${element.tagName.toLowerCase()}${name ? `.${name}` : ""} ${Math.round(right)}`;
+    });
+  return wide.length > 0 ? wide.join(", ") : "none";
+}
+
 function read(): [string, string][] {
   const bar = document.querySelector(".tabbar")?.getBoundingClientRect();
   const viewport = window.visualViewport;
@@ -39,6 +54,15 @@ function read(): [string, string][] {
       "visualViewport",
       viewport ? `${Math.round(viewport.height)} @ ${Math.round(viewport.offsetTop)}` : "none",
     ],
+    [
+      "width scroll / client / inner",
+      `${document.documentElement.scrollWidth} / ${document.documentElement.clientWidth} / ${window.innerWidth}`,
+    ],
+    [
+      "visualViewport width / scale",
+      viewport ? `${Math.round(viewport.width)} / ${viewport.scale.toFixed(3)}` : "none",
+    ],
+    ["wider than the page", overflowing()],
     [
       "scrollY / scrollHeight",
       `${Math.round(window.scrollY)} / ${document.documentElement.scrollHeight}`,
