@@ -1,5 +1,6 @@
 import { app } from "./app.ts";
 import { moveToAppHost } from "./host.ts";
+import { sendDueReminders } from "./reminders.ts";
 import { recipePage } from "./share.ts";
 
 const recipePath = /^\/recept\/([^/]+)\/?$/;
@@ -17,5 +18,9 @@ export default {
       return env.ASSETS.fetch(request);
     }
     return app.fetch(request, env, ctx);
+  },
+  // Hourly; each device's reminder hour is checked in Europe/Amsterdam time (worker/reminders.ts).
+  scheduled: (controller, env, ctx) => {
+    ctx.waitUntil(sendDueReminders(env, new Date(controller.scheduledTime)));
   },
 } satisfies ExportedHandler<Env>;

@@ -1,5 +1,5 @@
 import { buildPushPayload } from "@block65/webcrypto-web-push";
-import { deleteDeviceById, type PushDevice } from "./db/push.ts";
+import type { PushDevice } from "./db/push.ts";
 
 /** What the service worker shows (public/push-sw.js). */
 export interface PushNotice {
@@ -13,8 +13,8 @@ export interface PushNotice {
 export type PushResult = "sent" | "gone" | "failed";
 
 /**
- * Encrypts and posts one notice to a device. A device the push service no longer knows (404 or
- * 410) is removed, so a reinstalled app or revoked permission cleans itself up.
+ * Encrypts and posts one notice to a device. "gone" means the push service no longer knows it
+ * (404 or 410, a reinstalled app or revoked permission): the caller removes the device.
  */
 export async function sendPush(
   env: Env,
@@ -39,10 +39,7 @@ export async function sendPush(
     },
   );
   const response = await fetch(device.endpoint, payload);
-  if (response.status === 404 || response.status === 410) {
-    await deleteDeviceById(env.DB, device.id);
-    return "gone";
-  }
+  if (response.status === 404 || response.status === 410) return "gone";
   if (!response.ok) {
     console.warn("push failed", response.status, new URL(device.endpoint).hostname);
     return "failed";

@@ -62,7 +62,7 @@ import {
   putTheme,
   putWeek,
 } from "./db/menu.ts";
-import { deleteDevice, findDevice, saveDevice } from "./db/push.ts";
+import { deleteDevice, deleteDeviceById, findDevice, saveDevice } from "./db/push.ts";
 import { getRecipe, listChapters, listLabels, listRecipes } from "./db/recipes.ts";
 import { createUnit, deleteUnit, listUnits, reorderUnits, updateUnit } from "./db/units.ts";
 import { isAllowedHost } from "./host.ts";
@@ -273,6 +273,7 @@ app.post("/push/devices/test", async (c) => {
     60,
   );
   if (result === "gone") {
+    await deleteDeviceById(c.env.DB, device.id);
     return c.json(
       { error: "Dit apparaat is niet meer aangemeld. Zet de herinnering opnieuw aan." },
       410,

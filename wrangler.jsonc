@@ -20,6 +20,8 @@
   // workers.dev stays on only to redirect to the custom domain; no preview URLs.
   "workers_dev": true,
   "preview_urls": false,
+  // Freezer reminders: one hourly run checks every device's own hour (worker/reminders.ts).
+  "triggers": { "crons": ["0 * * * *"] },
   "observability": {
     "enabled": true
   },
