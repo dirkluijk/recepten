@@ -4019,16 +4019,15 @@ body:not(:has(.tabbar)) .install-card {
 @media (min-width: 720px) {
   .wide-greeting {
     display: block;
-    margin: 0 0 var(--space-4);
+    margin: 18px 0 0;
     padding: 0 var(--space-5);
     font-family: var(--font-display);
-    font-size: var(--text-xl);
-    font-weight: 600;
-    line-height: var(--leading-tight);
-    color: var(--color-text);
+    font-size: 15px;
+    font-style: italic;
+    color: var(--color-text-muted);
   }
 
-  .wide-greeting span {
-    color: var(--color-text-muted);
+  .wide-greeting + .results-head {
+    margin-top: 2px;
   }
 }
