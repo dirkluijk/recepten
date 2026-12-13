@@ -1,10 +1,10 @@
 ---
 id: TASK-39
 title: Show what is planned per day in Zet op het weekmenu
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-13T18:20:54Z'
-updated_date: '2026-12-13T18:23:11Z'
+updated_date: '2026-12-13T18:24:46Z'
 labels:
   - weekmenu
 dependencies: []
