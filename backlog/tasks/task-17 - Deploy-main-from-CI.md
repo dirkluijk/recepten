@@ -4,7 +4,7 @@ title: Deploy main from CI
 status: To Do
 assignee: []
 created_date: '2026-12-12T19:28:39Z'
-updated_date: '2026-12-13T20:04:05Z'
+updated_date: '2026-12-13T20:05:23Z'
 labels:
   - deploy
 dependencies:
@@ -21,7 +21,7 @@ Split from TASK-10 AC 3: deploy main from GitHub Actions after the checks pass, 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 A GitHub Actions job deploys main after lint, typecheck, test, build and e2e pass
-- [ ] #2 It uses an account-owned Cloudflare API token with Workers Editor on this Worker, D1 Editor on its database and Workers Routes Write on its zone, stored as a secret of the production environment
+- [ ] #2 It uses an account-owned Cloudflare API token with Workers Editor on the recepten Worker, D1 Editor on the recepten database and Zone Workers Routes Edit on dirkluijk.nl, stored as a secret of the production environment
 - [x] #3 Remote D1 migrations run before the deploy
 - [x] #4 No account id or token is committed
 <!-- AC:END -->
@@ -36,4 +36,6 @@ Deploy from a clean worktree (agreed 2026-12-13): the deployer keeps ~/workspace
 CI deploy (2026-12-13): a deploy job in .github/workflows/ci.yml, only on a push to main, needs check and e2e, environment production (limited to main) with the secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID. Steps: npm ci, npm run db:migrate:remote, npm run deploy, then a smoke check that health answers 200 and the live bundle holds the commit's short sha (the version line). Without the secrets the job skips with a notice. Permissions stay contents: read; the deploy checkout does not keep credentials. Cancelling: the workflow's concurrency group now cancels only pull request runs; a run on main is never cancelled once it started, so its deploy never stops halfway, and a newer push waits and replaces any run still waiting. The deploy job has its own group deploy-production with cancel-in-progress false. A separate workflow on workflow_run was the other option; it was dropped because zizmor flags workflow_run as a dangerous trigger and the single workflow keeps needs: [check, e2e] literal. Actions stay on major tags like the rest of the workflow. Token (account-owned): Workers Editor on the recepten Worker, D1 Editor on the recepten database, Zone Workers Routes Write on dirkluijk.nl; no R2, Workers AI, KV or membership rights, because deploying with bindings only needs Editor on the Worker (developers.cloudflare.com/workers/authorization). This replaces the one-deployer rule above: nobody deploys by hand any more, except in an emergency. Because migrations and server code go live as soon as they land on main, Nora reviews server code, migrations and private endpoints before the push to main.
 
 Review (Nora, full) of 8df2d37: the workflow is fine. Important point, fixed: AC 1 and 2 are unchecked until Dirk has created the production environment with its two secrets and a first deploy from CI has run green; AC 2 now names the chosen token scope. Merge only after the environment and the token exist, otherwise the deploy job skips with a notice, the run stays green and main is not live. Suggestions, not done: make the skip a ::warning:: instead of a ::notice::, and note in the README that deploy-production only serializes deploys; re-running an older run on main by hand would deploy older code over newer.
+
+Second round (Vera): the skip without secrets is now a ::warning::, the README says not to re-run an older run on main, and AC 2 names Zone Workers Routes Edit, the dashboard's name for Workers Routes Write. Order: Dirk first creates the production environment with both secrets, then the branch goes to main. Until the first green deploy from CI, the one-deployer rule stays and Dave is the deployer.
 <!-- SECTION:NOTES:END -->

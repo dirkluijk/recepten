@@ -92,12 +92,13 @@ Every push to `main` deploys itself. The `deploy` job in `.github/workflows/ci.y
 `check` and `e2e` pass: it applies the remote D1 migrations, runs `npm run deploy` and checks that
 https://recepten.dirkluijk.nl answers and serves a bundle with the commit's short sha (the version
 line on the Mijn page). A CI run on `main` is never cancelled once it started, so a deploy never
-stops halfway; a newer push waits and replaces any run still waiting.
+stops halfway; a newer push waits and replaces any run still waiting. Do not re-run an older run
+on `main`: it would deploy older code over newer.
 
 The job uses the GitHub environment `production`, limited to `main`, with two secrets:
 `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Without them the job skips the deploy. The
 token is an account-owned API token with Workers Editor on the `recepten` Worker, D1 Editor on the
-`recepten` database and Zone Workers Routes Write on `dirkluijk.nl`.
+`recepten` database and Zone Workers Routes Edit on `dirkluijk.nl`.
 
 A migration therefore runs on production as soon as its commit lands on `main`: get the review
 first. By hand, with a local `wrangler login`:
