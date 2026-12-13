@@ -92,15 +92,7 @@ function MenuWeekView({ onUnauthorized }: { onUnauthorized: () => void }) {
   const [next, setNext] = useState<MenuWeek | null>(null);
   const { online } = useOffline();
   const book = useBook();
-  const titles = useMemo(
-    () =>
-      new Set(
-        (book.status === "ready" ? book.recipes : []).map((recipe) =>
-          recipe.title.trim().toLowerCase(),
-        ),
-      ),
-    [book],
-  );
+  const titles = useRecipeTitles();
 
   const reload = useCallback(async () => {
     try {
@@ -218,6 +210,20 @@ const sourceIcons = { idea: Lightbulb, easy: Smile, freezer: Snowflake };
 function dishIcon(dish: MenuDish, fallback: typeof Utensils) {
   const Icon = dish.source ? sourceIcons[dish.source.kind] : fallback;
   return <Icon {...iconProps} size={15} />;
+}
+
+/** The book's recipe titles in lower case, to know whether an idea became a recipe. */
+export function useRecipeTitles(): Set<string> {
+  const book = useBook();
+  return useMemo(
+    () =>
+      new Set(
+        (book.status === "ready" ? book.recipes : []).map((recipe) =>
+          recipe.title.trim().toLowerCase(),
+        ),
+      ),
+    [book],
+  );
 }
 
 /** "Maak er een recept van" under an eaten idea, until the book has a recipe with that title. */

@@ -35,7 +35,12 @@ function serve() {
                     text: "Linzencurry",
                     url: null,
                   },
-                  { recipe: null, text: "Naan", url: "https://example.test/naan" },
+                  {
+                    recipe: null,
+                    text: "Naan",
+                    url: "https://example.test/naan",
+                    source: { kind: "idea", id: 5 },
+                  },
                 ],
               },
               {
@@ -93,7 +98,12 @@ describe("HistoryPage", () => {
     const week = await screen.findByRole("region", { name: "Week 49" });
     expect(within(week).getByText("30 november t/m 6 december")).toBeDefined();
     const lines = within(week).getAllByRole("listitem");
-    expect(lines[0]?.textContent).toBe("DiLinzencurry, Naan · example.test");
+    expect(lines[0]?.textContent).toBe("DiLinzencurry, Naan · example.testMaak er een recept van");
+    expect(
+      within(lines[0] as HTMLElement)
+        .getByRole("link", { name: "Maak er een recept van" })
+        .getAttribute("href"),
+    ).toBe("/nieuw?titel=Naan&link=https%3A%2F%2Fexample.test%2Fnaan");
     expect(
       within(lines[0] as HTMLElement)
         .getByRole("link", { name: "Linzencurry" })

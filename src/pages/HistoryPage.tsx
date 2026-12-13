@@ -1,4 +1,4 @@
-import { Calendar, ChevronLeft, ChevronRight } from "lucide-react";
+import { Calendar, ChevronLeft, ChevronRight, NotebookPen } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import type { HouseholdMember, MenuDay } from "../../shared/types.ts";
@@ -19,7 +19,7 @@ import {
   today,
   weekRange,
 } from "../menu/format.ts";
-import { MenuPage } from "./MenuPage.tsx";
+import { MenuPage, toRecipeHref, useRecipeTitles } from "./MenuPage.tsx";
 
 interface Loaded {
   household: HouseholdMember[];
@@ -48,6 +48,7 @@ function History() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreFailed, setMoreFailed] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
+  const titles = useRecipeTitles();
   const end = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -129,6 +130,7 @@ function History() {
                   day={day}
                   household={loaded.household}
                   current={day.date === jump}
+                  titles={titles}
                 />
               ))}
             </ul>
@@ -170,12 +172,18 @@ function HistoryLine({
   day,
   household,
   current,
+  titles,
 }: {
   day: MenuDay;
   household: HouseholdMember[];
   current: boolean;
+  titles: Set<string>;
 }) {
   const people = eaters(day, household);
+  const toRecipe = day.dishes.flatMap((dish) => {
+    const href = toRecipeHref(dish, day.date, titles);
+    return href ? [href] : [];
+  });
   return (
     <li aria-current={current ? "date" : undefined} data-current={current || undefined}>
       <b>{shortDay(day.date)}</b>
@@ -207,6 +215,12 @@ function HistoryLine({
               </span>
             );
           })}
+          {toRecipe.map((href) => (
+            <Link key={href} to={href} className="to-recipe">
+              <NotebookPen {...iconProps} size={14} />
+              Maak er een recept van
+            </Link>
+          ))}
         </span>
       )}
     </li>
