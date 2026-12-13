@@ -12,7 +12,7 @@ import {
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import type { MenuDay, MenuDish, MenuWeek, Recipe } from "../../shared/types.ts";
-import { addWeeks, isoWeekOf, parseIsoWeek, weekNumber } from "../../shared/week.ts";
+import { addWeeks, isoWeekOf, parseIsoWeek, weekDates, weekNumber } from "../../shared/week.ts";
 import { useEditor } from "../auth/editor.tsx";
 import { iconProps } from "../components/icons.ts";
 import { ListSkeleton, LoadFailed } from "../components/States.tsx";
@@ -149,11 +149,9 @@ function MenuWeekView({ onUnauthorized }: { onUnauthorized: () => void }) {
       <main className="menu">
         <h1>Weekmenu</h1>
         <MenuTabs />
-        {load.status === "ready" && (
-          <p className="menu-range">
-            Week {weekNumber(week)} · {weekRange(load.menu.days.map((day) => day.date))}
-          </p>
-        )}
+        <p className="menu-range">
+          Week {weekNumber(week)} · {weekRange(weekDates(week))}
+        </p>
         <fieldset className="segmented menu-switch">
           <legend className="visually-hidden">Week</legend>
           <button

@@ -97,6 +97,15 @@ describe("week menu while it loads", () => {
     expect(document.querySelector(".skeleton-photo")).toBeNull();
     expect(screen.getByRole("navigation", { name: "Menu" })).toBeDefined();
   });
+
+  it("shows the week label before the week loads, so the switch does not move", () => {
+    vi.stubGlobal("fetch", () => new Promise(() => {}));
+    renderApp("/weekmenu?week=2026-W50", undefined, { editor: "editor" });
+
+    const label = document.querySelector(".menu-range");
+    expect(label?.textContent).toBe("Week 50 · 7 t/m 13 december");
+    expect(label?.nextElementSibling?.classList.contains("menu-switch")).toBe(true);
+  });
 });
 
 describe("MenuPage", () => {
