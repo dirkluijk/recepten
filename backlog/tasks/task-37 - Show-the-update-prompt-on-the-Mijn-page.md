@@ -1,10 +1,10 @@
 ---
 id: TASK-37
 title: Show the update prompt on the Mijn page
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-13T08:34:13Z'
-updated_date: '2026-12-13T08:34:54Z'
+updated_date: '2026-12-13T08:40:24Z'
 labels:
   - app
 dependencies: []
@@ -29,4 +29,6 @@ UpdatePrompt hides 'Nieuwe versie beschikbaar' on /beheer, because that used to 
 
 <!-- SECTION:NOTES:BEGIN -->
 /beheer is out of the route regex in UpdatePrompt; /nieuw, /recept/:slug/bewerken and /recept/:slug/koken still wait. A small hold store (src/offline/hold.ts, useHoldUpdate/useUpdateHeld) lets a form hold the prompt while it has unsaved input: the chapter, label, unit and day theme rows while changed, the new chapter, label and unit forms while something is typed, and AiPhoto while a candidate is open or a generation runs. The theme switch, account and Wat is er nieuw rows save at once and hold nothing. Tests: UpdatePrompt shows on /beheer and waits while held; ManagePage holds while a chapter row or the new chapter field has input and releases when it is back to saved.
+
+Live in version e33d14e4 (main 2ef475f) on 2026-12-13 09:40 (08:40 UTC); first went out in f38c1bac at 09:38.
 <!-- SECTION:NOTES:END -->
