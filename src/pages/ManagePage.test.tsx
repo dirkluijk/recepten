@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { isUpdateHeld } from "../offline/hold.ts";
 import { renderApp } from "../test/render.tsx";
 
 afterEach(() => {
@@ -8,6 +9,22 @@ afterEach(() => {
 });
 
 describe("ManagePage", () => {
+  it("holds the update prompt only while a row or new item has unsaved input", async () => {
+    renderApp("/beheer", undefined, { editor: "editor" });
+    expect(isUpdateHeld()).toBe(false);
+
+    const name = screen.getByLabelText("Naam van Desserts");
+    await userEvent.type(name, "!");
+    expect(isUpdateHeld()).toBe(true);
+    await userEvent.type(name, "{Backspace}");
+    expect(isUpdateHeld()).toBe(false);
+
+    await userEvent.type(screen.getByLabelText("Nieuw hoofdstuk"), "Bijgerechten");
+    expect(isUpdateHeld()).toBe(true);
+    await userEvent.clear(screen.getByLabelText("Nieuw hoofdstuk"));
+    expect(isUpdateHeld()).toBe(false);
+  });
+
   it("switches between light, dark and the system theme", async () => {
     vi.stubGlobal("fetch", async () => new Response("{}", { status: 200 }));
     renderApp("/beheer", undefined, { editor: "editor" });

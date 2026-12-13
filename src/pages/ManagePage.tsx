@@ -15,6 +15,7 @@ import { TopBar } from "../components/TopBar.tsx";
 import { useBook, useReloadBook } from "../data/book.tsx";
 import { modeOf, modeTexts } from "../lib/chapterMode.ts";
 import { useOffline } from "../offline/context.ts";
+import { useHoldUpdate } from "../offline/hold.ts";
 import { OfflineBanner } from "../offline/OfflineStatus.tsx";
 import { WhatsNewRow } from "../whatsnew/WhatsNew.tsx";
 import { ManagePhotos } from "./ManagePhotos.tsx";
@@ -238,6 +239,7 @@ function ChapterRow({
   const [mode, setMode] = useState(modeOf(chapter));
   const [confirm, setConfirm] = useState(false);
   const changed = name !== chapter.name || color !== chapter.color || mode !== modeOf(chapter);
+  useHoldUpdate(changed);
 
   return (
     <li>
@@ -288,6 +290,7 @@ function NewChapter({ online, onAdd }: { online: boolean; onAdd: (body: ChapterI
   const [name, setName] = useState("");
   const [color, setColor] = useState<ChapterInput["color"]>("indigo");
   const [mode, setMode] = useState<ChapterMode>("bereiden");
+  useHoldUpdate(name.trim() !== "");
   return (
     <form
       className="manage-new"
@@ -359,6 +362,7 @@ function LabelRow({
   const [confirm, setConfirm] = useState(false);
   const changed =
     name !== label.name || icon !== label.icon || allowsPossible !== label.allowsPossible;
+  useHoldUpdate(changed);
 
   return (
     <li>
@@ -407,6 +411,7 @@ function LabelRow({
 function NewLabel({ online, onAdd }: { online: boolean; onAdd: (body: LabelInput) => void }) {
   const [name, setName] = useState("");
   const [icon, setIcon] = useState("leaf");
+  useHoldUpdate(name.trim() !== "");
   return (
     <form
       className="manage-new"

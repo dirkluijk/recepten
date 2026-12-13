@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { type Offline, OfflineContext } from "./context.ts";
+import { useHoldUpdate } from "./hold.ts";
 import { UpdatePrompt } from "./UpdatePrompt.tsx";
 
 function renderAt(path: string, available: boolean, apply = vi.fn()) {
@@ -20,6 +21,11 @@ function renderAt(path: string, available: boolean, apply = vi.fn()) {
     </MemoryRouter>,
   );
   return apply;
+}
+
+function Dirty({ active }: { active: boolean }) {
+  useHoldUpdate(active);
+  return null;
 }
 
 describe("UpdatePrompt", () => {
@@ -47,7 +53,7 @@ describe("UpdatePrompt", () => {
     expect(apply).not.toHaveBeenCalled();
   });
 
-  it.each(["/nieuw", "/recept/appeltaartje/bewerken", "/beheer", "/recept/appeltaartje/koken"])(
+  it.each(["/nieuw", "/recept/appeltaartje/bewerken", "/recept/appeltaartje/koken"])(
     "waits while editing on %s",
     (path) => {
       renderAt(path, true);
@@ -55,4 +61,32 @@ describe("UpdatePrompt", () => {
       expect(screen.queryByText("Nieuwe versie beschikbaar")).toBeNull();
     },
   );
+
+  it("shows on the Mijn page", () => {
+    renderAt("/beheer", true);
+
+    expect(screen.getByText("Nieuwe versie beschikbaar")).toBeDefined();
+  });
+
+  it("waits while a form holds unsaved input", () => {
+    const value: Offline = {
+      state: "ready",
+      online: true,
+      progress: { done: 1, total: 1 },
+      update: { available: true, apply: vi.fn() },
+    };
+    const tree = (active: boolean) => (
+      <MemoryRouter initialEntries={["/beheer"]}>
+        <OfflineContext value={value}>
+          <Dirty active={active} />
+          <UpdatePrompt />
+        </OfflineContext>
+      </MemoryRouter>
+    );
+    const { rerender } = render(tree(true));
+    expect(screen.queryByText("Nieuwe versie beschikbaar")).toBeNull();
+
+    rerender(tree(false));
+    expect(screen.getByText("Nieuwe versie beschikbaar")).toBeDefined();
+  });
 });

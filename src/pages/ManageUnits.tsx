@@ -4,6 +4,7 @@ import type { UnitBody } from "../../shared/schema.ts";
 import type { Unit, UnitKind } from "../../shared/types.ts";
 import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
 import { iconProps } from "../components/icons.ts";
+import { useHoldUpdate } from "../offline/hold.ts";
 
 const kinds: { value: UnitKind | ""; name: string }[] = [
   { value: "", name: "Geen soort" },
@@ -114,6 +115,7 @@ function UnitRow({
   const [kind, setKind] = useState(unit.kind);
   const [confirm, setConfirm] = useState(false);
   const changed = name !== unit.name || plural !== unit.plural || kind !== unit.kind;
+  useHoldUpdate(changed);
   const used = unit.usage > 0;
 
   return (
@@ -190,6 +192,7 @@ function NewUnit({ online, onAdd }: { online: boolean; onAdd: (body: UnitBody) =
   const [name, setName] = useState("");
   const [plural, setPlural] = useState("");
   const [kind, setKind] = useState<UnitKind | null>(null);
+  useHoldUpdate(name.trim() !== "" || plural.trim() !== "");
   return (
     <form
       className="manage-new"

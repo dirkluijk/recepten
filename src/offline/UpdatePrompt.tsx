@@ -3,17 +3,20 @@ import { useState } from "react";
 import { useLocation } from "react-router";
 import { iconProps } from "../components/icons.ts";
 import { useOffline } from "./context.ts";
+import { useUpdateHeld } from "./hold.ts";
 
-// Reloading would throw away an unsaved recipe, so the prompt waits until the editor is closed.
-const editing = /^\/(nieuw|beheer|recept\/[^/]+\/(bewerken|koken))\/?$/;
+// Reloading would throw away an unsaved recipe or the cook progress, so the prompt waits until
+// those are closed. Other pages hold it only while a form has unsaved input (./hold.ts).
+const editing = /^\/(nieuw|recept\/[^/]+\/(bewerken|koken))\/?$/;
 
 /** Shows that a new version of the app is waiting; it only reloads when asked. */
 export function UpdatePrompt() {
   const { update } = useOffline();
   const { pathname } = useLocation();
   const [later, setLater] = useState(false);
+  const held = useUpdateHeld();
 
-  if (!update.available || later || editing.test(pathname)) {
+  if (!update.available || later || held || editing.test(pathname)) {
     return null;
   }
   return (

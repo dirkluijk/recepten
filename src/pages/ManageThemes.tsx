@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { DayTheme } from "../../shared/types.ts";
+import { useHoldUpdate } from "../offline/hold.ts";
 
 const weekdays = ["Maandag", "Dinsdag", "Woensdag", "Donderdag", "Vrijdag", "Zaterdag", "Zondag"];
 
@@ -60,6 +61,7 @@ function ThemeRow({
   const [emoji, setEmoji] = useState(theme?.emoji ?? "");
   const [name, setName] = useState(theme?.name ?? "");
   const changed = emoji !== (theme?.emoji ?? "") || name !== (theme?.name ?? "");
+  useHoldUpdate(changed);
   return (
     <li className="theme-row">
       <span className="theme-weekday">{weekday}</span>

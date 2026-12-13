@@ -3,6 +3,7 @@ import { useId, useState } from "react";
 import type { Recipe } from "../../shared/types.ts";
 import { iconProps } from "../components/icons.ts";
 import { useReloadBook } from "../data/book.tsx";
+import { useHoldUpdate } from "../offline/hold.ts";
 
 interface Usage {
   remaining: number;
@@ -49,6 +50,7 @@ export function AiPhoto({
   const [error, setError] = useState<string | null>(null);
   const [usage, setUsage] = useState<Usage | null>(null);
   const [hint, setHint] = useState("");
+  useHoldUpdate(candidate !== null || busy !== null);
   const hintId = useId();
   const strongerHintId = useId();
 
