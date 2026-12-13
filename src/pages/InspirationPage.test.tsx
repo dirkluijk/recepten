@@ -158,11 +158,13 @@ describe("InspirationPage", () => {
     );
   });
 
-  it("asks visitors to log in", () => {
+  it("asks visitors to log in and brings them back here", async () => {
     const calls = serve(ideas());
-    renderApp("/weekmenu/inspiratie", undefined, { editor: "anonymous" });
+    const requestEdit = vi.fn();
+    renderApp("/weekmenu/inspiratie", undefined, { editor: "anonymous", requestEdit });
 
-    expect(screen.getByRole("button", { name: "Log in" })).toBeDefined();
+    await userEvent.click(screen.getByRole("button", { name: "Log in" }));
+    expect(requestEdit).toHaveBeenCalledWith("/weekmenu/inspiratie");
     expect(calls).toHaveLength(0);
   });
 });

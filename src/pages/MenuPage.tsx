@@ -61,13 +61,18 @@ export function MenuPage() {
 
 export function MenuLogin() {
   const { requestEdit } = useEditor();
+  const location = useLocation();
   return (
     <div className="page">
       <TopBar />
       <main className="auth-page">
         <h1>Weekmenu</h1>
         <p>Het weekmenu is alleen voor ons tweeën. Log in om het te zien.</p>
-        <button type="button" className="button primary" onClick={() => requestEdit("/weekmenu")}>
+        <button
+          type="button"
+          className="button primary"
+          onClick={() => requestEdit(`${location.pathname}${location.search}`)}
+        >
           Log in
         </button>
       </main>

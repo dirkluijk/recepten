@@ -47,9 +47,15 @@ function Freezer() {
   const removal = useRef<{ item: FreezerItem; timer: number } | null>(null);
   const { online } = useOffline();
 
+  // Counts are saved one after the other per item; while any is underway, a reload only
+  // refreshes the offline copy and leaves the counts on screen alone.
+  const saving = useRef(new Map<number, Promise<void>>());
+  const pending = useRef(0);
+
   const reload = useCallback(async () => {
     try {
       const loaded = await fetchFreezer();
+      if (pending.current > 0) return;
       // An item that is "op" stays away until its removal went through or was undone.
       setItems(loaded.filter((item) => item.id !== removal.current?.item.id));
     } catch (problem) {
@@ -118,13 +124,21 @@ function Freezer() {
     }
     const updated = { ...item, count };
     replace(updated);
-    try {
-      await saveFreezerItem(item.id, toBody(updated));
-      void reload();
-    } catch (problem) {
-      replace(item);
-      setError(problem instanceof Error ? problem.message : "Opslaan lukt niet.");
-    }
+    pending.current += 1;
+    const previous = saving.current.get(item.id) ?? Promise.resolve();
+    const next = previous
+      .then(() => saveFreezerItem(item.id, toBody(updated)))
+      .then(
+        () => {},
+        (problem: unknown) => {
+          setError(problem instanceof Error ? problem.message : "Opslaan lukt niet.");
+        },
+      );
+    saving.current.set(item.id, next);
+    await next;
+    pending.current -= 1;
+    if (saving.current.get(item.id) === next) saving.current.delete(item.id);
+    if (pending.current === 0) void reload();
   };
 
   const undo = () => {

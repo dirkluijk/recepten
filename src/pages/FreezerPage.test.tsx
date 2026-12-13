@@ -78,6 +78,41 @@ describe("FreezerPage", () => {
     expect(screen.getByText("3 zakken")).toBeDefined();
   });
 
+  it("saves fast taps one after the other and keeps the count on screen", async () => {
+    const calls = serve(items());
+    let active = 0;
+    let overlap = false;
+    const fetch = globalThis.fetch;
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
+      if (init.method !== "PUT") return fetch(url, init);
+      active += 1;
+      overlap ||= active > 1;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      active -= 1;
+      return fetch(url, init);
+    });
+    renderApp("/weekmenu/vriezer", undefined, { editor: "editor" });
+    const more = await screen.findByRole("button", { name: "Meer Boontjes" });
+
+    await userEvent.click(more);
+    await userEvent.click(more);
+    await userEvent.click(more);
+    expect(screen.getByText("5 zakken")).toBeDefined();
+
+    await waitFor(() =>
+      expect(
+        calls
+          .filter((call) => call.method === "PUT")
+          .map((call) => (call.body as { count: number }).count),
+      ).toEqual([3, 4, 5]),
+    );
+    expect(overlap).toBe(false);
+    await waitFor(() =>
+      expect(calls.filter((call) => call.method === "GET").length).toBeGreaterThan(1),
+    );
+    expect(screen.getByText("5 zakken")).toBeDefined();
+  });
+
   it("removes an item after the last one is used, unless undone", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const calls = serve(items());

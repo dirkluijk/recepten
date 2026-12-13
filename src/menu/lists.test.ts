@@ -34,6 +34,15 @@ describe("parseIdeaLines", () => {
   });
 });
 
+describe("parseIdeaLines with a broken link", () => {
+  it("keeps a line whose link is not a real address as text", () => {
+    expect(parseIdeaLines("http://[\nPho http://[x")).toEqual([
+      { text: "http://[", url: null },
+      { text: "Pho http://[x", url: null },
+    ]);
+  });
+});
+
 describe("parseFreezerLines", () => {
   it("reads a name with a count and a unit", () => {
     expect(parseFreezerLines("boontjes 2 zakken\nBladerdeeg 3 plakjes")).toEqual([

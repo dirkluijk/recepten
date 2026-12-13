@@ -19,12 +19,23 @@ function lines(text: string): string[] {
     .filter((line) => line.length > 0);
 }
 
+function hostname(url: string): string | null {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "") || null;
+  } catch {
+    return null;
+  }
+}
+
 export function parseIdeaLines(text: string): { text: string; url: string | null }[] {
   return lines(text).map((line) => {
     const url = /https?:\/\/\S+/.exec(line)?.[0] ?? null;
     if (!url) return { text: line, url: null };
     const rest = line.replace(url, "").replace(/\s+/g, " ").trim();
-    return { text: rest || new URL(url).hostname.replace(/^www\./, ""), url };
+    const host = hostname(url);
+    // Not a link after all ("http://["): keep the line as text.
+    if (!host) return { text: line, url: null };
+    return { text: rest || host, url };
   });
 }
 
