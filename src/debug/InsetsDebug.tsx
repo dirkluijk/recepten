@@ -84,7 +84,7 @@ export function InsetsDebug() {
       window.visualViewport?.removeEventListener("resize", update);
       window.visualViewport?.removeEventListener("scroll", update);
     };
-  }, [on, pathname]);
+  }, [on]);
 
   if (!on) return null;
   return (
