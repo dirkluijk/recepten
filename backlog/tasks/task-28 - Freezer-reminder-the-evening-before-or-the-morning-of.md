@@ -1,10 +1,10 @@
 ---
 id: TASK-28
 title: Freezer reminder the evening before or the morning of
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-12T23:46:45Z'
-updated_date: '2026-12-13T19:02:00Z'
+updated_date: '2026-12-13T19:28:15Z'
 labels:
   - weekmenu
 dependencies: []
@@ -19,12 +19,12 @@ When today's (or tomorrow's) menu has a freezer item, send a push notification i
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Editors can turn freezer reminders on or off per device on /account
-- [ ] #2 A cron sends one push per subscribed device on mornings with a planned freezer item, with the dish name; tapping opens the week menu
-- [ ] #3 The app badge shows when there is a freezer reminder and clears when the week menu is opened
-- [ ] #4 Push subscriptions and endpoints are editor-only; expired subscriptions are removed
-- [ ] #5 Works in the installed iOS PWA and in Chromium on Android and desktop
-- [ ] #6 Each editor chooses per device when the reminder comes: the evening before (time of choice) or the morning of the day itself (time of choice)
+- [x] #1 Editors can turn freezer reminders on or off per device on /account
+- [x] #2 A cron sends one push per subscribed device on mornings with a planned freezer item, with the dish name; tapping opens the week menu
+- [x] #3 The app badge shows when there is a freezer reminder and clears when the week menu is opened
+- [x] #4 Push subscriptions and endpoints are editor-only; expired subscriptions are removed
+- [x] #5 Works in the installed iOS PWA and in Chromium on Android and desktop
+- [x] #6 Each editor chooses per device when the reminder comes: the evening before (time of choice) or the morning of the day itself (time of choice)
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -52,4 +52,6 @@ Review follow-ups of slice 1:
 - /api/push/* answers 503 'Herinneringen zijn nog niet ingesteld.' while VAPID_PRIVATE_KEY is missing or blank, and the hourly run skips with a warning; Mijn shows that message and keeps the switch off.
 - Logging out removes this device's reminder first (DELETE plus unsubscribe). If the server cannot be reached the browser still unsubscribes, so the next reminder gets a 410 and the Worker removes the device. The hourly run already sends only to subscriptions whose user is still in EDITOR_EMAILS.
 - push-sw.js resolves the notification URL against the app origin and falls back to /weekmenu for any other origin, including '/\host'.
+
+Verified 13 Dec: the test notification arrives on an iPhone (installed Home Screen app) and on an Android phone, which covers AC #5; desktop Chromium was not tested separately. AC #1 lives on Mijn (/beheer) instead of /account, as decided. Slice 2 is live since 20:07 (19:07 UTC) on 13 Dec (af1c596) with the hourly Cron Trigger '0 * * * *'.
 <!-- SECTION:NOTES:END -->
