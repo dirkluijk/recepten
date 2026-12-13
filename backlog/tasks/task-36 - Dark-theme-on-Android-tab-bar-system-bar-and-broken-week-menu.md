@@ -24,6 +24,7 @@ Reported by Mira on a Samsung Android phone with the dark theme (2026-12-13, 09:
 - [x] #4 The tab bar, sticky bars and round buttons use a solid background without backdrop blur
 - [x] #5 Checked with Playwright Android emulation in dark, with reduced motion on and off
 - [x] #6 While the session or the week loads, the week menu keeps its heading, tabs and tab bar and shows list rows instead of a recipe photo placeholder
+- [x] #7 In a Chrome tab the tab bar labels stay above the navigation bar while the address bar and the chin slide away on scroll; iOS Safari and standalone keep their layout
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -40,4 +41,6 @@ Reported by Mira on a Samsung Android phone with the dark theme (2026-12-13, 09:
 - While the session is unknown the tab bar shows Zoeken instead of Weekmenu, because menu access is not known yet. Small, left as is.
 - Review nits (not changed): the page frame (top bar, heading, tabs, tab bar) now lives in both `MenuPage` and `MenuWeekView`, a shared wrapper would keep them in step; the loading state has no Deze week / Volgende week switch, so the page shifts a little once the session is known.
 - Screenshots: mission home, design/android and design/android/standalone.
+- Follow-up from Dirk (Chrome tab, newest version): with edge to edge the chin slides away on scroll and the labels fell under the viewport. The tab bar used `padding-bottom: env(safe-area-inset-bottom)`, a pattern Chrome advises against (it relayouts on every scroll and Chrome then handles the chin differently). Now it follows Chrome's recommendation: sized once for `--safe-bottom-max` (`env(safe-area-max-inset-bottom)`, falling back to `env(safe-area-inset-bottom)`), with only `bottom: calc(env(safe-area-inset-bottom) - max)` following the chin. Where the max inset is unknown (iOS Safari, standalone) the fallback gives bottom 0 and the same height as before; checked in WebKit (iPhone 15 emulation).
+- New e2e test `e2e/tabbar.spec.ts` (mobile project) emulates the insets with the chin and without it, and checks the labels stay above the navigation bar and the bar keeps its height.
 <!-- SECTION:NOTES:END -->

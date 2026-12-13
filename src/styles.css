@@ -67,6 +67,8 @@
 
   --tap-min: 44px;
   --tabbar-height: 64px;
+  /* The most the bottom inset gets, e.g. once Chrome's chin has slid away (Chrome 135+). Elsewhere it is the inset itself. */
+  --safe-bottom-max: env(safe-area-max-inset-bottom, env(safe-area-inset-bottom, 0px));
 
   /* Light and dark tokens resolve through light-dark(); data-theme pins a manual choice. */
   color-scheme: light dark;
@@ -634,12 +636,13 @@ h3 {
   position: fixed;
   left: 0;
   right: 0;
-  bottom: 0;
   z-index: 5;
   display: flex;
   justify-content: space-around;
-  height: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
-  padding: 8px 18px env(safe-area-inset-bottom);
+  /* Sized for the largest inset once; only bottom follows the chin, as Chrome recommends for edge to edge. */
+  bottom: calc(env(safe-area-inset-bottom, 0px) - var(--safe-bottom-max));
+  height: calc(var(--tabbar-height) + var(--safe-bottom-max));
+  padding: 8px 18px var(--safe-bottom-max);
   border-top: 1px solid var(--color-border);
   /* Solid on purpose: a backdrop blur under its own view transition renders as an empty, blurred block on some Android GPUs. */
   background: var(--color-bg);
@@ -664,7 +667,7 @@ h3 {
 }
 
 .page:has(.tabbar) {
-  padding-bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--tabbar-height) + var(--safe-bottom-max));
 }
 
 /* Overview */
