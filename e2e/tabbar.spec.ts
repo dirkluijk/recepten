@@ -10,6 +10,7 @@ async function setInsets(page: Page, bottom: number, bottomMax: number) {
 async function measure(page: Page) {
   const bar = await page.locator(".tabbar").boundingBox();
   const items = await page.locator(".tabbar a, .tabbar button").all();
+  expect(items.length).toBeGreaterThan(0);
   const bottoms = await Promise.all(
     items.map(async (item) => {
       const box = await item.boundingBox();
