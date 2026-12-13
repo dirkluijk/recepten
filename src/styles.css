@@ -3,33 +3,33 @@
   --font-display: "Fraunces Variable", Georgia, serif;
   --font-body: "Inter Variable", system-ui, sans-serif;
 
-  --color-bg: #fbf7f0;
-  --color-surface: #ffffff;
-  --color-surface-sunken: #f3ece1;
-  --color-surface-tint: #f6eedf;
-  --color-linen: #efe7da;
-  --color-border: #e9e1d4;
-  --color-border-strong: #d6cdbf;
-  --color-text: #211c17;
-  --color-text-muted: #5e554b;
-  --color-text-subtle: #7a6f63;
-  --color-accent: #b94b34;
-  --color-accent-hover: #a33f2a;
-  --color-on-accent: #ffffff;
-  --color-success: #3f7a3b;
-  --color-success-bg: #eaf2e6;
-  --color-danger: #b3261e;
-  --color-danger-bg: #fce8e6;
-  --color-scrim: rgb(33 28 23 / 0.38);
+  --color-bg: light-dark(#fbf7f0, #16130f);
+  --color-surface: light-dark(#ffffff, #201c17);
+  --color-surface-sunken: light-dark(#f3ece1, #110f0c);
+  --color-surface-tint: light-dark(#f6eedf, #2a241d);
+  --color-linen: light-dark(#efe7da, #2c261f);
+  --color-border: light-dark(#e9e1d4, #363028);
+  --color-border-strong: light-dark(#d6cdbf, #4b4339);
+  --color-text: light-dark(#211c17, #f1ebe1);
+  --color-text-muted: light-dark(#5e554b, #c4b9aa);
+  --color-text-subtle: light-dark(#7a6f63, #a39788);
+  --color-accent: light-dark(#b94b34, #ec8466);
+  --color-accent-hover: light-dark(#a33f2a, #f39a7e);
+  --color-on-accent: light-dark(#ffffff, #1b1611);
+  --color-success: light-dark(#3f7a3b, #8fc98a);
+  --color-success-bg: light-dark(#eaf2e6, #1d2a1b);
+  --color-danger: light-dark(#b3261e, #f2958b);
+  --color-danger-bg: light-dark(#fce8e6, #381e1a);
+  --color-scrim: light-dark(rgb(33 28 23 / 0.38), rgb(0 0 0 / 0.6));
 
-  --chapter-terracotta: #c8553d;
-  --chapter-saffron: #d99a1e;
-  --chapter-herb: #4f8a4b;
-  --chapter-plum: #b04a78;
-  --chapter-teal: #25808f;
-  --chapter-indigo: #5a5ba8;
-  --chapter-olive: #7f7a2e;
-  --chapter-blue: #3f6fa8;
+  --chapter-terracotta: light-dark(#c8553d, #e57f66);
+  --chapter-saffron: light-dark(#d99a1e, #e6b34f);
+  --chapter-herb: light-dark(#4f8a4b, #83bf7e);
+  --chapter-plum: light-dark(#b04a78, #dc84ad);
+  --chapter-teal: light-dark(#25808f, #5fb7c4);
+  --chapter-indigo: light-dark(#5a5ba8, #9fa0e6);
+  --chapter-olive: light-dark(#7f7a2e, #bdb65a);
+  --chapter-blue: light-dark(#3f6fa8, #7fa9e0);
 
   --text-xs: 12px;
   --text-sm: 13.5px;
@@ -60,15 +60,16 @@
   --radius-sheet: 26px;
   --radius-pill: 999px;
 
-  --shadow-sm: 0 1px 3px rgb(33 28 23 / 0.08);
-  --shadow-md: 0 8px 24px -8px rgb(33 28 23 / 0.18);
-  --shadow-lg: 0 24px 48px -16px rgb(33 28 23 / 0.28);
-  --focus-ring: 0 0 0 3px rgb(185 75 52 / 0.35);
+  --shadow-sm: 0 1px 3px light-dark(rgb(33 28 23 / 0.08), rgb(0 0 0 / 0.4));
+  --shadow-md: 0 8px 24px -8px light-dark(rgb(33 28 23 / 0.18), rgb(0 0 0 / 0.55));
+  --shadow-lg: 0 24px 48px -16px light-dark(rgb(33 28 23 / 0.28), rgb(0 0 0 / 0.7));
+  --focus-ring: 0 0 0 3px light-dark(rgb(185 75 52 / 0.35), rgb(236 132 102 / 0.45));
 
   --tap-min: 44px;
   --tabbar-height: 64px;
 
-  color-scheme: light;
+  /* Light and dark tokens resolve through light-dark(); data-theme pins a manual choice. */
+  color-scheme: light dark;
   font-family: var(--font-body);
   font-size: var(--text-base);
   line-height: var(--leading-normal);
@@ -76,6 +77,14 @@
   background: var(--color-bg);
   -webkit-font-smoothing: antialiased;
   -webkit-text-size-adjust: 100%;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 [data-color="terracotta"] {
@@ -181,7 +190,7 @@ h3 {
 }
 
 .chip[aria-pressed="true"] .count {
-  color: rgb(255 255 255 / 0.7);
+  color: color-mix(in srgb, var(--color-on-accent) 70%, transparent);
 }
 
 .dot {
@@ -229,7 +238,7 @@ h3 {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: rgb(255 255 255 / 0.94);
+  background: color-mix(in srgb, var(--color-surface) 94%, transparent);
   box-shadow: 0 2px 10px rgb(0 0 0 / 0.12);
 }
 
@@ -620,7 +629,7 @@ h3 {
   height: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
   padding: 8px 18px env(safe-area-inset-bottom);
   border-top: 1px solid var(--color-border);
-  background: rgb(251 247 240 / 0.95);
+  background: color-mix(in srgb, var(--color-bg) 95%, transparent);
   backdrop-filter: blur(8px);
 }
 
@@ -1529,7 +1538,7 @@ h3 {
   align-items: center;
   padding: calc(var(--space-2) + env(safe-area-inset-top)) var(--space-4) var(--space-2);
   border-bottom: 1px solid var(--color-border);
-  background: rgb(251 247 240 / 0.95);
+  background: color-mix(in srgb, var(--color-bg) 95%, transparent);
   backdrop-filter: blur(8px);
 }
 
@@ -2429,7 +2438,7 @@ textarea.auto-grow {
   padding: 10px 16px;
   border-radius: var(--radius-md);
   background: var(--color-text);
-  color: #fff;
+  color: var(--color-on-accent);
   font-size: 14px;
   white-space: nowrap;
   box-shadow: var(--shadow-md);
@@ -2489,6 +2498,7 @@ textarea.auto-grow {
   width: min(210mm, 100%);
   min-height: 297mm;
   padding: 16mm 14mm 12mm 18mm;
+  color-scheme: light;
   background: #fff;
   color: #1a1a1a;
   font-size: 10.5pt;
@@ -2729,6 +2739,11 @@ textarea.auto-grow {
 
 @media print {
   :root,
+  :root[data-theme="dark"] {
+    color-scheme: light;
+  }
+
+  :root,
   body {
     background: #fff;
   }
@@ -2780,7 +2795,7 @@ textarea.auto-grow {
   padding: 6px 6px 6px 16px;
   border-radius: var(--radius-md);
   background: var(--color-text);
-  color: #fff;
+  color: var(--color-on-accent);
   font-size: 14px;
   white-space: nowrap;
   box-shadow: var(--shadow-md);
@@ -2800,7 +2815,7 @@ textarea.auto-grow {
   place-items: center;
   width: 36px;
   height: 36px;
-  color: #fff;
+  color: var(--color-on-accent);
 }
 
 @media (min-width: 720px) {
@@ -3474,11 +3489,11 @@ body:not(:has(.tabbar)) .install-card {
 
 .month-day[aria-pressed="true"] {
   background: var(--color-text);
-  color: #fff;
+  color: var(--color-on-accent);
 }
 
 .month-day[aria-pressed="true"] span {
-  color: #fff;
+  color: var(--color-on-accent);
 }
 
 .eaten-info {
@@ -3808,7 +3823,7 @@ body:not(:has(.tabbar)) .install-card {
   padding: 0;
   border: 0;
   background: none;
-  color: #fff;
+  color: var(--color-on-accent);
   font: inherit;
   font-weight: 600;
   text-decoration: underline;
@@ -3817,4 +3832,26 @@ body:not(:has(.tabbar)) .install-card {
 
 .hello-name {
   display: block;
+}
+
+.theme-switch,
+.manage .theme-switch {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.theme-switch .segmented {
+  background: var(--color-surface-sunken);
+}
+
+.auth-page .theme-switch {
+  margin-top: var(--space-8);
+}
+
+.auth-page .theme-switch h2 {
+  font-size: var(--text-md);
+  color: var(--color-text);
 }

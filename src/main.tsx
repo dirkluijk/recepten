@@ -7,9 +7,12 @@ import { BrowserRouter } from "react-router";
 import { App } from "./App.tsx";
 import { EditorProvider } from "./auth/editor.tsx";
 import { BookProvider } from "./data/book.tsx";
+import { applyTheme, readTheme } from "./lib/theme.ts";
 import { OfflineProvider } from "./offline/OfflineProvider.tsx";
 import "./styles.css";
 import "./motion.css";
+
+applyTheme(readTheme());
 
 const root = document.getElementById("root");
 if (!root) {

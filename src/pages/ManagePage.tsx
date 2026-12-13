@@ -10,6 +10,7 @@ import { LabelIcon } from "../components/Labels.tsx";
 import { RecipeSkeleton } from "../components/States.tsx";
 import { Switch } from "../components/Switch.tsx";
 import { TabBar } from "../components/TabBar.tsx";
+import { ThemeSwitch } from "../components/ThemeSwitch.tsx";
 import { TopBar } from "../components/TopBar.tsx";
 import { useBook, useReloadBook } from "../data/book.tsx";
 import { modeOf, modeTexts } from "../lib/chapterMode.ts";
@@ -61,6 +62,7 @@ export function ManagePage() {
         <button type="button" className="button primary" onClick={() => requestEdit("/beheer")}>
           Log in
         </button>
+        <ThemeSwitch />
       </main>
     );
   }
@@ -86,6 +88,7 @@ export function ManagePage() {
       <main className="manage">
         <h1>Beheer</h1>
         <AccountRow />
+        <ThemeSwitch />
         {message && (
           <p
             role={message.error ? "alert" : "status"}

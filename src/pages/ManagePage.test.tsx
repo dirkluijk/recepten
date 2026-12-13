@@ -8,6 +8,24 @@ afterEach(() => {
 });
 
 describe("ManagePage", () => {
+  it("switches between light, dark and the system theme", async () => {
+    vi.stubGlobal("fetch", async () => new Response("{}", { status: 200 }));
+    renderApp("/beheer", undefined, { editor: "editor" });
+
+    const dark = await screen.findByRole("button", { name: "Donker" });
+    expect(screen.getByRole("button", { name: "Systeem" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    await userEvent.click(dark);
+    expect(dark.getAttribute("aria-pressed")).toBe("true");
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(localStorage.getItem("recepten.theme")).toBe("dark");
+
+    await userEvent.click(screen.getByRole("button", { name: "Systeem" }));
+    expect(document.documentElement.dataset.theme).toBeUndefined();
+    expect(localStorage.getItem("recepten.theme")).toBeNull();
+  });
+
   it("adds a chapter and renames a label", async () => {
     const calls: { method: string; url: string; body: unknown }[] = [];
     vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
