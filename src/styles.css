@@ -3593,6 +3593,34 @@ body:not(:has(.tabbar)) .install-card {
   cursor: default;
 }
 
+.add-menu-day.loading {
+  cursor: default;
+}
+
+/* A text-high bar inside a one-line row, so loading rows are as tall as loaded ones. */
+.skeleton-text {
+  display: inline-block;
+  width: 9em;
+  height: 0.9em;
+  vertical-align: middle;
+  border-radius: var(--radius-sm);
+  background:
+    linear-gradient(
+      90deg,
+      var(--color-linen) 0%,
+      var(--color-surface-sunken) 50%,
+      var(--color-linen) 100%
+    )
+    0 0 / 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-text {
+    animation: none;
+  }
+}
+
 .add-menu-day-name {
   flex: none;
   min-width: 48px;

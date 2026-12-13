@@ -116,6 +116,47 @@ describe("recipe page and the week menu", () => {
     expect(friday).toHaveProperty("disabled", true);
   });
 
+  it("keeps seven day rows while the other week loads", async () => {
+    serve({ lastEaten: null, timesThisYear: 0, nextPlanned: null });
+    const served = globalThis.fetch;
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      if (url.endsWith("2026-W52")) await gate;
+      return served(url, init);
+    });
+    renderApp("/recept/linzencurry", undefined, { editor: "editor" });
+
+    await userEvent.click(await screen.findByRole("button", { name: "Zet op het weekmenu" }));
+    const sheet = screen.getByRole("dialog", { name: "Linzencurry op het menu" });
+    await within(sheet).findByRole("button", { name: /Do 17/ });
+    const loadedRows = sheet.querySelectorAll(".add-menu-day");
+    expect(loadedRows).toHaveLength(7);
+
+    await userEvent.click(within(sheet).getByRole("button", { name: "Volgende week" }));
+    const days = sheet.querySelector(".add-menu-days");
+    expect(days?.getAttribute("aria-busy")).toBe("true");
+    const loadingRows = [...sheet.querySelectorAll(".add-menu-day")];
+    expect(loadingRows).toHaveLength(7);
+    expect(loadingRows.map((row) => row.querySelector(".add-menu-day-name")?.textContent)).toEqual([
+      "Ma 21",
+      "Di 22",
+      "Wo 23",
+      "Do 24",
+      "Vr 25",
+      "Za 26",
+      "Zo 27",
+    ]);
+    expect(loadingRows.every((row) => row.querySelector(".add-menu-day-plan"))).toBe(true);
+
+    release();
+    expect(await within(sheet).findByRole("button", { name: /Do 24/ })).toBeDefined();
+    expect(days?.getAttribute("aria-busy")).toBe("false");
+    expect(sheet.querySelectorAll(".add-menu-day")).toHaveLength(7);
+  });
+
   it("puts the recipe on a day of the menu", async () => {
     const calls = serve({ lastEaten: null, timesThisYear: 0, nextPlanned: null });
     renderApp("/recept/linzencurry", undefined, { editor: "editor" });

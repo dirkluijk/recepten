@@ -32,4 +32,6 @@ The day chips in the sheet of 'Zet op het weekmenu' are now one row per day: the
 Review: Nora ready (light), no remarks (per Dave · slice 8). Live in version cff3bb90 (sha 07285c4) on 2026-12-13 19:27 (18:27 UTC).
 
 Nora reviewed it on 646c19f (the pre-rebase sha of 02381b1): ready, no remarks.
+
+Follow-up (Jules): switching between Deze week and Volgende week no longer makes the sheet jump. While the other week loads, the sheet shows seven placeholder rows with the day names of that week (from `weekDates`) and a text-high shimmer bar instead of the plan, in the same `.add-menu-day` rows, so rows, sheet height and the switch stay put. Measured in Chromium emulation (Galaxy S9+): switch at y 191, sheet 579px high and rows 45px apart at the same positions while loading and after. A unit test checks seven rows with the right day names while the week loads and after; jsdom cannot measure positions.
 <!-- SECTION:NOTES:END -->

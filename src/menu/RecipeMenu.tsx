@@ -2,7 +2,7 @@ import { CalendarDays, History, Plus } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import type { MenuWeek, Recipe } from "../../shared/types.ts";
-import { addWeeks, isoWeekOf } from "../../shared/week.ts";
+import { addWeeks, isoWeekOf, weekDates } from "../../shared/week.ts";
 import { iconProps } from "../components/icons.ts";
 import { Toast } from "../components/Toast.tsx";
 import { useOffline } from "../offline/context.ts";
@@ -129,6 +129,7 @@ function AddToMenuSheet({
     }
   };
 
+  const loading = menu === null && error === null;
   const weekday = date ? (fullDate(date).split(" ")[0] ?? "").toLowerCase() : null;
 
   return (
@@ -156,7 +157,18 @@ function AddToMenuSheet({
             </button>
           ))}
         </fieldset>
-        <div className="add-menu-days">
+        <div className="add-menu-days" aria-busy={loading}>
+          {loading &&
+            weekDates(week).map((date) => (
+              <div key={date} className="add-menu-day loading" aria-hidden="true">
+                <span className="add-menu-day-name">
+                  {shortDay(date)} {Number(date.slice(8))}
+                </span>
+                <span className="add-menu-day-plan">
+                  <span className="skeleton-text" />
+                </span>
+              </div>
+            ))}
           {menu?.days.map((day) => {
             const away = nobodyHome(day, menu.household);
             const past = day.date < today();
