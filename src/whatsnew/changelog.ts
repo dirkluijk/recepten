@@ -1,42 +1,119 @@
-/** What changed, in plain words for the people who use the app. Newest first. */
+/** What changed, in plain words for the people who use the app. Newest day and time first. */
+export interface ChangelogItem {
+  /** Dutch time (hh:mm) of the change; for a bundled line the latest change. */
+  time: string;
+  text: string;
+}
+
 export interface ChangelogDay {
   date: string; // ISO date
-  items: string[];
+  items: ChangelogItem[];
 }
 
 export const changelog: ChangelogDay[] = [
   {
     date: "2026-12-13",
     items: [
-      "Bij het plannen zie je bij een recept wanneer jullie het voor het laatst aten. En is er onder het veld weinig ruimte, dan klappen de suggesties naar boven open.",
-      "Restjes uit de vriezer plan je nu met een aantal, bijvoorbeeld 1 van 3 porties. In de vriezer staat dan 'gepland 1 van 2', en je plant nooit meer dan er ligt.",
-      "Op Android blijft de donkere weergave netjes, ook de balk bovenin, en de tabbalk blijft mooi boven de knoppen van je telefoon.",
-      "Het weekmenu laadt rustig: de pagina en de tabbalk blijven staan terwijl het menu binnenkomt.",
-      "Onderaan Mijn zie je welke versie je hebt. Staat er een nieuwe klaar, dan zie je dat daar ook en tik je op Vernieuwen.",
-      "Het weekmenu heeft nu ook Inspiratie en Vriezer: ideetjes om te proberen, makkelijke gerechten zonder recept en wat er nog in de vriezer ligt.",
-      "Bij het plannen komen je ideetjes, makkelijke gerechten en wat er in de vriezer ligt vanzelf langs. Wat gepland is krijgt een groen labeltje, de vriezer telt na het eten vanzelf af, en van een ideetje dat goed beviel maak je met één tik een recept.",
-      "Er is nu ook een donkere weergave, fijn voor 's avonds. Kies bij Mijn onder Weergave voor licht, donker, of laat het meegaan met je telefoon.",
-      "Beheer heet nu Mijn. Op een groot scherm staat je initiaal rechtsboven.",
-      "Tik op het hoofdstuk bij een recept en je ziet alle recepten uit dat hoofdstuk.",
-      "De knop op een recept zegt nu wat je gaat doen: koken, bakken, bereiden of mixen.",
-      "Een hartje in de titel, en als je ingelogd bent een persoonlijke groet.",
-      "En dit logboekje, zodat je ziet wat er nieuw is.",
+      {
+        time: "19:28",
+        text: "Bij het plannen zie je bij een recept wanneer jullie het voor het laatst aten. En is er onder het veld weinig ruimte, dan klappen de suggesties naar boven open.",
+      },
+      {
+        time: "19:23",
+        text: "Nieuwe pagina's beginnen bovenaan, en met terug kom je weer precies waar je was.",
+      },
+      {
+        time: "19:23",
+        text: "Bij 'Zet op het weekmenu' zie je per dag meteen wat er al gepland staat.",
+      },
+      {
+        time: "09:42",
+        text: "Onderaan Mijn zie je welke versie je hebt. Staat er een nieuwe klaar, dan zie je dat daar ook en tik je op Vernieuwen.",
+      },
+      {
+        time: "09:40",
+        text: "Op Android blijft de donkere weergave netjes, ook de balk bovenin, en de tabbalk blijft mooi boven de knoppen van je telefoon.",
+      },
+      {
+        time: "09:39",
+        text: "Restjes uit de vriezer plan je nu met een aantal, bijvoorbeeld 1 van 3 porties. In de vriezer staat dan 'gepland 1 van 2', en je plant nooit meer dan er ligt.",
+      },
+      {
+        time: "09:33",
+        text: "Het weekmenu laadt rustig: de pagina en de tabbalk blijven staan terwijl het menu binnenkomt.",
+      },
+      {
+        time: "01:36",
+        text: "Een hartje in de titel, en als je ingelogd bent een persoonlijke groet.",
+      },
+      {
+        time: "01:29",
+        text: "Er is nu ook een donkere weergave, fijn voor 's avonds. Kies bij Mijn onder Weergave voor licht, donker, of laat het meegaan met je telefoon.",
+      },
+      {
+        time: "01:25",
+        text: "Het weekmenu heeft nu ook Inspiratie en Vriezer: ideetjes om te proberen, makkelijke gerechten zonder recept en wat er nog in de vriezer ligt.",
+      },
+      {
+        time: "01:24",
+        text: "Beheer heet nu Mijn. Op een groot scherm staat je initiaal rechtsboven.",
+      },
+      {
+        time: "01:16",
+        text: "Bij het plannen komen je ideetjes, makkelijke gerechten en wat er in de vriezer ligt vanzelf langs. Wat gepland is krijgt een groen labeltje, de vriezer telt na het eten vanzelf af, en van een ideetje dat goed beviel maak je met één tik een recept.",
+      },
+      { time: "01:09", text: "Dit logboekje, zodat je ziet wat er nieuw is." },
+      {
+        time: "00:59",
+        text: "De knop op een recept zegt nu wat je gaat doen: koken, bakken, bereiden of mixen.",
+      },
+      {
+        time: "00:54",
+        text: "Tik op het hoofdstuk bij een recept en je ziet alle recepten uit dat hoofdstuk.",
+      },
     ],
   },
   {
     date: "2026-12-12",
     items: [
-      "Het weekmenu is er: deze en volgende week, een hele week in één keer plannen, terugkijken wat jullie aten en een thema per dag.",
-      "Je kunt inloggen met een passkey en dan zelf recepten toevoegen, aanpassen of verwijderen.",
-      "Koken in het donker: één stap per scherm, ingrediënten afvinken, en je scherm blijft aan.",
-      "Recepten kunnen een foto krijgen. Maak er zelf een, of laat er een bedenken en kies of je hem wilt houden.",
-      "Deel een recept met een link, druk het af of bewaar het als PDF. Dat kan ook met het hele boek.",
-      "Het label Tijdrovend is terug, met een schuifje 'Niet tijdrovend' bij de filters.",
-      "Beheer staat als eigen tab onderaan, met je account erin.",
-      "Alles beweegt wat zachter: vensters schuiven omhoog en pagina's schuiven in.",
-      "'Offline' zie je alleen nog als je echt geen internet hebt.",
-      "Je kunt de app op je beginscherm zetten. Is er een nieuwe versie, dan ververs je als het jou uitkomt.",
-      "Op de iPhone opent Zoeken meteen het toetsenbord, en er zoomt niets meer vanzelf in.",
+      {
+        time: "21:50",
+        text: "Het weekmenu is er: deze en volgende week, een hele week in één keer plannen, terugkijken wat jullie aten en een thema per dag.",
+      },
+      { time: "21:49", text: "Beheer staat als eigen tab onderaan, met je account erin." },
+      {
+        time: "20:51",
+        text: "Je kunt de app op je beginscherm zetten. Is er een nieuwe versie, dan ververs je als het jou uitkomt.",
+      },
+      {
+        time: "20:22",
+        text: "Recepten kunnen een foto krijgen. Maak er zelf een, of laat er een bedenken en kies of je hem wilt houden.",
+      },
+      {
+        time: "20:11",
+        text: "Op de iPhone opent Zoeken meteen het toetsenbord, en er zoomt niets meer vanzelf in.",
+      },
+      {
+        time: "20:04",
+        text: "Deel een recept met een link, druk het af of bewaar het als PDF. Dat kan ook met het hele boek.",
+      },
+      { time: "19:56", text: "'Offline' zie je alleen nog als je echt geen internet hebt." },
+      {
+        time: "19:47",
+        text: "Alles beweegt wat zachter: vensters schuiven omhoog en pagina's schuiven in.",
+      },
+      {
+        time: "19:37",
+        text: "Koken in het donker: één stap per scherm, ingrediënten afvinken, en je scherm blijft aan.",
+      },
+      {
+        time: "19:15",
+        text: "Je kunt inloggen met een passkey en dan zelf recepten toevoegen, aanpassen of verwijderen.",
+      },
+      {
+        time: "18:38",
+        text: "Het label Tijdrovend is terug, met een schuifje 'Niet tijdrovend' bij de filters.",
+      },
     ],
   },
 ];

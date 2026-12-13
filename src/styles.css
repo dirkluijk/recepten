@@ -3938,17 +3938,24 @@ body:not(:has(.tabbar)) .install-card {
 
 .whats-new ul {
   margin: 0;
-  padding: 0 0 0 var(--space-5);
+  padding: 0;
+  list-style: none;
 }
 
 .whats-new li {
-  padding: var(--space-1) 0;
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  gap: var(--space-2);
+  padding: 6px 0;
   font-size: var(--text-base);
   line-height: var(--leading-normal);
 }
 
-.whats-new li::marker {
-  color: var(--color-accent);
+.whats-new time {
+  padding-top: 3px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-subtle);
 }
 
 .whats-new-link {

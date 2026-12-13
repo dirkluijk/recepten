@@ -16,6 +16,9 @@ describe("Wat is er nieuw", () => {
     await userEvent.click(link);
     expect(await screen.findByRole("heading", { level: 1, name: "Wat is er nieuw" })).toBeDefined();
     expect(screen.getByRole("heading", { level: 2, name: "Zaterdag 12 december" })).toBeDefined();
+    const times = [...document.querySelectorAll(".whats-new time")].map((t) => t.textContent);
+    expect(times.length).toBe(changelog.flatMap((day) => day.items).length);
+    expect(times.every((t) => /^\d\d:\d\d$/.test(t ?? ""))).toBe(true);
     expect(localStorage.getItem("whats-new-seen")).toBe(latestMarker);
   });
 
@@ -35,7 +38,7 @@ describe("Wat is er nieuw", () => {
 
   it("speaks plain Dutch without technical words", () => {
     const text = changelog
-      .flatMap((day) => day.items)
+      .flatMap((day) => day.items.map((item) => item.text))
       .join(" ")
       .toLowerCase();
     for (const word of ["endpoint", "migratie", "deploy", "api", "worker", "commit"]) {

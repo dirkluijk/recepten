@@ -37,7 +37,10 @@ export function WhatsNewPage() {
             <h2 id={`day-${day.date}`}>{dayTitle(day.date)}</h2>
             <ul>
               {day.items.map((item) => (
-                <li key={item}>{item}</li>
+                <li key={item.text}>
+                  <time dateTime={`${day.date}T${item.time}`}>{item.time}</time>
+                  <span>{item.text}</span>
+                </li>
               ))}
             </ul>
           </section>
