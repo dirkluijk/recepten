@@ -18,6 +18,8 @@ export default defineConfig({
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
     // WebAuthn tests share the two test editors, so they run on one project only.
     { name: "mobile", use: { ...devices["Pixel 7"] }, testIgnore: /auth\.spec\.ts/ },
+    // Scroll position on navigation differs in Safari, so that check also runs in WebKit.
+    { name: "iphone", use: { ...devices["iPhone 13"] }, testMatch: /scroll\.spec\.ts/ },
   ],
   webServer: {
     command: `npm run db:seed && npm run build && npm run db:migrate && vite preview --host 127.0.0.1 --port ${port} --strictPort`,

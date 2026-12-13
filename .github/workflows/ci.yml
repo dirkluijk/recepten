@@ -43,7 +43,7 @@ jobs:
       - run: npm install --global npm@12
       - run: npm ci
       - run: cp .dev.vars.example .dev.vars
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit
       - run: npm run e2e
       - uses: actions/upload-artifact@v7
         if: failure()

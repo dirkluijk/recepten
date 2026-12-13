@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { navDirection, pageDepth } from "./useRouteTransition.ts";
+import { navDirection, pageDepth, scrollTarget } from "./useRouteTransition.ts";
 
 describe("page transitions", () => {
   it("ranks the list, a recipe and cooking or editing", () => {
@@ -16,5 +16,13 @@ describe("page transitions", () => {
     expect(navDirection("/recept/giouvetsi/koken", "/recept/giouvetsi")).toBe("back");
     expect(navDirection("/beheer", "/")).toBe("back");
     expect(navDirection("/recept/a", "/recept/b")).toBe("fade");
+  });
+
+  it("starts a new page at the top, restores it on back and keeps it within a page", () => {
+    expect(scrollTarget("PUSH", false, 500)).toBe(0);
+    expect(scrollTarget("REPLACE", false, undefined)).toBe(0);
+    expect(scrollTarget("POP", false, 500)).toBe(500);
+    expect(scrollTarget("POP", false, undefined)).toBe(0);
+    expect(scrollTarget("PUSH", true, 500)).toBeNull();
   });
 });
