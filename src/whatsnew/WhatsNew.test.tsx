@@ -2,7 +2,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { renderApp } from "../test/render.tsx";
-import { changelog } from "./changelog.ts";
+import { changelog, latestMarker } from "./changelog.ts";
 
 describe("Wat is er nieuw", () => {
   beforeEach(() => localStorage.clear());
@@ -16,14 +16,21 @@ describe("Wat is er nieuw", () => {
     await userEvent.click(link);
     expect(await screen.findByRole("heading", { level: 1, name: "Wat is er nieuw" })).toBeDefined();
     expect(screen.getByRole("heading", { level: 2, name: "Zaterdag 12 december" })).toBeDefined();
-    expect(localStorage.getItem("whats-new-seen")).toBe(changelog[0]?.date);
+    expect(localStorage.getItem("whats-new-seen")).toBe(latestMarker);
   });
 
   it("drops the dot once the news was read", () => {
-    localStorage.setItem("whats-new-seen", changelog[0]?.date ?? "");
+    localStorage.setItem("whats-new-seen", latestMarker);
     renderApp("/");
 
     expect(screen.queryByRole("img", { name: "nieuw" })).toBeNull();
+  });
+
+  it("brings the dot back when a line is added on the same day", () => {
+    localStorage.setItem("whats-new-seen", `${changelog[0]?.date}#1`);
+    renderApp("/");
+
+    expect(screen.getByRole("img", { name: "nieuw" })).toBeDefined();
   });
 
   it("speaks plain Dutch without technical words", () => {

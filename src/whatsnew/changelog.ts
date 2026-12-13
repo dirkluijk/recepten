@@ -8,6 +8,11 @@ export const changelog: ChangelogDay[] = [
   {
     date: "2026-12-13",
     items: [
+      "Bij het plannen zie je bij een recept wanneer jullie het voor het laatst aten. En is er onder het veld weinig ruimte, dan klappen de suggesties naar boven open.",
+      "Restjes uit de vriezer plan je nu met een aantal, bijvoorbeeld 1 van 3 porties. In de vriezer staat dan 'gepland 1 van 2', en je plant nooit meer dan er ligt.",
+      "Op Android blijft de donkere weergave netjes, ook de balk bovenin, en de tabbalk blijft mooi boven de knoppen van je telefoon.",
+      "Het weekmenu laadt rustig: de pagina en de tabbalk blijven staan terwijl het menu binnenkomt.",
+      "Onderaan Mijn zie je welke versie je hebt. Staat er een nieuwe klaar, dan zie je dat daar ook en tik je op Vernieuwen.",
       "Het weekmenu heeft nu ook Inspiratie en Vriezer: ideetjes om te proberen, makkelijke gerechten zonder recept en wat er nog in de vriezer ligt.",
       "Bij het plannen komen je ideetjes, makkelijke gerechten en wat er in de vriezer ligt vanzelf langs. Wat gepland is krijgt een groen labeltje, de vriezer telt na het eten vanzelf af, en van een ideetje dat goed beviel maak je met één tik een recept.",
       "Er is nu ook een donkere weergave, fijn voor 's avonds. Kies bij Mijn onder Weergave voor licht, donker, of laat het meegaan met je telefoon.",
@@ -38,11 +43,12 @@ export const changelog: ChangelogDay[] = [
 
 const seenKey = "whats-new-seen";
 
-export const latestDate = changelog[0]?.date ?? "";
+/** Changes when a day or a line is added, so new lines on the same day bring the dot back. */
+export const latestMarker = `${changelog[0]?.date ?? ""}#${changelog[0]?.items.length ?? 0}`;
 
 export function hasUnseen(): boolean {
   try {
-    return (localStorage.getItem(seenKey) ?? "") < latestDate;
+    return localStorage.getItem(seenKey) !== latestMarker;
   } catch {
     return false;
   }
@@ -50,7 +56,7 @@ export function hasUnseen(): boolean {
 
 export function markSeen() {
   try {
-    localStorage.setItem(seenKey, latestDate);
+    localStorage.setItem(seenKey, latestMarker);
   } catch {
     // Private mode without storage: the dot just stays.
   }
