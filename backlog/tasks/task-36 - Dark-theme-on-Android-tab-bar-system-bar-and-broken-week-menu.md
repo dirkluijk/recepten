@@ -4,6 +4,7 @@ title: 'Dark theme on Android: tab bar, system bar and broken week menu'
 status: In Progress
 assignee: []
 created_date: '2026-12-13T08:30:00Z'
+updated_date: '2026-12-13T19:32:48Z'
 labels:
   - bug
 dependencies: []
@@ -45,4 +46,5 @@ Reported by Mira on a Samsung Android phone with the dark theme (2026-12-13, 09:
 - New e2e test `e2e/tabbar.spec.ts` (mobile project) emulates the insets with the chin and without it, and checks the labels stay above the navigation bar and the bar keeps its height.
 - Review nit, fixed: `e2e/tabbar.spec.ts` now checks that it found tab bar items, so the label checks cannot pass on an empty list.
 - Follow-up: the Deze week / Volgende week switch moved down when the week finished loading, because the "Week 50 · 7 t/m 13 december" label only appeared then. The label now comes from the requested week itself (`weekDates`), so it is there while loading. Checked in Chromium emulation: the switch sits at the same y while loading and after (169.5px). A unit test checks the label is rendered before the switch while the week loads.
+- Follow-up (overview tab bar under the navigation bar on Android, Mira's phone): not reproducible in Playwright, where the inset emulation is static and the tab bar sits the same on every page. Added a temporary debug panel: ?debug=insets shows live safe-area-inset-bottom, safe-area-max-inset-bottom, --safe-bottom-max, innerHeight, visualViewport, scroll, display-mode, Chrome version and the tab bar's rect, kept in sessionStorage for the session; ?debug=off turns it off. It reads env() through the width of a hidden absolute probe, not a padding, so it does not change how Chrome handles its chin. Remove it once the cause is found (src/debug/InsetsDebug.tsx and the block at the end of styles.css).
 <!-- SECTION:NOTES:END -->
