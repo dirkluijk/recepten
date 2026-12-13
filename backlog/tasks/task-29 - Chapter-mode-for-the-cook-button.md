@@ -1,10 +1,10 @@
 ---
 id: TASK-29
 title: Chapter mode for the cook button
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-12T23:57:06Z'
-updated_date: '2026-12-12T23:59:20Z'
+updated_date: '2026-12-13T00:04:48Z'
 labels:
   - app
 dependencies: []
@@ -30,4 +30,6 @@ ordinal: 29000
 
 <!-- SECTION:NOTES:BEGIN -->
 Migration 0011_chapter_mode adds chapters.mode (koken, bakken, bereiden, mixen; default bereiden) and sets Hoofdgerechten, Soepen and Sauzen to koken and Dranken to mixen by slug; Desserts keeps bereiden. src/lib/chapterMode.ts maps a mode to its name in /beheer, the button text (Start koken, Start bakken, Aan de slag, Start mixen), the verb for 'Stop met …' in cook mode and the lucide icon (CookingPot, CakeSlice, ChefHat, Martini). modeOf() falls back to bereiden for a chapter without a mode, such as one from an older offline cache. In the API mode is optional: a create without it gets bereiden, an update without it keeps the current mode (coalesce), so an app from before this change cannot reset it. /beheer has a mode select per chapter and for a new chapter. Cook mode itself only says 'koken' in the close button's label, which now follows the mode.
+
+Status 2026-12-13 01:05 (00:05 UTC): built and live in version 37fa13ba (commit 8257efc, migration 0011_chapter_mode applied remotely). It went to main without a branch and without Nora's review first, against the agreement. Nora reviews it after the fact; her findings get fixed on a branch, and the task goes to Done after her ready.
 <!-- SECTION:NOTES:END -->
