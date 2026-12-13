@@ -48,3 +48,5 @@ playwright/.cache
 # App icons and UI images are the exception.
 !public/icons/**
 !src/assets/**
+# README screenshots, taken from the made-up fixtures.
+!docs/screenshots/*.png
