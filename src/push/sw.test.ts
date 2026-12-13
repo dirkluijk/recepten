@@ -3,10 +3,14 @@ import source from "../../public/push-sw.js?raw";
 
 type Listener = (event: unknown) => void;
 
-function loadWorker({ windows = [] as unknown[] } = {}) {
+function loadWorker({
+  windows = [] as unknown[],
+  setAppBadge = undefined as undefined | ((count: number) => Promise<void>),
+} = {}) {
   const listeners = new Map<string, Listener>();
   const self = {
     location: { origin: "https://recepten.example.test" },
+    navigator: setAppBadge ? { setAppBadge } : {},
     addEventListener: (type: string, listener: Listener) => listeners.set(type, listener),
     registration: { showNotification: vi.fn(async () => {}) },
     clients: {
@@ -42,6 +46,33 @@ describe("push service worker", () => {
       icon: "/icons/pwa-192x192.png",
       data: { url: "/weekmenu" },
     });
+  });
+
+  it("sets the app badge for a reminder where supported", async () => {
+    const setAppBadge = vi.fn(async () => {});
+    const { dispatch } = loadWorker({ setAppBadge });
+    await dispatch("push", pushOf({ title: "Testmelding", body: "", url: "/weekmenu", tag: "t" }));
+    expect(setAppBadge).not.toHaveBeenCalled();
+    await dispatch(
+      "push",
+      pushOf({
+        title: "Zalm uit de vriezer halen",
+        body: "",
+        url: "/weekmenu",
+        tag: "f",
+        badge: true,
+      }),
+    );
+    expect(setAppBadge).toHaveBeenCalledWith(1);
+  });
+
+  it("shows a reminder without badge support", async () => {
+    const { self, dispatch } = loadWorker();
+    await dispatch(
+      "push",
+      pushOf({ title: "Zalm", body: "", url: "/weekmenu", tag: "f", badge: true }),
+    );
+    expect(self.registration.showNotification).toHaveBeenCalled();
   });
 
   it("still shows a notification for a push it cannot read", async () => {

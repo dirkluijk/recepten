@@ -41,6 +41,7 @@ import { MenuTabs } from "../menu/MenuTabs.tsx";
 import { freezerChangeOfDays, useLastEaten, usePantry } from "../menu/pantry.ts";
 import { useOffline } from "../offline/context.ts";
 import { OfflineBanner } from "../offline/OfflineStatus.tsx";
+import { clearReminderBadge } from "../push/badge.ts";
 
 type Load =
   | { status: "loading" }
@@ -53,6 +54,9 @@ export function MenuPage() {
   const access = useMenuAccess();
   const [denied, setDenied] = useState(false);
   const deny = useCallback(() => setDenied(true), []);
+  useEffect(() => {
+    if (access === "yes") clearReminderBadge();
+  }, [access]);
 
   if (access === "unknown") {
     return (

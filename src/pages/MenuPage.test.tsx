@@ -100,6 +100,30 @@ describe("week menu while it loads", () => {
 });
 
 describe("MenuPage", () => {
+  it("clears the freezer reminder badge when the week menu opens", async () => {
+    serveMenu();
+    const clearAppBadge = vi.fn(async () => {});
+    Object.defineProperty(navigator, "clearAppBadge", { value: clearAppBadge, configurable: true });
+    try {
+      renderApp("/weekmenu", undefined, { editor: "editor" });
+      await waitFor(() => expect(clearAppBadge).toHaveBeenCalled());
+    } finally {
+      Reflect.deleteProperty(navigator, "clearAppBadge");
+    }
+  });
+
+  it("leaves the badge alone for visitors who cannot see the menu", () => {
+    serveMenu();
+    const clearAppBadge = vi.fn(async () => {});
+    Object.defineProperty(navigator, "clearAppBadge", { value: clearAppBadge, configurable: true });
+    try {
+      renderApp("/weekmenu");
+      expect(clearAppBadge).not.toHaveBeenCalled();
+    } finally {
+      Reflect.deleteProperty(navigator, "clearAppBadge");
+    }
+  });
+
   it("asks anonymous visitors to log in and loads nothing", async () => {
     const calls = serveMenu();
     const requestEdit = vi.fn();

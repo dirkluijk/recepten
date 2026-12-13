@@ -22,14 +22,19 @@ function safePath(url) {
 
 self.addEventListener("push", (event) => {
   const notice = readNotice(event);
-  event.waitUntil(
-    self.registration.showNotification(notice.title, {
-      body: notice.body,
-      tag: notice.tag,
-      icon: "/icons/pwa-192x192.png",
-      data: { url: safePath(notice.url) },
-    }),
-  );
+  const shown = self.registration.showNotification(notice.title, {
+    body: notice.body,
+    tag: notice.tag,
+    icon: "/icons/pwa-192x192.png",
+    data: { url: safePath(notice.url) },
+  });
+  // The icon badge clears when the week menu opens. iOS Home Screen apps and desktop Chromium
+  // support it; Android shows its own dot for an unread notification instead.
+  const badge =
+    notice.badge && typeof self.navigator?.setAppBadge === "function"
+      ? self.navigator.setAppBadge(1).catch(() => {})
+      : null;
+  event.waitUntil(Promise.all([shown, badge]));
 });
 
 self.addEventListener("notificationclick", (event) => {
