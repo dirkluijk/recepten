@@ -1,10 +1,10 @@
 ---
 id: TASK-35
 title: Clamp the client's today for the week menu lists
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-13T08:12:50Z'
-updated_date: '2026-12-13T08:14:11Z'
+updated_date: '2026-12-13T08:15:17Z'
 labels:
   - weekmenu
 dependencies: []
@@ -28,4 +28,6 @@ GET /api/menu/ideas and /api/menu/freezer take the household's today from the x-
 
 <!-- SECTION:NOTES:BEGIN -->
 menuToday in worker/app.ts takes the x-today header only when it is the server's date in Europe/Amsterdam or one day before or after; anything else falls back to the server's date. The tests in worker/inspiration.test.ts now use dates relative to the server's date, with a clock three days ahead (no countdown) and one day ahead (still followed).
+
+Nora's nits (light review, ready): the describe-level const base shadows the base URL name; the two new tests recompute serverToday instead of using base and day(); a run across Amsterdam midnight could make the day-off test flaky.
 <!-- SECTION:NOTES:END -->
