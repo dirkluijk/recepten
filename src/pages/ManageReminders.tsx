@@ -44,7 +44,14 @@ export function ManageReminders({ online }: { online: boolean }) {
         setSettings(loaded);
         setPublicKey(key);
       })
-      .catch(() => active && setSettings(null));
+      .catch((problem) => {
+        if (!active) return;
+        setSettings(null);
+        setMessage({
+          text: problem instanceof Error ? problem.message : String(problem),
+          error: true,
+        });
+      });
     return () => {
       active = false;
     };

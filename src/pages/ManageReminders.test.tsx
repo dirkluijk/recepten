@@ -102,6 +102,17 @@ describe("ManageReminders", () => {
     await waitFor(() => expect(screen.queryByLabelText("Hoe laat")).toBeNull());
   });
 
+  it("says why it cannot be turned on when the server has no push set up", async () => {
+    vi.mocked(device.fetchPublicKey).mockRejectedValueOnce(
+      new Error("Herinneringen zijn nog niet ingesteld."),
+    );
+    render(<ManageReminders online />);
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Herinneringen zijn nog niet ingesteld.",
+    );
+    expect((await toggle()).hasAttribute("disabled")).toBe(true);
+  });
+
   it("is read-only offline", async () => {
     render(<ManageReminders online={false} />);
     expect((await toggle()).hasAttribute("disabled")).toBe(true);
