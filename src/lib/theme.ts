@@ -13,13 +13,19 @@ export function readTheme(): ThemeChoice {
   }
 }
 
-/** Pins the choice on <html> and keeps the browser chrome colour in step with it. */
+/**
+ * Pins the choice on <html> and keeps the browser in step with it: the color-scheme meta stops
+ * forced dark modes (Samsung Internet, Chrome on Android) from darkening the page again, and
+ * theme-color colours the browser and system bars.
+ */
 export function applyTheme(choice: ThemeChoice, root: HTMLElement = document.documentElement) {
   if (choice === "system") {
     delete root.dataset.theme;
   } else {
     root.dataset.theme = choice;
   }
+  const scheme = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+  if (scheme) scheme.content = choice === "system" ? "light dark" : choice;
   for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
     const scheme = (meta.getAttribute("media") ?? "").includes("dark") ? "dark" : "light";
     meta.content = themeColors[choice === "system" ? scheme : choice];

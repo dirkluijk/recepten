@@ -1,0 +1,37 @@
+---
+id: TASK-36
+title: 'Dark theme on Android: tab bar, system bar and broken week menu'
+status: In Progress
+assignee: []
+created_date: '2026-12-13T08:30:00Z'
+labels:
+  - bug
+dependencies: []
+ordinal: 36000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Reported by Mira on a Samsung Android phone with the dark theme (2026-12-13, 09:20). On the overview the bottom tab bar sits tight on the Android navigation bar, its icons low as if cut off, and the system navigation bar stays light while the app is dark. In the week menu the render broke: the Week, Inspiratie and Vriezer tabs half gone, the primary button an empty white block without text, a blurred block at the bottom and no tab bar.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [x] #1 The tab bar keeps clear of the Android navigation bar and the area behind it follows the app background (viewport-fit=cover, safe-area insets)
+- [x] #2 The page tells the browser it handles dark itself (color-scheme meta, also for a manual choice), so Samsung Internet and Chrome do not apply their own forced dark mode on top of it
+- [x] #3 The browser chrome colour (theme-color) follows the chosen theme, also before the first paint
+- [x] #4 The tab bar, sticky bars and round buttons use a solid background without backdrop blur
+- [x] #5 Checked with Playwright Android emulation in dark, with reduced motion on and off
+<!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+- The viewport had no `viewport-fit=cover`, so `env(safe-area-inset-bottom)` stayed 0 and Android drew its own light bar below the page. With cover the page reaches under the navigation bar, the tab bar gets the inset as padding (88px with a 24px inset in emulation) and its dark background fills that area.
+- `<meta name="color-scheme" content="light dark">` now tells the browser before any CSS loads that the page handles dark itself. Samsung Internet and Chrome on Android otherwise apply their own forced dark mode on top of ours; that matches the white button without text and the half faded tabs. `applyTheme` and the inline script in `index.html` set it to `light` or `dark` for a manual choice, and the inline script also sets `theme-color` before the first paint.
+- The tab bar, the sticky top bar and the round buttons are solid now, without `backdrop-filter` and `color-mix()`. A blurred backdrop on the tab bar, which has its own view transition name, is the likely source of the blurred block where the tab bar should be.
+- Not reproduced exactly: Chromium emulation (Galaxy S9+, dark, reduced motion on and off, system light with a manual dark choice, and with `WebContentsForceDark`) rendered the week menu correctly before and after. Ask Mira which browser she uses (Samsung Internet or Chrome) and whether its own dark mode is on, and check again on her phone after the deploy.
+- The manifest keeps the light `background_color` and `theme_color`: a manifest has one value, and the metas take over once the page runs.
+- Screenshots: mission home, design/android.
+<!-- SECTION:NOTES:END -->

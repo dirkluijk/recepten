@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import html from "../../index.html?raw";
 import { applyTheme, readTheme, saveTheme, themeKey } from "./theme.ts";
 
 afterEach(() => {
@@ -42,5 +43,44 @@ describe("theme", () => {
     expect(metas.map((meta) => meta.content)).toEqual(["#16130f", "#16130f"]);
     applyTheme("system");
     expect(metas.map((meta) => meta.content)).toEqual(["#fbf7f0", "#16130f"]);
+  });
+
+  it("tells the browser which colour scheme the page handles", () => {
+    document.head.innerHTML = '<meta name="color-scheme" content="light dark" />';
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+    applyTheme("dark");
+    expect(meta?.content).toBe("dark");
+    applyTheme("light");
+    expect(meta?.content).toBe("light");
+    applyTheme("system");
+    expect(meta?.content).toBe("light dark");
+  });
+});
+
+describe("index.html", () => {
+  it("lets the page reach under the system bars so safe-area insets apply", () => {
+    expect(html).toMatch(/name="viewport" content="[^"]*viewport-fit=cover/);
+  });
+
+  it("declares light and dark support before any style loads", () => {
+    expect(html).toContain('<meta name="color-scheme" content="light dark" />');
+  });
+
+  it("pins a manual theme, its colour scheme and chrome colour before the first paint", () => {
+    const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1] ?? "";
+    document.head.innerHTML =
+      '<meta name="color-scheme" content="light dark" />' +
+      '<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FBF7F0" />' +
+      '<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#16130F" />';
+    localStorage.setItem(themeKey, "dark");
+    new Function(script)();
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]')?.content).toBe(
+      "dark",
+    );
+    const colors = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')].map(
+      (meta) => meta.content.toLowerCase(),
+    );
+    expect(colors).toEqual(["#16130f", "#16130f"]);
   });
 });

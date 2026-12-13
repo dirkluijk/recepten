@@ -2,7 +2,8 @@
 <html lang="nl">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#FBF7F0" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#16130F" media="(prefers-color-scheme: dark)" />
     <meta name="description" content="Ons receptenboek, ook offline." />
@@ -19,11 +20,17 @@
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180x180.png" />
     <meta name="apple-mobile-web-app-title" content="Recepten" />
     <title>Ons receptenboek</title>
-    <!-- Pins a manual theme before the first paint; src/lib/theme.ts owns the same key. -->
+    <!-- Pins a manual theme before the first paint, like applyTheme in src/lib/theme.ts. -->
     <script>
       try {
         const theme = localStorage.getItem("recepten.theme");
-        if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+        if (theme === "light" || theme === "dark") {
+          document.documentElement.dataset.theme = theme;
+          document.querySelector('meta[name="color-scheme"]').content = theme;
+          for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
+            meta.content = theme === "dark" ? "#16130f" : "#fbf7f0";
+          }
+        }
       } catch {}
     </script>
   </head>
