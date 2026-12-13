@@ -157,6 +157,42 @@ describe("recipe page and the week menu", () => {
     expect(sheet.querySelectorAll(".add-menu-day")).toHaveLength(7);
   });
 
+  it("forgets a failed load when the week changes or the sheet opens again", async () => {
+    serve({ lastEaten: null, timesThisYear: 0, nextPlanned: null });
+    const served = globalThis.fetch;
+    let failThisWeek = true;
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      if (url.endsWith("2026-W51") && failThisWeek) return new Response("{}", { status: 500 });
+      if (url.endsWith("2026-W52")) await gate;
+      return served(url, init);
+    });
+    renderApp("/recept/linzencurry", undefined, { editor: "editor" });
+
+    await userEvent.click(await screen.findByRole("button", { name: "Zet op het weekmenu" }));
+    let sheet = screen.getByRole("dialog", { name: "Linzencurry op het menu" });
+    expect((await within(sheet).findByRole("alert")).textContent).toBe(
+      "Het weekmenu laden lukt niet.",
+    );
+
+    await userEvent.click(within(sheet).getByRole("button", { name: "Volgende week" }));
+    expect(within(sheet).queryByRole("alert")).toBeNull();
+    expect(sheet.querySelector(".add-menu-days")?.getAttribute("aria-busy")).toBe("true");
+    expect(sheet.querySelectorAll(".add-menu-day")).toHaveLength(7);
+    release();
+    expect(await within(sheet).findByRole("button", { name: /Do 24/ })).toBeDefined();
+
+    await userEvent.click(within(sheet).getByRole("button", { name: "Annuleer" }));
+    failThisWeek = false;
+    await userEvent.click(screen.getByRole("button", { name: "Zet op het weekmenu" }));
+    sheet = screen.getByRole("dialog", { name: "Linzencurry op het menu" });
+    expect(await within(sheet).findByRole("button", { name: /Do 17/ })).toBeDefined();
+    expect(within(sheet).queryByRole("alert")).toBeNull();
+  });
+
   it("puts the recipe on a day of the menu", async () => {
     const calls = serve({ lastEaten: null, timesThisYear: 0, nextPlanned: null });
     renderApp("/recept/linzencurry", undefined, { editor: "editor" });

@@ -35,5 +35,5 @@ Nora reviewed it on 646c19f (the pre-rebase sha of 02381b1): ready, no remarks.
 
 Follow-up (Jules): switching between Deze week and Volgende week no longer makes the sheet jump. While the other week loads, the sheet shows seven placeholder rows with the day names of that week (from `weekDates`) and a text-high shimmer bar instead of the plan, in the same `.add-menu-day` rows, so rows, sheet height and the switch stay put. Measured in Chromium emulation (Galaxy S9+): switch at y 191, sheet 579px high and rows 45px apart at the same positions while loading and after. A unit test checks seven rows with the right day names while the week loads and after; jsdom cannot measure positions.
 
-Review suggestion (not changed, older than this fix): `error` is never reset on a week switch, so after a failed load or add the placeholders do not show on the next switch and the sheet still collapses.
+Review suggestion, fixed: a week switch now clears the error, so the placeholder rows show again after a failed load or add. Opening the sheet again starts without an error too, because the sheet mounts fresh. A unit test covers both.
 <!-- SECTION:NOTES:END -->

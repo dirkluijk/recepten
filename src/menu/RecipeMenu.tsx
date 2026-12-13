@@ -105,6 +105,7 @@ function AddToMenuSheet({
   useEffect(() => {
     let active = true;
     setMenu(null);
+    setError(null);
     fetchWeek(week)
       .then((loaded) => active && setMenu(loaded))
       .catch(() => active && setError("Het weekmenu laden lukt niet."));
