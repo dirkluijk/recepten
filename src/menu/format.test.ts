@@ -31,8 +31,8 @@ const dish = (servings: Servings | null): MenuDish => ({
 describe("eatenAgo", () => {
   it("says how long ago, in days and then weeks", () => {
     expect(eatenAgo("2026-12-15", "2026-12-16")).toBe("gisteren");
-    expect(eatenAgo("2026-12-11", "2026-12-16")).toBe("5 dagen");
-    expect(eatenAgo("2026-11-04", "2026-12-16")).toBe("6 weken");
+    expect(eatenAgo("2026-12-11", "2026-12-16")).toBe("5 dagen geleden");
+    expect(eatenAgo("2026-11-04", "2026-12-16")).toBe("6 weken geleden");
   });
 });
 

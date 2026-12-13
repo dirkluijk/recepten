@@ -73,7 +73,7 @@ describe("DishPicker with Inspiratie and Vriezer", () => {
 
     await userEvent.type(screen.getByRole("combobox", { name: "Gerecht" }), "linzen");
 
-    expect(names()[0]).toBe("LinzencurryRecept · 6 weken");
+    expect(names()[0]).toBe("LinzencurryRecept · 6 weken geleden");
     vi.useRealTimers();
   });
 

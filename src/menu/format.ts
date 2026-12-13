@@ -105,10 +105,10 @@ export function isEasyDay(menu: Pick<MenuWeek, "themes">, date: string): boolean
   return /makkelijk/i.test(menu.themes[weekdayIndex(date)]?.name ?? "");
 }
 
-/** How long ago a recipe was eaten, for the dish picker: "gisteren", "5 dagen", "6 weken". */
+/** How long ago a recipe was eaten, for the dish picker: "gisteren", "5 dagen geleden", "6 weken geleden". */
 export function eatenAgo(date: string, now: string): string {
   const days = Math.round((parse(now).getTime() - parse(date).getTime()) / 86_400_000);
   if (days <= 1) return "gisteren";
-  if (days < 14) return `${days} dagen`;
-  return `${Math.floor(days / 7)} weken`;
+  if (days < 14) return `${days} dagen geleden`;
+  return `${Math.floor(days / 7)} weken geleden`;
 }
