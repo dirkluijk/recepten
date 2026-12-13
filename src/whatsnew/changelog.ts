@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-13",
     items: [
       {
+        time: "19:58",
+        text: "Op Mijn kun je per telefoon een herinnering aanzetten om iets uit de vriezer te halen: de avond ervoor of 's ochtends, op een uur dat jou past. Op de iPhone doe je dat vanuit de app op je beginscherm.",
+      },
+      {
         time: "19:28",
         text: "Bij het plannen zie je bij een recept wanneer jullie het voor het laatst aten. En is er onder het veld weinig ruimte, dan klappen de suggesties naar boven open.",
       },
