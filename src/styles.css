@@ -573,6 +573,13 @@ h3 {
   margin: 6px 0 var(--space-4);
 }
 
+/* Narrow Android phones: shrink the title just enough to keep it on one line. iPhones (375 px and up) keep 32 px. */
+@media (max-width: 374px) {
+  .hello {
+    font-size: clamp(24px, calc((100vw - 40px) / 10.9), 32px);
+  }
+}
+
 .overview-top .topbar-search {
   grid-area: search;
 }
