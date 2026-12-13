@@ -23,6 +23,7 @@ function serve(ideas: MenuIdea[]) {
       return Response.json(added, { status: 201 });
     }
     if (url === "/api/menu/ideas") return Response.json(ideas);
+    if (url === "/api/menu/freezer") return Response.json([]);
     return Response.json({ id: 1 });
   });
   return calls;

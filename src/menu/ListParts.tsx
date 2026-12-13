@@ -6,7 +6,7 @@ import { TopBar } from "../components/TopBar.tsx";
 import { OfflineBanner } from "../offline/OfflineStatus.tsx";
 import { addFreezerItems, addIdeas, fetchFreezer, fetchIdeas } from "./api.ts";
 import { fullDate, shortDay } from "./format.ts";
-import { parseFreezerLines, parseIdeaLines, setAsideEmoji, setAsideFor } from "./lists.ts";
+import { parseFreezerLines, parseIdeaLines, setAsideEmoji, setAsideNames } from "./lists.ts";
 import { MenuTabs } from "./MenuTabs.tsx";
 
 /** The frame of Inspiratie and Vriezer: the Weekmenu title with its tabs. */
@@ -130,14 +130,27 @@ export function QuickAdd({
   );
 }
 
-export type PasteTarget = "idea" | "easy" | "freezer" | "setAside";
+/** A list, a freezer group set aside for someone ("for:<name>"), or someone new ("other"). */
+export type PasteTarget = "idea" | "easy" | "freezer" | `for:${string}` | "other";
 
-const targets: [PasteTarget, string, string?][] = [
-  ["idea", "Ideetjes"],
-  ["easy", "Makkelijk"],
-  ["freezer", "Vriezer"],
-  ["setAside", `Voor ${setAsideFor}`, setAsideEmoji],
-];
+function targets(names: string[]): [PasteTarget, string, string?][] {
+  return [
+    ["idea", "Ideetjes"],
+    ["easy", "Makkelijk"],
+    ["freezer", "Vriezer"],
+    ...names.map((name): [PasteTarget, string, string] => [
+      `for:${name}`,
+      `Voor ${name}`,
+      setAsideEmoji,
+    ]),
+    ["other", "Voor iemand anders…"],
+  ];
+}
+
+function forWhomOf(target: PasteTarget, other: string): string | null {
+  if (target === "other") return other.trim() || null;
+  return target.startsWith("for:") ? target.slice(4) : null;
+}
 
 interface Existing {
   ideas: { kind: string; text: string }[];
@@ -146,7 +159,7 @@ interface Existing {
 
 const key = (text: string) => text.trim().toLowerCase();
 
-function preview(target: PasteTarget, text: string, existing: Existing | null) {
+function preview(target: PasteTarget, other: string, text: string, existing: Existing | null) {
   if (target === "idea" || target === "easy") {
     const known = new Set(
       existing?.ideas.filter((idea) => idea.kind === target).map((idea) => key(idea.text)),
@@ -159,7 +172,7 @@ function preview(target: PasteTarget, text: string, existing: Existing | null) {
       .filter((item) => !known.has(key(item.text)))
       .map((item) => ({ label: item.text, detail: null, idea: item, freezer: null }));
   }
-  const forWhom = target === "setAside" ? setAsideFor : null;
+  const forWhom = forWhomOf(target, other);
   const known = new Set(
     existing?.freezer.filter((item) => item.forWhom === forWhom).map((item) => key(item.name)),
   );
@@ -187,6 +200,7 @@ export function PasteSheet({
   onAdded: (target: PasteTarget) => void;
 }) {
   const [target, setTarget] = useState(initial);
+  const [other, setOther] = useState("");
   const [text, setText] = useState("");
   const [existing, setExisting] = useState<Existing | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -195,7 +209,11 @@ export function PasteSheet({
   useEffect(() => {
     let active = true;
     Promise.all([fetchIdeas(), fetchFreezer()])
-      .then(([ideas, freezer]) => active && setExisting({ ideas, freezer }))
+      .then(([ideas, freezer]) => {
+        if (active && Array.isArray(ideas) && Array.isArray(freezer)) {
+          setExisting({ ideas, freezer });
+        }
+      })
       .catch(() => {});
     return () => {
       active = false;
@@ -208,7 +226,8 @@ export function PasteSheet({
     return () => window.removeEventListener("keydown", close);
   }, [onClose]);
 
-  const items = preview(target, text, existing);
+  const items = preview(target, other, text, existing);
+  const missingName = target === "other" && !other.trim();
 
   const add = async () => {
     setSaving(true);
@@ -236,7 +255,7 @@ export function PasteSheet({
         <p className="sheet-hint">Eén gerecht per regel.</p>
         <fieldset className="segmented paste-target">
           <legend className="visually-hidden">Naar</legend>
-          {targets.map(([value, label, emoji]) => (
+          {targets(setAsideNames(existing?.freezer ?? [])).map(([value, label, emoji]) => (
             <button
               key={value}
               type="button"
@@ -249,6 +268,16 @@ export function PasteSheet({
             </button>
           ))}
         </fieldset>
+        {target === "other" && (
+          <input
+            className="input paste-name"
+            aria-label="Voor wie"
+            placeholder="Naam"
+            maxLength={40}
+            value={other}
+            onChange={(event) => setOther(event.target.value)}
+          />
+        )}
         <textarea
           className="input paste-field"
           aria-label="Lijst"
@@ -281,7 +310,7 @@ export function PasteSheet({
           <button
             type="button"
             className="button primary"
-            disabled={items.length === 0 || saving}
+            disabled={items.length === 0 || missingName || saving}
             onClick={add}
           >
             {items.length === 0 ? "Voeg toe" : `Voeg ${items.length} toe`}

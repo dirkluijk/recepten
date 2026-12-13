@@ -1,10 +1,12 @@
 // Turns pasted text (for example a list from a notes app) into items for Inspiratie and Vriezer.
 
-/** Freezer items set aside for this person get a group of their own. */
-export const setAsideFor = "Pip";
-
-/** Shown with that group, like the emoji of a day theme. */
+/** Shown with a group set aside for one person, like the emoji of a day theme. */
 export const setAsideEmoji = "💛";
+
+/** The people freezer items are set aside for, each a group of its own, in order of appearance. */
+export function setAsideNames(items: { forWhom: string | null }[]): string[] {
+  return [...new Set(items.flatMap((item) => (item.forWhom ? [item.forWhom] : [])))];
+}
 
 const bullet = /^(?:[-*•·☐☑✓✔]|\[[ xX]?\]|\d{1,3}[.)](?=\s))\s*/;
 

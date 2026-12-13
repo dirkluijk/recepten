@@ -3,7 +3,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { FreezerItem } from "../../shared/types.ts";
 import { iconProps } from "../components/icons.ts";
 import { LoadFailed, RecipeSkeleton } from "../components/States.tsx";
-import { Switch } from "../components/Switch.tsx";
 import { Toast } from "../components/Toast.tsx";
 import { useMenuAccess } from "../menu/access.ts";
 import {
@@ -22,7 +21,7 @@ import {
   PlannedChip,
   QuickAdd,
 } from "../menu/ListParts.tsx";
-import { parseFreezerLines, setAsideEmoji, setAsideFor } from "../menu/lists.ts";
+import { parseFreezerLines, setAsideEmoji, setAsideNames } from "../menu/lists.ts";
 import { useOffline } from "../offline/context.ts";
 import { MenuLogin, MenuPage } from "./MenuPage.tsx";
 
@@ -163,20 +162,8 @@ function Freezer() {
         </p>
       )}
       {Array.isArray(items) &&
-        (
-          [
-            [null, "Vriezer", null, "freezer", "Nieuw in de vriezer", "Bijv. boontjes 2 zakken"],
-            [
-              setAsideFor,
-              `Voor ${setAsideFor}`,
-              setAsideEmoji,
-              "setAside",
-              `Nieuw voor ${setAsideFor}`,
-              null,
-            ],
-          ] as const
-        ).map(([forWhom, title, emoji, target, addLabel, placeholder]) => {
-          const list = items.filter((item) => (item.forWhom !== null) === (forWhom !== null));
+        groups(items).map(({ forWhom, title, emoji, target, addLabel, placeholder }) => {
+          const list = items.filter((item) => item.forWhom === forWhom);
           return (
             <ListSection
               key={target}
@@ -222,6 +209,7 @@ function Freezer() {
       {editing && (
         <FreezerSheet
           item={editing}
+          names={Array.isArray(items) ? setAsideNames(items) : []}
           onClose={() => setEditing(null)}
           onDone={() => {
             setEditing(null);
@@ -294,19 +282,57 @@ function FreezerRow({
   );
 }
 
+interface Group {
+  forWhom: string | null;
+  title: string;
+  emoji: string | undefined;
+  target: PasteTarget;
+  addLabel: string;
+  placeholder: string | undefined;
+}
+
+/** Vriezer, then a group per person items are set aside for. */
+function groups(items: FreezerItem[]): Group[] {
+  return [
+    {
+      forWhom: null,
+      title: "Vriezer",
+      emoji: undefined,
+      target: "freezer",
+      addLabel: "Nieuw in de vriezer",
+      placeholder: "Bijv. boontjes 2 zakken",
+    },
+    ...setAsideNames(items).map(
+      (name): Group => ({
+        forWhom: name,
+        title: `Voor ${name}`,
+        emoji: setAsideEmoji,
+        target: `for:${name}`,
+        addLabel: `Nieuw voor ${name}`,
+        placeholder: undefined,
+      }),
+    ),
+  ];
+}
+
+const other = "\u0000other";
+
 function FreezerSheet({
   item,
+  names,
   onClose,
   onDone,
 }: {
   item: FreezerItem;
+  names: string[];
   onClose: () => void;
   onDone: () => void;
 }) {
   const [name, setName] = useState(item.name);
   const [count, setCount] = useState(item.count === null ? "" : String(item.count));
   const [unit, setUnit] = useState(item.unit ?? "");
-  const [setAside, setSetAside] = useState(item.forWhom !== null);
+  const [group, setGroup] = useState(item.forWhom ?? "");
+  const [otherName, setOtherName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -329,7 +355,7 @@ function FreezerSheet({
         name: name.trim(),
         count: amount,
         unit: amount === null ? null : unit.trim() || null,
-        forWhom: setAside ? (item.forWhom ?? setAsideFor) : null,
+        forWhom: (group === other ? otherName.trim() : group) || null,
       }),
     );
   };
@@ -377,7 +403,35 @@ function FreezerSheet({
           />
         </div>
       </div>
-      <Switch checked={setAside} onChange={setSetAside} label={`Voor ${setAsideFor}`} />
+      <div className="field">
+        <label htmlFor="freezer-group">Voor wie</label>
+        <select
+          id="freezer-group"
+          className="input"
+          value={group}
+          onChange={(event) => setGroup(event.target.value)}
+        >
+          <option value="">Vriezer</option>
+          {names.map((name) => (
+            <option key={name} value={name}>
+              Voor {name}
+            </option>
+          ))}
+          <option value={other}>Voor iemand anders…</option>
+        </select>
+      </div>
+      {group === other && (
+        <div className="field">
+          <label htmlFor="freezer-other">Wie is het voor?</label>
+          <input
+            id="freezer-other"
+            className="input"
+            maxLength={40}
+            value={otherName}
+            onChange={(event) => setOtherName(event.target.value)}
+          />
+        </div>
+      )}
     </EditSheet>
   );
 }

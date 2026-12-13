@@ -2,7 +2,6 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { FreezerItem } from "../../shared/types.ts";
-import { setAsideFor } from "../menu/lists.ts";
 import { renderApp } from "../test/render.tsx";
 
 interface Call {
@@ -26,6 +25,7 @@ function serve(items: FreezerItem[]) {
       return Response.json(added, { status: 201 });
     }
     if (url === "/api/menu/freezer") return Response.json(items);
+    if (url === "/api/menu/ideas") return Response.json([]);
     const id = Number(url.split("/").pop());
     const index = items.findIndex((item) => item.id === id);
     if (init.method === "PUT") items[index] = { id, ...(body as Omit<FreezerItem, "id">) };
@@ -38,7 +38,7 @@ function serve(items: FreezerItem[]) {
 const items = (): FreezerItem[] => [
   { id: 1, name: "Boontjes", count: 2, unit: "zakken", forWhom: null, planned: null },
   { id: 2, name: "Pizzadeeg", count: null, unit: null, forWhom: null, planned: null },
-  { id: 3, name: "Pastasaus", count: 1, unit: "bakje", forWhom: setAsideFor, planned: null },
+  { id: 3, name: "Pastasaus", count: 1, unit: "bakje", forWhom: "Pip", planned: null },
 ];
 
 afterEach(() => {
@@ -56,9 +56,9 @@ describe("FreezerPage", () => {
     const rows = within(freezer).getAllByRole("listitem");
     expect(rows.map((row) => row.textContent)).toEqual(["Boontjes2 zakken", "Pizzadeeg"]);
     expect(within(rows[1] as HTMLElement).queryByRole("button", { name: /Minder/ })).toBeNull();
-    const setAside = screen.getByRole("region", { name: `Voor ${setAsideFor}` });
+    const setAside = screen.getByRole("region", { name: "Voor Pip" });
     expect(within(setAside).getByText("Pastasaus")).toBeDefined();
-    expect(within(setAside).getByRole("heading").textContent).toBe(`Voor ${setAsideFor} 💛`);
+    expect(within(setAside).getByRole("heading").textContent).toBe("Voor Pip 💛");
     expect(within(setAside).getAllByRole("listitem")[0]?.textContent).toBe("💛Pastasaus1 bakje");
   });
 
@@ -107,17 +107,74 @@ describe("FreezerPage", () => {
     renderApp("/weekmenu/vriezer", undefined, { editor: "editor" });
 
     await userEvent.type(
-      await screen.findByRole("textbox", { name: `Nieuw voor ${setAsideFor}` }),
+      await screen.findByRole("textbox", { name: "Nieuw voor Pip" }),
       "pompoenpuree 4 blokjes{Enter}",
     );
 
     await waitFor(() =>
       expect(calls.find((call) => call.method === "POST")?.body).toEqual({
-        items: [{ name: "Pompoenpuree", count: 4, unit: "blokjes", forWhom: setAsideFor }],
+        items: [{ name: "Pompoenpuree", count: 4, unit: "blokjes", forWhom: "Pip" }],
       }),
     );
-    const setAside = screen.getByRole("region", { name: `Voor ${setAsideFor}` });
+    const setAside = screen.getByRole("region", { name: "Voor Pip" });
     expect(await within(setAside).findByText("Pompoenpuree")).toBeDefined();
+  });
+
+  it("shows no extra group when nothing is set aside", async () => {
+    serve(items().filter((item) => item.forWhom === null));
+    renderApp("/weekmenu/vriezer", undefined, { editor: "editor" });
+
+    await screen.findByRole("region", { name: "Vriezer" });
+    expect(screen.getAllByRole("region")).toHaveLength(1);
+  });
+
+  it("sets an item aside for someone new in its sheet", async () => {
+    const calls = serve(items());
+    renderApp("/weekmenu/vriezer", undefined, { editor: "editor" });
+
+    await userEvent.click(await screen.findByRole("button", { name: "Pas Boontjes aan" }));
+    const sheet = screen.getByRole("dialog", { name: "Boontjes" });
+    const group = within(sheet).getByRole("combobox", { name: "Voor wie" });
+    expect(
+      within(group)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["Vriezer", "Voor Pip", "Voor iemand anders…"]);
+    await userEvent.selectOptions(group, "Voor iemand anders…");
+    await userEvent.type(within(sheet).getByRole("textbox", { name: "Wie is het voor?" }), "Bo");
+    await userEvent.click(within(sheet).getByRole("button", { name: "Bewaar" }));
+
+    await waitFor(() =>
+      expect(calls.find((call) => call.method === "PUT")?.body).toMatchObject({ forWhom: "Bo" }),
+    );
+    expect(await screen.findByRole("region", { name: "Voor Bo" })).toBeDefined();
+  });
+
+  it("pastes a list for an existing or a new person", async () => {
+    const calls = serve(items());
+    renderApp("/weekmenu/vriezer", undefined, { editor: "editor" });
+    const pip = await screen.findByRole("region", { name: "Voor Pip" });
+
+    await userEvent.click(within(pip).getByRole("button", { name: "Plak een lijst" }));
+    const sheet = screen.getByRole("dialog", { name: "Plak een lijst" });
+    expect(
+      await within(sheet).findByRole("button", { name: "Voor Pip", pressed: true }),
+    ).toBeDefined();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Voor iemand anders…" }));
+    await userEvent.click(within(sheet).getByRole("textbox", { name: "Lijst" }));
+    await userEvent.paste("soep 2 bakjes");
+    expect(within(sheet).getByRole("button", { name: "Voeg 1 toe" })).toHaveProperty(
+      "disabled",
+      true,
+    );
+    await userEvent.type(within(sheet).getByRole("textbox", { name: "Voor wie" }), "Bo");
+    await userEvent.click(within(sheet).getByRole("button", { name: "Voeg 1 toe" }));
+
+    await waitFor(() =>
+      expect(calls.find((call) => call.method === "POST")?.body).toEqual({
+        items: [{ name: "Soep", count: 2, unit: "bakjes", forWhom: "Bo" }],
+      }),
+    );
   });
 
   it("moves an item to the other group in its sheet", async () => {
@@ -128,7 +185,7 @@ describe("FreezerPage", () => {
     const sheet = screen.getByRole("dialog", { name: "Pizzadeeg" });
     await userEvent.type(within(sheet).getByRole("spinbutton", { name: "Aantal" }), "2");
     await userEvent.type(within(sheet).getByRole("textbox", { name: "Eenheid" }), "bollen");
-    await userEvent.click(within(sheet).getByRole("switch", { name: `Voor ${setAsideFor}` }));
+    await userEvent.selectOptions(within(sheet).getByRole("combobox", { name: "Voor wie" }), "Pip");
     await userEvent.click(within(sheet).getByRole("button", { name: "Bewaar" }));
 
     await waitFor(() =>
@@ -136,7 +193,7 @@ describe("FreezerPage", () => {
         name: "Pizzadeeg",
         count: 2,
         unit: "bollen",
-        forWhom: setAsideFor,
+        forWhom: "Pip",
       }),
     );
   });
