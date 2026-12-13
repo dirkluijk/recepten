@@ -4,7 +4,7 @@ title: Plan freezer items with an amount
 status: Done
 assignee: []
 created_date: '2026-12-13T08:23:41Z'
-updated_date: '2026-12-13T08:41:31Z'
+updated_date: '2026-12-13T08:42:46Z'
 labels:
   - weekmenu
 dependencies: []
@@ -36,4 +36,6 @@ Nora's review (ready): (suggestion) freezerChange counts removing a freezer dish
 After the review: the planner leaves days before today out of what it frees or uses (freezerChangeOfDays), so removing a freezer dish from a past day frees nothing. The server refuses a save that plans more of a freezer item with a count from today on than there is ('Er is niet genoeg … in de vriezer.'), unless the save uses no more than before, so a week still saves after the count went down. The DayEditor test now opens the picker and checks that a fully planned item is not suggested; PlanPage computes the week's change once.
 
 Nora's light review of the fix (ready): (suggestion) days before today count for nothing, also when a freezer dish is added there, while listFreezer still takes an unsettled past day off the count; so on 'Plan deze week' the last free portion can be put on yesterday and tomorrow, and the item disappears at the next settlement while tomorrow still has it. Possible fix: only skip a past day for items already in freezer_used for that date, or count additions on past days as use. (nit) In worker/db/menu.ts the doc comment of knownSources now sits above checkFreezerAmounts.
+
+Open point (edge case, not fixed by decision of Vera): adding a freezer dish to a past day that is not settled yet does not count as use in the planner or the server check, while the next settlement does take it off the count. The JSDoc nit is fixed.
 <!-- SECTION:NOTES:END -->

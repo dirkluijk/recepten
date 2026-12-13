@@ -256,7 +256,6 @@ function toDish(row: DishRow): MenuDish {
 
 type SourceKind = "idea" | "easy" | "freezer";
 
-/** The sources of dishes that still exist, by "kind:id". A source that is gone is dropped. */
 /**
  * Refuses to plan more of a freezer item with a count, from today on, than there is. A save that
  * uses no more than before still goes through, also when the count went down since.
@@ -297,6 +296,7 @@ async function checkFreezerAmounts(
   }
 }
 
+/** The sources of dishes that still exist, by "kind:id". A source that is gone is dropped. */
 async function knownSources(
   env: Env,
   dishes: MenuDayBody["dishes"],
