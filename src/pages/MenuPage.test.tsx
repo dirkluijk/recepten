@@ -98,6 +98,48 @@ describe("week menu while it loads", () => {
     expect(screen.getByRole("navigation", { name: "Menu" })).toBeDefined();
   });
 
+  it("shows a placeholder row per day of the week while it loads", () => {
+    vi.stubGlobal("fetch", () => new Promise(() => {}));
+    renderApp("/weekmenu?week=2026-W51", undefined, { editor: "editor" });
+
+    const loading = screen.getByRole("status", { name: "Weekmenu laden" });
+    expect([...loading.querySelectorAll(".menu-day-name")].map((row) => row.textContent)).toEqual([
+      "Ma14 dec",
+      "Di15 dec",
+      "Wo16 dec",
+      "Do17 dec",
+      "Vr18 dec",
+      "Za19 dec",
+      "Zo20 dec",
+    ]);
+    expect(loading.querySelectorAll(".skeleton-text")).toHaveLength(7);
+  });
+
+  it("shows the rows of the other week while switching", async () => {
+    vi.stubGlobal("fetch", async (url: string) => {
+      const week = /\/api\/menu\/weeks\/(.+)$/.exec(url)?.[1];
+      if (week === "2026-W51") return Response.json(menu(week));
+      return new Promise(() => {});
+    });
+    renderApp("/weekmenu", undefined, { editor: "editor" });
+    await screen.findByText("Kip uit de oven");
+
+    await userEvent.click(screen.getByRole("button", { name: "Volgende week" }));
+
+    const loading = screen.getByRole("status", { name: "Weekmenu laden" });
+    expect([...loading.querySelectorAll(".menu-day-name")].map((row) => row.textContent)).toEqual([
+      "Ma21 dec",
+      "Di22 dec",
+      "Wo23 dec",
+      "Do24 dec",
+      "Vr25 dec",
+      "Za26 dec",
+      "Zo27 dec",
+    ]);
+    // The themes are the same every week, so the rows already show them.
+    expect(loading.querySelector(".theme-hint")?.textContent).toBe("🧩 Vergeten of makkelijk");
+  });
+
   it("shows the week label before the week loads, so the switch does not move", () => {
     vi.stubGlobal("fetch", () => new Promise(() => {}));
     renderApp("/weekmenu?week=2026-W50", undefined, { editor: "editor" });

@@ -15,7 +15,7 @@ import type { MenuDay, MenuDish, MenuWeek, Recipe } from "../../shared/types.ts"
 import { addWeeks, isoWeekOf, parseIsoWeek, weekDates, weekNumber } from "../../shared/week.ts";
 import { useEditor } from "../auth/editor.tsx";
 import { iconProps } from "../components/icons.ts";
-import { ListSkeleton, LoadFailed } from "../components/States.tsx";
+import { LoadFailed } from "../components/States.tsx";
 import { TabBar } from "../components/TabBar.tsx";
 import { Toast } from "../components/Toast.tsx";
 import { TopBar } from "../components/TopBar.tsx";
@@ -65,7 +65,7 @@ export function MenuPage() {
         <main className="menu">
           <h1>Weekmenu</h1>
           <MenuTabs />
-          <ListSkeleton label="Weekmenu laden" />
+          <WeekSkeleton week={isoWeekOf(today())} />
         </main>
         <TabBar />
       </div>
@@ -73,6 +73,44 @@ export function MenuPage() {
   }
   if (access === "no" || denied) return <MenuLogin />;
   return <MenuWeekView onUnauthorized={deny} />;
+}
+
+/** One placeholder row per day while a week loads, as tall as a loaded row, so nothing moves. */
+function WeekSkeleton({
+  week,
+  themes = null,
+}: {
+  week: string;
+  themes?: MenuWeek["themes"] | null;
+}) {
+  return (
+    <div role="status" aria-busy="true" aria-label="Weekmenu laden">
+      <ol className="menu-days" aria-hidden="true">
+        {weekDates(week).map((date) => (
+          <li
+            key={date}
+            className="menu-day loading"
+            data-today={date === today() || undefined}
+            data-past={date < today() || undefined}
+          >
+            <div className="menu-day-name">
+              <b>{shortDay(date)}</b>
+              <small>{dayMonth(date)}</small>
+            </div>
+            <div className="menu-day-body">
+              {themes && themeLabel({ themes }, date) && (
+                <span className="theme-hint">{themeLabel({ themes }, date)}</span>
+              )}
+              <p className="menu-empty">
+                <span className="skeleton-text" />
+              </p>
+            </div>
+            <span className="icon-button" />
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
 }
 
 export function MenuLogin() {
@@ -104,6 +142,8 @@ function MenuWeekView({ onUnauthorized }: { onUnauthorized: () => void }) {
   const requested = params.get("week");
   const week = requested && parseIsoWeek(requested) ? requested : thisWeek;
   const [load, setLoad] = useState<Load>({ status: "loading" });
+  // The day themes are the same every week, so the rows of the next week can show them while it loads.
+  const [themes, setThemes] = useState<MenuWeek["themes"] | null>(null);
   const [editing, setEditing] = useState<MenuDay | null>(null);
   const location = useLocation();
   const [saved, setSaved] = useState(
@@ -117,7 +157,9 @@ function MenuWeekView({ onUnauthorized }: { onUnauthorized: () => void }) {
 
   const reload = useCallback(async () => {
     try {
-      setLoad({ status: "ready", menu: await fetchWeek(week) });
+      const menu = await fetchWeek(week);
+      setLoad({ status: "ready", menu });
+      setThemes(menu.themes);
       // Also fetch next week: the service worker keeps it for reading offline, and from
       // Wednesday this week's view shows how far next week is planned.
       if (week === thisWeek && navigator.onLine) {
@@ -182,7 +224,7 @@ function MenuWeekView({ onUnauthorized }: { onUnauthorized: () => void }) {
             online={online}
           />
         )}
-        {load.status === "loading" && <ListSkeleton label="Weekmenu laden" />}
+        {load.status === "loading" && <WeekSkeleton week={week} themes={themes} />}
         {load.status === "error" && <LoadFailed />}
         {load.status === "ready" && (
           <ol className="menu-days">
