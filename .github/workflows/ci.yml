@@ -8,9 +8,11 @@ on:
 permissions:
   contents: read
 
+# A pull request cancels its older run. On main a run is never cancelled once it started, because
+# it ends with the deploy job: a newer push waits, and replaces any run that is still waiting.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   WRANGLER_SEND_METRICS: "false"
@@ -51,3 +53,71 @@ jobs:
           name: playwright-report
           path: playwright-report
           retention-days: 7
+
+  # Deploys main to Cloudflare once both checks passed. The Cloudflare secrets only exist in the
+  # production environment, which only main can use.
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [check, e2e]
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - name: Check the Cloudflare secrets
+        id: secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::notice::No Cloudflare secrets in the production environment, so nothing is deployed."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v7
+        if: steps.secrets.outputs.ready == 'true'
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        if: steps.secrets.outputs.ready == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - if: steps.secrets.outputs.ready == 'true'
+        run: npm install --global npm@12
+      - if: steps.secrets.outputs.ready == 'true'
+        run: npm ci
+      - name: Apply remote D1 migrations
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npm run db:migrate:remote
+      - name: Deploy
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npm run deploy
+      # The version line on the Mijn page builds in the short sha (vite.config.ts), so the live
+      # bundle shows which commit runs.
+      - name: Smoke check
+        if: steps.secrets.outputs.ready == 'true'
+        run: |
+          app=https://recepten.dirkluijk.nl
+          sha=$(git rev-parse --short HEAD)
+          for attempt in $(seq 1 12); do
+            health=$(curl -s -o /dev/null -w '%{http_code}' "$app/api/health" || true)
+            bundle=$(curl -s "$app/" | grep -o '/assets/index-[^"]*\.js' | head -1 || true)
+            if [ "$health" = "200" ] && [ -n "$bundle" ] && curl -s "$app$bundle" | grep -qE "[\`\"']${sha}[\`\"']"; then
+              echo "Live: health 200, bundle $bundle has $sha"
+              exit 0
+            fi
+            echo "Attempt $attempt: health $health, bundle ${bundle:-none}; waiting"
+            sleep 10
+          done
+          echo "::error::$app does not serve $sha after 2 minutes"
+          exit 1

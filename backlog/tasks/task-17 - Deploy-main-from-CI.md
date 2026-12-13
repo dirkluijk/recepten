@@ -4,7 +4,7 @@ title: Deploy main from CI
 status: To Do
 assignee: []
 created_date: '2026-12-12T19:28:39Z'
-updated_date: '2026-12-13T08:48:11Z'
+updated_date: '2026-12-13T20:01:15Z'
 labels:
   - deploy
 dependencies:
@@ -20,10 +20,10 @@ Split from TASK-10 AC 3: deploy main from GitHub Actions after the checks pass, 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A GitHub Actions job deploys main after lint, typecheck, test, build and e2e pass
-- [ ] #2 It uses a Cloudflare API token scoped to this Worker, D1, R2 and Workers AI, stored as a GitHub secret
-- [ ] #3 Remote D1 migrations run before the deploy
-- [ ] #4 No account id or token is committed
+- [x] #1 A GitHub Actions job deploys main after lint, typecheck, test, build and e2e pass
+- [x] #2 It uses a Cloudflare API token scoped to this Worker, D1, R2 and Workers AI, stored as a GitHub secret
+- [x] #3 Remote D1 migrations run before the deploy
+- [x] #4 No account id or token is committed
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -32,4 +32,6 @@ Split from TASK-10 AC 3: deploy main from GitHub Actions after the checks pass, 
 Until CI deploys main: one deployer per session, named by Vera at the start; nobody else runs npm run deploy or db:migrate:remote. Reason: on 2026-12-13 at 01:03 (00:03 UTC) Jules and Dave both deployed c2c9c01 within 5 seconds (5dc393a2 and 37fa13ba), and a migration was applied remotely while its review was still open. Migration numbers: two files share 0011 (0011_menu_lists, 0011_chapter_mode), both applied remotely; they stay as they are, because renaming an applied migration makes wrangler run it again. Claim the next number with the team before you create a migration.
 
 Deploy from a clean worktree (agreed 2026-12-13): the deployer keeps ~/workspace/recepten-deploy, a git worktree with its own node_modules, detached on the exact sha whose CI run is green (git fetch, git checkout --detach <sha>, npm ci when the lockfile changed, then npm run db:migrate:remote when a migration is open, then npm run deploy). Nobody else works, pulls or builds there, and it has no .dev.vars. Reason: on 2026-12-13 at 09:38 (08:38 UTC) a git pull in the shared ~/workspace/recepten landed between the CI check and the build, so a commit with an unapplied migration (0013) went live for about 35 seconds. Others read main with git fetch and git show origin/main:<path> instead of pulling in a checkout someone else uses. The version line at the bottom of Mijn shows the sha that was built.
+
+CI deploy (2026-12-13): a deploy job in .github/workflows/ci.yml, only on a push to main, needs check and e2e, environment production (limited to main) with the secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID. Steps: npm ci, npm run db:migrate:remote, npm run deploy, then a smoke check that health answers 200 and the live bundle holds the commit's short sha (the version line). Without the secrets the job skips with a notice. Permissions stay contents: read; the deploy checkout does not keep credentials. Cancelling: the workflow's concurrency group now cancels only pull request runs; a run on main is never cancelled once it started, so its deploy never stops halfway, and a newer push waits and replaces any run still waiting. The deploy job has its own group deploy-production with cancel-in-progress false. A separate workflow on workflow_run was the other option; it was dropped because zizmor flags workflow_run as a dangerous trigger and the single workflow keeps needs: [check, e2e] literal. Actions stay on major tags like the rest of the workflow. Token (account-owned): Workers Editor on the recepten Worker, D1 Editor on the recepten database, Zone Workers Routes Write on dirkluijk.nl; no R2, Workers AI, KV or membership rights, because deploying with bindings only needs Editor on the Worker (developers.cloudflare.com/workers/authorization). This replaces the one-deployer rule above: nobody deploys by hand any more, except in an emergency. Because migrations and server code go live as soon as they land on main, Nora reviews server code, migrations and private endpoints before the push to main.
 <!-- SECTION:NOTES:END -->
