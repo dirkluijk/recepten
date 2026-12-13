@@ -33,5 +33,6 @@ Reported by Mira on a Samsung Android phone with the dark theme (2026-12-13, 09:
 - The tab bar, the sticky top bar and the round buttons are solid now, without `backdrop-filter` and `color-mix()`. A blurred backdrop on the tab bar, which has its own view transition name, is the likely source of the blurred block where the tab bar should be.
 - Not reproduced exactly: Chromium emulation (Galaxy S9+, dark, reduced motion on and off, system light with a manual dark choice, and with `WebContentsForceDark`) rendered the week menu correctly before and after. Ask Mira which browser she uses (Samsung Internet or Chrome) and whether its own dark mode is on, and check again on her phone after the deploy.
 - The manifest keeps the light `background_color` and `theme_color`: a manifest has one value, and the metas take over once the page runs.
+- Review nit (not changed): the theme colours live both in `themeColors` in `src/lib/theme.ts` and in the inline script in `index.html`; the test only checks the dark case.
 - Screenshots: mission home, design/android.
 <!-- SECTION:NOTES:END -->
