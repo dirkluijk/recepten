@@ -16,7 +16,7 @@ export function TopBar({
   return (
     <header className={className ? `topbar ${className}` : "topbar"}>
       <Link to="/" className="wordmark">
-        Receptenboek
+        Ons receptenboek <span aria-hidden="true">♡</span>
       </Link>
       <div className="topbar-search">{children}</div>
       <MenuLink />

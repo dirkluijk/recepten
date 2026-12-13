@@ -50,6 +50,7 @@ export interface RenderOptions {
   editor?: EditorStatus;
   requestEdit?: (path: string) => void;
   reload?: () => Promise<void>;
+  firstName?: string | null;
 }
 
 // The seed of migration 0007, with usage counted from the fixtures.
@@ -96,13 +97,18 @@ export const units: Unit[] = seed.map(([name, plural, kind], index) => ({
 export function renderApp(
   path = "/",
   state: BookState = { status: "ready", chapters, labels, units, recipes },
-  { editor = "anonymous", requestEdit = () => {}, reload = async () => {} }: RenderOptions = {},
+  {
+    editor = "anonymous",
+    requestEdit = () => {},
+    reload = async () => {},
+    firstName = null,
+  }: RenderOptions = {},
 ) {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <BookContext value={state}>
         <BookReloadContext value={reload}>
-          <EditorContext value={{ status: editor, requestEdit }}>
+          <EditorContext value={{ status: editor, requestEdit, firstName }}>
             <App />
           </EditorContext>
         </BookReloadContext>

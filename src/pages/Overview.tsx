@@ -91,10 +91,12 @@ function OverviewContent({ book }: { book: Book }) {
     <div className="page overview">
       <header className="topbar overview-top">
         <Link to="/" className="wordmark">
-          Receptenboek
+          Ons receptenboek <span aria-hidden="true">♡</span>
         </Link>
-        <p className="mark">Ons receptenboek</p>
-        <h1 className="hello">Wat eten we vandaag?</h1>
+        <p className="mark">
+          Ons receptenboek <span aria-hidden="true">♡</span>
+        </p>
+        <Greeting />
         <div className="topbar-search">
           <SearchField
             inputRef={searchRef}
@@ -355,5 +357,17 @@ function EditorLinks() {
       <Link to="/account">Account</Link>
       <Link to="/beheer">Beheer</Link>
     </p>
+  );
+}
+
+function Greeting() {
+  const { status, firstName } = useEditor();
+  if (status !== "editor" || !firstName) {
+    return <h1 className="hello">Wat eten we vandaag?</h1>;
+  }
+  return (
+    <h1 className="hello">
+      <span className="hello-name">Hoi {firstName} 💛</span> wat eten we vandaag?
+    </h1>
   );
 }

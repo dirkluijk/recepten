@@ -22,8 +22,8 @@ export default defineConfig({
       registerType: "prompt",
       injectRegister: null,
       manifest: {
-        name: "Ons receptenboek",
-        short_name: "Recepten",
+        name: "Ons receptenboek ♡",
+        short_name: "Recepten ♡",
         description: "Onze recepten, ook offline.",
         lang: "nl",
         start_url: "/",

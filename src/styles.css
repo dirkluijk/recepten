@@ -3814,3 +3814,7 @@ body:not(:has(.tabbar)) .install-card {
   text-decoration: underline;
   cursor: pointer;
 }
+
+.hello-name {
+  display: block;
+}

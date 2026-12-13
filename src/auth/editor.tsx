@@ -9,11 +9,14 @@ interface EditorAccess {
   status: EditorStatus;
   /** Goes to an edit screen, asking to log in first when needed. */
   requestEdit: (path: string) => void;
+  /** First name of the signed-in editor, from the user record; null when signed out. */
+  firstName: string | null;
 }
 
 export const EditorContext = createContext<EditorAccess>({
   status: "anonymous",
   requestEdit: () => {},
+  firstName: null,
 });
 
 export function EditorProvider({ children }: { children: ReactNode }) {
@@ -35,7 +38,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <EditorContext value={{ status, requestEdit }}>
+    <EditorContext value={{ status, requestEdit, firstName: firstNameOf(session.data?.user.name) }}>
       {children}
       {pending && (
         <LoginSheet
@@ -52,4 +55,9 @@ export function EditorProvider({ children }: { children: ReactNode }) {
 
 export function useEditor(): EditorAccess {
   return use(EditorContext);
+}
+
+export function firstNameOf(name: string | null | undefined): string | null {
+  const first = name?.trim().split(/\s+/)[0];
+  return first ? first : null;
 }
