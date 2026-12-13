@@ -16,7 +16,7 @@ import {
   unitBody,
   unitOrder,
 } from "../shared/schema.ts";
-import { isDate } from "../shared/week.ts";
+import { addDays, isDate } from "../shared/week.ts";
 import {
   aiUsage,
   approveCandidate,
@@ -170,10 +170,16 @@ app.put("/menu/days/:date", async (c) => {
 });
 
 // The household's "today", for the planned state and what happens after the day. The app sends
-// its local date; the query stays the same, so the offline copy of a list keeps matching.
+// its local date in a header, so the URL and with it the offline copy stay the same. Only a date
+// within a day of the server's date counts: a clock set ahead would count the freezer down early.
 function menuToday(header: string | undefined): string {
-  if (header && isDate(header)) return header;
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam" }).format(new Date());
+  const server = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam" }).format(
+    new Date(),
+  );
+  if (header && isDate(header) && [-1, 0, 1].some((days) => addDays(server, days) === header)) {
+    return header;
+  }
+  return server;
 }
 
 app.get("/menu/ideas", async (c) =>

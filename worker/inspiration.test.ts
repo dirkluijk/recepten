@@ -1,6 +1,7 @@
 import { env, exports } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { FreezerItem, MenuIdea } from "../shared/types.ts";
+import { addDays, isoWeekOf } from "../shared/week.ts";
 import { hashInviteCode } from "./auth/invite-code.ts";
 
 const base = "http://localhost:5173";
@@ -229,10 +230,15 @@ describe("freezer", () => {
 
 describe("lists and the week menu", () => {
   const dayWith = (dishes: unknown[]) => ({ away: [], guests: 0, dishes });
-  const today = { "x-today": "2026-12-16" };
+  // The server only takes the phone's date within a day of its own, so these dates are relative.
+  const base = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam" }).format(
+    new Date(),
+  );
+  const day = (offset: number) => addDays(base, offset);
+  const today = { "x-today": base };
   const listIdeas = async () =>
     (await (await call("GET", "/api/menu/ideas", undefined, today)).json()) as MenuIdea[];
-  const listFreezer = async (date = "2026-12-16") =>
+  const listFreezer = async (date = base) =>
     (await (
       await call("GET", "/api/menu/freezer", undefined, { "x-today": date })
     ).json()) as FreezerItem[];
@@ -266,7 +272,7 @@ describe("lists and the week menu", () => {
     const { idea, burger, soup } = await seed();
     await call(
       "PUT",
-      "/api/menu/days/2026-12-17",
+      `/api/menu/days/${day(1)}`,
       dayWith([
         {
           recipe: null,
@@ -279,9 +285,9 @@ describe("lists and the week menu", () => {
       ]),
     );
 
-    const menu = await (await call("GET", "/api/menu/weeks/2026-W51")).json();
+    const menu = await (await call("GET", `/api/menu/weeks/${isoWeekOf(day(1))}`)).json();
     const dishes = (menu as { days: { date: string; dishes: { source: unknown }[] }[] }).days.find(
-      (day) => day.date === "2026-12-17",
+      (menuDay) => menuDay.date === day(1),
     )?.dishes;
     expect(dishes?.map((dish) => dish.source)).toEqual([
       { kind: "idea", id: idea?.id },
@@ -290,16 +296,16 @@ describe("lists and the week menu", () => {
     ]);
 
     const ideas = await listIdeas();
-    expect(ideas.find((item) => item.id === idea?.id)?.planned).toBe("2026-12-17");
-    expect(ideas.find((item) => item.id === burger?.id)?.planned).toBe("2026-12-17");
-    expect((await listFreezer()).find((item) => item.id === soup?.id)?.planned).toBe("2026-12-17");
+    expect(ideas.find((item) => item.id === idea?.id)?.planned).toBe(day(1));
+    expect(ideas.find((item) => item.id === burger?.id)?.planned).toBe(day(1));
+    expect((await listFreezer()).find((item) => item.id === soup?.id)?.planned).toBe(day(1));
   });
 
   it("removes an eaten idea and counts down the freezer once after the day", async () => {
     const { idea, burger, soup, pasta } = await seed();
     await call(
       "PUT",
-      "/api/menu/days/2026-12-15",
+      `/api/menu/days/${day(-1)}`,
       dayWith([
         { recipe: null, text: "Pho", url: null, source: { kind: "idea", id: idea?.id } },
         { recipe: null, text: "Erwtensoep", url: null, source: { kind: "freezer", id: soup?.id } },
@@ -317,14 +323,14 @@ describe("lists and the week menu", () => {
     // Reading again, or saving the past day again, does not count it twice.
     await call(
       "PUT",
-      "/api/menu/days/2026-12-15",
+      `/api/menu/days/${day(-1)}`,
       dayWith([
         { recipe: null, text: "Erwtensoep", url: null, source: { kind: "freezer", id: soup?.id } },
       ]),
     );
-    expect((await listFreezer("2026-12-17"))[0]?.count).toBe(1);
+    expect((await listFreezer(day(1)))[0]?.count).toBe(1);
 
-    const history = await (await call("GET", "/api/menu/history?before=2026-12-21&weeks=1")).json();
+    const history = await (await call("GET", `/api/menu/history?before=${day(7)}&weeks=2`)).json();
     expect(JSON.stringify(history)).toContain("Erwtensoep");
   });
 
@@ -332,22 +338,60 @@ describe("lists and the week menu", () => {
     const { idea, soup } = await seed();
     await call(
       "PUT",
-      "/api/menu/days/2026-12-18",
+      `/api/menu/days/${day(-1)}`,
       dayWith([
         { recipe: null, text: "Pho", url: null, source: { kind: "idea", id: idea?.id } },
         { recipe: null, text: "Erwtensoep", url: null, source: { kind: "freezer", id: soup?.id } },
       ]),
     );
-    await call("PUT", "/api/menu/days/2026-12-18", dayWith([]));
+    await call("PUT", `/api/menu/days/${day(-1)}`, dayWith([]));
 
     expect((await listIdeas()).find((item) => item.id === idea?.id)?.planned).toBeNull();
-    expect((await listFreezer("2026-12-19"))[0]).toMatchObject({ count: 2, planned: null });
+    expect((await listFreezer(base))[0]).toMatchObject({ count: 2, planned: null });
+  });
+
+  it("does not count down early when the phone's clock is ahead", async () => {
+    const serverToday = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam" }).format(
+      new Date(),
+    );
+    const { soup } = await seed();
+    const later = addDays(serverToday, 3);
+    await call(
+      "PUT",
+      `/api/menu/days/${later}`,
+      dayWith([
+        { recipe: null, text: "Erwtensoep", url: null, source: { kind: "freezer", id: soup?.id } },
+      ]),
+    );
+
+    const ahead = await listFreezer(addDays(later, 1));
+    expect(ahead.find((item) => item.id === soup?.id)).toMatchObject({ count: 2, planned: later });
+  });
+
+  it("still follows the phone's date when it is a day off (time zones, midnight)", async () => {
+    const serverToday = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam" }).format(
+      new Date(),
+    );
+    const { idea } = await seed();
+    await call(
+      "PUT",
+      `/api/menu/days/${serverToday}`,
+      dayWith([{ recipe: null, text: "Pho", url: null, source: { kind: "idea", id: idea?.id } }]),
+    );
+    const read = async (date: string) =>
+      (await (
+        await call("GET", "/api/menu/ideas", undefined, { "x-today": date })
+      ).json()) as MenuIdea[];
+
+    expect((await read(serverToday)).some((item) => item.id === idea?.id)).toBe(true);
+    expect((await read(addDays(serverToday, 1))).some((item) => item.id === idea?.id)).toBe(false);
+    expect((await read(addDays(serverToday, 2))).some((item) => item.id === idea?.id)).toBe(true);
   });
 
   it("drops a source that no longer exists", async () => {
     const response = await call(
       "PUT",
-      "/api/menu/days/2026-12-18",
+      `/api/menu/days/${day(2)}`,
       dayWith([{ recipe: null, text: "Weg", url: null, source: { kind: "idea", id: 999 } }]),
     );
     expect(response.status).toBe(200);
