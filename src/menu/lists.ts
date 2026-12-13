@@ -3,6 +3,9 @@
 /** Freezer items set aside for this person get a group of their own. */
 export const setAsideFor = "Pip";
 
+/** Shown with that group, like the emoji of a day theme. */
+export const setAsideEmoji = "💛";
+
 const bullet = /^(?:[-*•·☐☑✓✔]|\[[ xX]?\]|\d{1,3}[.)](?=\s))\s*/;
 
 const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);

@@ -6,7 +6,7 @@ import { TopBar } from "../components/TopBar.tsx";
 import { OfflineBanner } from "../offline/OfflineStatus.tsx";
 import { addFreezerItems, addIdeas, fetchFreezer, fetchIdeas } from "./api.ts";
 import { fullDate, shortDay } from "./format.ts";
-import { parseFreezerLines, parseIdeaLines, setAsideFor } from "./lists.ts";
+import { parseFreezerLines, parseIdeaLines, setAsideEmoji, setAsideFor } from "./lists.ts";
 import { MenuTabs } from "./MenuTabs.tsx";
 
 /** The frame of Inspiratie and Vriezer: the Weekmenu title with its tabs. */
@@ -27,12 +27,14 @@ export function ListPage({ children }: { children: ReactNode }) {
 
 export function ListSection({
   title,
+  emoji,
   count,
   hint,
   onPaste,
   children,
 }: {
   title: string;
+  emoji?: string | undefined;
   count: number;
   hint?: string;
   onPaste?: (() => void) | undefined;
@@ -42,7 +44,10 @@ export function ListSection({
   return (
     <section className="list-section" aria-labelledby={id}>
       <div className="list-head">
-        <h2 id={id}>{title}</h2>
+        <h2 id={id}>
+          {title}
+          {emoji && <span aria-hidden="true"> {emoji}</span>}
+        </h2>
         <span className="list-count">{count}</span>
         {onPaste && (
           <button type="button" className="text-button list-paste" onClick={onPaste}>
@@ -127,11 +132,11 @@ export function QuickAdd({
 
 export type PasteTarget = "idea" | "easy" | "freezer" | "setAside";
 
-const targets: [PasteTarget, string][] = [
+const targets: [PasteTarget, string, string?][] = [
   ["idea", "Ideetjes"],
   ["easy", "Makkelijk"],
   ["freezer", "Vriezer"],
-  ["setAside", `Voor ${setAsideFor}`],
+  ["setAside", `Voor ${setAsideFor}`, setAsideEmoji],
 ];
 
 interface Existing {
@@ -231,7 +236,7 @@ export function PasteSheet({
         <p className="sheet-hint">Eén gerecht per regel.</p>
         <fieldset className="segmented paste-target">
           <legend className="visually-hidden">Naar</legend>
-          {targets.map(([value, label]) => (
+          {targets.map(([value, label, emoji]) => (
             <button
               key={value}
               type="button"
@@ -240,6 +245,7 @@ export function PasteSheet({
               onClick={() => setTarget(value)}
             >
               {label}
+              {emoji && <span aria-hidden="true"> {emoji}</span>}
             </button>
           ))}
         </fieldset>

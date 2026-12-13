@@ -1,4 +1,4 @@
-import { Baby, Minus, Plus, Snowflake } from "lucide-react";
+import { Minus, Plus, Snowflake } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FreezerItem } from "../../shared/types.ts";
 import { iconProps } from "../components/icons.ts";
@@ -22,7 +22,7 @@ import {
   PlannedChip,
   QuickAdd,
 } from "../menu/ListParts.tsx";
-import { parseFreezerLines, setAsideFor } from "../menu/lists.ts";
+import { parseFreezerLines, setAsideEmoji, setAsideFor } from "../menu/lists.ts";
 import { useOffline } from "../offline/context.ts";
 import { MenuLogin, MenuPage } from "./MenuPage.tsx";
 
@@ -165,15 +165,23 @@ function Freezer() {
       {Array.isArray(items) &&
         (
           [
-            [null, "Vriezer", "freezer", "Nieuw in de vriezer", "Bijv. boontjes 2 zakken"],
-            [setAsideFor, `Voor ${setAsideFor}`, "setAside", `Nieuw voor ${setAsideFor}`, null],
+            [null, "Vriezer", null, "freezer", "Nieuw in de vriezer", "Bijv. boontjes 2 zakken"],
+            [
+              setAsideFor,
+              `Voor ${setAsideFor}`,
+              setAsideEmoji,
+              "setAside",
+              `Nieuw voor ${setAsideFor}`,
+              null,
+            ],
           ] as const
-        ).map(([forWhom, title, target, addLabel, placeholder]) => {
+        ).map(([forWhom, title, emoji, target, addLabel, placeholder]) => {
           const list = items.filter((item) => (item.forWhom !== null) === (forWhom !== null));
           return (
             <ListSection
               key={target}
               title={title}
+              emoji={emoji ?? undefined}
               count={list.length}
               onPaste={online ? () => setPasting(target) : undefined}
             >
@@ -242,7 +250,6 @@ function FreezerRow({
   onEdit: () => void;
   onCount: (count: number) => void;
 }) {
-  const Icon = item.forWhom ? Baby : Snowflake;
   return (
     <li className="list-row" data-planned={item.planned ? true : undefined}>
       <button
@@ -252,8 +259,8 @@ function FreezerRow({
         disabled={disabled}
         onClick={onEdit}
       >
-        <span className="list-icon">
-          <Icon {...iconProps} size={16} />
+        <span className="list-icon" aria-hidden="true">
+          {item.forWhom ? setAsideEmoji : <Snowflake {...iconProps} size={16} />}
         </span>
         <span className="list-text">
           <span>{item.name}</span>

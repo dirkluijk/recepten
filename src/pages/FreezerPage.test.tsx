@@ -58,6 +58,8 @@ describe("FreezerPage", () => {
     expect(within(rows[1] as HTMLElement).queryByRole("button", { name: /Minder/ })).toBeNull();
     const setAside = screen.getByRole("region", { name: `Voor ${setAsideFor}` });
     expect(within(setAside).getByText("Pastasaus")).toBeDefined();
+    expect(within(setAside).getByRole("heading").textContent).toBe(`Voor ${setAsideFor} 💛`);
+    expect(within(setAside).getAllByRole("listitem")[0]?.textContent).toBe("💛Pastasaus1 bakje");
   });
 
   it("counts up and down with the stepper", async () => {
