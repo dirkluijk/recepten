@@ -23,6 +23,7 @@ Reported by Mira on a Samsung Android phone with the dark theme (2026-12-13, 09:
 - [x] #3 The browser chrome colour (theme-color) follows the chosen theme, also before the first paint
 - [x] #4 The tab bar, sticky bars and round buttons use a solid background without backdrop blur
 - [x] #5 Checked with Playwright Android emulation in dark, with reduced motion on and off
+- [x] #6 While the session or the week loads, the week menu keeps its heading, tabs and tab bar and shows list rows instead of a recipe photo placeholder
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -34,5 +35,8 @@ Reported by Mira on a Samsung Android phone with the dark theme (2026-12-13, 09:
 - Not reproduced exactly: Chromium emulation (Galaxy S9+, dark, reduced motion on and off, system light with a manual dark choice, and with `WebContentsForceDark`) rendered the week menu correctly before and after. Ask Mira which browser she uses (Samsung Internet or Chrome) and whether its own dark mode is on, and check again on her phone after the deploy.
 - The manifest keeps the light `background_color` and `theme_color`: a manifest has one value, and the metas take over once the page runs.
 - Review nit (not changed): the theme colours live both in `themeColors` in `src/lib/theme.ts` and in the inline script in `index.html`; the test only checks the dark case.
-- Screenshots: mission home, design/android.
+- Follow-up after Dirk's info (installed PWA, standalone, slow cold start): the likely cause of the broken week menu is its loading state. While the session was still checked, `/weekmenu` rendered only the recipe skeleton: no heading, no tab bar, a large photo shaped block and blurred shimmer lines. That matches Mira's screenshot. Now the page keeps its heading, the Week, Inspiratie and Vriezer tabs and the tab bar, with list rows as placeholder (`ListSkeleton`); the same for the week and the Inspiratie list while they load. FreezerPage still uses the recipe skeleton (Dave is working in that file).
+- Standalone could not be emulated in Playwright (`display-mode` stays browser). Tested with a 3 s delayed session and 6x CPU throttling instead.
+- While the session is unknown the tab bar shows Zoeken instead of Weekmenu, because menu access is not known yet. Small, left as is.
+- Screenshots: mission home, design/android and design/android/standalone.
 <!-- SECTION:NOTES:END -->

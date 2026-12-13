@@ -68,6 +68,18 @@ export function RecipeSkeleton() {
   );
 }
 
+/** Placeholder rows for list pages such as the week menu, so the page keeps its shape. */
+export function ListSkeleton({ label }: { label: string }) {
+  return (
+    <div className="skeleton list-skeleton" role="status" aria-busy="true" aria-label={label}>
+      <span className="skeleton-line" />
+      <span className="skeleton-row" />
+      <span className="skeleton-row" />
+      <span className="skeleton-row" />
+    </div>
+  );
+}
+
 export function LoadFailed() {
   return <ErrorBanner message="Laden lukt niet." onRetry={() => window.location.reload()} />;
 }

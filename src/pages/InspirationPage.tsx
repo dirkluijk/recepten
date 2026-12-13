@@ -2,7 +2,7 @@ import { ExternalLink, Lightbulb, Link2, Smile } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import type { MenuIdea } from "../../shared/types.ts";
 import { iconProps } from "../components/icons.ts";
-import { LoadFailed, RecipeSkeleton } from "../components/States.tsx";
+import { ListSkeleton, LoadFailed } from "../components/States.tsx";
 import { useMenuAccess } from "../menu/access.ts";
 import { addIdeas, fetchIdeas, MenuError, removeIdea, saveIdea } from "../menu/api.ts";
 import { domain } from "../menu/format.ts";
@@ -63,7 +63,7 @@ function Inspiration() {
 
   return (
     <ListPage>
-      {ideas === "loading" && <RecipeSkeleton />}
+      {ideas === "loading" && <ListSkeleton label="Inspiratie laden" />}
       {ideas === "error" && <LoadFailed />}
       {error && (
         <p role="alert" className="error-banner">

@@ -77,6 +77,28 @@ afterEach(() => {
   localStorage.clear();
 });
 
+describe("week menu while it loads", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("keeps the page and the tab bar while the session is still checked", () => {
+    renderApp("/weekmenu", undefined, { editor: "unknown" });
+
+    expect(screen.getByRole("heading", { level: 1, name: "Weekmenu" })).toBeDefined();
+    expect(screen.getByRole("navigation", { name: "Menu" })).toBeDefined();
+    expect(screen.getByRole("status", { name: "Weekmenu laden" })).toBeDefined();
+    expect(document.querySelector(".skeleton-photo")).toBeNull();
+  });
+
+  it("shows rows, not a recipe photo, while the week loads", () => {
+    vi.stubGlobal("fetch", () => new Promise(() => {}));
+    renderApp("/weekmenu", undefined, { editor: "editor" });
+
+    expect(screen.getByRole("status", { name: "Weekmenu laden" })).toBeDefined();
+    expect(document.querySelector(".skeleton-photo")).toBeNull();
+    expect(screen.getByRole("navigation", { name: "Menu" })).toBeDefined();
+  });
+});
+
 describe("MenuPage", () => {
   it("asks anonymous visitors to log in and loads nothing", async () => {
     const calls = serveMenu();

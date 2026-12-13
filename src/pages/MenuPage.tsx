@@ -15,7 +15,7 @@ import type { MenuDay, MenuDish, MenuWeek, Recipe } from "../../shared/types.ts"
 import { addWeeks, isoWeekOf, parseIsoWeek, weekNumber } from "../../shared/week.ts";
 import { useEditor } from "../auth/editor.tsx";
 import { iconProps } from "../components/icons.ts";
-import { LoadFailed, RecipeSkeleton } from "../components/States.tsx";
+import { ListSkeleton, LoadFailed } from "../components/States.tsx";
 import { TabBar } from "../components/TabBar.tsx";
 import { Toast } from "../components/Toast.tsx";
 import { TopBar } from "../components/TopBar.tsx";
@@ -54,7 +54,19 @@ export function MenuPage() {
   const [denied, setDenied] = useState(false);
   const deny = useCallback(() => setDenied(true), []);
 
-  if (access === "unknown") return <RecipeSkeleton />;
+  if (access === "unknown") {
+    return (
+      <div className="page menu-page">
+        <TopBar />
+        <main className="menu">
+          <h1>Weekmenu</h1>
+          <MenuTabs />
+          <ListSkeleton label="Weekmenu laden" />
+        </main>
+        <TabBar />
+      </div>
+    );
+  }
   if (access === "no" || denied) return <MenuLogin />;
   return <MenuWeekView onUnauthorized={deny} />;
 }
@@ -168,7 +180,7 @@ function MenuWeekView({ onUnauthorized }: { onUnauthorized: () => void }) {
             online={online}
           />
         )}
-        {load.status === "loading" && <RecipeSkeleton />}
+        {load.status === "loading" && <ListSkeleton label="Weekmenu laden" />}
         {load.status === "error" && <LoadFailed />}
         {load.status === "ready" && (
           <ol className="menu-days">

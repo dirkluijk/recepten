@@ -422,7 +422,8 @@ h3 {
 
 .skeleton-line,
 .skeleton-card,
-.skeleton-photo {
+.skeleton-photo,
+.skeleton-row {
   display: block;
   border-radius: var(--radius-md);
   background:
@@ -446,6 +447,16 @@ h3 {
   width: 70%;
 }
 
+.list-skeleton {
+  padding: var(--space-4) 0;
+}
+
+.skeleton-row {
+  height: 64px;
+  margin-bottom: var(--space-3);
+  border-radius: var(--radius-lg);
+}
+
 .skeleton-card {
   aspect-ratio: 1;
   border-radius: var(--radius-lg);
@@ -466,7 +477,8 @@ h3 {
 @media (prefers-reduced-motion: reduce) {
   .skeleton-line,
   .skeleton-card,
-  .skeleton-photo {
+  .skeleton-photo,
+  .skeleton-row {
     animation: none;
   }
 
