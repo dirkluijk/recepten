@@ -68,7 +68,7 @@ import { createUnit, deleteUnit, listUnits, reorderUnits, updateUnit } from "./d
 import { isAllowedHost } from "./host.ts";
 import { bookPdf, recipePdf } from "./pdf.ts";
 import { removePhoto, servePhoto, storePhoto } from "./photos.ts";
-import { sendPush } from "./push.ts";
+import { pushConfigured, sendPush } from "./push.ts";
 
 interface Editor {
   id: string;
@@ -231,6 +231,9 @@ app.delete("/menu/freezer/:id{[0-9]+}", async (c) => {
 app.use("/push/*", async (c, next) => {
   if (!isAllowedHost(new URL(c.req.url).hostname, c.env)) {
     return c.json({ error: "Not found" }, 404);
+  }
+  if (!pushConfigured(c.env)) {
+    return c.json({ error: "Herinneringen zijn nog niet ingesteld." }, 503);
   }
   await next();
   c.header("cache-control", "private, no-store");

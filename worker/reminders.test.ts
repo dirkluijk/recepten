@@ -205,6 +205,18 @@ describe("sendDueReminders", () => {
     expect(sent).toEqual([]);
   });
 
+  it("sends nothing without a VAPID key", async () => {
+    await plan("2026-12-14", "Zalm", "freezer");
+    await addDevice("cron-editor", fcm("evening"), "evening", 20);
+    const keyless = { ...env, VAPID_PRIVATE_KEY: "" } as Env;
+    expect(await sendDueReminders(keyless, at("2026-12-13T19:00:00Z"))).toEqual({
+      due: 0,
+      sent: 0,
+      gone: 0,
+    });
+    expect(sent).toEqual([]);
+  });
+
   it("skips devices of someone who is no longer an editor", async () => {
     await plan("2026-12-14", "Zalm", "freezer");
     await addDevice("cron-former", fcm("former"), "evening", 20);

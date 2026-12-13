@@ -1,6 +1,7 @@
 import { env, exports } from "cloudflare:workers";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { hashInviteCode } from "./auth/invite-code.ts";
+import worker from "./index.ts";
 
 const base = "http://localhost:5173";
 const cookies: Record<string, string> = {};
@@ -96,6 +97,19 @@ describe("push access", () => {
     expect(response.status).toBe(403);
     const key = await call("editor", "GET", "/api/push/key");
     expect(key.headers.get("cache-control")).toBe("private, no-store");
+  });
+});
+
+describe("push without a VAPID key", () => {
+  it("answers 503 on every route instead of half working", async () => {
+    for (const key of ["", "  ", undefined]) {
+      const response = await worker.fetch(
+        new Request(`${base}/api/push/key`, { headers: { cookie: cookies.editor ?? "" } }),
+        { ...env, VAPID_PRIVATE_KEY: key } as Env,
+        { waitUntil: () => {}, passThroughOnException: () => {} } as unknown as ExecutionContext,
+      );
+      expect(response.status, String(key)).toBe(503);
+    }
   });
 });
 

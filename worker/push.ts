@@ -10,6 +10,11 @@ export interface PushNotice {
   badge?: boolean;
 }
 
+/** Without the VAPID_PRIVATE_KEY secret nothing can be signed, so push stays off as a whole. */
+export function pushConfigured(env: Pick<Env, "VAPID_PRIVATE_KEY">): boolean {
+  return Boolean(env.VAPID_PRIVATE_KEY?.trim());
+}
+
 export type PushResult = "sent" | "gone" | "failed";
 
 /**

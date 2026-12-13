@@ -2,7 +2,7 @@ import type { ReminderMode } from "../shared/schema.ts";
 import { addDays } from "../shared/week.ts";
 import { isEditor } from "./auth/editors.ts";
 import type { PushDevice } from "./db/push.ts";
-import { type PushNotice, sendPush } from "./push.ts";
+import { type PushNotice, pushConfigured, sendPush } from "./push.ts";
 
 // One run an hour (Cron Trigger "0 * * * *"). Workers Free allows 50 subrequests and 10 ms CPU
 // per run; three D1 calls (two reads, one batch of writes) plus at most this many pushes stay
@@ -67,6 +67,10 @@ export function reminderNotice(mode: ReminderMode, menuDate: string, dishes: str
 type DeviceRow = PushDevice & { email: string; last_sent_key: string | null };
 
 export async function sendDueReminders(env: Env, now: Date) {
+  if (!pushConfigured(env)) {
+    console.warn("freezer reminders skipped: VAPID_PRIVATE_KEY is not set");
+    return { due: 0, sent: 0, gone: 0 };
+  }
   const { results: devices } = await env.DB.prepare(
     `SELECT s.id, s.endpoint, s.p256dh, s.auth, s.mode, s.hour, s.last_sent_key, u.email
      FROM push_subscriptions s JOIN "user" u ON u.id = s.user_id ORDER BY s.id`,
