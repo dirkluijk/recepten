@@ -25,6 +25,7 @@ import { focusAndRelease } from "../lib/keyboardProxy.ts";
 import { useSheetExit } from "../lib/motion.ts";
 import { MenuLink } from "../menu/MenuLink.tsx";
 import { OfflineIndicator } from "../offline/OfflineStatus.tsx";
+import { WhatsNewLink } from "../whatsnew/WhatsNew.tsx";
 
 export function Overview() {
   const state = useBook();
@@ -351,11 +352,11 @@ function describeResults(found: number, total: number): string {
 
 function EditorLinks() {
   const { status } = useEditor();
-  if (status !== "editor") return null;
   return (
     <p className="editor-links">
-      <Link to="/account">Account</Link>
-      <Link to="/beheer">Beheer</Link>
+      {status === "editor" && <Link to="/account">Account</Link>}
+      {status === "editor" && <Link to="/beheer">Beheer</Link>}
+      <WhatsNewLink />
     </p>
   );
 }

@@ -16,6 +16,7 @@ import { useBook, useReloadBook } from "../data/book.tsx";
 import { modeOf, modeTexts } from "../lib/chapterMode.ts";
 import { useOffline } from "../offline/context.ts";
 import { OfflineBanner } from "../offline/OfflineStatus.tsx";
+import { WhatsNewRow } from "../whatsnew/WhatsNew.tsx";
 import { ManagePhotos } from "./ManagePhotos.tsx";
 import { ManageThemes } from "./ManageThemes.tsx";
 import { ManageUnits } from "./ManageUnits.tsx";
@@ -89,6 +90,7 @@ export function ManagePage() {
         <h1>Beheer</h1>
         <AccountRow />
         <ThemeSwitch />
+        <WhatsNewRow />
         {message && (
           <p
             role={message.error ? "alert" : "status"}

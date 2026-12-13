@@ -17,6 +17,7 @@ import { Overview } from "./pages/Overview.tsx";
 import { PlanPage } from "./pages/PlanPage.tsx";
 import { RecipePage } from "./pages/RecipePage.tsx";
 import { WelcomePage } from "./pages/WelcomePage.tsx";
+import { WhatsNewPage } from "./whatsnew/WhatsNew.tsx";
 
 export function App() {
   const location = useRouteTransition();
@@ -40,6 +41,7 @@ export function App() {
         <Route path="/welkom" element={<WelcomePage />} />
         <Route path="/inloggen" element={<LoginPage />} />
         <Route path="/account" element={<AccountPage />} />
+        <Route path="/wat-is-er-nieuw" element={<WhatsNewPage />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </>

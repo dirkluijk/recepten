@@ -3855,3 +3855,50 @@ body:not(:has(.tabbar)) .install-card {
   font-size: var(--text-md);
   color: var(--color-text);
 }
+
+/* Wat is er nieuw */
+
+.whats-new {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-5) var(--space-12);
+}
+
+.whats-new h1 {
+  font-size: var(--text-xl);
+}
+
+.whats-new h2 {
+  margin: var(--space-8) 0 var(--space-2);
+  font-size: var(--text-lg);
+}
+
+.whats-new ul {
+  margin: 0;
+  padding: 0 0 0 var(--space-5);
+}
+
+.whats-new li {
+  padding: var(--space-1) 0;
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+}
+
+.whats-new li::marker {
+  color: var(--color-accent);
+}
+
+.whats-new-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.news-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  vertical-align: middle;
+}
