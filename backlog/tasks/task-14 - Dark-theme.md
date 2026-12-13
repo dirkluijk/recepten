@@ -1,7 +1,7 @@
 ---
 id: TASK-14
 title: Dark theme
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-12T18:31:00Z'
 labels: []
@@ -30,4 +30,5 @@ An app-wide dark theme next to the light one. It follows the system preference, 
 - The switch (Licht, Donker, Systeem) sits in Beheer under "Weergave", also on the logged-out Beheer screen so every visitor can reach it.
 - Dark values all reach WCAG AA on bg, surface and tint (body text 14:1 or more, subtle text 5.3:1 or more, accent 5.9:1 or more, chapter colours 5.5:1 or more). Accent buttons get dark text in dark mode.
 - Print and the PDF paper force `color-scheme: light`, so print stays light also with a dark choice. Cooking mode keeps its own dark tokens.
+- Review follow-ups (not fixed): a manual choice opposite to the system can flash the system theme for a moment on load, because the theme is set in `main.tsx`; a small inline script in `index.html` would avoid that. The selector `.theme-switch, .manage .theme-switch` is doubled on purpose to beat `.manage section`, but could be simpler. `--color-on-accent` is also used for text on `--color-text` backgrounds (toasts, month days), so its name no longer fits every use.
 <!-- SECTION:NOTES:END -->
