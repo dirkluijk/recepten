@@ -1,10 +1,10 @@
 ---
 id: TASK-33
 title: Remove a family member's name from the public git history
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-13T00:24:45Z'
-updated_date: '2026-12-13T00:34:23Z'
+updated_date: '2026-12-13T18:46:54Z'
 labels: []
 dependencies: []
 ordinal: 31000
@@ -18,8 +18,8 @@ The repo is public. A child's first name was hardcoded (TASK-27) and is still in
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Decision recorded (rewrite or private)
-- [ ] #2 Name no longer findable in the public repo
+- [x] #1 Decision recorded (rewrite or private)
+- [x] #2 Name no longer findable in the public repo
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -38,3 +38,9 @@ Decision: rewrite the history (Dirk agreed, via Vera, 2026-12-13). Run by Dave a
 
 Limits: GitHub keeps old commits reachable by their SHA until its own cleanup; to purge those cached views, Dirk can ask GitHub Support. Code search only indexes the default branch, so the name is not findable there after step 6. CI and deploys are not affected: migration file names and the app code do not change, only the TASK-27 text.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Decision: rewrite. The history was rewritten and force pushed on 2026-12-13. Verified on 2026-12-13 at 19:4x that the history of origin/main and all local branches have no whole-word match of the name; the only hit is a false positive in a package-lock integrity hash. Dirk confirmed it is not findable on GitHub. Optional follow-ups: ask GitHub Support to purge cached old SHAs (Dirk's call), and run git reflog expire and git gc in local clones.
+<!-- SECTION:NOTES:END -->
