@@ -1,10 +1,10 @@
 ---
 id: TASK-15
 title: Download the book and single recipes as PDF
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-12T18:53:45Z'
-updated_date: '2026-12-12T18:59:41Z'
+updated_date: '2026-12-13T18:51:08Z'
 labels:
   - mvp
 dependencies: []
@@ -35,4 +35,6 @@ Measured before building (12 Dec 2026, probe Worker on the same account): one fu
 GET /api/pdf/boek and /api/pdf/recept/:slug?p=N (public, like the recipes). The Worker hashes everything that shows in the PDF (recipes, chapters, labels, units without usage) plus the stylesheet name of the deployed app, and keeps one PDF per version in the photo bucket under pdf/ (pdf/boek-<hash>.pdf, pdf/recept/<slug>-<servings>-<hash>.pdf); older versions are removed after a new render. Photo keys cannot contain a slash, so /api/photos never serves these. Cache misses go through PDF_RATE_LIMIT (4 a minute) and Browser Run with emulateMediaType print, networkidle0 and waitForSelector .print-recipe. A single recipe renders /boek?recept=<slug>&p=N, a print route that shows only that recipe page, because the recipe page only renders its print layout on beforeprint.
 
 UI: Download PDF on /boek and next to Afdrukken on a recipe (with the scaled servings). Where navigator.canShare accepts the file (iOS) it opens the share sheet; when Safari refuses because the tap is too long ago, a second button 'Bewaar of deel de PDF' appears. Elsewhere a normal download. Offline the button is disabled with 'PDF maken kan alleen online.' The iOS print fallback dialog now also offers the PDF.
+
+Verified by Dirk on 13 Dec 2026: Download PDF on /boek and on a recipe works in the installed iOS app (share sheet, layout correct).
 <!-- SECTION:NOTES:END -->
