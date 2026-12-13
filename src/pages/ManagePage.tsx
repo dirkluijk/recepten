@@ -88,8 +88,8 @@ export function ManagePage() {
       <OfflineBanner />
       <main className="manage">
         <h1>{firstName ?? "Mijn"}</h1>
-        <AccountRow />
         <ThemeSwitch />
+        <AccountRow />
         <WhatsNewRow />
         {message && (
           <p

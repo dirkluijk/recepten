@@ -32,4 +32,6 @@ Beheer becomes a personal place, "Mijn": account, Weergave, Wat is er nieuw and 
 - No new endpoints and no hardcoded names. "Beheer" in the account page link, the overview footer and the Wat is er nieuw text now says Mijn.
 - Checked at 375px and 1280px, signed in and out (screenshots in the mission home under design/mijn).
 - Review nit (not changed): the old desktop account button led to `/account`; the new one leads to `/beheer`, where the account row is the first item.
+- Weergave (Licht, Donker, Systeem) is now the first item on the Mijn page, above Account, so it is one tap from the circle. Not in the top bar itself, to keep it calm.
+- Next time: the circle opens a small menu (popover) instead of going straight to the page, with Weergave at the top, then Account, Wat is er nieuw and a link to the book settings. Not built yet; the circle still links to `/beheer`.
 <!-- SECTION:NOTES:END -->
