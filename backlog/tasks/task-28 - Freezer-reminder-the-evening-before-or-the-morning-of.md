@@ -4,7 +4,7 @@ title: Freezer reminder the evening before or the morning of
 status: In Progress
 assignee: []
 created_date: '2026-12-12T23:46:45Z'
-updated_date: '2026-12-13T18:52:43Z'
+updated_date: '2026-12-13T18:59:05Z'
 labels:
   - weekmenu
 dependencies: []
@@ -39,4 +39,12 @@ Slice 1 (subscriptions, settings on Mijn, test notification):
 - VAPID_PUBLIC_KEY is a var in wrangler.jsonc; VAPID_PRIVATE_KEY must be set as a Wrangler secret before deploy (not set yet). .dev.vars.example and the worker tests use a throwaway pair.
 - The generated service worker imports public/push-sw.js: every push shows a notification (Safari revokes permission otherwise), a tap focuses the app or opens /weekmenu, and only app paths are followed.
 - Mijn gets a Vriezerherinnering section: switch per device (default the evening before at 20:00), evening or morning, hour picker in whole hours, Stuur testmelding. Notification.requestPermission runs first in the tap handler; the VAPID key is fetched on load for that. Switching the moment moves a default hour along (20:00 to 07:00) and keeps a chosen one. iPhone in the browser, unsupported browsers and blocked notifications get a short explanation.
+
+Slice 2 (hourly reminders and badge):
+- wrangler.jsonc gets one Cron Trigger, 0 * * * *. The scheduled handler runs worker/reminders.ts with the scheduled time.
+- amsterdamClock reads date and hour in Europe/Amsterdam through Intl (hourCycle h23), never a fixed offset. dueReminder: evening checks tomorrow's menu date, morning today's; due from the chosen hour for three hours and never past midnight, so a missed run or the 02:00 that spring skips still sends (at 03:00). Each send stores last_sent_key = menu date and mode, so the 02:00 that autumn repeats sends once. Changing the mode makes a new key for that date.
+- Only devices of current editors (EDITOR_EMAILS) and only menu dates with a freezer dish get a push. Title: '<dishes> uit de vriezer halen'; the evening body says to put it in the fridge. Tag freezer-<date>, tap opens /weekmenu.
+- Workers Free: two D1 reads, at most 40 pushes and one D1 batch for the stamps and removals per run; the rest follows the next hour within the catch-up window. A push service error leaves the device unstamped, so the next run tries again. 404 or 410 removes the device. The CPU cost of 40 VAPID signs plus encryptions is not measured in workerd yet; for a household it is a handful per run.
+- public/push-sw.js sets the app badge (setAppBadge(1)) for a reminder where supported (iOS Home Screen app, desktop Chromium); Android shows its own dot. The week menu clears it for editors on open.
+- Still open: the VAPID_PRIVATE_KEY secret on the live Worker, a Wat is er nieuw line when it goes live, and a test on a real iPhone and Android (AC #5).
 <!-- SECTION:NOTES:END -->
