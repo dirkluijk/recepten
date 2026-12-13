@@ -4,7 +4,7 @@ title: Suggest inspiration and freezer items when planning, with a planned state
 status: In Progress
 assignee: []
 created_date: '2026-12-12T23:37:23Z'
-updated_date: '2026-12-13T00:31:10Z'
+updated_date: '2026-12-13T08:09:51Z'
 labels:
   - weekmenu
 dependencies: []
@@ -35,4 +35,6 @@ Migration 0012 gives menu_dishes a source (idea, easy or freezer) with idea_id o
 From Nora's review: (suggestion) menuToday in worker/app.ts trusts the x-today header and the freezer countdown cannot be undone, so a phone clock set ahead counts down too early; editors only, low risk; could accept only dates within a day of the server's Amsterdam date. (nit) MenuPage calls toRecipeHref twice per dish; compute it once as HistoryPage does.
 
 Branch recept-laatst-gegeten (not on main yet, not reviewed): GET /api/menu/eaten?today= returns the last day before today per recipe slug, and the dish picker shows 'Recept · gisteren / 5 dagen / 6 weken' next to recipes that were eaten before. That was the last open part of the spec.
+
+Recept · gisteren / N dagen / N weken in the dish picker (GET /api/menu/eaten) is on main; Nora's nit (the endpoint in the privacy test) is done.
 <!-- SECTION:NOTES:END -->

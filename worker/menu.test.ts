@@ -320,6 +320,7 @@ describe("week menu history and recipes", () => {
       "/api/menu/history?before=2026-12-14",
       "/api/menu/months/2026-11",
       "/api/menu/recipes/linzencurry?today=2026-12-16",
+      "/api/menu/eaten?today=2026-12-16",
     ]) {
       expect((await exports.default.fetch(`${base}${path}`)).status, path).toBe(401);
     }
