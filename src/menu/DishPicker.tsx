@@ -1,5 +1,5 @@
 import { Lightbulb, Smile, Snowflake, Utensils } from "lucide-react";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 import type { Recipe } from "../../shared/types.ts";
 import { iconProps } from "../components/icons.ts";
 
@@ -141,6 +141,47 @@ function matches(
     .map((entry) => entry.option);
 }
 
+export interface OptionsPlace {
+  placement: "below" | "above";
+  maxHeight: number;
+}
+
+/** Room between the list and the field, plus a margin to the edge of the visible area. */
+const listGap = 4 + 8;
+
+/**
+ * Below the field when the list fits there, otherwise on the side with the most room. The list
+ * never grows past the visible area, so it scrolls itself instead of the page.
+ */
+export function placeOptions(
+  field: { top: number; bottom: number },
+  visible: { top: number; bottom: number },
+  listHeight: number,
+): OptionsPlace {
+  const below = Math.max(0, visible.bottom - field.bottom - listGap);
+  const above = Math.max(0, field.top - visible.top - listGap);
+  if (listHeight <= below || below >= above) return { placement: "below", maxHeight: below };
+  return { placement: "above", maxHeight: above };
+}
+
+/**
+ * The part of the screen where the list can be seen: the visual viewport (on iOS the part above
+ * the keyboard), cut down by every scrolling ancestor such as the day sheet.
+ */
+function visibleArea(element: HTMLElement): { top: number; bottom: number } {
+  const viewport = window.visualViewport;
+  let top = viewport ? viewport.offsetTop : 0;
+  let bottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+  for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+    if (/(auto|scroll|hidden)/.test(getComputedStyle(parent).overflowY)) {
+      const rect = parent.getBoundingClientRect();
+      top = Math.max(top, rect.top);
+      bottom = Math.min(bottom, rect.bottom);
+    }
+  }
+  return { top, bottom };
+}
+
 /**
  * Combobox over the book, Inspiratie and Vriezer, plus "“…” als eigen gerecht" as the last
  * option. On an empty field it suggests list items. Picking empties the field and keeps the
@@ -182,6 +223,36 @@ export function DishPicker({
       : [];
   const open = options.length > 0;
 
+  const fieldRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const [place, setPlace] = useState<OptionsPlace | null>(null);
+  const measure = useCallback(() => {
+    const field = fieldRef.current;
+    const list = listRef.current;
+    if (!field || !list) return;
+    setPlace(placeOptions(field.getBoundingClientRect(), visibleArea(field), list.scrollHeight));
+  }, []);
+  const optionKeys = options.map((option) => option.key).join("|");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: measure again when the options change
+  useLayoutEffect(() => {
+    if (!open) {
+      setPlace(null);
+      return;
+    }
+    measure();
+    const viewport = window.visualViewport;
+    viewport?.addEventListener("resize", measure);
+    viewport?.addEventListener("scroll", measure);
+    window.addEventListener("resize", measure);
+    window.addEventListener("scroll", measure, true);
+    return () => {
+      viewport?.removeEventListener("resize", measure);
+      viewport?.removeEventListener("scroll", measure);
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("scroll", measure, true);
+    };
+  }, [open, optionKeys, measure]);
+
   const pick = (dish: PickedDish) => {
     onPick(dish);
     setQuery("");
@@ -192,6 +263,7 @@ export function DishPicker({
   return (
     <div className="dish-picker">
       <input
+        ref={fieldRef}
         className="input"
         role="combobox"
         aria-label={label}
@@ -227,7 +299,15 @@ export function DishPicker({
         }}
       />
       {open && (
-        <div className="dish-options" role="listbox" id={`${id}-options`} aria-label={label}>
+        <div
+          ref={listRef}
+          className="dish-options"
+          role="listbox"
+          id={`${id}-options`}
+          aria-label={label}
+          data-placement={place?.placement ?? "below"}
+          style={place ? { maxHeight: place.maxHeight } : undefined}
+        >
           {options.map((option, index) => (
             <OptionRow
               key={option.key}

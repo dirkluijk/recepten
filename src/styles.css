@@ -3229,6 +3229,13 @@ body:not(:has(.tabbar)) .install-card {
   border-radius: var(--radius-md);
   background: var(--color-surface);
   box-shadow: var(--shadow-md);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.dish-options[data-placement="above"] {
+  top: auto;
+  bottom: calc(100% + 4px);
 }
 
 .dish-options [role="option"] {

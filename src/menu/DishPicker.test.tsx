@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { recipes } from "../test/render.tsx";
-import { DishPicker, type PantryItem } from "./DishPicker.tsx";
+import { DishPicker, type PantryItem, placeOptions } from "./DishPicker.tsx";
 
 const pantry: PantryItem[] = [
   { kind: "freezer", id: 1, text: "Erwtensoep", url: null, detail: "2 porties" },
@@ -71,5 +71,53 @@ describe("DishPicker with Inspiratie and Vriezer", () => {
       url: "https://example.test/pho",
       source: { kind: "idea", id: 3 },
     });
+  });
+});
+
+describe("placeOptions", () => {
+  const field = { top: 500, bottom: 540 };
+
+  it("opens below when the list fits there", () => {
+    expect(placeOptions(field, { top: 0, bottom: 900 }, 300)).toEqual({
+      placement: "below",
+      maxHeight: 348,
+    });
+  });
+
+  it("flips above when there is not enough room below and more room above", () => {
+    expect(placeOptions(field, { top: 0, bottom: 700 }, 300)).toEqual({
+      placement: "above",
+      maxHeight: 488,
+    });
+  });
+
+  it("stays below and scrolls when below still has the most room", () => {
+    expect(placeOptions({ top: 100, bottom: 140 }, { top: 60, bottom: 400 }, 600)).toEqual({
+      placement: "below",
+      maxHeight: 248,
+    });
+  });
+
+  it("uses the visible area, such as the part above the iOS keyboard", () => {
+    // Keyboard open: only 0..560 is visible, the field sits just above the keyboard.
+    expect(placeOptions(field, { top: 0, bottom: 560 }, 200).placement).toBe("above");
+  });
+});
+
+describe("DishPicker placement", () => {
+  it("flips the list above the field when the room below is too small", async () => {
+    render(<DishPicker recipes={recipes} pantry={pantry} label="Gerecht" onPick={() => {}} />);
+    const field = screen.getByRole("combobox", { name: "Gerecht" });
+    vi.spyOn(field, "getBoundingClientRect").mockReturnValue(
+      DOMRect.fromRect({ x: 0, y: window.innerHeight - 60, width: 300, height: 40 }),
+    );
+    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(240);
+
+    await userEvent.click(field);
+
+    const list = screen.getByRole("listbox");
+    expect(list.dataset.placement).toBe("above");
+    expect(list.style.maxHeight).not.toBe("");
+    vi.restoreAllMocks();
   });
 });

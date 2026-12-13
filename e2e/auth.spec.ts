@@ -328,6 +328,19 @@ test("an editor adds a photo that stays visible offline, then removes it", async
   await expect(page.getByText("Nog geen foto")).toBeVisible();
 });
 
+/** The element lies fully inside the viewport and inside its scrolling container. */
+async function expectInSight(element: Locator, container: Locator) {
+  const box = await element.boundingBox();
+  const area = await container.boundingBox();
+  const viewport = element.page().viewportSize();
+  expect(box && area && viewport).toBeTruthy();
+  if (!box || !area || !viewport) return;
+  expect(box.y).toBeGreaterThanOrEqual(Math.max(0, area.y) - 1);
+  expect(box.y + box.height).toBeLessThanOrEqual(
+    Math.min(viewport.height, area.y + area.height) + 1,
+  );
+}
+
 /** A recipe dish and a free-text dish line up: same left edge and about the same height. */
 async function expectSameRow(recipe: Locator, text: Locator) {
   const [a, b] = [await recipe.boundingBox(), await text.boundingBox()];
@@ -371,6 +384,19 @@ test("the week menu is private, reads offline and is forgotten at logout", async
   const recipeDish = today.getByRole("link", { name: "Appeltaartje" });
   await expect(recipeDish).toHaveAttribute("href", "/recept/appeltaartje?p=3");
   await expectSameRow(recipeDish, today.getByText("Restjes"));
+
+  // TASK-34: on a short screen the suggestions flip above the field and stay in sight.
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 520 });
+  await today.getByRole("button", { name: /aanpassen$/ }).click();
+  const picker = page.getByRole("dialog").getByRole("combobox", { name: "Nog een gerecht" });
+  await picker.scrollIntoViewIfNeeded();
+  await picker.fill("a");
+  const options = page.getByRole("dialog").getByRole("listbox");
+  await expect(options).toBeVisible();
+  await expectInSight(options, page.getByRole("dialog"));
+  await page.getByRole("dialog").getByRole("button", { name: "Annuleer" }).click();
+  if (size) await page.setViewportSize(size);
 
   await context.setOffline(true);
   await page.reload();

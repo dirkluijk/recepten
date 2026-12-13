@@ -4,6 +4,7 @@ title: Dish picker in the week menu opens below the field and needs scrolling
 status: To Do
 assignee: []
 created_date: '2026-12-13T00:44:20Z'
+updated_date: '2026-12-13T08:10:28Z'
 labels: []
 dependencies: []
 ordinal: 33000
@@ -17,7 +18,13 @@ When adding a dish to the week menu (plan next week and the day sheet), the sugg
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The dropdown flips above the field when there is not enough room below
-- [ ] #2 It stays fully visible without scrolling on desktop and mobile, including with the iOS keyboard open
-- [ ] #3 Covered by a test or e2e check
+- [x] #1 The dropdown flips above the field when there is not enough room below
+- [x] #2 It stays fully visible without scrolling on desktop and mobile, including with the iOS keyboard open
+- [x] #3 Covered by a test or e2e check
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+The picker measures where its list fits: placeOptions() opens it below the field when it fits, otherwise on the side with the most room, and caps its height to that room so the list scrolls instead of the page. The visible area is the visual viewport (on iOS the part above the keyboard), cut down by every scrolling ancestor, such as the day sheet with overflow-y auto, which clipped the list before. It measures again on visualViewport resize and scroll, window resize and any scroll. Tests: unit tests for placeOptions (below, flip above, stay below when below has most room, the area above a keyboard) and for the flip in the component; the week menu e2e opens the day sheet on a 390x520 screen and checks the list stays inside the viewport and the sheet (it ran to 699px on a 520px screen before the fix). The iOS keyboard itself is not emulated in e2e; it is covered through the visualViewport area in the unit test.
+<!-- SECTION:NOTES:END -->
