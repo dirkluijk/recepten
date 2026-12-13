@@ -98,6 +98,8 @@ export interface MenuDish {
   /** The free text, or the recipe title when it was put on the menu. */
   text: string;
   url: string | null;
+  /** The list item it was picked from; the id is null once that item is gone. */
+  source: { kind: "idea" | "easy" | "freezer"; id: number | null } | null;
 }
 
 export interface MenuDay {
@@ -127,6 +129,8 @@ export interface MenuIdea {
   kind: "idea" | "easy";
   text: string;
   url: string | null;
+  /** The first day on the menu from today on, or null. */
+  planned: string | null;
 }
 
 export interface FreezerItem {
@@ -137,4 +141,6 @@ export interface FreezerItem {
   unit: string | null;
   /** Set aside for one person and shown as its own group; null is for everyone. */
   forWhom: string | null;
+  /** The first day on the menu from today on, or null. */
+  planned: string | null;
 }

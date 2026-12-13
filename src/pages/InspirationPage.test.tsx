@@ -29,9 +29,15 @@ function serve(ideas: MenuIdea[]) {
 }
 
 const ideas = (): MenuIdea[] => [
-  { id: 1, kind: "idea", text: "Pho", url: null },
-  { id: 2, kind: "idea", text: "Shakshuka", url: "https://www.example.test/shakshuka" },
-  { id: 3, kind: "easy", text: "Hamburgers", url: null },
+  { id: 1, kind: "idea", text: "Pho", url: null, planned: null },
+  {
+    id: 2,
+    kind: "idea",
+    text: "Shakshuka",
+    url: "https://www.example.test/shakshuka",
+    planned: "2026-12-16",
+  },
+  { id: 3, kind: "easy", text: "Hamburgers", url: null, planned: null },
 ];
 
 afterEach(() => {
@@ -53,7 +59,10 @@ describe("InspirationPage", () => {
       within(idea)
         .getAllByRole("listitem")
         .map((item) => item.textContent),
-    ).toEqual(["Pho", "Shakshukaexample.test"]);
+    ).toEqual(["Pho", "Shakshukaexample.testwo 16"]);
+    expect(
+      within(idea).getByRole("img", { name: "Gepland op woensdag 16 december" }),
+    ).toBeDefined();
     expect(within(idea).getByRole("link", { name: "example.test" }).getAttribute("href")).toBe(
       "https://www.example.test/shakshuka",
     );

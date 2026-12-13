@@ -2,7 +2,7 @@ import { Link2, Minus, Plus, X } from "lucide-react";
 import type { MenuDayBody } from "../../shared/schema.ts";
 import type { HouseholdMember, MenuDay, Recipe } from "../../shared/types.ts";
 import { iconProps } from "../components/icons.ts";
-import { DishPicker } from "./DishPicker.tsx";
+import { DishPicker, type DishSource, type PantryItem } from "./DishPicker.tsx";
 import { nobodyHome } from "./format.ts";
 
 export interface DraftDish {
@@ -11,6 +11,7 @@ export interface DraftDish {
   text: string;
   /** Null: no link field; a string (also empty) shows the field. */
   url: string | null;
+  source: DishSource | null;
 }
 
 export interface DraftDay {
@@ -31,6 +32,7 @@ export function dayToDraft(day: MenuDay): DraftDay {
       recipe: dish.recipe ? { slug: dish.recipe.slug, title: dish.recipe.title } : null,
       text: dish.text,
       url: dish.url,
+      source: dish.source?.id ? { kind: dish.source.kind, id: dish.source.id } : null,
     })),
   };
 }
@@ -47,6 +49,7 @@ export function draftToBody(draft: DraftDay, household: HouseholdMember[]): Menu
           recipe: dish.recipe?.slug ?? null,
           text: dish.recipe ? dish.recipe.title : dish.text.trim(),
           url: dish.recipe ? null : dish.url?.trim() || null,
+          source: dish.recipe ? null : dish.source,
         })),
   };
 }
@@ -56,11 +59,16 @@ export function DayEditor({
   draft,
   household,
   recipes,
+  pantry,
+  easyFirst,
   onChange,
 }: {
   draft: DraftDay;
   household: HouseholdMember[];
   recipes: Recipe[];
+  pantry: PantryItem[];
+  /** The day's theme is the easy one, so easy dishes are suggested first. */
+  easyFirst: boolean;
   onChange: (draft: DraftDay) => void;
 }) {
   const empty = nobodyHome(draft, household);
@@ -169,11 +177,13 @@ export function DayEditor({
           )}
           <DishPicker
             recipes={recipes}
+            pantry={pantry}
+            easyFirst={easyFirst}
             label={draft.dishes.length === 0 ? "Recept of eigen tekst" : "Nog een gerecht"}
             onPick={(picked) =>
               onChange({
                 ...draft,
-                dishes: [...draft.dishes, { key: newKey(), ...picked, url: null }],
+                dishes: [...draft.dishes, { key: newKey(), ...picked }],
               })
             }
           />

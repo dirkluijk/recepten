@@ -99,3 +99,8 @@ export function themeLabel(menu: Pick<MenuWeek, "themes">, date: string): string
   const theme = menu.themes[weekdayIndex(date)];
   return theme ? [theme.emoji, theme.name].filter(Boolean).join(" ") : null;
 }
+
+/** Whether the day's theme is the easy one ("Vergeten of makkelijk"), to suggest easy dishes first. */
+export function isEasyDay(menu: Pick<MenuWeek, "themes">, date: string): boolean {
+  return /makkelijk/i.test(menu.themes[weekdayIndex(date)]?.name ?? "");
+}

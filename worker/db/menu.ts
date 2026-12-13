@@ -32,6 +32,9 @@ interface DishRow {
   date: string;
   text: string;
   url: string | null;
+  source: "idea" | "easy" | "freezer" | null;
+  idea_id: number | null;
+  freezer_id: number | null;
   slug: string | null;
   title: string | null;
   photo_key: string | null;
@@ -45,7 +48,7 @@ async function daysBetween(env: Env, first: string, last: string): Promise<MenuD
       "SELECT date, away, guests FROM menu_days WHERE date BETWEEN ? AND ? ORDER BY date",
     ).bind(first, last),
     env.DB.prepare(
-      `SELECT d.date, d.text, d.url, r.slug, r.title, r.photo_key, r.servings_min, r.servings_max
+      `SELECT d.date, d.text, d.url, d.source, d.idea_id, d.freezer_id, r.slug, r.title, r.photo_key, r.servings_min, r.servings_max
        FROM menu_dishes d LEFT JOIN recipes r ON r.id = d.recipe_id
        WHERE d.date BETWEEN ? AND ? ORDER BY d.date, d.position`,
     ).bind(first, last),
@@ -219,7 +222,44 @@ function toDish(row: DishRow): MenuDish {
         : null,
     text: row.text,
     url: row.url,
+    source: row.source
+      ? { kind: row.source, id: row.source === "freezer" ? row.freezer_id : row.idea_id }
+      : null,
   };
+}
+
+type SourceKind = "idea" | "easy" | "freezer";
+
+/** The sources of dishes that still exist, by "kind:id". A source that is gone is dropped. */
+async function knownSources(
+  env: Env,
+  dishes: MenuDayBody["dishes"],
+): Promise<Map<string, { kind: SourceKind; id: number }>> {
+  const known = new Map<string, { kind: SourceKind; id: number }>();
+  const ideaIds = dishes.flatMap((dish) =>
+    dish.source && dish.source.kind !== "freezer" ? [dish.source.id] : [],
+  );
+  const freezerIds = dishes.flatMap((dish) =>
+    dish.source?.kind === "freezer" ? [dish.source.id] : [],
+  );
+  const marks = (ids: number[]) => ids.map(() => "?").join(", ");
+  if (ideaIds.length > 0) {
+    const { results } = await env.DB.prepare(
+      `SELECT id, kind FROM menu_ideas WHERE id IN (${marks(ideaIds)})`,
+    )
+      .bind(...ideaIds)
+      .all<{ id: number; kind: "idea" | "easy" }>();
+    for (const row of results) known.set(`${row.kind}:${row.id}`, row);
+  }
+  if (freezerIds.length > 0) {
+    const { results } = await env.DB.prepare(
+      `SELECT id FROM freezer_items WHERE id IN (${marks(freezerIds)})`,
+    )
+      .bind(...freezerIds)
+      .all<{ id: number }>();
+    for (const row of results) known.set(`freezer:${row.id}`, { kind: "freezer", id: row.id });
+  }
+  return known;
 }
 
 /** Replaces days in one batch. A day with everyone home and nothing planned is removed. */
@@ -249,6 +289,11 @@ async function putDays(env: Env, days: [string, MenuDayBody][], editor: string) 
     }
   }
 
+  const sources = await knownSources(
+    env,
+    days.flatMap(([, body]) => body.dishes),
+  );
+
   const statements: D1PreparedStatement[] = [];
   for (const [date, body] of days) {
     const away = [...new Set(body.away.map((id) => id.toLowerCase()))];
@@ -264,14 +309,21 @@ async function putDays(env: Env, days: [string, MenuDayBody][], editor: string) 
       ).bind(date, JSON.stringify(away), body.guests, editor),
       ...body.dishes.map((dish, position) => {
         const recipe = dish.recipe ? recipes.get(dish.recipe) : undefined;
+        const source = dish.source
+          ? sources.get(`${dish.source.kind}:${dish.source.id}`)
+          : undefined;
         return env.DB.prepare(
-          "INSERT INTO menu_dishes (date, position, recipe_id, text, url) VALUES (?, ?, ?, ?, ?)",
+          `INSERT INTO menu_dishes (date, position, recipe_id, text, url, source, idea_id, freezer_id)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         ).bind(
           date,
           position,
           recipe?.id ?? null,
           recipe?.title ?? dish.text,
           recipe ? null : dish.url,
+          source?.kind ?? null,
+          source && source.kind !== "freezer" ? source.id : null,
+          source?.kind === "freezer" ? source.id : null,
         );
       }),
     );

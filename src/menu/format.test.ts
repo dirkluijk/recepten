@@ -24,6 +24,7 @@ const dish = (servings: Servings | null): MenuDish => ({
   recipe: { slug: "kip", title: "Kip", photoKey: null, servings },
   text: "Kip",
   url: null,
+  source: null,
 });
 
 describe("week menu formatting", () => {

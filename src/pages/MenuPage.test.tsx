@@ -30,10 +30,16 @@ function menu(week: string, filled = true): MenuWeek {
         },
         text: "Kip uit de oven",
         url: null,
+        source: null,
       },
     ];
     days[1].dishes = [
-      { recipe: null, text: "Makreel rijst spul", url: "https://www.example.test/makreel" },
+      {
+        recipe: null,
+        text: "Makreel rijst spul",
+        url: "https://www.example.test/makreel",
+        source: null,
+      },
     ];
     days[2].away = ["dirk@example.test", "sam@example.test"];
   }
@@ -165,8 +171,8 @@ describe("MenuPage", () => {
         away: ["sam@example.test"],
         guests: 1,
         dishes: [
-          { recipe: "linzencurry", text: "Linzencurry", url: null },
-          { recipe: null, text: "Restjes", url: null },
+          { recipe: "linzencurry", text: "Linzencurry", url: null, source: null },
+          { recipe: null, text: "Restjes", url: null, source: null },
         ],
       },
     });

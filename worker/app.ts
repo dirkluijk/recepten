@@ -16,6 +16,7 @@ import {
   unitBody,
   unitOrder,
 } from "../shared/schema.ts";
+import { isDate } from "../shared/week.ts";
 import {
   aiUsage,
   approveCandidate,
@@ -165,7 +166,16 @@ app.put("/menu/days/:date", async (c) => {
   return c.json({ date });
 });
 
-app.get("/menu/ideas", async (c) => c.json(await listIdeas(c.env)));
+// The household's "today", for the planned state and what happens after the day. The app sends
+// its local date; the query stays the same, so the offline copy of a list keeps matching.
+function menuToday(header: string | undefined): string {
+  if (header && isDate(header)) return header;
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam" }).format(new Date());
+}
+
+app.get("/menu/ideas", async (c) =>
+  c.json(await listIdeas(c.env, menuToday(c.req.header("x-today")))),
+);
 
 app.post("/menu/ideas", async (c) => {
   const { kind, items } = await parse(c.req.raw, menuIdeasBody);
@@ -184,7 +194,9 @@ app.delete("/menu/ideas/:id{[0-9]+}", async (c) => {
   return c.json({ id });
 });
 
-app.get("/menu/freezer", async (c) => c.json(await listFreezer(c.env)));
+app.get("/menu/freezer", async (c) =>
+  c.json(await listFreezer(c.env, menuToday(c.req.header("x-today")))),
+);
 
 app.post("/menu/freezer", async (c) => {
   const { items } = await parse(c.req.raw, freezerItemsBody);

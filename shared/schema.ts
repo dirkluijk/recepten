@@ -99,6 +99,14 @@ export const unitOrder = z.strictObject({ ids: z.array(z.number().int().positive
 const menuDish = z
   .strictObject({
     recipe: slug.nullable(),
+    /** The Inspiratie or Vriezer item it was picked from. */
+    source: z
+      .strictObject({
+        kind: z.enum(["idea", "easy", "freezer"]),
+        id: z.number().int().positive(),
+      })
+      .nullable()
+      .default(null),
     text: z.string().trim().max(200),
     url: z
       .string()

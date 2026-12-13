@@ -1,10 +1,11 @@
-import { ClipboardPaste, Plus } from "lucide-react";
+import { Check, ClipboardPaste, Plus } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { iconProps } from "../components/icons.ts";
 import { TabBar } from "../components/TabBar.tsx";
 import { TopBar } from "../components/TopBar.tsx";
 import { OfflineBanner } from "../offline/OfflineStatus.tsx";
 import { addFreezerItems, addIdeas, fetchFreezer, fetchIdeas } from "./api.ts";
+import { fullDate, shortDay } from "./format.ts";
 import { parseFreezerLines, parseIdeaLines, setAsideFor } from "./lists.ts";
 import { MenuTabs } from "./MenuTabs.tsx";
 
@@ -53,6 +54,21 @@ export function ListSection({
       {hint && <p className="list-hint">{hint}</p>}
       {children}
     </section>
+  );
+}
+
+/** "wo 16" on an item that is on the menu from today on. */
+export function PlannedChip({ date }: { date: string | null }) {
+  if (!date) return null;
+  return (
+    <span
+      className="planned-chip"
+      role="img"
+      aria-label={`Gepland op ${fullDate(date).toLowerCase()}`}
+    >
+      <Check {...iconProps} size={12} />
+      {shortDay(date).toLowerCase()} {Number(date.slice(8))}
+    </span>
   );
 }
 

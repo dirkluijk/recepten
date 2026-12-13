@@ -1,7 +1,17 @@
-import { ExternalLink, History, Link2, Pencil, Utensils } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import {
+  ExternalLink,
+  History,
+  Lightbulb,
+  Link2,
+  NotebookPen,
+  Pencil,
+  Smile,
+  Snowflake,
+  Utensils,
+} from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
-import type { MenuDay, MenuWeek, Recipe } from "../../shared/types.ts";
+import type { MenuDay, MenuDish, MenuWeek, Recipe } from "../../shared/types.ts";
 import { addWeeks, isoWeekOf, parseIsoWeek, weekNumber } from "../../shared/week.ts";
 import { useEditor } from "../auth/editor.tsx";
 import { iconProps } from "../components/icons.ts";
@@ -18,6 +28,7 @@ import {
   domain,
   eaters,
   fullDate,
+  isEasyDay,
   nobodyHome,
   presenceLabel,
   recipeHref,
@@ -27,6 +38,7 @@ import {
   weekRange,
 } from "../menu/format.ts";
 import { MenuTabs } from "../menu/MenuTabs.tsx";
+import { usePantry } from "../menu/pantry.ts";
 import { useOffline } from "../offline/context.ts";
 import { OfflineBanner } from "../offline/OfflineStatus.tsx";
 
@@ -80,6 +92,15 @@ function MenuWeekView({ onUnauthorized }: { onUnauthorized: () => void }) {
   const [next, setNext] = useState<MenuWeek | null>(null);
   const { online } = useOffline();
   const book = useBook();
+  const titles = useMemo(
+    () =>
+      new Set(
+        (book.status === "ready" ? book.recipes : []).map((recipe) =>
+          recipe.title.trim().toLowerCase(),
+        ),
+      ),
+    [book],
+  );
 
   const reload = useCallback(async () => {
     try {
@@ -160,6 +181,7 @@ function MenuWeekView({ onUnauthorized }: { onUnauthorized: () => void }) {
                 day={day}
                 menu={load.menu}
                 canEdit={online}
+                titles={titles}
                 onEdit={() => setEditing(day)}
               />
             ))}
@@ -190,15 +212,34 @@ function MenuWeekView({ onUnauthorized }: { onUnauthorized: () => void }) {
   );
 }
 
+const sourceIcons = { idea: Lightbulb, easy: Smile, freezer: Snowflake };
+
+/** The kind icon of a dish picked from Inspiratie or Vriezer, else the given one. */
+function dishIcon(dish: MenuDish, fallback: typeof Utensils) {
+  const Icon = dish.source ? sourceIcons[dish.source.kind] : fallback;
+  return <Icon {...iconProps} size={15} />;
+}
+
+/** "Maak er een recept van" under an eaten idea, until the book has a recipe with that title. */
+export function toRecipeHref(dish: MenuDish, date: string, titles: Set<string>): string | null {
+  if (dish.source?.kind !== "idea" || dish.recipe || date >= today()) return null;
+  if (titles.has(dish.text.trim().toLowerCase())) return null;
+  const params = new URLSearchParams({ titel: dish.text });
+  if (dish.url) params.set("link", dish.url);
+  return `/nieuw?${params}`;
+}
+
 function DayRow({
   day,
   menu,
   canEdit,
+  titles,
   onEdit,
 }: {
   day: MenuDay;
   menu: MenuWeek;
   canEdit: boolean;
+  titles: Set<string>;
   onEdit: () => void;
 }) {
   const now = today();
@@ -238,7 +279,7 @@ function DayRow({
                       </Link>
                     ) : dish.url ? (
                       <a className="menu-dish" href={dish.url} target="_blank" rel="noreferrer">
-                        <Link2 {...iconProps} size={15} />
+                        {dishIcon(dish, Link2)}
                         <span>
                           {dish.text}
                           <small>
@@ -248,9 +289,15 @@ function DayRow({
                       </a>
                     ) : (
                       <span className="menu-dish">
-                        <Utensils {...iconProps} size={15} />
+                        {dishIcon(dish, Utensils)}
                         {dish.text}
                       </span>
+                    )}
+                    {toRecipeHref(dish, day.date, titles) && (
+                      <Link to={toRecipeHref(dish, day.date, titles) ?? ""} className="to-recipe">
+                        <NotebookPen {...iconProps} size={14} />
+                        Maak er een recept van
+                      </Link>
                     )}
                   </li>
                 );
@@ -286,6 +333,7 @@ function DaySheet({
   onSaved: () => void;
 }) {
   const [draft, setDraft] = useState<DraftDay>(() => dayToDraft(day));
+  const pantry = usePantry();
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const title = fullDate(day.date);
@@ -314,7 +362,14 @@ function DaySheet({
       <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="day-sheet-title">
         <h2 id="day-sheet-title">{title}</h2>
         {themeLabel(menu, day.date) && <p className="theme-hint">{themeLabel(menu, day.date)}</p>}
-        <DayEditor draft={draft} household={menu.household} recipes={recipes} onChange={setDraft} />
+        <DayEditor
+          draft={draft}
+          household={menu.household}
+          recipes={recipes}
+          pantry={pantry}
+          easyFirst={isEasyDay(menu, day.date)}
+          onChange={setDraft}
+        />
         {error && (
           <p role="alert" className="error-banner">
             {error}

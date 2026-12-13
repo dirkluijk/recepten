@@ -24,8 +24,13 @@ const day: MenuDayBody = {
   away: ["partner@example.test"],
   guests: 1,
   dishes: [
-    { recipe: "kip-uit-de-oven", text: "", url: null },
-    { recipe: null, text: "Makreel rijst spul", url: "https://example.test/makreel" },
+    { recipe: "kip-uit-de-oven", text: "", url: null, source: null },
+    {
+      recipe: null,
+      text: "Makreel rijst spul",
+      url: "https://example.test/makreel",
+      source: null,
+    },
   ],
 };
 
@@ -143,8 +148,14 @@ describe("week menu", () => {
           },
           text: "Kip uit de oven",
           url: null,
+          source: null,
         },
-        { recipe: null, text: "Makreel rijst spul", url: "https://example.test/makreel" },
+        {
+          recipe: null,
+          text: "Makreel rijst spul",
+          url: "https://example.test/makreel",
+          source: null,
+        },
       ],
     });
   });
@@ -163,7 +174,7 @@ describe("week menu", () => {
     await env.DB.exec("DELETE FROM recipes WHERE slug = 'kip-uit-de-oven'");
 
     const dish = (await week("2026-W51")).days[2]?.dishes[0];
-    expect(dish).toEqual({ recipe: null, text: "Kip uit de oven", url: null });
+    expect(dish).toEqual({ recipe: null, text: "Kip uit de oven", url: null, source: null });
   });
 
   it("explains input it cannot take", async () => {
@@ -194,7 +205,7 @@ describe("week menu", () => {
       day,
       empty,
       empty,
-      { ...empty, dishes: [{ recipe: null, text: "Restjes", url: null }] },
+      { ...empty, dishes: [{ recipe: null, text: "Restjes", url: null, source: null }] },
       empty,
       empty,
       empty,
@@ -218,7 +229,7 @@ describe("week menu history and recipes", () => {
   const recipeDay = (slug: string): MenuDayBody => ({
     away: [],
     guests: 0,
-    dishes: [{ recipe: slug, text: "", url: null }],
+    dishes: [{ recipe: slug, text: "", url: null, source: null }],
   });
 
   it("lists earlier weeks newest first, only days with something on them", async () => {

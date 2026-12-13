@@ -7,6 +7,7 @@ import type {
   MenuWeek,
 } from "../../shared/types.ts";
 import { menuCache } from "./cache.ts";
+import { today } from "./format.ts";
 
 const readerKey = "recepten-menu-reader";
 
@@ -70,8 +71,8 @@ export interface RecipeMenuInfo {
   nextPlanned: string | null;
 }
 
-async function getJson<T>(path: string): Promise<T> {
-  const response = await fetch(path, { headers: { accept: "application/json" } });
+async function getJson<T>(path: string, headers: Record<string, string> = {}): Promise<T> {
+  const response = await fetch(path, { headers: { accept: "application/json", ...headers } });
   if (response.status === 401) {
     forgetMenu();
     throw new MenuError("Log in om het weekmenu te zien.", true);
@@ -104,8 +105,9 @@ export async function addToMenu(date: string, recipe: string): Promise<void> {
 
 // Inspiratie and Vriezer. Reading them marks this device as a reader too, so they read offline.
 
+// The local date goes in a header, so the URL and with it the offline copy stay the same.
 async function readList<T>(path: string): Promise<T> {
-  const list = await getJson<T>(path);
+  const list = await getJson<T>(path, { "x-today": today() });
   localStorage.setItem(readerKey, "1");
   return list;
 }

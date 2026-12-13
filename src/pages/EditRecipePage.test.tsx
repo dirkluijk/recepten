@@ -29,6 +29,22 @@ describe("EditRecipePage", () => {
     expect(requestEdit).toHaveBeenCalledWith("/nieuw");
   });
 
+  it("starts a recipe from an eaten idea with its title and link", () => {
+    renderApp(
+      "/nieuw?titel=Khoresh%20fesenjan&link=https%3A%2F%2Fexample.test%2Ffesenjan",
+      undefined,
+      {
+        editor: "editor",
+      },
+    );
+
+    expect(screen.getByLabelText("Naam")).toHaveProperty("value", "Khoresh fesenjan");
+    expect(screen.getByLabelText("Tip of variatie")).toHaveProperty(
+      "value",
+      "https://example.test/fesenjan",
+    );
+  });
+
   it("creates a recipe with groups, pasted ingredients, steps and labels", async () => {
     const calls = mockFetch();
     const reload = vi.fn(async () => {});

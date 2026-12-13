@@ -1,6 +1,6 @@
 import { ClipboardPaste, Plus, X } from "lucide-react";
 import { type ReactNode, useEffect, useId, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 import type { Label, Unit } from "../../shared/types.ts";
 import { useEditor } from "../auth/editor.tsx";
 import { AutoGrowTextarea } from "../components/AutoGrowTextarea.tsx";
@@ -35,6 +35,7 @@ export function EditRecipePage() {
   const book = useBook();
   const { status, requestEdit } = useEditor();
   const { slug } = useParams();
+  const [params] = useSearchParams();
   const path = slug ? `/recept/${slug}/bewerken` : "/nieuw";
 
   if (book.status === "loading" || status === "unknown") {
@@ -58,7 +59,14 @@ export function EditRecipePage() {
   if (slug && !recipe) {
     return <NotFound />;
   }
-  const draft = recipe ? recipeToDraft(recipe) : newDraft(book.chapters[0]?.slug ?? "");
+  // "Maak er een recept van" in the week menu opens /nieuw?titel=…&link=… for an eaten idea.
+  const draft = recipe
+    ? recipeToDraft(recipe)
+    : {
+        ...newDraft(book.chapters[0]?.slug ?? ""),
+        title: params.get("titel")?.slice(0, 200) ?? "",
+        note: params.get("link")?.slice(0, 500) ?? "",
+      };
   return <RecipeEditor key={slug ?? "new"} book={book} slug={slug ?? null} initial={draft} />;
 }
 

@@ -36,9 +36,9 @@ function serve(items: FreezerItem[]) {
 }
 
 const items = (): FreezerItem[] => [
-  { id: 1, name: "Boontjes", count: 2, unit: "zakken", forWhom: null },
-  { id: 2, name: "Pizzadeeg", count: null, unit: null, forWhom: null },
-  { id: 3, name: "Pastasaus", count: 1, unit: "bakje", forWhom: setAsideFor },
+  { id: 1, name: "Boontjes", count: 2, unit: "zakken", forWhom: null, planned: null },
+  { id: 2, name: "Pizzadeeg", count: null, unit: null, forWhom: null, planned: null },
+  { id: 3, name: "Pastasaus", count: 1, unit: "bakje", forWhom: setAsideFor, planned: null },
 ];
 
 afterEach(() => {

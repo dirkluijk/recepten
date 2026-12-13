@@ -8,7 +8,8 @@ import { useBook } from "../data/book.tsx";
 import { useMenuAccess } from "../menu/access.ts";
 import { fetchWeek, saveWeek } from "../menu/api.ts";
 import { DayEditor, type DraftDay, dayToDraft, draftToBody } from "../menu/DayEditor.tsx";
-import { dayMonth, fullDate, themeLabel, today, weekRange } from "../menu/format.ts";
+import { dayMonth, fullDate, isEasyDay, themeLabel, today, weekRange } from "../menu/format.ts";
+import { usePantry } from "../menu/pantry.ts";
 import { useOffline } from "../offline/context.ts";
 import { OfflineBanner } from "../offline/OfflineStatus.tsx";
 import { MenuPage } from "./MenuPage.tsx";
@@ -41,6 +42,7 @@ function PlanWeek() {
   const requested = params.get("week");
   const week = requested && parseIsoWeek(requested) ? requested : addWeeks(thisWeek, 1);
   const book = useBook();
+  const pantry = usePantry();
   const { online } = useOffline();
   const [menu, setMenu] = useState<MenuWeek | null>(null);
   const [failed, setFailed] = useState(false);
@@ -148,6 +150,8 @@ function PlanWeek() {
                 draft={draft}
                 household={menu.household}
                 recipes={book.status === "ready" ? book.recipes : []}
+                pantry={pantry}
+                easyFirst={isEasyDay(menu, day.date)}
                 onChange={(next) => change(index, next)}
               />
             </fieldset>

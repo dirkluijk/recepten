@@ -343,7 +343,9 @@ test("the week menu is private, reads offline and is forgotten at logout", async
   baseURL,
   request,
 }) => {
-  sql('DELETE FROM "user"; DELETE FROM menu_days;');
+  sql(
+    'DELETE FROM "user"; DELETE FROM menu_days; DELETE FROM menu_ideas; DELETE FROM freezer_items;',
+  );
   const anonymous = await request.get("/api/menu/weeks/2026-W51");
   expect(anonymous.status()).toBe(401);
 

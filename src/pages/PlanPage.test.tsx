@@ -29,7 +29,10 @@ function serve(planned: (week: string) => number = () => 0) {
           date,
           away: [],
           guests: 0,
-          dishes: index < planned(week) ? [{ recipe: null, text: "Restjes", url: null }] : [],
+          dishes:
+            index < planned(week)
+              ? [{ recipe: null, text: "Restjes", url: null, source: null }]
+              : [],
         })),
       };
       return Response.json(menu);
@@ -77,7 +80,7 @@ describe("PlanPage", () => {
     expect(days[0]).toEqual({
       away: [],
       guests: 0,
-      dishes: [{ recipe: null, text: "Restjes", url: null }],
+      dishes: [{ recipe: null, text: "Restjes", url: null, source: null }],
     });
     expect(days[6]).toEqual({
       away: ["dirk@example.test", "sam@example.test"],

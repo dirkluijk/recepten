@@ -12,6 +12,7 @@ import {
   ListSection,
   PasteSheet,
   type PasteTarget,
+  PlannedChip,
   QuickAdd,
 } from "../menu/ListParts.tsx";
 import { parseIdeaLines } from "../menu/lists.ts";
@@ -143,7 +144,7 @@ function IdeaRow({
 }) {
   const Icon = idea.kind === "easy" ? Smile : idea.url ? Link2 : Lightbulb;
   return (
-    <li className="list-row">
+    <li className="list-row" data-planned={idea.planned ? true : undefined}>
       <div className="list-row-body">
         <button
           type="button"
@@ -164,6 +165,7 @@ function IdeaRow({
           </a>
         )}
       </div>
+      <PlannedChip date={idea.planned} />
     </li>
   );
 }

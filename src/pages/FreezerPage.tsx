@@ -19,6 +19,7 @@ import {
   ListSection,
   PasteSheet,
   type PasteTarget,
+  PlannedChip,
   QuickAdd,
 } from "../menu/ListParts.tsx";
 import { parseFreezerLines, setAsideFor } from "../menu/lists.ts";
@@ -33,7 +34,7 @@ export function FreezerPage() {
 
 type Load = "loading" | "error" | "unauthorized" | FreezerItem[];
 
-const toBody = ({ id: _, ...item }: FreezerItem) => item;
+const toBody = ({ id: _, planned: __, ...item }: FreezerItem) => item;
 
 export const countLabel = (item: Pick<FreezerItem, "count" | "unit">) =>
   item.count === null ? null : `${item.count}${item.unit ? ` ${item.unit}` : ""}`;
@@ -243,7 +244,7 @@ function FreezerRow({
 }) {
   const Icon = item.forWhom ? Baby : Snowflake;
   return (
-    <li className="list-row">
+    <li className="list-row" data-planned={item.planned ? true : undefined}>
       <button
         type="button"
         className="list-row-main"
@@ -258,6 +259,7 @@ function FreezerRow({
           <span>{item.name}</span>
         </span>
       </button>
+      <PlannedChip date={item.planned} />
       {item.count !== null && (
         <span className="freezer-count">
           <button
