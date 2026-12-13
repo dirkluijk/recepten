@@ -8,6 +8,7 @@ import { TopBar } from "../components/TopBar.tsx";
 import { forgetMenu } from "../menu/api.ts";
 import { useOffline } from "../offline/context.ts";
 import { OfflineBanner } from "../offline/OfflineStatus.tsx";
+import { forgetReminder } from "../push/device.ts";
 
 const dateFormat = new Intl.DateTimeFormat("nl-NL", { dateStyle: "long" });
 
@@ -83,6 +84,7 @@ export function AccountPage() {
 
   const logOut = async () => {
     forgetMenu();
+    await forgetReminder();
     await authClient.signOut();
     navigate("/", { replace: true });
   };

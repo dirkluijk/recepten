@@ -123,6 +123,23 @@ export async function disableReminder() {
   await subscription.unsubscribe();
 }
 
+/**
+ * On logout: removes this device's reminder while the session still exists, so a device that is
+ * no longer signed in gets no dish names. Never blocks the logout itself.
+ */
+export async function forgetReminder() {
+  if (!("serviceWorker" in navigator)) return;
+  try {
+    await disableReminder();
+  } catch {
+    // The server could not be told: drop the browser's subscription anyway, so the push service
+    // answers 410 on the next reminder and the Worker removes the device then.
+    await currentSubscription()
+      .then((subscription) => subscription?.unsubscribe())
+      .catch(() => {});
+  }
+}
+
 export async function sendTestReminder() {
   const subscription = await currentSubscription();
   if (!subscription) throw new Error("De herinnering staat niet meer aan op dit apparaat.");
