@@ -13,10 +13,12 @@ function readNotice(event) {
   return { title: "Recepten", body: "Kijk even op het weekmenu.", url: fallbackUrl, tag: "menu" };
 }
 
-/** Only paths of this app; anything else opens the week menu. */
+/** Only pages of this app; anything else, such as "/\host" or another origin, opens the week menu. */
 function safePath(url) {
-  return typeof url === "string" && url.startsWith("/") && !url.startsWith("//")
-    ? url
+  if (typeof url !== "string" || !url.startsWith("/")) return fallbackUrl;
+  const target = new URL(url, self.location.origin);
+  return target.origin === self.location.origin
+    ? `${target.pathname}${target.search}${target.hash}`
     : fallbackUrl;
 }
 

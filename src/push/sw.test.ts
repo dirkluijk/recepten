@@ -90,12 +90,26 @@ describe("push service worker", () => {
     const { self, dispatch } = loadWorker();
     await dispatch("push", pushOf({ title: "x", body: "", url: "https://evil.test/", tag: "t" }));
     await dispatch("push", pushOf({ title: "x", body: "", url: "//evil.test/", tag: "t" }));
+    await dispatch("push", pushOf({ title: "x", body: "", url: "/\\evil.test/", tag: "t" }));
+    await dispatch("push", pushOf({ title: "x", body: "", url: "/\t/evil.test/", tag: "t" }));
     for (const [, options] of self.registration.showNotification.mock.calls as unknown as [
       string,
       { data: { url: string } },
     ][]) {
       expect(options.data.url).toBe("/weekmenu");
     }
+  });
+
+  it("keeps a path of the app itself", async () => {
+    const { self, dispatch } = loadWorker();
+    await dispatch(
+      "push",
+      pushOf({ title: "x", body: "", url: "/weekmenu/vriezer?x=1", tag: "t" }),
+    );
+    expect(self.registration.showNotification).toHaveBeenCalledWith(
+      "x",
+      expect.objectContaining({ data: { url: "/weekmenu/vriezer?x=1" } }),
+    );
   });
 
   it("opens the week menu on tap when the app is closed", async () => {
