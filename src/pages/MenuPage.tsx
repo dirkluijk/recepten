@@ -38,7 +38,7 @@ import {
   weekRange,
 } from "../menu/format.ts";
 import { MenuTabs } from "../menu/MenuTabs.tsx";
-import { usePantry } from "../menu/pantry.ts";
+import { useLastEaten, usePantry } from "../menu/pantry.ts";
 import { useOffline } from "../offline/context.ts";
 import { OfflineBanner } from "../offline/OfflineStatus.tsx";
 
@@ -345,6 +345,7 @@ function DaySheet({
 }) {
   const [draft, setDraft] = useState<DraftDay>(() => dayToDraft(day));
   const pantry = usePantry();
+  const lastEaten = useLastEaten();
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const title = fullDate(day.date);
@@ -378,6 +379,7 @@ function DaySheet({
           household={menu.household}
           recipes={recipes}
           pantry={pantry}
+          lastEaten={lastEaten}
           easyFirst={isEasyDay(menu, day.date)}
           onChange={setDraft}
         />

@@ -2,6 +2,7 @@ import { Lightbulb, Smile, Snowflake, Utensils } from "lucide-react";
 import { type ReactNode, useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 import type { Recipe } from "../../shared/types.ts";
 import { iconProps } from "../components/icons.ts";
+import { eatenAgo, today } from "./format.ts";
 
 export interface DishSource {
   kind: "idea" | "easy" | "freezer";
@@ -96,6 +97,7 @@ function suggestions(pantry: PantryItem[], easyFirst: boolean): Option[] {
 function matches(
   recipes: Recipe[],
   pantry: PantryItem[],
+  lastEaten: Record<string, string>,
   query: string,
   easyFirst: boolean,
 ): Option[] {
@@ -119,7 +121,9 @@ function matches(
         },
         icon: null,
         label: recipe.title,
-        kind: null,
+        kind: lastEaten[recipe.slug]
+          ? `Recept · ${eatenAgo(lastEaten[recipe.slug] ?? "", today())}`
+          : null,
         group: null,
       },
       quality: quality(recipe.title) ?? 2,
@@ -190,12 +194,15 @@ function visibleArea(element: HTMLElement): { top: number; bottom: number } {
 export function DishPicker({
   recipes,
   pantry = [],
+  lastEaten = {},
   easyFirst = false,
   label,
   onPick,
 }: {
   recipes: Recipe[];
   pantry?: PantryItem[];
+  /** Slug to the last day it was eaten. */
+  lastEaten?: Record<string, string>;
   easyFirst?: boolean;
   label: string;
   onPick: (dish: PickedDish) => void;
@@ -208,7 +215,7 @@ export function DishPicker({
   const text = query.trim();
   const options: Option[] = text
     ? [
-        ...matches(recipes, pantry, query, easyFirst),
+        ...matches(recipes, pantry, lastEaten, query, easyFirst),
         {
           key: `text-${text}`,
           dish: { recipe: null, text, url: null, source: null },

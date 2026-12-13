@@ -186,6 +186,20 @@ export async function getRecipeInfo(
   return { lastEaten: row.last_eaten, timesThisYear: row.times, nextPlanned: row.next_planned };
 }
 
+/** The last day before today each recipe was on the menu, by slug. */
+export async function getLastEaten(env: Env, today: string): Promise<Record<string, string>> {
+  if (!isDate(today)) {
+    throw new InputError(`Onbekende datum: ${today}`);
+  }
+  const { results } = await env.DB.prepare(
+    `SELECT r.slug, max(d.date) AS date FROM menu_dishes d JOIN recipes r ON r.id = d.recipe_id
+     WHERE d.date < ? GROUP BY r.slug`,
+  )
+    .bind(today)
+    .all<{ slug: string; date: string }>();
+  return Object.fromEntries(results.map((row) => [row.slug, row.date]));
+}
+
 /** Adds a recipe as the last dish of a day ("Zet op het weekmenu"). */
 export async function addRecipeToDay(env: Env, date: string, slug: string, editor: string) {
   if (!isDate(date)) {

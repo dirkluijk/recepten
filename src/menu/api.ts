@@ -88,6 +88,10 @@ export const fetchHistory = (before: string, weeks = 8) =>
 
 export const fetchMonth = (month: string) => getJson<string[]>(`/api/menu/months/${month}`);
 
+/** The last day before today each recipe was eaten, by slug. */
+export const fetchLastEaten = (now: string) =>
+  getJson<Record<string, string>>(`/api/menu/eaten?today=${now}`);
+
 export const fetchRecipeInfo = (slug: string, today: string) =>
   getJson<RecipeMenuInfo>(`/api/menu/recipes/${encodeURIComponent(slug)}?today=${today}`);
 

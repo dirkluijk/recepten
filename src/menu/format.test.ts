@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { MenuDay, MenuDish, Servings } from "../../shared/types.ts";
 import {
   dayMonth,
+  eatenAgo,
   eaters,
   fullDate,
   presenceLabel,
@@ -25,6 +26,14 @@ const dish = (servings: Servings | null): MenuDish => ({
   text: "Kip",
   url: null,
   source: null,
+});
+
+describe("eatenAgo", () => {
+  it("says how long ago, in days and then weeks", () => {
+    expect(eatenAgo("2026-12-15", "2026-12-16")).toBe("gisteren");
+    expect(eatenAgo("2026-12-11", "2026-12-16")).toBe("5 dagen");
+    expect(eatenAgo("2026-11-04", "2026-12-16")).toBe("6 weken");
+  });
 });
 
 describe("week menu formatting", () => {

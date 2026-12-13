@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { fetchFreezer, fetchIdeas } from "./api.ts";
+import { fetchFreezer, fetchIdeas, fetchLastEaten } from "./api.ts";
 import type { PantryItem } from "./DishPicker.tsx";
+import { today } from "./format.ts";
 
 /**
  * Inspiratie and Vriezer as suggestions for the dish picker. Items set aside for one person are
@@ -41,4 +42,25 @@ export function usePantry(): PantryItem[] {
   }, []);
 
   return pantry;
+}
+
+/** When each recipe was last eaten, by slug, to show next to recipes in the dish picker. */
+export function useLastEaten(): Record<string, string> {
+  const [eaten, setEaten] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    let active = true;
+    fetchLastEaten(today())
+      .then((loaded) => {
+        if (active && loaded && typeof loaded === "object" && !Array.isArray(loaded)) {
+          setEaten(loaded);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return eaten;
 }

@@ -4,7 +4,7 @@ title: Suggest inspiration and freezer items when planning, with a planned state
 status: In Progress
 assignee: []
 created_date: '2026-12-12T23:37:23Z'
-updated_date: '2026-12-13T00:18:40Z'
+updated_date: '2026-12-13T00:31:10Z'
 labels:
   - weekmenu
 dependencies: []
@@ -33,4 +33,6 @@ The dish field in Plan volgende week and the day sheet suggests recipes, ideetje
 Migration 0012 gives menu_dishes a source (idea, easy or freezer) with idea_id or freezer_id (ON DELETE SET NULL), and adds freezer_used (freezer_id, date). The day and week bodies take an optional source per dish; a source that no longer exists is dropped. GET /api/menu/ideas and /api/menu/freezer take the household's today from an x-today header (fallback: today in Europe/Amsterdam), so the URL and the offline copy stay the same, and return planned (first menu date from today on). An idea with a dish before today is left out of Inspiratie; the dish stays in Wat aten we?. Reading the freezer list settles past days first, in one batch: each (item, day) takes one off the count once (an item without a count counts as one) and an item at 0 is removed. Removing a dish before the day therefore changes nothing in the lists. The dish picker suggests up to three freezer items, ideas and easy dishes on an empty field (easy first when the day's theme contains 'makkelijk'; items set aside for one person are left out), and mixes them with recipes while typing, with the kind on the right. The week view shows the kind icon, and under an eaten idea 'Maak er een recept van' to /nieuw?titel=&link= (title and tip prefilled) until a recipe with that title exists. Also in Wat aten we?. Not done: 'Recept · 6 weken' (last eaten) next to recipe options.
 
 From Nora's review: (suggestion) menuToday in worker/app.ts trusts the x-today header and the freezer countdown cannot be undone, so a phone clock set ahead counts down too early; editors only, low risk; could accept only dates within a day of the server's Amsterdam date. (nit) MenuPage calls toRecipeHref twice per dish; compute it once as HistoryPage does.
+
+Branch recept-laatst-gegeten (not on main yet, not reviewed): GET /api/menu/eaten?today= returns the last day before today per recipe slug, and the dish picker shows 'Recept · gisteren / 5 dagen / 6 weken' next to recipes that were eaten before. That was the last open part of the spec.
 <!-- SECTION:NOTES:END -->

@@ -58,6 +58,25 @@ describe("DishPicker with Inspiratie and Vriezer", () => {
     expect(screen.getByRole("listbox")).toBeDefined();
   });
 
+  it("says when a recipe was last eaten", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-16T10:00:00"));
+    render(
+      <DishPicker
+        recipes={recipes}
+        pantry={pantry}
+        lastEaten={{ linzencurry: "2026-11-04" }}
+        label="Gerecht"
+        onPick={() => {}}
+      />,
+    );
+
+    await userEvent.type(screen.getByRole("combobox", { name: "Gerecht" }), "linzen");
+
+    expect(names()[0]).toBe("LinzencurryRecept · 6 weken");
+    vi.useRealTimers();
+  });
+
   it("remembers where a picked dish came from", async () => {
     const onPick = vi.fn();
     render(<DishPicker recipes={recipes} pantry={pantry} label="Gerecht" onPick={onPick} />);

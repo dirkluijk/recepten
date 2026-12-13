@@ -60,6 +60,7 @@ export function DayEditor({
   household,
   recipes,
   pantry,
+  lastEaten,
   easyFirst,
   onChange,
 }: {
@@ -67,6 +68,7 @@ export function DayEditor({
   household: HouseholdMember[];
   recipes: Recipe[];
   pantry: PantryItem[];
+  lastEaten: Record<string, string>;
   /** The day's theme is the easy one, so easy dishes are suggested first. */
   easyFirst: boolean;
   onChange: (draft: DraftDay) => void;
@@ -178,6 +180,7 @@ export function DayEditor({
           <DishPicker
             recipes={recipes}
             pantry={pantry}
+            lastEaten={lastEaten}
             easyFirst={easyFirst}
             label={draft.dishes.length === 0 ? "Recept of eigen tekst" : "Nog een gerecht"}
             onPick={(picked) =>

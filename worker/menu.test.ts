@@ -286,6 +286,16 @@ describe("week menu history and recipes", () => {
     expect(never).toEqual({ lastEaten: null, timesThisYear: 0, nextPlanned: null });
   });
 
+  it("tells when each recipe was last eaten, for the dish picker", async () => {
+    await call("PUT", "/api/menu/days/2026-11-29", recipeDay("linzencurry"));
+    await call("PUT", "/api/menu/days/2026-12-01", recipeDay("kip-uit-de-oven"));
+    await call("PUT", "/api/menu/days/2026-12-20", recipeDay("linzencurry"));
+
+    const eaten = await (await call("GET", "/api/menu/eaten?today=2026-12-16")).json();
+    expect(eaten).toEqual({ linzencurry: "2026-11-29", "kip-uit-de-oven": "2026-12-01" });
+    expect((await call("GET", "/api/menu/eaten?today=gisteren")).status).toBe(400);
+  });
+
   it("puts a recipe on a day after what is already there", async () => {
     await call("PUT", "/api/menu/days/2026-12-16", day);
 

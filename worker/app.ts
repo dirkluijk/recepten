@@ -51,6 +51,7 @@ import {
 import {
   addRecipeToDay,
   getHistory,
+  getLastEaten,
   getMonthDates,
   getRecipeInfo,
   getThemes,
@@ -142,6 +143,8 @@ app.get("/menu/history", async (c) => {
 app.get("/menu/months/:month", async (c) =>
   c.json(await getMonthDates(c.env, c.req.param("month"))),
 );
+
+app.get("/menu/eaten", async (c) => c.json(await getLastEaten(c.env, c.req.query("today") ?? "")));
 
 app.get("/menu/recipes/:slug", async (c) =>
   c.json(await getRecipeInfo(c.env, c.req.param("slug"), c.req.query("today") ?? "")),
