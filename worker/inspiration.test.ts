@@ -447,6 +447,51 @@ describe("lists and the week menu", () => {
     expect((await listFreezer()).some((item) => item.id === soup?.id)).toBe(false);
   });
 
+  it("refuses to plan more of a freezer item than there is", async () => {
+    const { soup } = await seed();
+    const soupDish = (amount: number) => ({
+      recipe: null,
+      text: "Erwtensoep",
+      url: null,
+      source: { kind: "freezer", id: soup?.id, amount },
+    });
+    expect((await call("PUT", `/api/menu/days/${day(1)}`, dayWith([soupDish(1)]))).status).toBe(
+      200,
+    );
+
+    const tooMuch = await call("PUT", `/api/menu/days/${day(2)}`, dayWith([soupDish(2)]));
+    expect(tooMuch.status).toBe(400);
+    expect(((await tooMuch.json()) as { error: string }).error).toBe(
+      "Er is niet genoeg Erwtensoep in de vriezer.",
+    );
+    // Changing the day that already has it, or saving a week with the same use, is fine.
+    expect((await call("PUT", `/api/menu/days/${day(1)}`, dayWith([soupDish(2)]))).status).toBe(
+      200,
+    );
+  });
+
+  it("still saves a day when the freezer count went down after planning", async () => {
+    const { soup } = await seed();
+    const soupDish = {
+      recipe: null,
+      text: "Erwtensoep",
+      url: null,
+      source: { kind: "freezer", id: soup?.id, amount: 2 },
+    };
+    await call("PUT", `/api/menu/days/${day(1)}`, dayWith([soupDish]));
+    await call("PUT", `/api/menu/freezer/${soup?.id}`, {
+      name: "Erwtensoep",
+      count: 1,
+      unit: "porties",
+    });
+
+    const response = await call("PUT", `/api/menu/days/${day(1)}`, {
+      ...dayWith([soupDish]),
+      guests: 1,
+    });
+    expect(response.status).toBe(200);
+  });
+
   it("refuses an amount below 1", async () => {
     const { soup } = await seed();
     const response = await call(

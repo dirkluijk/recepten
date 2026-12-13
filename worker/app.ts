@@ -16,7 +16,7 @@ import {
   unitBody,
   unitOrder,
 } from "../shared/schema.ts";
-import { addDays, isDate } from "../shared/week.ts";
+import { addDays, amsterdamToday, isDate } from "../shared/week.ts";
 import {
   aiUsage,
   approveCandidate,
@@ -173,9 +173,7 @@ app.put("/menu/days/:date", async (c) => {
 // its local date in a header, so the URL and with it the offline copy stay the same. Only a date
 // within a day of the server's date counts: a clock set ahead would count the freezer down early.
 function menuToday(header: string | undefined): string {
-  const server = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam" }).format(
-    new Date(),
-  );
+  const server = amsterdamToday();
   if (header && isDate(header) && [-1, 0, 1].some((days) => addDays(server, days) === header)) {
     return header;
   }

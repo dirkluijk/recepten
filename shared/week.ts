@@ -47,3 +47,8 @@ export function weekNumber(week: string): number {
 export function isDate(value: string): boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(value) && toIso(toDate(value)) === value;
 }
+
+/** Today in the Netherlands, where the household lives: "2026-12-16". */
+export function amsterdamToday(now = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam" }).format(now);
+}

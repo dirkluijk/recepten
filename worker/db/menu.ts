@@ -1,6 +1,13 @@
 import type { DayThemeBody, MenuDayBody } from "../../shared/schema.ts";
 import type { DayTheme, HouseholdMember, MenuDay, MenuDish, MenuWeek } from "../../shared/types.ts";
-import { addDays, isDate, isoWeekOf, parseIsoWeek, weekDates } from "../../shared/week.ts";
+import {
+  addDays,
+  amsterdamToday,
+  isDate,
+  isoWeekOf,
+  parseIsoWeek,
+  weekDates,
+} from "../../shared/week.ts";
 import { editorEmails } from "../auth/editors.ts";
 import { InputError } from "./editing.ts";
 
@@ -250,6 +257,46 @@ function toDish(row: DishRow): MenuDish {
 type SourceKind = "idea" | "easy" | "freezer";
 
 /** The sources of dishes that still exist, by "kind:id". A source that is gone is dropped. */
+/**
+ * Refuses to plan more of a freezer item with a count, from today on, than there is. A save that
+ * uses no more than before still goes through, also when the count went down since.
+ */
+async function checkFreezerAmounts(
+  env: Env,
+  days: [string, MenuDayBody][],
+  sources: Map<string, { kind: SourceKind; id: number }>,
+) {
+  const today = amsterdamToday();
+  const used = new Map<number, number>();
+  for (const [date, body] of days) {
+    if (date < today) continue;
+    for (const dish of body.dishes) {
+      const source = dish.source ? sources.get(`${dish.source.kind}:${dish.source.id}`) : undefined;
+      if (source?.kind !== "freezer") continue;
+      used.set(source.id, (used.get(source.id) ?? 0) + (dish.source?.amount ?? 1));
+    }
+  }
+  if (used.size === 0) return;
+  const ids = [...used.keys()];
+  const dates = days.map(([date]) => date);
+  const sum = `SELECT coalesce(sum(coalesce(d.amount, 1)), 0) FROM menu_dishes d
+    WHERE d.freezer_id = f.id AND d.date >= ?`;
+  const { results } = await env.DB.prepare(
+    `SELECT f.id, f.name, f.count, (${sum}) AS planned,
+       (${sum} AND d.date IN (${dates.map(() => "?").join(", ")})) AS replaced
+     FROM freezer_items f
+     WHERE f.count IS NOT NULL AND f.id IN (${ids.map(() => "?").join(", ")})`,
+  )
+    .bind(today, today, ...dates, ...ids)
+    .all<{ id: number; name: string; count: number; planned: number; replaced: number }>();
+  for (const row of results) {
+    const after = row.planned - row.replaced + (used.get(row.id) ?? 0);
+    if (after > row.count && after > row.planned) {
+      throw new InputError(`Er is niet genoeg ${row.name} in de vriezer.`);
+    }
+  }
+}
+
 async function knownSources(
   env: Env,
   dishes: MenuDayBody["dishes"],
@@ -312,6 +359,7 @@ async function putDays(env: Env, days: [string, MenuDayBody][], editor: string) 
     env,
     days.flatMap(([, body]) => body.dishes),
   );
+  await checkFreezerAmounts(env, days, sources);
 
   const statements: D1PreparedStatement[] = [];
   for (const [date, body] of days) {

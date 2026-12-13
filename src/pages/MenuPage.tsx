@@ -38,7 +38,7 @@ import {
   weekRange,
 } from "../menu/format.ts";
 import { MenuTabs } from "../menu/MenuTabs.tsx";
-import { freezerChange, useLastEaten, usePantry } from "../menu/pantry.ts";
+import { freezerChangeOfDays, useLastEaten, usePantry } from "../menu/pantry.ts";
 import { useOffline } from "../offline/context.ts";
 import { OfflineBanner } from "../offline/OfflineStatus.tsx";
 
@@ -393,7 +393,11 @@ function DaySheet({
           pantry={pantry}
           lastEaten={lastEaten}
           easyFirst={isEasyDay(menu, day.date)}
-          freezerChange={freezerChange(draft.dishes, day.dishes)}
+          freezerChange={freezerChangeOfDays(
+            [{ date: day.date, dishes: draft.dishes }],
+            [day],
+            today(),
+          )}
           onChange={setDraft}
         />
         {error && (

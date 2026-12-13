@@ -91,6 +91,20 @@ export function freezerChange(
   return change;
 }
 
+/**
+ * The same for whole days. Days before today are left out: their freezer dishes were already
+ * taken off the count, so removing one there frees nothing.
+ */
+export function freezerChangeOfDays(
+  drafts: { date: string; dishes: Parameters<typeof freezerUse>[0] }[],
+  saved: { date: string; dishes: Parameters<typeof freezerUse>[0] }[],
+  now: string,
+): Map<number, number> {
+  const from = (days: typeof drafts) =>
+    days.filter((day) => day.date >= now).flatMap((day) => day.dishes);
+  return freezerChange(from(drafts), from(saved));
+}
+
 /** How many of a freezer item are still free, or null for an item without a count. */
 export function freeAmount(item: PantryItem, change: Map<number, number>): number | null {
   if (item.kind !== "freezer" || item.count == null) return null;

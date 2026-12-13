@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PantryItem } from "./DishPicker.tsx";
-import { freeAmount, freezerChange, pickerPantry } from "./pantry.ts";
+import { freeAmount, freezerChange, freezerChangeOfDays, pickerPantry } from "./pantry.ts";
 
 const soup: PantryItem = {
   kind: "freezer",
@@ -26,6 +26,24 @@ describe("freezer amounts in the planner", () => {
       [1, 1],
       [2, 1],
     ]);
+  });
+
+  it("frees nothing when a dish is removed from a day that has passed", () => {
+    const saved = [
+      { date: "2026-12-15", dishes: [dish(1, 1)] },
+      { date: "2026-12-17", dishes: [dish(1, 1)] },
+    ];
+    const drafts = [
+      { date: "2026-12-15", dishes: [] },
+      { date: "2026-12-17", dishes: [dish(1, 1)] },
+    ];
+    expect([...freezerChangeOfDays(drafts, saved, "2026-12-16")]).toEqual([[1, 0]]);
+    expect([
+      ...freezerChange(
+        drafts.flatMap((d) => d.dishes),
+        saved.flatMap((d) => d.dishes),
+      ),
+    ]).toEqual([[1, -1]]);
   });
 
   it("says how much is still free", () => {

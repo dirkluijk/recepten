@@ -4,7 +4,7 @@ title: Plan freezer items with an amount
 status: Done
 assignee: []
 created_date: '2026-12-13T08:23:41Z'
-updated_date: '2026-12-13T08:35:23Z'
+updated_date: '2026-12-13T08:39:38Z'
 labels:
   - weekmenu
 dependencies: []
@@ -32,4 +32,6 @@ A freezer item with a count can be planned in parts. When a freezer item with a 
 Migration 0013 adds menu_dishes.amount (null counts as one). A dish source takes an optional amount; GET /api/menu/freezer returns plannedAmount (sum of amounts on the menu from today on), and settling after the day takes the summed amount per item and day off the count once. In the planner, picking a freezer item with a count adds it with amount 1 and a stepper '1 van 3 porties' in the dish row, up to what is free. What is free accounts for the editor's own unsaved changes: the day sheet compares its draft with the saved day, the plan screen the whole week (freezerChange in src/menu/pantry.ts). The picker labels a freezer item 'Vriezer · gepland 1 van 2' once part is planned and leaves it out when all of it is; the Vriezer list shows 'gepland 1 van 2' under the name, and the planned chip only once all of it is planned. The server does not check the amount against the count. The e2e test now waits until the service worker has stored the freezer list before it goes offline; that step was racy before.
 
 Nora's review (ready): (suggestion) freezerChange counts removing a freezer dish from a past day as freed, although that day was already taken off the count, so the picker and stepper allow one too many there; (nit) the last DayEditor test's queryByRole('option') checks nothing because the combobox is closed; (nit) PlanPage computes weekChange per day inside the map. Also: the full e2e run sometimes fails once on a toHaveAttribute check and passes on the next run (seen before this change too).
+
+After the review: the planner leaves days before today out of what it frees or uses (freezerChangeOfDays), so removing a freezer dish from a past day frees nothing. The server refuses a save that plans more of a freezer item with a count from today on than there is ('Er is niet genoeg … in de vriezer.'), unless the save uses no more than before, so a week still saves after the count went down. The DayEditor test now opens the picker and checks that a fully planned item is not suggested; PlanPage computes the week's change once.
 <!-- SECTION:NOTES:END -->

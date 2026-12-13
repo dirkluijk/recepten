@@ -74,13 +74,18 @@ describe("a freezer dish with an amount", () => {
     expect(onChange.mock.calls[0]?.[0].dishes[0].source.amount).toBe(2);
   });
 
-  it("stops at what is free", () => {
+  it("stops at what is free and no longer suggests the item", async () => {
     editor(withSoup(2));
 
     expect(screen.getByRole("button", { name: "Meer Erwtensoep" })).toHaveProperty(
       "disabled",
       true,
     );
-    expect(screen.queryByRole("option")).toBeNull();
+    await userEvent.click(screen.getByRole("combobox"));
+    expect(screen.queryByRole("listbox")).toBeNull();
+    await userEvent.type(screen.getByRole("combobox"), "erwt");
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "“erwt” als eigen gerecht",
+    ]);
   });
 });
