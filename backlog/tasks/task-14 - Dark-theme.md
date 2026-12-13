@@ -1,7 +1,7 @@
 ---
 id: TASK-14
 title: Dark theme
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-12T18:31:00Z'
 labels: []
@@ -17,7 +17,17 @@ An app-wide dark theme next to the light one. It follows the system preference, 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Dark tokens for every colour in the design spec, with WCAG AA contrast
-- [ ] #2 Follows prefers-color-scheme by default and has a manual switch (licht, donker, systeem) that is remembered
-- [ ] #3 Print stays light
+- [x] #1 Dark tokens for every colour in the design spec, with WCAG AA contrast
+- [x] #2 Follows prefers-color-scheme by default and has a manual switch (licht, donker, systeem) that is remembered
+- [x] #3 Print stays light
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+- Every colour token in `src/styles.css` holds its light and dark value through `light-dark()`. `:root` has `color-scheme: light dark`, so the system preference decides by default.
+- `src/lib/theme.ts` stores a manual choice under `recepten.theme` in localStorage and pins it as `data-theme` on `<html>` (sets `color-scheme` to light or dark). It also updates the two `theme-color` metas. Applied in `main.tsx` before the first render.
+- The switch (Licht, Donker, Systeem) sits in Beheer under "Weergave", also on the logged-out Beheer screen so every visitor can reach it.
+- Dark values all reach WCAG AA on bg, surface and tint (body text 14:1 or more, subtle text 5.3:1 or more, accent 5.9:1 or more, chapter colours 5.5:1 or more). Accent buttons get dark text in dark mode.
+- Print and the PDF paper force `color-scheme: light`, so print stays light also with a dark choice. Cooking mode keeps its own dark tokens.
+<!-- SECTION:NOTES:END -->
