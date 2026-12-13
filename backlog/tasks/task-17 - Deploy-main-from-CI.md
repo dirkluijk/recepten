@@ -1,10 +1,10 @@
 ---
 id: TASK-17
 title: Deploy main from CI
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-12T19:28:39Z'
-updated_date: '2026-12-13T20:05:23Z'
+updated_date: '2026-12-13T20:51:13Z'
 labels:
   - deploy
 dependencies:
@@ -20,8 +20,8 @@ Split from TASK-10 AC 3: deploy main from GitHub Actions after the checks pass, 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A GitHub Actions job deploys main after lint, typecheck, test, build and e2e pass
-- [ ] #2 It uses an account-owned Cloudflare API token with Workers Editor on the recepten Worker, D1 Editor on the recepten database and Zone Workers Routes Edit on dirkluijk.nl, stored as a secret of the production environment
+- [x] #1 A GitHub Actions job deploys main after lint, typecheck, test, build and e2e pass
+- [x] #2 It uses an account-owned Cloudflare API token with Workers Editor and D1 Write on the account and Zone Workers Routes Write on dirkluijk.nl, stored as a secret of the production environment
 - [x] #3 Remote D1 migrations run before the deploy
 - [x] #4 No account id or token is committed
 <!-- AC:END -->
@@ -38,4 +38,6 @@ CI deploy (2026-12-13): a deploy job in .github/workflows/ci.yml, only on a push
 Review (Nora, full) of 8df2d37: the workflow is fine. Important point, fixed: AC 1 and 2 are unchecked until Dirk has created the production environment with its two secrets and a first deploy from CI has run green; AC 2 now names the chosen token scope. Merge only after the environment and the token exist, otherwise the deploy job skips with a notice, the run stays green and main is not live. Suggestions, not done: make the skip a ::warning:: instead of a ::notice::, and note in the README that deploy-production only serializes deploys; re-running an older run on main by hand would deploy older code over newer.
 
 Second round (Vera): the skip without secrets is now a ::warning::, the README says not to re-run an older run on main, and AC 2 names Zone Workers Routes Edit, the dashboard's name for Workers Routes Write. Order: Dirk first creates the production environment with both secrets, then the branch goes to main. Until the first green deploy from CI, the one-deployer rule stays and Dave is the deployer.
+
+First deploy from CI (2026-12-13 21:50, 20:50 UTC): run 49161826881 on 9517607, check, e2e and deploy green. No migrations to apply, version ab05ac6d, custom domain and cron schedule kept, smoke check found 9517607 in the live bundle. The token Dirk created has Workers Editor and D1 Write at account level and Zone Workers Routes Write on dirkluijk.nl; AC 2 says so. From now on main deploys itself after green CI and the one-deployer rule is gone; Nora reviews server code, migrations and private endpoints before the push to main.
 <!-- SECTION:NOTES:END -->

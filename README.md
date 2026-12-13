@@ -97,8 +97,8 @@ on `main`: it would deploy older code over newer.
 
 The job uses the GitHub environment `production`, limited to `main`, with two secrets:
 `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Without them the job skips the deploy. The
-token is an account-owned API token with Workers Editor on the `recepten` Worker, D1 Editor on the
-`recepten` database and Zone Workers Routes Edit on `dirkluijk.nl`.
+token is an account-owned API token with Workers Editor and D1 Write on the account and Zone
+Workers Routes Write on `dirkluijk.nl`.
 
 A migration therefore runs on production as soon as its commit lands on `main`: get the review
 first. By hand, with a local `wrangler login`:
