@@ -47,7 +47,7 @@ async function send(method: string, path: string, body?: unknown) {
 /** Chapters, labels and units: add, rename, recolour, reorder or remove. */
 export function ManagePage() {
   const book = useBook();
-  const { status, requestEdit } = useEditor();
+  const { status, requestEdit, firstName } = useEditor();
   const reload = useReloadBook();
   const { online } = useOffline();
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
@@ -87,7 +87,7 @@ export function ManagePage() {
       <TopBar />
       <OfflineBanner />
       <main className="manage">
-        <h1>Beheer</h1>
+        <h1>{firstName ?? "Mijn"}</h1>
         <AccountRow />
         <ThemeSwitch />
         <WhatsNewRow />

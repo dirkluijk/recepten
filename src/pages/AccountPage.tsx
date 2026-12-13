@@ -131,7 +131,7 @@ export function AccountPage() {
         </section>
 
         <Link to="/beheer" className="button">
-          Beheer
+          Mijn
         </Link>
 
         <button type="button" className="link-button" disabled={!online} onClick={logOut}>

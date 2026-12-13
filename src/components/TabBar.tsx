@@ -1,14 +1,15 @@
-import { BookOpen, CalendarDays, Plus, Search, Settings2 } from "lucide-react";
+import { BookOpen, CalendarDays, Plus, Search } from "lucide-react";
 import { NavLink, useMatch, useNavigate } from "react-router";
 import { useEditor } from "../auth/editor.tsx";
 import { holdKeyboard } from "../lib/keyboardProxy.ts";
 import { useMenuAccess } from "../menu/access.ts";
 import { useOffline } from "../offline/context.ts";
+import { Initial } from "./AccountLink.tsx";
 import { iconProps } from "./icons.ts";
 
 export function TabBar() {
   const navigate = useNavigate();
-  const { requestEdit } = useEditor();
+  const { requestEdit, status, firstName } = useEditor();
   const { online } = useOffline();
   const menu = useMenuAccess() === "yes";
   const managing = useMatch("/beheer") !== null;
@@ -58,8 +59,8 @@ export function TabBar() {
         title={offlineTitle}
         onClick={() => requestEdit("/beheer")}
       >
-        <Settings2 {...iconProps} size={23} />
-        Beheer
+        <Initial name={status === "editor" ? firstName : null} />
+        Mijn
       </button>
     </nav>
   );

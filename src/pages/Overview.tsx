@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import type { Chapter, Recipe } from "../../shared/types.ts";
 import { useEditor } from "../auth/editor.tsx";
+import { UserButton } from "../components/AccountLink.tsx";
 import { NewRecipeButton } from "../components/EditButtons.tsx";
 import { FilterPanel } from "../components/FilterPanel.tsx";
 import { iconProps } from "../components/icons.ts";
@@ -120,6 +121,7 @@ function OverviewContent({ book }: { book: Book }) {
         <MenuLink />
         <OfflineIndicator />
         <NewRecipeButton />
+        <UserButton />
       </header>
 
       <aside className="sidebar" aria-label="Filters">
@@ -355,7 +357,7 @@ function EditorLinks() {
   return (
     <p className="editor-links">
       {status === "editor" && <Link to="/account">Account</Link>}
-      {status === "editor" && <Link to="/beheer">Beheer</Link>}
+      {status === "editor" && <Link to="/beheer">Mijn</Link>}
       <WhatsNewLink />
     </p>
   );

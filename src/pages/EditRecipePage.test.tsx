@@ -207,14 +207,14 @@ describe("edit entry points", () => {
     const requestEdit = vi.fn();
     renderApp("/", undefined, { requestEdit });
 
-    await userEvent.click(screen.getByRole("button", { name: "Beheer" }));
+    await userEvent.click(screen.getByRole("button", { name: "Mijn" }));
     expect(requestEdit).toHaveBeenCalledWith("/beheer");
   });
 
   it("mark the management tab as the current page", () => {
     renderApp("/beheer", undefined, { editor: "editor" });
 
-    const tab = screen.getByRole("button", { name: "Beheer" });
+    const tab = screen.getByRole("button", { name: "Mijn" });
     expect(tab.getAttribute("aria-current")).toBe("page");
     expect(screen.getByRole("link", { name: "Recepten" }).getAttribute("aria-current")).toBeNull();
   });

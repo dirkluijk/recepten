@@ -10,7 +10,8 @@ export const changelog: ChangelogDay[] = [
     items: [
       "Het weekmenu heeft nu ook Inspiratie en Vriezer: ideetjes om te proberen, makkelijke gerechten zonder recept en wat er nog in de vriezer ligt.",
       "Bij het plannen komen je ideetjes, makkelijke gerechten en wat er in de vriezer ligt vanzelf langs. Wat gepland is krijgt een groen labeltje, de vriezer telt na het eten vanzelf af, en van een ideetje dat goed beviel maak je met één tik een recept.",
-      "Er is nu ook een donkere weergave, fijn voor 's avonds. Kies in Beheer onder Weergave voor licht, donker, of laat het meegaan met je telefoon.",
+      "Er is nu ook een donkere weergave, fijn voor 's avonds. Kies bij Mijn onder Weergave voor licht, donker, of laat het meegaan met je telefoon.",
+      "Beheer heet nu Mijn. Op een groot scherm staat je initiaal rechtsboven.",
       "Tik op het hoofdstuk bij een recept en je ziet alle recepten uit dat hoofdstuk.",
       "De knop op een recept zegt nu wat je gaat doen: koken, bakken, bereiden of mixen.",
       "Een hartje in de titel, en als je ingelogd bent een persoonlijke groet.",

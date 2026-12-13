@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { MenuLink } from "../menu/MenuLink.tsx";
 import { OfflineIndicator } from "../offline/OfflineStatus.tsx";
-import { AccountButton } from "./AccountLink.tsx";
+import { UserButton } from "./AccountLink.tsx";
 
 export function TopBar({
   children,
@@ -22,7 +22,7 @@ export function TopBar({
       <MenuLink />
       <OfflineIndicator />
       {actions}
-      <AccountButton />
+      <UserButton />
     </header>
   );
 }
