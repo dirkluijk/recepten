@@ -1,5 +1,5 @@
 import { env, exports } from "cloudflare:workers";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FreezerItem, MenuIdea } from "../shared/types.ts";
 import { addDays, isoWeekOf } from "../shared/week.ts";
 import { hashInviteCode } from "./auth/invite-code.ts";
@@ -230,15 +230,26 @@ describe("freezer", () => {
 
 describe("lists and the week menu", () => {
   const dayWith = (dishes: unknown[]) => ({ away: [], guests: 0, dishes });
-  // The server only takes the phone's date within a day of its own, so these dates are relative.
-  const base = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam" }).format(
+  // The server only takes the phone's date within a day of its own, so these dates are relative
+  // to its date. The clock stands still at noon, so a run across midnight changes nothing.
+  const serverDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam" }).format(
     new Date(),
   );
-  const day = (offset: number) => addDays(base, offset);
-  const today = { "x-today": base };
+  const day = (offset: number) => addDays(serverDate, offset);
+
+  beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(`${serverDate}T11:00:00Z`));
+    await env.DB.exec("DELETE FROM menu_days");
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+  const today = { "x-today": serverDate };
   const listIdeas = async () =>
     (await (await call("GET", "/api/menu/ideas", undefined, today)).json()) as MenuIdea[];
-  const listFreezer = async (date = base) =>
+  const listFreezer = async (date = serverDate) =>
     (await (
       await call("GET", "/api/menu/freezer", undefined, { "x-today": date })
     ).json()) as FreezerItem[];
@@ -263,10 +274,6 @@ describe("lists and the week menu", () => {
     ).json()) as FreezerItem[];
     return { idea, other: easy, burger, soup, pasta } as Record<string, { id: number }>;
   }
-
-  beforeEach(async () => {
-    await env.DB.exec("DELETE FROM menu_days");
-  });
 
   it("keeps where a dish came from and shows planned items", async () => {
     const { idea, burger, soup } = await seed();
@@ -347,15 +354,12 @@ describe("lists and the week menu", () => {
     await call("PUT", `/api/menu/days/${day(-1)}`, dayWith([]));
 
     expect((await listIdeas()).find((item) => item.id === idea?.id)?.planned).toBeNull();
-    expect((await listFreezer(base))[0]).toMatchObject({ count: 2, planned: null });
+    expect((await listFreezer(serverDate))[0]).toMatchObject({ count: 2, planned: null });
   });
 
   it("does not count down early when the phone's clock is ahead", async () => {
-    const serverToday = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam" }).format(
-      new Date(),
-    );
     const { soup } = await seed();
-    const later = addDays(serverToday, 3);
+    const later = day(3);
     await call(
       "PUT",
       `/api/menu/days/${later}`,
@@ -369,13 +373,10 @@ describe("lists and the week menu", () => {
   });
 
   it("still follows the phone's date when it is a day off (time zones, midnight)", async () => {
-    const serverToday = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam" }).format(
-      new Date(),
-    );
     const { idea } = await seed();
     await call(
       "PUT",
-      `/api/menu/days/${serverToday}`,
+      `/api/menu/days/${serverDate}`,
       dayWith([{ recipe: null, text: "Pho", url: null, source: { kind: "idea", id: idea?.id } }]),
     );
     const read = async (date: string) =>
@@ -383,9 +384,9 @@ describe("lists and the week menu", () => {
         await call("GET", "/api/menu/ideas", undefined, { "x-today": date })
       ).json()) as MenuIdea[];
 
-    expect((await read(serverToday)).some((item) => item.id === idea?.id)).toBe(true);
-    expect((await read(addDays(serverToday, 1))).some((item) => item.id === idea?.id)).toBe(false);
-    expect((await read(addDays(serverToday, 2))).some((item) => item.id === idea?.id)).toBe(true);
+    expect((await read(serverDate)).some((item) => item.id === idea?.id)).toBe(true);
+    expect((await read(day(1))).some((item) => item.id === idea?.id)).toBe(false);
+    expect((await read(day(2))).some((item) => item.id === idea?.id)).toBe(true);
   });
 
   it("drops a source that no longer exists", async () => {
