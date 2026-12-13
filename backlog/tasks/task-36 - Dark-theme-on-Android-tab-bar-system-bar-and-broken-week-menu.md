@@ -38,5 +38,6 @@ Reported by Mira on a Samsung Android phone with the dark theme (2026-12-13, 09:
 - Follow-up after Dirk's info (installed PWA, standalone, slow cold start): the likely cause of the broken week menu is its loading state. While the session was still checked, `/weekmenu` rendered only the recipe skeleton: no heading, no tab bar, a large photo shaped block and blurred shimmer lines. That matches Mira's screenshot. Now the page keeps its heading, the Week, Inspiratie and Vriezer tabs and the tab bar, with list rows as placeholder (`ListSkeleton`); the same for the week and the Inspiratie list while they load. FreezerPage still uses the recipe skeleton (Dave is working in that file).
 - Standalone could not be emulated in Playwright (`display-mode` stays browser). Tested with a 3 s delayed session and 6x CPU throttling instead.
 - While the session is unknown the tab bar shows Zoeken instead of Weekmenu, because menu access is not known yet. Small, left as is.
+- Review nits (not changed): the page frame (top bar, heading, tabs, tab bar) now lives in both `MenuPage` and `MenuWeekView`, a shared wrapper would keep them in step; the loading state has no Deze week / Volgende week switch, so the page shifts a little once the session is known.
 - Screenshots: mission home, design/android and design/android/standalone.
 <!-- SECTION:NOTES:END -->
