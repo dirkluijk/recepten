@@ -35,7 +35,13 @@ function serve(
           date,
           away: index === 4 ? household.map((member) => member.id) : [],
           guests: 0,
-          dishes: [],
+          dishes:
+            index === 3
+              ? [
+                  { recipe: null, text: "Gyoza", url: null, source: null },
+                  { recipe: null, text: "Rijst", url: null, source: null },
+                ]
+              : [],
         })),
       };
       return Response.json(menu);
@@ -92,6 +98,22 @@ describe("recipe page and the week menu", () => {
       expect(screen.queryByRole("button", { name: "Zet op het weekmenu" })).toBeNull(),
     );
     expect(screen.queryByRole("region", { name: "Weekmenu" })).toBeNull();
+  });
+
+  it("shows what is already planned on each day", async () => {
+    serve({ lastEaten: null, timesThisYear: 0, nextPlanned: null });
+    renderApp("/recept/linzencurry", undefined, { editor: "editor" });
+
+    await userEvent.click(await screen.findByRole("button", { name: "Zet op het weekmenu" }));
+    const sheet = screen.getByRole("dialog", { name: "Linzencurry op het menu" });
+    await userEvent.click(within(sheet).getByRole("button", { name: "Volgende week" }));
+
+    const thursday = await within(sheet).findByRole("button", { name: /Do 24/ });
+    expect(thursday.textContent).toBe("Do 24Gyoza, Rijst");
+    expect(within(sheet).getByRole("button", { name: /Wo 23/ }).textContent).toBe("Wo 23nog niets");
+    const friday = within(sheet).getByRole("button", { name: /Vr 25/ });
+    expect(friday.textContent).toBe("Vr 25niemand thuis");
+    expect(friday).toHaveProperty("disabled", true);
   });
 
   it("puts the recipe on a day of the menu", async () => {

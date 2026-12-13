@@ -156,7 +156,7 @@ function AddToMenuSheet({
             </button>
           ))}
         </fieldset>
-        <div className="chips add-menu-days">
+        <div className="add-menu-days">
           {menu?.days.map((day) => {
             const away = nobodyHome(day, menu.household);
             const past = day.date < today();
@@ -164,13 +164,21 @@ function AddToMenuSheet({
               <button
                 key={day.date}
                 type="button"
-                className="chip"
+                className="add-menu-day"
                 aria-pressed={day.date === date}
                 disabled={away || past}
-                title={away ? "Niemand thuis" : undefined}
                 onClick={() => setDate(day.date)}
               >
-                {shortDay(day.date)} {Number(day.date.slice(8))}
+                <span className="add-menu-day-name">
+                  {shortDay(day.date)} {Number(day.date.slice(8))}
+                </span>
+                <span className="add-menu-day-plan">
+                  {away
+                    ? "niemand thuis"
+                    : day.dishes.length > 0
+                      ? day.dishes.map((dish) => dish.text).join(", ")
+                      : "nog niets"}
+                </span>
               </button>
             );
           })}

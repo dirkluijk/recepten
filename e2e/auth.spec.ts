@@ -385,6 +385,16 @@ test("the week menu is private, reads offline and is forgotten at logout", async
   await expect(recipeDish).toHaveAttribute("href", "/recept/appeltaartje?p=3");
   await expectSameRow(recipeDish, today.getByText("Restjes"));
 
+  // "Zet op het weekmenu" on another recipe shows what is already planned per day.
+  await page.goto("/recept/linzencurry");
+  await page.getByRole("button", { name: "Zet op het weekmenu" }).click();
+  const addSheet = page.getByRole("dialog", { name: "Linzencurry op het menu" });
+  await expect(
+    addSheet.locator(".add-menu-day").filter({ hasText: "Appeltaartje, Restjes" }),
+  ).toHaveCount(1);
+  await addSheet.getByRole("button", { name: "Annuleer" }).click();
+  await page.goto("/weekmenu");
+
   // TASK-34: on a short screen the suggestions flip above the field and stay in sight.
   const size = page.viewportSize();
   await page.setViewportSize({ width: 390, height: 520 });
