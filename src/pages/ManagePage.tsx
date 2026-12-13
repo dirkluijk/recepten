@@ -17,6 +17,7 @@ import { modeOf, modeTexts } from "../lib/chapterMode.ts";
 import { useOffline } from "../offline/context.ts";
 import { useHoldUpdate } from "../offline/hold.ts";
 import { OfflineBanner } from "../offline/OfflineStatus.tsx";
+import { VersionLine } from "../offline/VersionLine.tsx";
 import { WhatsNewRow } from "../whatsnew/WhatsNew.tsx";
 import { ManagePhotos } from "./ManagePhotos.tsx";
 import { ManageThemes } from "./ManageThemes.tsx";
@@ -159,6 +160,7 @@ export function ManagePage() {
 
         <ManageThemes online={online} send={send} run={run} />
         <ManagePhotos recipes={book.recipes} online={online} />
+        <VersionLine />
       </main>
       <TabBar />
     </div>

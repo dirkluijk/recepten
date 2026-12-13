@@ -11,6 +11,10 @@ export default defineConfig(async () => {
       projects: [
         {
           plugins: [react()],
+          define: {
+            __APP_VERSION__: JSON.stringify("test123"),
+            __BUILD_TIME__: JSON.stringify("2026-12-13T08:31:00.000Z"),
+          },
           test: {
             name: "app",
             include: ["src/**/*.test.{ts,tsx}"],

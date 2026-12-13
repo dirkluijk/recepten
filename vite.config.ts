@@ -1,3 +1,4 @@
+import { execSync } from "node:child_process";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
@@ -5,10 +6,23 @@ import { VitePWA } from "vite-plugin-pwa";
 import { menuCache } from "./src/menu/cache.ts";
 import { apiCache, photoCache } from "./src/offline/caches.ts";
 
+// The version line on the Mijn page (src/offline/VersionLine.tsx).
+function gitSha(): string {
+  try {
+    return execSync("git rev-parse --short HEAD", { encoding: "utf8" }).trim();
+  } catch {
+    return "dev";
+  }
+}
+
 // RECEPTEN_STATE moves local bindings data elsewhere, so e2e runs never touch the dev database.
 const statePath = process.env.RECEPTEN_STATE;
 
 export default defineConfig({
+  define: {
+    __APP_VERSION__: JSON.stringify(gitSha()),
+    __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+  },
   plugins: [
     react(),
     cloudflare({
