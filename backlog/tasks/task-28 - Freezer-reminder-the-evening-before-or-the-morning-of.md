@@ -1,10 +1,10 @@
 ---
 id: TASK-28
-title: Morning reminder when a planned dish comes from the freezer
-status: To Do
+title: Freezer reminder the evening before or the morning of
+status: In Progress
 assignee: []
 created_date: '2026-12-12T23:46:45Z'
-updated_date: '2026-12-12T23:48:09Z'
+updated_date: '2026-12-13T18:52:43Z'
 labels:
   - weekmenu
 dependencies: []
@@ -26,3 +26,9 @@ When today's (or tomorrow's) menu has a freezer item, send a push notification i
 - [ ] #5 Works in the installed iOS PWA and in Chromium on Android and desktop
 - [ ] #6 Each editor chooses per device when the reminder comes: the evening before (time of choice) or the morning of the day itself (time of choice)
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Dirk 13 Dec: reminder time in whole hours (hourly cron), default the evening before at 20:00. Built by Dave · push in two slices.
+<!-- SECTION:NOTES:END -->

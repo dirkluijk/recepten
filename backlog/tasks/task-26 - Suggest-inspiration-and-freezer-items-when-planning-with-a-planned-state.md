@@ -1,10 +1,10 @@
 ---
 id: TASK-26
 title: Suggest inspiration and freezer items when planning, with a planned state
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-12T23:37:23Z'
-updated_date: '2026-12-13T08:09:51Z'
+updated_date: '2026-12-13T18:52:43Z'
 labels:
   - weekmenu
 dependencies: []
@@ -37,4 +37,6 @@ From Nora's review: (suggestion) menuToday in worker/app.ts trusts the x-today h
 Branch recept-laatst-gegeten (not on main yet, not reviewed): GET /api/menu/eaten?today= returns the last day before today per recipe slug, and the dish picker shows 'Recept · gisteren / 5 dagen / 6 weken' next to recipes that were eaten before. That was the last open part of the spec.
 
 Recept · gisteren / N dagen / N weken in the dish picker (GET /api/menu/eaten) is on main; Nora's nit (the endpoint in the privacy test) is done.
+
+The last-eaten label in the picker landed in 99e6371 (with a wording fix in 644a924); all ACs done and live since 13 Dec.
 <!-- SECTION:NOTES:END -->
