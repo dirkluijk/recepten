@@ -4,7 +4,7 @@ title: Show what is planned per day in Zet op het weekmenu
 status: Done
 assignee: []
 created_date: '2026-12-13T18:20:54Z'
-updated_date: '2026-12-13T18:28:52Z'
+updated_date: '2026-12-13T18:34:17Z'
 labels:
   - weekmenu
 dependencies: []
@@ -30,4 +30,6 @@ In the sheet of 'Zet op het weekmenu' on a recipe page, each day shows what is a
 The day chips in the sheet of 'Zet op het weekmenu' are now one row per day: the day and date, and a quiet line with the planned dishes ('Gyoza, Rijst'), 'nog niets' or 'niemand thuis'. Past days and days without anyone home stay disabled. It reads the week the sheet already loads; no new endpoint. Tested in RecipeMenu.test.tsx and in the week menu e2e test.
 
 Review: Nora ready (light), no remarks (per Dave · slice 8). Live in version cff3bb90 (sha 07285c4) on 2026-12-13 19:27 (18:27 UTC).
+
+Nora reviewed it on 646c19f (the pre-rebase sha of 02381b1): ready, no remarks.
 <!-- SECTION:NOTES:END -->
