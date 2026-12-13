@@ -214,16 +214,6 @@ function MenuWeekView({ onUnauthorized }: { onUnauthorized: () => void }) {
           </button>
         </fieldset>
 
-        {load.status === "ready" && (
-          <PlanBars
-            week={week}
-            thisWeek={thisWeek}
-            nextWeek={nextWeek}
-            menu={load.menu}
-            next={weekday >= 2 ? next : null}
-            online={online}
-          />
-        )}
         {load.status === "loading" && <WeekSkeleton week={week} themes={themes} />}
         {load.status === "error" && <LoadFailed />}
         {load.status === "ready" && (
@@ -239,6 +229,17 @@ function MenuWeekView({ onUnauthorized }: { onUnauthorized: () => void }) {
               />
             ))}
           </ol>
+        )}
+        {/* Below the days: it only shows once the week has loaded, and above them it pushed the rows down. */}
+        {load.status === "ready" && (
+          <PlanBars
+            week={week}
+            thisWeek={thisWeek}
+            nextWeek={nextWeek}
+            menu={load.menu}
+            next={weekday >= 2 ? next : null}
+            online={online}
+          />
         )}
         <Link to="/weekmenu/geschiedenis" className="history-link">
           <History {...iconProps} size={16} />

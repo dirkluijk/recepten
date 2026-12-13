@@ -140,6 +140,20 @@ describe("week menu while it loads", () => {
     expect(loading.querySelector(".theme-hint")?.textContent).toBe("🧩 Vergeten of makkelijk");
   });
 
+  it("keeps the day rows right under the switch, with or without a plan bar", async () => {
+    vi.stubGlobal("fetch", async (url: string) => {
+      const week = /\/api\/menu\/weeks\/(.+)$/.exec(url)?.[1] ?? "";
+      // This week is empty, so "Plan deze week" shows; next week is full, so no bar there.
+      return Response.json(menu(week, week !== "2026-W51"));
+    });
+    renderApp("/weekmenu", undefined, { editor: "editor" });
+    const switchRow = () => document.querySelector(".menu-switch");
+
+    expect(switchRow()?.nextElementSibling?.getAttribute("aria-label")).toBe("Weekmenu laden");
+    await screen.findByRole("region", { name: "Plan deze week" });
+    expect(switchRow()?.nextElementSibling?.classList.contains("menu-days")).toBe(true);
+  });
+
   it("shows the week label before the week loads, so the switch does not move", () => {
     vi.stubGlobal("fetch", () => new Promise(() => {}));
     renderApp("/weekmenu?week=2026-W50", undefined, { editor: "editor" });

@@ -3375,7 +3375,7 @@ body:not(:has(.tabbar)) .install-card {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  margin-bottom: var(--space-4);
+  margin-top: var(--space-4);
   padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
   border-radius: var(--radius-lg);
   background: var(--color-surface-tint);
