@@ -1,10 +1,10 @@
 ---
 id: TASK-40
 title: Start new pages at the top and restore the list on back
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-13T18:20:57Z'
-updated_date: '2026-12-13T18:22:12Z'
+updated_date: '2026-12-13T18:28:12Z'
 labels:
   - app
 dependencies: []
@@ -30,4 +30,6 @@ Reported by Dirk on iOS: scroll down the overview, open a recipe, and the recipe
 
 <!-- SECTION:NOTES:BEGIN -->
 Cause: the declarative BrowserRouter has no scroll handling (ScrollRestoration needs a data router), so the window kept its position on every navigation, and the browser's own restoration on back ran before the new page was rendered. useRouteTransition now owns it: history.scrollRestoration is manual, the position of the page you leave is kept per location key, and when the new location is shown a push or replace scrolls to the top, back or forward to the kept position (top when unknown), and a change within the same page (search params such as servings or filters) keeps the position. The scroll runs in a layout effect on the shown location, inside the View Transition's flushSync, so the snapshot of the new page is already at the right place. Tests: scrollTarget unit test; e2e/scroll.spec.ts runs in Desktop Chrome, Pixel 7 and a new iPhone 13 (WebKit) project and failed in all three before the fix. CI now also installs WebKit.
+
+Live in version cff3bb90 (sha 07285c4) on 2026-12-13 19:27 (18:27 UTC).
 <!-- SECTION:NOTES:END -->
