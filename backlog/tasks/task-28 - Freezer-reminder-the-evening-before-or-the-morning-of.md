@@ -4,7 +4,7 @@ title: Freezer reminder the evening before or the morning of
 status: In Progress
 assignee: []
 created_date: '2026-12-12T23:46:45Z'
-updated_date: '2026-12-13T18:59:05Z'
+updated_date: '2026-12-13T19:02:00Z'
 labels:
   - weekmenu
 dependencies: []
@@ -47,4 +47,9 @@ Slice 2 (hourly reminders and badge):
 - Workers Free: two D1 reads, at most 40 pushes and one D1 batch for the stamps and removals per run; the rest follows the next hour within the catch-up window. A push service error leaves the device unstamped, so the next run tries again. 404 or 410 removes the device. The CPU cost of 40 VAPID signs plus encryptions is not measured in workerd yet; for a household it is a handful per run.
 - public/push-sw.js sets the app badge (setAppBadge(1)) for a reminder where supported (iOS Home Screen app, desktop Chromium); Android shows its own dot. The week menu clears it for editors on open.
 - Still open: the VAPID_PRIVATE_KEY secret on the live Worker, a Wat is er nieuw line when it goes live, and a test on a real iPhone and Android (AC #5).
+
+Review follow-ups of slice 1:
+- /api/push/* answers 503 'Herinneringen zijn nog niet ingesteld.' while VAPID_PRIVATE_KEY is missing or blank, and the hourly run skips with a warning; Mijn shows that message and keeps the switch off.
+- Logging out removes this device's reminder first (DELETE plus unsubscribe). If the server cannot be reached the browser still unsubscribes, so the next reminder gets a 410 and the Worker removes the device. The hourly run already sends only to subscriptions whose user is still in EDITOR_EMAILS.
+- push-sw.js resolves the notification URL against the app origin and falls back to /weekmenu for any other origin, including '/\host'.
 <!-- SECTION:NOTES:END -->
