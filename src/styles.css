@@ -4225,3 +4225,58 @@ body:not(:has(.tabbar)) .install-card {
 .reminders > .button {
   align-self: flex-start;
 }
+
+/* Zones: the week is a slate board, ideas are notes, the freezer is cold (zones concept, step 1). */
+
+:root {
+  --zone-board: light-dark(#eef1ec, #1e2522);
+  --zone-board-line: light-dark(#d9dfd8, #2e3833);
+  --zone-note: light-dark(#fbf1cf, #2e2a1b);
+  --zone-note-easy: light-dark(#e1f1e4, #1c2a20);
+  --zone-ice: light-dark(#3f6fa8, #8db4e2);
+  --zone-ice-bg: light-dark(#e6eef7, #1b2632);
+}
+
+.menu-days {
+  gap: 0;
+  padding: 4px 6px;
+  border: 1px solid var(--zone-board-line);
+  border-radius: var(--radius-lg);
+  background: var(--zone-board);
+}
+
+.menu-days .menu-day {
+  border-bottom-color: var(--zone-board-line);
+}
+
+.menu-days .menu-day:last-child {
+  border-bottom: 0;
+}
+
+.menu-days .menu-day-name b {
+  font-style: italic;
+  font-weight: 500;
+}
+
+.list-icon:has(.lucide-snowflake) {
+  background: var(--zone-ice-bg);
+  color: var(--zone-ice);
+}
+
+.freezer-count {
+  background: var(--zone-ice-bg);
+}
+
+.freezer-count-label {
+  color: var(--zone-ice);
+}
+
+.list-icon:has(.lucide-lightbulb, .lucide-link-2) {
+  background: var(--zone-note);
+  color: var(--color-text-muted);
+}
+
+.list-icon:has(.lucide-smile) {
+  background: var(--zone-note-easy);
+  color: var(--color-text-muted);
+}
