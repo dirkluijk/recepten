@@ -247,14 +247,44 @@ describe("sendDueReminders", () => {
     expect((await lastSent())[0]).toMatchObject({ last_sent_key: "2026-12-14 evening" });
   });
 
-  it("sends at most 40 pushes per run and the rest the next hour", async () => {
+  it("sends at most 20 pushes per run and the rest the next hour", async () => {
     await plan("2026-12-14", "Zalm", "freezer");
-    for (let index = 0; index < 45; index++) {
+    for (let index = 0; index < 25; index++) {
       await addDevice("cron-editor", fcm(`d${String(index).padStart(2, "0")}`), "evening", 20);
     }
-    expect((await sendDueReminders(env, at("2026-12-13T19:00:00Z"))).sent).toBe(40);
+    expect((await sendDueReminders(env, at("2026-12-13T19:00:00Z"))).sent).toBe(20);
     expect((await sendDueReminders(env, at("2026-12-13T20:00:00Z"))).sent).toBe(5);
-    expect(new Set(sent).size).toBe(45);
+    expect(new Set(sent).size).toBe(25);
+  });
+
+  it("stamps each device as soon as its push is sent", async () => {
+    // A run that is cut off (CPU limit) must not send the finished devices again next hour.
+    await plan("2026-12-14", "Zalm", "freezer");
+    await addDevice("cron-editor", fcm("fast"), "evening", 20);
+    await addDevice("cron-editor", fcm("slow"), "evening", 20);
+    let release = () => {};
+    const real = globalThis.fetch;
+    vi.mocked(globalThis.fetch).mockImplementation(async (input, init) => {
+      const request = new Request(input, init);
+      if (request.url === fcm("slow")) {
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        return new Response(null, { status: 201 });
+      }
+      if (request.url === fcm("fast")) return new Response(null, { status: 201 });
+      return real(input, init);
+    });
+
+    const run = sendDueReminders(env, at("2026-12-13T19:00:00Z"));
+    await vi.waitFor(async () =>
+      expect(await lastSent()).toEqual([
+        { endpoint: fcm("fast"), last_sent_key: "2026-12-14 evening", stamped: 1 },
+        { endpoint: fcm("slow"), last_sent_key: null, stamped: 0 },
+      ]),
+    );
+    release();
+    expect(await run).toEqual({ due: 2, sent: 2, gone: 0 });
   });
 
   it("runs from the hourly Cron Trigger at the scheduled time", async () => {

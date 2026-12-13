@@ -1,14 +1,13 @@
 import type { ReminderMode } from "../shared/schema.ts";
 import { addDays } from "../shared/week.ts";
 import { isEditor } from "./auth/editors.ts";
-import type { PushDevice } from "./db/push.ts";
-import { type PushNotice, pushConfigured, sendPush } from "./push.ts";
+import { deleteDeviceById, type PushDevice } from "./db/push.ts";
+import { type PushNotice, type PushResult, pushConfigured, sendPush } from "./push.ts";
 
 // One run an hour (Cron Trigger "0 * * * *"). Workers Free allows 50 subrequests and 10 ms CPU
-// per run; three D1 calls (two reads, one batch of writes) plus at most this many pushes stay
-// inside that. The rest follows an
-// hour later, within the catch-up window.
-const maxPushesPerRun = 40;
+// per run: two D1 reads, then per device one push and one D1 write stays inside that. The rest
+// follows an hour later, within the catch-up window.
+const maxPushesPerRun = 20;
 
 // A missed or late run still sends within this many hours after the chosen one.
 const catchUpHours = 3;
@@ -97,6 +96,8 @@ export async function sendDueReminders(env: Env, now: Date) {
   for (const dish of dishes) byDate.set(dish.date, [...(byDate.get(dish.date) ?? []), dish.text]);
 
   const batch = due.filter((item) => byDate.has(item.menuDate)).slice(0, maxPushesPerRun);
+  // Each device is stamped (or removed) right after its own push, so a run that gets cut off
+  // never sends the finished devices again.
   const results = await Promise.all(
     batch.map(async (item) => {
       const notice = reminderNotice(
@@ -104,29 +105,26 @@ export async function sendDueReminders(env: Env, now: Date) {
         item.menuDate,
         byDate.get(item.menuDate) ?? [],
       );
+      let result: PushResult;
       try {
-        return { item, result: await sendPush(env, item.device, notice) };
+        result = await sendPush(env, item.device, notice);
       } catch (error) {
         console.error("reminder failed", error);
-        return { item, result: "failed" as const };
+        return "failed" as const;
       }
+      if (result === "sent") {
+        await env.DB.prepare(
+          "UPDATE push_subscriptions SET last_sent_key = ?, last_sent_at = ? WHERE id = ?",
+        )
+          .bind(item.key, now.toISOString(), item.device.id)
+          .run();
+      } else if (result === "gone") {
+        await deleteDeviceById(env.DB, item.device.id);
+      }
+      return result;
     }),
   );
-
-  const sent = results.filter((entry) => entry.result === "sent");
-  const gone = results.filter((entry) => entry.result === "gone");
-  const stamp = now.toISOString();
-  const writes = [
-    ...sent.map(({ item }) =>
-      env.DB.prepare(
-        "UPDATE push_subscriptions SET last_sent_key = ?, last_sent_at = ? WHERE id = ?",
-      ).bind(item.key, stamp, item.device.id),
-    ),
-    ...gone.map(({ item }) =>
-      env.DB.prepare("DELETE FROM push_subscriptions WHERE id = ?").bind(item.device.id),
-    ),
-  ];
-  // One batch is one subrequest, whatever the number of devices.
-  if (writes.length > 0) await env.DB.batch(writes);
-  return { due: batch.length, sent: sent.length, gone: gone.length };
+  const sent = results.filter((result) => result === "sent").length;
+  const gone = results.filter((result) => result === "gone").length;
+  return { due: batch.length, sent, gone };
 }
