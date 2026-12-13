@@ -20,6 +20,7 @@ import { OfflineBanner } from "../offline/OfflineStatus.tsx";
 import { VersionLine } from "../offline/VersionLine.tsx";
 import { WhatsNewRow } from "../whatsnew/WhatsNew.tsx";
 import { ManagePhotos } from "./ManagePhotos.tsx";
+import { ManageReminders } from "./ManageReminders.tsx";
 import { ManageThemes } from "./ManageThemes.tsx";
 import { ManageUnits } from "./ManageUnits.tsx";
 
@@ -101,6 +102,8 @@ export function ManagePage() {
             {message.text}
           </p>
         )}
+
+        <ManageReminders online={online} />
 
         <section aria-labelledby="manage-chapters">
           <h2 id="manage-chapters">Hoofdstukken</h2>

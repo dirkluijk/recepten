@@ -63,6 +63,8 @@ export default defineConfig({
         navigateFallback: "index.html",
         navigateFallbackDenylist: [/^\/api\//],
         cleanupOutdatedCaches: true,
+        // Push and notification taps for the freezer reminders.
+        importScripts: ["/push-sw.js"],
         runtimeCaching: [
           {
             // The private week menu, for reading this and next week, Inspiratie and Vriezer
