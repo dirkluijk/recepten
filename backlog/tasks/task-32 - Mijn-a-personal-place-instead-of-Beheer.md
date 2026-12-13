@@ -1,7 +1,7 @@
 ---
 id: TASK-32
 title: 'Mijn: a personal place instead of Beheer'
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-13T00:25:00Z'
 labels: []
@@ -31,4 +31,5 @@ Beheer becomes a personal place, "Mijn": account, Weergave, Wat is er nieuw and 
 - Mobile tab: an outlined circle with the initial instead of the settings icon; a person icon when signed out. Behaviour is unchanged (login first, disabled offline).
 - No new endpoints and no hardcoded names. "Beheer" in the account page link, the overview footer and the Wat is er nieuw text now says Mijn.
 - Checked at 375px and 1280px, signed in and out (screenshots in the mission home under design/mijn).
+- Review nit (not changed): the old desktop account button led to `/account`; the new one leads to `/beheer`, where the account row is the first item.
 <!-- SECTION:NOTES:END -->
