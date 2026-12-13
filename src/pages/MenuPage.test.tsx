@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MenuWeek } from "../../shared/types.ts";
 import { weekDates } from "../../shared/week.ts";
+import { forgetMenu } from "../menu/api.ts";
 import { renderApp } from "../test/render.tsx";
 
 const household = [
@@ -113,6 +114,24 @@ describe("week menu while it loads", () => {
       "Zo20 dec",
     ]);
     expect(loading.querySelectorAll(".skeleton-text")).toHaveLength(7);
+  });
+
+  it("shows the remembered day themes on the first load, and forgets them at logout", async () => {
+    vi.stubGlobal("fetch", async (url: string) => {
+      const week = /\/api\/menu\/weeks\/(.+)$/.exec(url)?.[1] ?? "";
+      return Response.json(menu(week));
+    });
+    const view = renderApp("/weekmenu", undefined, { editor: "editor" });
+    await screen.findByText("Kip uit de oven");
+    view.unmount();
+
+    vi.stubGlobal("fetch", () => new Promise(() => {}));
+    renderApp("/weekmenu", undefined, { editor: "editor" });
+    const loading = screen.getByRole("status", { name: "Weekmenu laden" });
+    expect(loading.querySelector(".theme-hint")?.textContent).toBe("🧩 Vergeten of makkelijk");
+
+    forgetMenu();
+    expect(localStorage.getItem("recepten-menu-themes")).toBeNull();
   });
 
   it("shows the rows of the other week while switching", async () => {

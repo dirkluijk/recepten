@@ -21,7 +21,7 @@ import { Toast } from "../components/Toast.tsx";
 import { TopBar } from "../components/TopBar.tsx";
 import { useBook } from "../data/book.tsx";
 import { useMenuAccess } from "../menu/access.ts";
-import { fetchWeek, MenuError, saveDay } from "../menu/api.ts";
+import { fetchWeek, MenuError, rememberedThemes, rememberThemes, saveDay } from "../menu/api.ts";
 import { DayEditor, type DraftDay, dayToDraft, draftToBody } from "../menu/DayEditor.tsx";
 import {
   dayMonth,
@@ -65,7 +65,20 @@ export function MenuPage() {
         <main className="menu">
           <h1>Weekmenu</h1>
           <MenuTabs />
-          <WeekSkeleton week={isoWeekOf(today())} />
+          {/* The same label and switch as the week view, so nothing moves once the session is known. */}
+          <p className="menu-range">
+            Week {weekNumber(isoWeekOf(today()))} · {weekRange(weekDates(isoWeekOf(today())))}
+          </p>
+          <fieldset className="segmented menu-switch" disabled>
+            <legend className="visually-hidden">Week</legend>
+            <button type="button" className="segment" aria-pressed="true">
+              Deze week
+            </button>
+            <button type="button" className="segment" aria-pressed="false">
+              Volgende week
+            </button>
+          </fieldset>
+          <WeekSkeleton week={isoWeekOf(today())} themes={rememberedThemes()} />
         </main>
         <TabBar />
       </div>
@@ -103,6 +116,8 @@ function WeekSkeleton({
               )}
               <p className="menu-empty">
                 <span className="skeleton-text" />
+                {/* A zero-width space gives the line its text height, as "Nog niets" has. */}
+                {"\u200b"}
               </p>
             </div>
             <span className="icon-button" />
@@ -143,7 +158,7 @@ function MenuWeekView({ onUnauthorized }: { onUnauthorized: () => void }) {
   const week = requested && parseIsoWeek(requested) ? requested : thisWeek;
   const [load, setLoad] = useState<Load>({ status: "loading" });
   // The day themes are the same every week, so the rows of the next week can show them while it loads.
-  const [themes, setThemes] = useState<MenuWeek["themes"] | null>(null);
+  const [themes, setThemes] = useState<MenuWeek["themes"] | null>(rememberedThemes);
   const [editing, setEditing] = useState<MenuDay | null>(null);
   const location = useLocation();
   const [saved, setSaved] = useState(
@@ -160,6 +175,7 @@ function MenuWeekView({ onUnauthorized }: { onUnauthorized: () => void }) {
       const menu = await fetchWeek(week);
       setLoad({ status: "ready", menu });
       setThemes(menu.themes);
+      rememberThemes(menu.themes);
       // Also fetch next week: the service worker keeps it for reading offline, and from
       // Wednesday this week's view shows how far next week is planned.
       if (week === thisWeek && navigator.onLine) {

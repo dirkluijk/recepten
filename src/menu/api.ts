@@ -157,6 +157,22 @@ export const saveFreezerItem = (id: number, item: FreezerItemBody) =>
 export const removeFreezerItem = (id: number) =>
   send<unknown>("DELETE", `/api/menu/freezer/${id}`, undefined, "Verwijderen lukt niet.");
 
+const themesKey = "recepten-menu-themes";
+
+/** The day themes of the last loaded week, so the rows can show them while a week loads. */
+export function rememberedThemes(): MenuWeek["themes"] | null {
+  try {
+    const themes = JSON.parse(localStorage.getItem(themesKey) ?? "null") as unknown;
+    return Array.isArray(themes) && themes.length === 7 ? (themes as MenuWeek["themes"]) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function rememberThemes(themes: MenuWeek["themes"]): void {
+  localStorage.setItem(themesKey, JSON.stringify(themes));
+}
+
 /** Whether this device read the menu as an editor before, so it may show the cached weeks offline. */
 export function readMenuBefore(): boolean {
   return localStorage.getItem(readerKey) === "1";
@@ -165,6 +181,7 @@ export function readMenuBefore(): boolean {
 /** Removes the cached week menu from this device, for example when logging out. */
 export function forgetMenu(): void {
   localStorage.removeItem(readerKey);
+  localStorage.removeItem(themesKey);
   for (const key of Object.keys(localStorage)) {
     if (key.startsWith("recepten-plan-")) localStorage.removeItem(key);
   }

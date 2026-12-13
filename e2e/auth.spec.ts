@@ -512,3 +512,62 @@ test("Inspiratie and Vriezer are private and read offline", async ({
     )
     .toBe(false);
 });
+
+test.describe("week menu layout while loading", () => {
+  // Without the service worker the week requests reach the route below and can be slowed down.
+  test.use({ serviceWorkers: "block", viewport: { width: 412, height: 900 } });
+
+  test("the day rows keep their place when the week loads and when switching weeks", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    sql('DELETE FROM "user"; DELETE FROM menu_days;');
+    await addAuthenticator(context, page);
+    await page.goto(createInvite("editor@example.test", baseURL ?? ""));
+    await page.getByRole("button", { name: "Maak passkey" }).click();
+    await expect(page).toHaveURL(/\/account$/);
+
+    const rows = () =>
+      page.locator(".menu-day").evaluateAll((all) =>
+        all.map((row) => {
+          const box = row.getBoundingClientRect();
+          return { top: Math.round(box.top), height: Math.round(box.height) };
+        }),
+      );
+    const loading = page.getByRole("status", { name: "Weekmenu laden" });
+    // A first visit remembers the day themes, as any visit after the first one has them.
+    await page.goto("/weekmenu");
+    await expect(page.getByRole("region", { name: "Plan deze week" })).toBeVisible();
+
+    await page.route("**/api/menu/weeks/**", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      await route.continue();
+    });
+
+    await page.reload();
+    await expect(loading).toBeVisible();
+    const firstLoading = await rows();
+    // And while the session is still checked, before the week view takes over.
+    expect(firstLoading.every((row) => row.height > 0)).toBe(true);
+    await expect(loading).toBeHidden();
+    // This week is empty, so the plan bar shows, below the rows.
+    const bar = page.getByRole("region", { name: "Plan deze week" });
+    await expect(bar).toBeVisible();
+    const firstLoaded = await rows();
+    expect(firstLoaded).toHaveLength(7);
+    expect(firstLoaded).toEqual(firstLoading);
+    const last = firstLoaded[6];
+    expect((await bar.boundingBox())?.y).toBeGreaterThanOrEqual(
+      (last?.top ?? 0) + (last?.height ?? 0),
+    );
+
+    await page.getByRole("button", { name: "Volgende week" }).click();
+    await expect(loading).toBeVisible();
+    const switchLoading = await rows();
+    await expect(loading).toBeHidden();
+    const switchLoaded = await rows();
+    expect(switchLoaded).toHaveLength(7);
+    expect(switchLoaded).toEqual(switchLoading);
+  });
+});
