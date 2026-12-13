@@ -184,4 +184,40 @@ export const freezerItemsBody = z.strictObject({
   items: z.array(freezerItemBody).min(1).max(100),
 });
 
+export const reminderModes = ["evening", "morning"] as const;
+export type ReminderMode = (typeof reminderModes)[number];
+
+// Only the push services of the browsers we support, so the Worker never posts to other hosts.
+const pushHosts = [
+  /^fcm\.googleapis\.com$/,
+  /\.push\.apple\.com$/,
+  /\.push\.services\.mozilla\.com$/,
+  /\.notify\.windows\.com$/,
+];
+
+const pushEndpoint = z
+  .url({ protocol: /^https$/ })
+  .max(1000)
+  .refine((url) => pushHosts.some((host) => host.test(new URL(url).hostname)), {
+    error: "Onbekende pushdienst.",
+  });
+
+const base64Url = z
+  .string()
+  .regex(/^[A-Za-z0-9_-]+={0,2}$/)
+  .max(200);
+
+/** A device that wants freezer reminders: the browser's subscription and when to remind. */
+export const pushDeviceBody = z.strictObject({
+  subscription: z.strictObject({
+    endpoint: pushEndpoint,
+    keys: z.strictObject({ p256dh: base64Url, auth: base64Url }),
+  }),
+  mode: z.enum(reminderModes),
+  hour: z.number().int().min(0).max(23),
+});
+export type PushDeviceBody = z.infer<typeof pushDeviceBody>;
+
+export const pushEndpointBody = z.strictObject({ endpoint: pushEndpoint });
+
 export { slug as slugSchema };

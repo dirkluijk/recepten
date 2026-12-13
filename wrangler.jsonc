@@ -11,7 +11,11 @@
     // to ASSETS. Hashed assets and icons skip it, so they do not count against the daily limit.
     "run_worker_first": ["/*", "!/assets/*", "!/icons/*"]
   },
-  "vars": { "APP_HOST": "recepten.dirkluijk.nl" },
+  // VAPID_PUBLIC_KEY pairs with the VAPID_PRIVATE_KEY secret that signs freezer reminders.
+  "vars": {
+    "APP_HOST": "recepten.dirkluijk.nl",
+    "VAPID_PUBLIC_KEY": "BFzR27POOoPy1I3nok5if2lLY8Q6z4w-QiCl7Y5lcyUOQmB8K9oQWQg98Rwr26M5PyOM9oHZiT4ji_xoOmCq7tM"
+  },
   "routes": [{ "pattern": "recepten.dirkluijk.nl", "custom_domain": true }],
   // workers.dev stays on only to redirect to the custom domain; no preview URLs.
   "workers_dev": true,

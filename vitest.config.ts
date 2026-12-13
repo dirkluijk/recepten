@@ -33,6 +33,10 @@ export default defineConfig(async () => {
                   TEST_MIGRATIONS: migrations,
                   BETTER_AUTH_SECRET: "test-secret-0123456789-0123456789-0123456789",
                   EDITOR_EMAILS: "editor@example.test, Partner@Example.test",
+                  // The throwaway pair of .dev.vars.example.
+                  VAPID_PUBLIC_KEY:
+                    "BDPYzZ5rXP6brJLJbphYTe95k9ctX_Xu-luqc_NzcEq9IhSMpSRjeE6cTju4GCqhwOOEjmJfEXlSZkwK7Q9daAM",
+                  VAPID_PRIVATE_KEY: "wR3vh-KddVSzUdhGx7u9nqQarEN0gpsQ-hh3zO7ZOYA",
                 },
               },
             }),

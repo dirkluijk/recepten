@@ -12,6 +12,8 @@ import {
   menuIdeaBody,
   menuIdeasBody,
   menuWeekBody,
+  pushDeviceBody,
+  pushEndpointBody,
   recipeBody,
   unitBody,
   unitOrder,
@@ -60,11 +62,13 @@ import {
   putTheme,
   putWeek,
 } from "./db/menu.ts";
+import { deleteDevice, findDevice, saveDevice } from "./db/push.ts";
 import { getRecipe, listChapters, listLabels, listRecipes } from "./db/recipes.ts";
 import { createUnit, deleteUnit, listUnits, reorderUnits, updateUnit } from "./db/units.ts";
 import { isAllowedHost } from "./host.ts";
 import { bookPdf, recipePdf } from "./pdf.ts";
 import { removePhoto, servePhoto, storePhoto } from "./photos.ts";
+import { sendPush } from "./push.ts";
 
 interface Editor {
   id: string;
@@ -220,6 +224,62 @@ app.delete("/menu/freezer/:id{[0-9]+}", async (c) => {
   const id = Number(c.req.param("id"));
   await deleteFreezerItem(c.env, id);
   return c.json({ id });
+});
+
+// Freezer reminders per device. Endpoints are secret capability URLs, so they travel in bodies
+// (never in URLs or logs) and every lookup is scoped to the signed-in editor.
+app.use("/push/*", async (c, next) => {
+  if (!isAllowedHost(new URL(c.req.url).hostname, c.env)) {
+    return c.json({ error: "Not found" }, 404);
+  }
+  await next();
+  c.header("cache-control", "private, no-store");
+});
+app.use("/push/*", requireEditor);
+
+app.get("/push/key", (c) => c.json({ publicKey: c.env.VAPID_PUBLIC_KEY }));
+
+app.put("/push/devices", async (c) => {
+  const body = await parse(c.req.raw, pushDeviceBody);
+  await saveDevice(c.env.DB, c.get("editor").id, body);
+  return c.json({ mode: body.mode, hour: body.hour });
+});
+
+app.post("/push/devices/find", async (c) => {
+  const { endpoint } = await parse(c.req.raw, pushEndpointBody);
+  const device = await findDevice(c.env.DB, c.get("editor").id, endpoint);
+  return c.json(device ? { mode: device.mode, hour: device.hour } : null);
+});
+
+app.delete("/push/devices", async (c) => {
+  const { endpoint } = await parse(c.req.raw, pushEndpointBody);
+  await deleteDevice(c.env.DB, c.get("editor").id, endpoint);
+  return c.body(null, 204);
+});
+
+app.post("/push/devices/test", async (c) => {
+  const { endpoint } = await parse(c.req.raw, pushEndpointBody);
+  const device = await findDevice(c.env.DB, c.get("editor").id, endpoint);
+  if (!device) return c.json({ error: "Dit apparaat staat niet aan voor herinneringen." }, 404);
+  const result = await sendPush(
+    c.env,
+    device,
+    {
+      title: "Testmelding",
+      body: "Zo ziet een herinnering uit de vriezer eruit.",
+      url: "/weekmenu",
+      tag: "test",
+    },
+    60,
+  );
+  if (result === "gone") {
+    return c.json(
+      { error: "Dit apparaat is niet meer aangemeld. Zet de herinnering opnieuw aan." },
+      410,
+    );
+  }
+  if (result === "failed") return c.json({ error: "De pushdienst gaf een fout." }, 502);
+  return c.json({ sent: true });
 });
 
 app.get("/chapters", async (c) => c.json(await listChapters(c.env.DB)));
