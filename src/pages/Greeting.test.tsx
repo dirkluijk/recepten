@@ -12,11 +12,20 @@ describe("warm touches", () => {
     ).toBeDefined();
   });
 
+  it("repeats the greeting as a visible line for wider screens", () => {
+    renderApp("/", undefined, { editor: "editor", firstName: "Sam" });
+
+    const line = document.querySelector(".wide-greeting");
+    expect(line?.textContent).toBe("Hoi Sam 💛 wat eten we vandaag?");
+    expect(line?.getAttribute("aria-hidden")).toBe("true");
+  });
+
   it("has no greeting when signed out", () => {
     renderApp("/", undefined, { firstName: "Sam" });
 
     expect(screen.getByRole("heading", { level: 1, name: "Wat eten we vandaag?" })).toBeDefined();
     expect(screen.queryByText(/Hoi/)).toBeNull();
+    expect(document.querySelector(".wide-greeting")).toBeNull();
   });
 
   it("puts a heart after the title, hidden from screen readers", () => {

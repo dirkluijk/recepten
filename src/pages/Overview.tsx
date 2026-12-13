@@ -129,6 +129,7 @@ function OverviewContent({ book }: { book: Book }) {
       </aside>
 
       <main className="results">
+        <WideGreeting />
         <nav className="rail" aria-label="Hoofdstukken">
           <ChapterChip
             label="Alles"
@@ -372,5 +373,16 @@ function Greeting() {
     <h1 className="hello">
       <span className="hello-name">Hoi {firstName} 💛</span> wat eten we vandaag?
     </h1>
+  );
+}
+
+/** The h1 is hidden from tablet width up, so the greeting gets its own visible line there. */
+function WideGreeting() {
+  const { status, firstName } = useEditor();
+  if (status !== "editor" || !firstName) return null;
+  return (
+    <p className="wide-greeting" aria-hidden="true">
+      Hoi {firstName} 💛 <span>wat eten we vandaag?</span>
+    </p>
   );
 }

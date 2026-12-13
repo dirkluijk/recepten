@@ -4011,3 +4011,24 @@ body:not(:has(.tabbar)) .install-card {
     display: inline-flex;
   }
 }
+
+.wide-greeting {
+  display: none;
+}
+
+@media (min-width: 720px) {
+  .wide-greeting {
+    display: block;
+    margin: 0 0 var(--space-4);
+    padding: 0 var(--space-5);
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    font-weight: 600;
+    line-height: var(--leading-tight);
+    color: var(--color-text);
+  }
+
+  .wide-greeting span {
+    color: var(--color-text-muted);
+  }
+}
