@@ -19,6 +19,10 @@ export const changelog: ChangelogDay[] = [
         text: "Het hele boek past nu ook op je telefoon: niets loopt meer van de pagina af, in licht en donker.",
       },
       {
+        time: "12:09",
+        text: "Op Mijn bij Meldingen kies je nu per apparaat of je de melding om volgende week te plannen wilt, en op welke dag en hoe laat. De vriezerherinnering zet je daar los van aan of uit.",
+      },
+      {
         time: "12:06",
         text: "In de kookmodus vindt een stap vaker de ingrediënten die erbij horen, ook als de lijst roomboter zegt en de stap boter.",
       },
