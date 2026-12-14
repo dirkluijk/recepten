@@ -12,8 +12,37 @@ export interface ChangelogDay {
 
 export const changelog: ChangelogDay[] = [
   {
+    date: "2026-12-14",
+    items: [
+      {
+        time: "10:33",
+        text: "Hier staat nu ook wat er zondagavond nog veranderde.",
+      },
+    ],
+  },
+  {
     date: "2026-12-13",
     items: [
+      {
+        time: "22:41",
+        text: "Het weekmenu kreeg een eigen sfeer: de week staat op een krijtbord, de vriezer is ijsblauw en ideetjes en makkelijke gerechten hebben de kleur van een briefje.",
+      },
+      {
+        time: "22:23",
+        text: "Het weekmenu verspringt niet meer tijdens het laden, ook niet als je naar een andere week gaat.",
+      },
+      {
+        time: "22:15",
+        text: "De balk 'Plan volgende week' staat nu onder de dagen, zodat er niets meer opschuift als hij verschijnt.",
+      },
+      {
+        time: "20:49",
+        text: "Op een smalle Android-telefoon past het overzicht weer: de titel op één regel en de tabbalk in beeld.",
+      },
+      {
+        time: "20:02",
+        text: "Na een vriezerherinnering staat er een bolletje op het app-icoon; dat gaat weg als je het weekmenu opent. Lukt aanzetten niet, dan zie je waarom, en log je uit, dan stopt de herinnering op die telefoon.",
+      },
       {
         time: "19:58",
         text: "Op Mijn kun je per telefoon een herinnering aanzetten om iets uit de vriezer te halen: de avond ervoor of 's ochtends, op een uur dat jou past. Op de iPhone doe je dat vanuit de app op je beginscherm.",

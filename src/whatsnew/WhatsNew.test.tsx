@@ -30,10 +30,22 @@ describe("Wat is er nieuw", () => {
   });
 
   it("brings the dot back when a line is added on the same day", () => {
-    localStorage.setItem("whats-new-seen", `${changelog[0]?.date}#1`);
+    localStorage.setItem(
+      "whats-new-seen",
+      `${changelog[0]?.date}#${(changelog[0]?.items.length ?? 1) - 1}`,
+    );
     renderApp("/");
 
     expect(screen.getByRole("img", { name: "nieuw" })).toBeDefined();
+  });
+
+  it("lists the newest day and the newest time first", () => {
+    const dates = changelog.map((day) => day.date);
+    expect(dates).toEqual([...dates].sort().reverse());
+    for (const day of changelog) {
+      const times = day.items.map((item) => item.time);
+      expect(times).toEqual([...times].sort().reverse());
+    }
   });
 
   it("speaks plain Dutch without technical words", () => {
