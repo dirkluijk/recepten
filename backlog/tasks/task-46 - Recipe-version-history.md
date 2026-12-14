@@ -4,7 +4,7 @@ title: Recipe version history
 status: In Progress
 assignee: []
 created_date: '2026-12-13T21:12:43Z'
-updated_date: '2026-12-14T10:18:00Z'
+updated_date: '2026-12-14T10:57:14Z'
 labels:
   - shaping
   - editing
@@ -49,5 +49,7 @@ Open from Nora's review (suggestion): renaming a unit or deleting a label change
 
 Open from Nora's re-review (suggestion): baselineFor checks for versions before the batch, so two editors making the very first edit of a recipe at the same time can save two baselines; a NOT EXISTS guard in the baseline insert would prevent that.
 
-Slice B: GET /api/edit/recipes/:slug/versions (editor session, Origin and host checks of /api/edit, cache-control private, no-store) returns the versions newest first with the editor's name as on the week menu (the e-mail when there is no name; null for a baseline), 404 for an unknown recipe. /recept/:slug/geschiedenis (editors; visitors get the login prompt and nothing is loaded) lists them with kind, Dutch time and name, and per version the changes against the version before it in plain words (src/history/diff.ts: title, chapter, country, servings, labels, ingredients that came and went, changed/added/removed steps, tip, photo). A 'Geschiedenis' link on the recipe page shows for editors only. Checked at 390px in light and dark.
+Slice B: GET /api/edit/recipes/:slug/versions (editor session and host check of /api/edit, cache-control private, no-store) returns the versions newest first with the editor's name as on the week menu (account name, else the part before the @; the full e-mail only for someone who is no longer an editor; null for a baseline), 404 for an unknown recipe. /recept/:slug/geschiedenis (editors; visitors get the login prompt and nothing is loaded) lists them with kind, Dutch time and name, and per version the changes against the version before it in plain words (src/history/diff.ts: title, chapter, country, servings, labels, ingredients that came and went, changed/added/removed steps, tip, photo). A 'Geschiedenis' link on the recipe page shows for editors only. Checked at 390px in light and dark.
+
+Open from Nora's review of slice B (suggestions and nits, not fixed): steps are compared by position, so inserting or removing a step marks every later one as changed, and a changed step shows only its new text; ingredients are compared through the rounded formatAmount, so a small amount change can read as 'Geen zichtbare wijziging'; key={line} can repeat when the same ingredient is added twice in one group. Locally the two WebKit scroll tests (iphone project) time out, also on origin/main; not related to this slice.
 <!-- SECTION:NOTES:END -->
