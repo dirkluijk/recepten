@@ -26,7 +26,7 @@ import { PrintRecipe } from "../print/PrintRecipe.tsx";
 import { usePrinting } from "../print/usePrinting.ts";
 import { NotFound } from "./NotFound.tsx";
 
-/** For editors: the versions of this recipe. */
+/** For editors, at the bottom of the recipe: the versions of this recipe. */
 function HistoryLink({ slug }: { slug: string }) {
   const { status } = useEditor();
   if (status !== "editor") return null;
@@ -154,7 +154,6 @@ function RecipeContent({ recipe, book }: { recipe: Recipe; book: Book }) {
             {recipe.countryCode && <Country code={recipe.countryCode} />}
             <RecipeLabels labels={recipe.labels} all={book.labels} />
             <RecipeMenu recipe={recipe} />
-            <HistoryLink slug={recipe.slug} />
             <div className="recipe-actions">
               <Link
                 to={`/recept/${recipe.slug}/koken${target ? `?p=${target}` : ""}`}
@@ -189,6 +188,7 @@ function RecipeContent({ recipe, book }: { recipe: Recipe; book: Book }) {
               ))}
             </ol>
             {recipe.note && <p className="note-block">{recipe.note}</p>}
+            <HistoryLink slug={recipe.slug} />
           </section>
         </div>
       </article>

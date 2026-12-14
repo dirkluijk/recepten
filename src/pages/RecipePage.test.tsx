@@ -98,6 +98,22 @@ describe("RecipePage", () => {
     );
   });
 
+  it("puts the history link for editors at the bottom, after the steps", () => {
+    renderApp("/recept/kip-uit-de-oven", undefined, { editor: "editor" });
+
+    const link = screen.getByRole("link", { name: "Geschiedenis" });
+    expect(link.getAttribute("href")).toBe("/recept/kip-uit-de-oven/geschiedenis");
+    expect(link.closest("header")).toBeNull();
+    const steps = screen.getByRole("heading", { level: 2, name: "Bereiding" });
+    expect(steps.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("shows no history link to visitors", () => {
+    renderApp("/recept/kip-uit-de-oven");
+
+    expect(screen.queryByRole("link", { name: "Geschiedenis" })).toBeNull();
+  });
+
   it("shows not found for an unknown recipe", () => {
     renderApp("/recept/bestaat-niet");
 
