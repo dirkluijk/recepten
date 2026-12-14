@@ -15,7 +15,7 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-14",
     items: [
       {
-        time: "11:13",
+        time: "11:14",
         text: "Bij het bewerken van een recept past de eenheid weer in zijn vakje, ook langere zoals stengels of blaadjes. Op een telefoon staat de naam van het ingrediënt nu op een eigen regel.",
       },
       {
