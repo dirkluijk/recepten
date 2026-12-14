@@ -160,8 +160,9 @@ function Version({
         <p className="version-note">Geen zichtbare wijziging.</p>
       ) : (
         <ul className="version-changes">
-          {changes.map((line) => (
-            <li key={line}>{line}</li>
+          {changes.map((line, index) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: the same line can occur twice
+            <li key={index}>{line}</li>
           ))}
         </ul>
       )}

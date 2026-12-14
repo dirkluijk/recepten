@@ -74,6 +74,31 @@ describe("describeChanges", () => {
     ]);
   });
 
+  it("marks only the inserted step when a step is added in the middle", () => {
+    const next: RecipeInput = {
+      ...recipe,
+      steps: ["Fruit de ui.", "Voeg knoflook toe.", "Kook de linzen."],
+    };
+    expect(describeChanges(recipe, next, names)).toEqual(["Stap 2 erbij: Voeg knoflook toe."]);
+    expect(describeChanges(next, recipe, names)).toEqual(["Stap 2 weg: Voeg knoflook toe."]);
+  });
+
+  it("sees a small change in an amount that rounds the same", () => {
+    const amounts = (min: number): RecipeInput => ({
+      ...recipe,
+      ingredientGroups: [
+        {
+          name: null,
+          ingredients: [{ amount: { min, max: null }, unit: "g", name: "linzen", note: null }],
+        },
+      ],
+    });
+    expect(describeChanges(amounts(101), amounts(102), names)).toEqual([
+      "Ingrediënt erbij: 102 g linzen",
+      "Ingrediënt weg: 101 g linzen",
+    ]);
+  });
+
   it("names changed, added and removed steps and the tip and photo", () => {
     const next: RecipeInput = {
       ...recipe,
@@ -82,7 +107,7 @@ describe("describeChanges", () => {
       photoKey: "photos/linzensoep-1.jpg",
     };
     expect(describeChanges(recipe, next, names)).toEqual([
-      "Stap 1 aangepast: Fruit de ui glazig.",
+      "Stap 1 aangepast: “Fruit de ui.” werd “Fruit de ui glazig.”",
       "Stap 2 weg: Kook de linzen.",
       "Tip erbij: Lekker met brood.",
       "Foto erbij",

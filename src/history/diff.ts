@@ -1,5 +1,4 @@
 import type { Ingredient, RecipeInput, Servings } from "../../shared/types.ts";
-import { formatAmount } from "../lib/amount.ts";
 
 export interface Names {
   chapter: (slug: string) => string;
@@ -13,8 +12,16 @@ function servingsText(servings: Servings | null): string {
   return servings.max === null ? String(servings.min) : `${servings.min}-${servings.max}`;
 }
 
+/** The exact amount, not rounded like the recipe page does, so every change shows. */
+function exactAmount(min: number, max: number | null): string {
+  const number = (value: number) => String(value).replace(".", ",");
+  return max === null || max === min ? number(min) : `${number(min)}-${number(max)}`;
+}
+
 function ingredientText(ingredient: Ingredient): string {
-  const amount = ingredient.amount ? formatAmount(ingredient.amount, ingredient.unit) : null;
+  const amount = ingredient.amount
+    ? exactAmount(ingredient.amount.min, ingredient.amount.max)
+    : null;
   const words = [amount, ingredient.unit, ingredient.name].filter(Boolean).join(" ");
   return ingredient.note ? `${words}, ${ingredient.note}` : words;
 }
@@ -26,6 +33,63 @@ function ingredientLines(recipe: RecipeInput): string[] {
       return group.name ? `${text} (${group.name})` : text;
     }),
   );
+}
+
+type Edit = { type: "same" | "removed" | "added"; text: string; old: number; now: number };
+
+/** A longest-common-subsequence diff of two lists, so an inserted step does not move the rest. */
+function sequence(before: string[], after: string[]): Edit[] {
+  const lengths = before.map(() => after.map(() => 0));
+  for (let i = before.length - 1; i >= 0; i--) {
+    for (let j = after.length - 1; j >= 0; j--) {
+      const row = lengths[i] as number[];
+      row[j] =
+        before[i] === after[j]
+          ? (lengths[i + 1]?.[j + 1] ?? 0) + 1
+          : Math.max(lengths[i + 1]?.[j] ?? 0, row[j + 1] ?? 0);
+    }
+  }
+  const edits: Edit[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < before.length || j < after.length) {
+    if (i < before.length && j < after.length && before[i] === after[j]) {
+      edits.push({ type: "same", text: before[i] ?? "", old: i++, now: j++ });
+    } else if (
+      j < after.length &&
+      (i >= before.length || (lengths[i]?.[j + 1] ?? 0) >= (lengths[i + 1]?.[j] ?? 0))
+    ) {
+      edits.push({ type: "added", text: after[j] ?? "", old: i, now: j++ });
+    } else {
+      edits.push({ type: "removed", text: before[i] ?? "", old: i++, now: j });
+    }
+  }
+  return edits;
+}
+
+/** Steps that came, went or changed: a removed step right next to an added one is a change. */
+function stepLines(before: string[], after: string[]): string[] {
+  const lines: string[] = [];
+  const edits = sequence(before, after);
+  let index = 0;
+  while (index < edits.length) {
+    const removed: Edit[] = [];
+    const added: Edit[] = [];
+    while (index < edits.length && edits[index]?.type !== "same") {
+      const edit = edits[index++] as Edit;
+      (edit.type === "removed" ? removed : added).push(edit);
+    }
+    const changed = Math.min(removed.length, added.length);
+    for (let k = 0; k < changed; k++) {
+      const was = removed[k] as Edit;
+      const now = added[k] as Edit;
+      lines.push(`Stap ${now.now + 1} aangepast: ${quoted(was.text)} werd ${quoted(now.text)}`);
+    }
+    for (const edit of added.slice(changed)) lines.push(`Stap ${edit.now + 1} erbij: ${edit.text}`);
+    for (const edit of removed.slice(changed)) lines.push(`Stap ${edit.old + 1} weg: ${edit.text}`);
+    if (index < edits.length) index++;
+  }
+  return lines;
 }
 
 /** "Label erbij: Vegan" or "Label weg: Vlees"; a label that became "mogelijk" or stopped being so. */
@@ -75,15 +139,7 @@ export function describeChanges(before: RecipeInput, after: RecipeInput, names: 
   lines.push(...added.map((line) => `Ingrediënt erbij: ${line}`));
   lines.push(...remaining.map((line) => `Ingrediënt weg: ${line}`));
 
-  const steps = Math.max(before.steps.length, after.steps.length);
-  for (let index = 0; index < steps; index++) {
-    const old = before.steps[index];
-    const step = after.steps[index];
-    if (old === step) continue;
-    if (old === undefined) lines.push(`Stap ${index + 1} erbij: ${step}`);
-    else if (step === undefined) lines.push(`Stap ${index + 1} weg: ${old}`);
-    else lines.push(`Stap ${index + 1} aangepast: ${step}`);
-  }
+  lines.push(...stepLines(before.steps, after.steps));
 
   if (before.note !== after.note) {
     lines.push(

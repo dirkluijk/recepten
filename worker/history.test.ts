@@ -5,6 +5,7 @@ import type { RecipeBody } from "../shared/schema.ts";
 import type { RecipeInput } from "../shared/types.ts";
 import { hashInviteCode } from "./auth/invite-code.ts";
 import { insertRecipe } from "./db/recipes.ts";
+import { baselineFor } from "./db/versions.ts";
 
 const base = "http://localhost:5173";
 let cookie = "";
@@ -237,5 +238,19 @@ describe("reading the history", () => {
   it("is empty for a recipe that was never edited", async () => {
     const list = await (await call("GET", "/api/edit/recipes/linzencurry/versions")).json();
     expect(list).toEqual([]);
+  });
+});
+
+describe("the baseline", () => {
+  it("is saved once, also when two first edits prepared it at the same time", async () => {
+    const row = await env.DB.prepare("SELECT id FROM recipes WHERE slug = 'linzencurry'").first<{
+      id: number;
+    }>();
+    const first = await baselineFor(env.DB, row?.id ?? 0, "linzencurry");
+    const second = await baselineFor(env.DB, row?.id ?? 0, "linzencurry");
+    if (!first || !second) throw new Error("expected two baseline statements");
+    await env.DB.batch([first, second]);
+
+    expect((await versions("linzencurry")).map((version) => version.kind)).toEqual(["baseline"]);
   });
 });

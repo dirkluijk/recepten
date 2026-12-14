@@ -81,7 +81,15 @@ export async function baselineFor(db: D1Database, recipeId: number, slug: string
     .first();
   if (known) return null;
   const recipe = await getRecipe(db, slug);
-  return recipe ? versionStatement(db, slug, "baseline", toSnapshot(recipe), null) : null;
+  if (!recipe) return null;
+  // Two first edits at the same time both get here; only the first baseline lands.
+  return db
+    .prepare(
+      `INSERT INTO recipe_versions (recipe_id, slug, kind, snapshot, created_by)
+       SELECT id, slug, 'baseline', ?, NULL FROM recipes
+       WHERE slug = ? AND NOT EXISTS (SELECT 1 FROM recipe_versions WHERE recipe_id = recipes.id)`,
+    )
+    .bind(JSON.stringify(toSnapshot(recipe)), slug);
 }
 
 /** The versions of a recipe, newest first, with the editor's name as on the week menu. */
