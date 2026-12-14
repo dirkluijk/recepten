@@ -9,20 +9,51 @@ const at = (iso: string) => new Date(iso);
 const wednesday = at("2026-12-16T08:00:00Z");
 const nextWeek = "2026-W52";
 
+const usual = { weekday: 3, hour: 9 };
+
 describe("duePlanWeek", () => {
-  it("is next week from 09:00 on Wednesday, in winter and in summer time", () => {
-    expect(duePlanWeek(wednesday)).toBe(nextWeek);
+  it("is next week from 09:00 on Wednesday by default, in winter and in summer time", () => {
+    expect(duePlanWeek(usual, wednesday)).toBe(nextWeek);
     // Wednesday 1 July 2026, 09:00 CEST.
-    expect(duePlanWeek(at("2026-07-01T07:00:00Z"))).toBe("2026-W28");
+    expect(duePlanWeek(usual, at("2026-07-01T07:00:00Z"))).toBe("2026-W28");
   });
 
-  it("is not due before 09:00, after the catch-up hours, or on other days", () => {
-    expect(duePlanWeek(at("2026-12-16T07:00:00Z"))).toBeNull();
-    expect(duePlanWeek(at("2026-07-01T06:00:00Z"))).toBeNull();
-    expect(duePlanWeek(at("2026-12-16T10:00:00Z"))).toBe(nextWeek);
-    expect(duePlanWeek(at("2026-12-16T11:00:00Z"))).toBeNull();
-    expect(duePlanWeek(at("2026-12-15T08:00:00Z"))).toBeNull();
-    expect(duePlanWeek(at("2026-12-17T08:00:00Z"))).toBeNull();
+  it("is not due before the hour, after the catch-up hours, or on other days", () => {
+    expect(duePlanWeek(usual, at("2026-12-16T07:00:00Z"))).toBeNull();
+    expect(duePlanWeek(usual, at("2026-07-01T06:00:00Z"))).toBeNull();
+    expect(duePlanWeek(usual, at("2026-12-16T10:00:00Z"))).toBe(nextWeek);
+    expect(duePlanWeek(usual, at("2026-12-16T11:00:00Z"))).toBeNull();
+    expect(duePlanWeek(usual, at("2026-12-15T08:00:00Z"))).toBeNull();
+    expect(duePlanWeek(usual, at("2026-12-17T08:00:00Z"))).toBeNull();
+  });
+
+  it("follows the chosen weekday and hour", () => {
+    // Sunday 20 December 2026, 19:00 CET: next week is the week of Monday 21 December.
+    const sunday = { weekday: 7, hour: 19 };
+    expect(duePlanWeek(sunday, at("2026-12-20T18:00:00Z"))).toBe("2026-W52");
+    expect(duePlanWeek(sunday, at("2026-12-20T17:00:00Z"))).toBeNull();
+    expect(duePlanWeek(sunday, wednesday)).toBeNull();
+    // Monday 14 December 2026, 07:00 CET.
+    expect(duePlanWeek({ weekday: 1, hour: 7 }, at("2026-12-14T06:00:00Z"))).toBe("2026-W52");
+  });
+
+  it("never runs past midnight into the next day", () => {
+    const late = { weekday: 2, hour: 23 };
+    // Tuesday 15 December 2026, 23:00 CET, then Wednesday 00:00.
+    expect(duePlanWeek(late, at("2026-12-15T22:00:00Z"))).toBe(nextWeek);
+    expect(duePlanWeek(late, at("2026-12-15T23:00:00Z"))).toBeNull();
+  });
+
+  it("sends a Sunday 02:00 reminder at 03:00 when spring skips that hour", () => {
+    // Sunday 29 March 2026: 02:00 CET jumps to 03:00 CEST at 01:00 UTC.
+    expect(duePlanWeek({ weekday: 7, hour: 2 }, at("2026-03-29T01:00:00Z"))).toBe("2026-W14");
+  });
+
+  it("is due in both runs of the hour autumn repeats, for the same week", () => {
+    // Sunday 25 October 2026: 02:00 comes twice; the claim per week keeps it to one push.
+    const night = { weekday: 7, hour: 2 };
+    expect(duePlanWeek(night, at("2026-10-25T00:00:00Z"))).toBe("2026-W44");
+    expect(duePlanWeek(night, at("2026-10-25T01:00:00Z"))).toBe("2026-W44");
   });
 });
 
@@ -69,6 +100,19 @@ describe("sendPlanReminders", () => {
       "INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth, mode, hour) VALUES (?, ?, ?, ?, ?, ?)",
     )
       .bind(users[user], endpoint, keys.p256dh, keys.auth, mode, hour)
+      .run();
+  }
+
+  async function setPlan(
+    endpoint: string,
+    settings: { on?: number; weekday?: number; hour?: number },
+  ) {
+    await env.DB.prepare(
+      `UPDATE push_subscriptions SET plan_on = COALESCE(?, plan_on),
+         plan_weekday = COALESCE(?, plan_weekday), plan_hour = COALESCE(?, plan_hour)
+       WHERE endpoint = ?`,
+    )
+      .bind(settings.on ?? null, settings.weekday ?? null, settings.hour ?? null, endpoint)
       .run();
   }
 
@@ -154,6 +198,28 @@ describe("sendPlanReminders", () => {
     await plan(addDays(days[0] ?? "", -7));
     await addDevice("plan-editor", fcm("one"));
     expect((await sendPlanReminders(env, wednesday)).sent).toBe(1);
+  });
+
+  it("skips devices with the plan reminder off", async () => {
+    await addDevice("plan-editor", fcm("off"));
+    await addDevice("plan-editor", fcm("on"));
+    await setPlan(fcm("off"), { on: 0 });
+    await sendPlanReminders(env, wednesday);
+    expect(sent).toEqual([fcm("on")]);
+  });
+
+  it("sends each device at its own weekday and hour, once per week", async () => {
+    await addDevice("plan-editor", fcm("wednesday"));
+    await addDevice("plan-editor", fcm("sunday"));
+    await setPlan(fcm("sunday"), { weekday: 7, hour: 19 });
+
+    await sendPlanReminders(env, wednesday);
+    expect(sent).toEqual([fcm("wednesday")]);
+    // Sunday 20 December, 19:00 and 20:00 CET: next week is still 2026-W52, already sent to the
+    // Wednesday device, new for the Sunday one.
+    await sendPlanReminders(env, at("2026-12-20T18:00:00Z"));
+    await sendPlanReminders(env, at("2026-12-20T19:00:00Z"));
+    expect(sent).toEqual([fcm("wednesday"), fcm("sunday")]);
   });
 
   it("does nothing outside Wednesday morning", async () => {

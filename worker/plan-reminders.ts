@@ -11,15 +11,26 @@ import { amsterdamClock } from "./reminders.ts";
 // worst a release or removal. 4 + 3 x 6 here plus 2 + 2 x 12 for the freezer stays at 48.
 export const maxPlanPushesPerRun = 6;
 
-const planHour = 9;
+// A missed run still sends within this many hours after the chosen one, never past midnight.
 const catchUpHours = 3;
-const wednesday = 3;
 
-/** The ISO week to plan, on Wednesday from 09:00 Dutch time for a couple of hours; else null. */
-export function duePlanWeek(now: Date): string | null {
+/** ISO weekday, 1 = Monday to 7 = Sunday. */
+const isoWeekday = (date: string) => new Date(`${date}T12:00:00Z`).getUTCDay() || 7;
+
+interface PlanSchedule {
+  weekday: number;
+  hour: number;
+}
+
+/**
+ * The ISO week to plan (the week after today) when a device's chosen weekday and hour have come
+ * on the Dutch clock, for a few hours; else null. A 02:00 that spring skips sends at 03:00; the
+ * 02:00 that autumn repeats is due twice, and the claim per week keeps that to one push.
+ */
+export function duePlanWeek(schedule: PlanSchedule, now: Date): string | null {
   const clock = amsterdamClock(now);
-  if (new Date(`${clock.date}T12:00:00Z`).getUTCDay() !== wednesday) return null;
-  const late = clock.hour - planHour;
+  if (isoWeekday(clock.date) !== schedule.weekday) return null;
+  const late = clock.hour - schedule.hour;
   if (late < 0 || late >= catchUpHours) return null;
   return addWeeks(isoWeekOf(clock.date), 1);
 }
@@ -33,26 +44,33 @@ export function planNotice(week: string, planned: number): PushNotice {
   };
 }
 
-type DeviceRow = PushDevice & { email: string };
+type DeviceRow = PushDevice & { email: string; plan_weekday: number; plan_hour: number };
 
 /**
- * 'Plan volgende week' to every editor device with push on, when next week still needs planning
- * by the same rule as the bar in the week menu. A device is claimed for the week before its push,
- * so runs that repeat or overlap send it once; a failed push gives the claim back.
+ * 'Plan volgende week' to every editor device with the plan reminder on, at its own weekday and
+ * hour, when next week still needs planning by the same rule as the bar in the week menu. A
+ * device is claimed for the week before its push, so runs that repeat or overlap send it once;
+ * a failed push gives the claim back.
  */
 export async function sendPlanReminders(env: Env, now: Date) {
   const none = { due: 0, sent: 0, gone: 0 };
-  const week = duePlanWeek(now);
-  if (!week || !pushConfigured(env)) return none;
+  if (!pushConfigured(env)) return none;
+  const today = amsterdamClock(now).date;
+  const week = addWeeks(isoWeekOf(today), 1);
 
   const { results } = await env.DB.prepare(
-    `SELECT s.id, s.endpoint, s.p256dh, s.auth, s.mode, s.hour, u.email
+    `SELECT s.id, s.endpoint, s.p256dh, s.auth, s.mode, s.hour, s.plan_weekday, s.plan_hour, u.email
      FROM push_subscriptions s JOIN "user" u ON u.id = s.user_id
-     WHERE s.plan_sent_week IS NULL OR s.plan_sent_week <> ? ORDER BY s.id`,
+     WHERE s.plan_on = 1 AND s.plan_weekday = ?
+       AND (s.plan_sent_week IS NULL OR s.plan_sent_week <> ?) ORDER BY s.id`,
   )
-    .bind(week)
+    .bind(isoWeekday(today), week)
     .all<DeviceRow>();
-  const devices = results.filter((device) => isEditor(env, device.email));
+  const devices = results.filter(
+    (device) =>
+      isEditor(env, device.email) &&
+      duePlanWeek({ weekday: device.plan_weekday, hour: device.plan_hour }, now) === week,
+  );
   if (devices.length === 0) return none;
 
   const planned = plannedDays(await getWeek(env, week));

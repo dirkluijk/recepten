@@ -130,7 +130,31 @@ describe("push devices", () => {
       { endpoint, ...keys, mode: "morning", hour: 7, last_sent_at: null },
     ]);
     const found = await call("editor", "POST", "/api/push/devices/find", { endpoint });
-    expect(await found.json()).toEqual({ mode: "morning", hour: 7 });
+    expect(await found.json()).toMatchObject({ mode: "morning", hour: 7 });
+  });
+
+  it("keeps both reminders on, plan on Wednesday 09:00, for a device saved without them", async () => {
+    // What app versions from before the plan settings send.
+    await call("editor", "PUT", "/api/push/devices", device());
+    const found = await call("editor", "POST", "/api/push/devices/find", { endpoint });
+    expect(await found.json()).toEqual({
+      mode: "evening",
+      hour: 20,
+      freezerOn: true,
+      planOn: true,
+      planWeekday: 3,
+      planHour: 9,
+    });
+  });
+
+  it("stores the freezer and plan settings and keeps them when an older app saves", async () => {
+    const settings = { freezerOn: false, planOn: true, planWeekday: 7, planHour: 19 };
+    const saved = await call("editor", "PUT", "/api/push/devices", device(settings));
+    expect(await saved.json()).toEqual({ mode: "evening", hour: 20, ...settings });
+
+    await call("editor", "PUT", "/api/push/devices", device({ mode: "morning", hour: 7 }));
+    const found = await call("editor", "POST", "/api/push/devices/find", { endpoint });
+    expect(await found.json()).toEqual({ mode: "morning", hour: 7, ...settings });
   });
 
   it("returns null for an unknown device", async () => {
@@ -143,6 +167,11 @@ describe("push devices", () => {
       device({ mode: "noon" }),
       device({ hour: 24 }),
       device({ hour: 7.5 }),
+      device({ planWeekday: 0 }),
+      device({ planWeekday: 8 }),
+      device({ planHour: 24 }),
+      device({ planOn: "yes" }),
+      device({ freezerOn: 1 }),
       device({ subscription: { endpoint: "http://fcm.googleapis.com/x", keys } }),
       device({ subscription: { endpoint: "https://evil.example.test/push", keys } }),
       device({ subscription: { endpoint: "https://localhost/push", keys } }),
@@ -190,7 +219,7 @@ describe("push devices", () => {
     ).toBeNull();
     expect(
       await (await call("partner", "POST", "/api/push/devices/find", { endpoint })).json(),
-    ).toEqual({ mode: "evening", hour: 18 });
+    ).toMatchObject({ mode: "evening", hour: 18 });
   });
 
   it("unsubscribes a device", async () => {

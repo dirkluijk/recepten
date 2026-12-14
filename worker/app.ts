@@ -64,7 +64,7 @@ import {
   putTheme,
   putWeek,
 } from "./db/menu.ts";
-import { deleteDevice, deleteDeviceById, findDevice, saveDevice } from "./db/push.ts";
+import { deleteDevice, deleteDeviceById, findDevice, findSettings, saveDevice } from "./db/push.ts";
 import { getRecipe, listChapters, listLabels, listRecipes } from "./db/recipes.ts";
 import { createUnit, deleteUnit, listUnits, reorderUnits, updateUnit } from "./db/units.ts";
 import { listVersions } from "./db/versions.ts";
@@ -254,14 +254,12 @@ app.get("/push/key", (c) => c.json({ publicKey: c.env.VAPID_PUBLIC_KEY }));
 
 app.put("/push/devices", async (c) => {
   const body = await parse(c.req.raw, pushDeviceBody);
-  await saveDevice(c.env.DB, c.get("editor").id, body);
-  return c.json({ mode: body.mode, hour: body.hour });
+  return c.json(await saveDevice(c.env.DB, c.get("editor").id, body));
 });
 
 app.post("/push/devices/find", async (c) => {
   const { endpoint } = await parse(c.req.raw, pushEndpointBody);
-  const device = await findDevice(c.env.DB, c.get("editor").id, endpoint);
-  return c.json(device ? { mode: device.mode, hour: device.hour } : null);
+  return c.json(await findSettings(c.env.DB, c.get("editor").id, endpoint));
 });
 
 app.delete("/push/devices", async (c) => {

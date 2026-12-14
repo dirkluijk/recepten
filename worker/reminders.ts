@@ -73,7 +73,8 @@ export async function sendDueReminders(env: Env, now: Date) {
   }
   const { results: devices } = await env.DB.prepare(
     `SELECT s.id, s.endpoint, s.p256dh, s.auth, s.mode, s.hour, s.last_sent_key, u.email
-     FROM push_subscriptions s JOIN "user" u ON u.id = s.user_id ORDER BY s.id`,
+     FROM push_subscriptions s JOIN "user" u ON u.id = s.user_id
+     WHERE s.freezer_on = 1 ORDER BY s.id`,
   ).all<DeviceRow>();
 
   const due = devices.flatMap((device) => {

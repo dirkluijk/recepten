@@ -218,6 +218,12 @@ export const pushDeviceBody = z.strictObject({
   }),
   mode: z.enum(reminderModes),
   hour: z.number().int().min(0).max(23),
+  // Optional, so app versions from before the plan settings keep working; left out keeps the
+  // stored value (or the default for a new device).
+  freezerOn: z.boolean().optional(),
+  planOn: z.boolean().optional(),
+  planWeekday: z.number().int().min(1).max(7).optional(),
+  planHour: z.number().int().min(0).max(23).optional(),
 });
 export type PushDeviceBody = z.infer<typeof pushDeviceBody>;
 

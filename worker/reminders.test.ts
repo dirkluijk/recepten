@@ -194,6 +194,17 @@ describe("sendDueReminders", () => {
     ]);
   });
 
+  it("skips devices with the freezer reminder off", async () => {
+    await plan("2026-12-14", "Zalm", "freezer");
+    await addDevice("cron-editor", fcm("off"), "evening", 20);
+    await addDevice("cron-editor", fcm("on"), "evening", 20);
+    await env.DB.prepare("UPDATE push_subscriptions SET freezer_on = 0 WHERE endpoint = ?")
+      .bind(fcm("off"))
+      .run();
+    await sendDueReminders(env, at("2026-12-13T19:00:00Z"));
+    expect(sent).toEqual([fcm("on")]);
+  });
+
   it("stays quiet on days without a freezer dish", async () => {
     await plan("2026-12-14", "Rijst", null);
     await addDevice("cron-editor", fcm("evening"), "evening", 20);
