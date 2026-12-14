@@ -2,7 +2,7 @@ import { type RecipeBody, recipeBody } from "../../shared/schema.ts";
 import type { Recipe, RecipeInput, RecipeVersion } from "../../shared/types.ts";
 import { InputError, updateRecipe } from "./editing.ts";
 import { household } from "./menu.ts";
-import { getRecipe } from "./recipes.ts";
+import { getRecipe, listRecipes } from "./recipes.ts";
 
 // The history of a recipe: a full snapshot per save. Only reached through /api/edit, which needs an
 // editor session; nothing here is part of the public recipe responses.
@@ -109,9 +109,12 @@ export async function beheerStatements(
   editor: string,
 ): Promise<{ before: D1PreparedStatement[]; after: D1PreparedStatement[] }> {
   const statements = { before: [] as D1PreparedStatement[], after: [] as D1PreparedStatement[] };
-  for (const slug of slugs) {
-    const recipe = await getRecipe(db, slug);
-    if (!recipe) continue;
+  if (slugs.length === 0) return statements;
+  // One batch for all recipes, so a label on half the book stays far below D1's query limit.
+  const wanted = new Set(slugs);
+  const recipes = (await listRecipes(db)).filter((recipe) => wanted.has(recipe.slug));
+  for (const recipe of recipes) {
+    const slug = recipe.slug;
     const before = toSnapshot(recipe);
     statements.before.push(baselineStatement(db, slug, before));
     statements.after.push(

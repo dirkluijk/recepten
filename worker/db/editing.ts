@@ -225,7 +225,6 @@ export async function updateLabel(db: D1Database, slug: string, body: LabelBody)
   }
 }
 
-/** Removes the label and with it the label from every recipe. */
 /** Deleting a label takes it off its recipes; each of them gets a version with the reason. */
 export async function deleteLabel(db: D1Database, slug: string, editor: string) {
   const label = await db
