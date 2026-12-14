@@ -162,3 +162,16 @@
     animation: count-tick 360ms 300ms var(--motion-ease-out) both;
   }
 }
+
+@keyframes pin-lift {
+  40% {
+    translate: 0 -3px;
+    box-shadow: var(--shadow-md);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .list-row[data-lifted] {
+    animation: pin-lift var(--motion-duration) var(--motion-ease-out);
+  }
+}

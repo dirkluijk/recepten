@@ -46,6 +46,7 @@ describe("inspiration and freezer access", () => {
     ["GET", "/api/menu/ideas"],
     ["POST", "/api/menu/ideas"],
     ["PUT", "/api/menu/ideas/1"],
+    ["PATCH", "/api/menu/ideas/1"],
     ["DELETE", "/api/menu/ideas/1"],
     ["GET", "/api/menu/freezer"],
     ["POST", "/api/menu/freezer"],
@@ -99,13 +100,14 @@ describe("ideas and easy dishes", () => {
     expect(added.map((idea) => idea.text)).toEqual(["Pho", "Iets met pepersaus?"]);
 
     expect(await ideas()).toEqual([
-      { id: added[0]?.id, kind: "idea", text: "Pho", url: null, planned: null },
+      { id: added[0]?.id, kind: "idea", text: "Pho", url: null, planned: null, pinned: false },
       {
         id: added[1]?.id,
         kind: "idea",
         text: "Iets met pepersaus?",
         url: "https://example.test/pepersaus",
         planned: null,
+        pinned: false,
       },
     ]);
   });
@@ -139,6 +141,7 @@ describe("ideas and easy dishes", () => {
         text: "Pho met kip",
         url: "https://example.test/pho",
         planned: null,
+        pinned: false,
       },
     ]);
 
@@ -564,5 +567,65 @@ describe("lists and the week menu", () => {
       dayWith([{ recipe: null, text: "Weg", url: null, source: { kind: "idea", id: 999 } }]),
     );
     expect(response.status).toBe(200);
+  });
+});
+
+describe("pinning an idea", () => {
+  async function add(text: string) {
+    const [idea] = (await (
+      await call("POST", "/api/menu/ideas", { kind: "idea", items: [{ text }] })
+    ).json()) as MenuIdea[];
+    return idea as MenuIdea;
+  }
+
+  it("puts pinned ideas first and unpins them again", async () => {
+    const pho = await add("Pho");
+    const bibimbap = await add("Bibimbap");
+    expect(pho.pinned).toBe(false);
+    expect((await ideas()).map((idea) => idea.text)).toEqual(["Pho", "Bibimbap"]);
+
+    const response = await call("PATCH", `/api/menu/ideas/${bibimbap.id}`, { pinned: true });
+    expect(response.status).toBe(200);
+    const pinned = await ideas();
+    expect(pinned.map((idea) => [idea.text, idea.pinned])).toEqual([
+      ["Bibimbap", true],
+      ["Pho", false],
+    ]);
+
+    await call("PATCH", `/api/menu/ideas/${bibimbap.id}`, { pinned: false });
+    expect((await ideas()).map((idea) => [idea.text, idea.pinned])).toEqual([
+      ["Pho", false],
+      ["Bibimbap", false],
+    ]);
+  });
+
+  it("keeps the pin when the idea is edited", async () => {
+    const pho = await add("Pho");
+    await call("PATCH", `/api/menu/ideas/${pho.id}`, { pinned: true });
+    await call("PUT", `/api/menu/ideas/${pho.id}`, { kind: "idea", text: "Pho bo" });
+    expect((await ideas()).map((idea) => [idea.text, idea.pinned])).toEqual([["Pho bo", true]]);
+  });
+
+  it("only takes a boolean pinned and nothing else", async () => {
+    const pho = await add("Pho");
+    for (const body of [{}, { pinned: "yes" }, { pinned: 1 }, { pinned: true, text: "x" }]) {
+      expect((await call("PATCH", `/api/menu/ideas/${pho.id}`, body)).status).toBe(400);
+    }
+    expect((await ideas())[0]?.pinned).toBe(false);
+  });
+
+  it("answers 404 for an idea that is gone", async () => {
+    expect((await call("PATCH", "/api/menu/ideas/999999", { pinned: true })).status).toBe(404);
+  });
+
+  it("refuses a pin from another origin", async () => {
+    const pho = await add("Pho");
+    const response = await call(
+      "PATCH",
+      `/api/menu/ideas/${pho.id}`,
+      { pinned: true },
+      { origin: "https://evil.example.test" },
+    );
+    expect(response.status).toBe(403);
   });
 });

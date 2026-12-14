@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-14",
     items: [
       {
+        time: "11:00",
+        text: "Pin een ideetje vast en het staat bovenaan bij Inspiratie, en komt bij het plannen als eerste langs.",
+      },
+      {
         time: "10:48",
         text: "Op een smaller computerscherm staat de knop bovenin er nu als 'Nieuw' op één regel, in plaats van over twee regels.",
       },

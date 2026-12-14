@@ -22,6 +22,13 @@ function serve(ideas: MenuIdea[]) {
       ideas.push(...added);
       return Response.json(added, { status: 201 });
     }
+    const patch = /^\/api\/menu\/ideas\/(\d+)$/.exec(url);
+    if (patch && init.method === "PATCH") {
+      const idea = ideas.find((item) => item.id === Number(patch[1]));
+      if (idea) idea.pinned = (body as { pinned: boolean }).pinned;
+      ideas.sort((a, b) => Number(b.pinned) - Number(a.pinned) || a.id - b.id);
+      return Response.json({ id: idea?.id });
+    }
     if (url === "/api/menu/ideas") return Response.json(ideas);
     if (url === "/api/menu/freezer") return Response.json([]);
     return Response.json({ id: 1 });
@@ -30,15 +37,16 @@ function serve(ideas: MenuIdea[]) {
 }
 
 const ideas = (): MenuIdea[] => [
-  { id: 1, kind: "idea", text: "Pho", url: null, planned: null },
+  { id: 1, kind: "idea", text: "Pho", url: null, planned: null, pinned: false },
   {
     id: 2,
     kind: "idea",
     text: "Shakshuka",
     url: "https://www.example.test/shakshuka",
     planned: "2026-12-16",
+    pinned: false,
   },
-  { id: 3, kind: "easy", text: "Hamburgers", url: null, planned: null },
+  { id: 3, kind: "easy", text: "Hamburgers", url: null, planned: null, pinned: false },
 ];
 
 afterEach(() => {
@@ -166,5 +174,53 @@ describe("InspirationPage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Log in" }));
     expect(requestEdit).toHaveBeenCalledWith("/weekmenu/inspiratie");
     expect(calls).toHaveLength(0);
+  });
+});
+
+describe("pinning an idea", () => {
+  it("pins an idea to the top at once and tells the server", async () => {
+    const list = ideas();
+    const calls = serve(list);
+    renderApp("/weekmenu/inspiratie", undefined, { editor: "editor" });
+
+    const section = await screen.findByRole("region", { name: "Ideetjes" });
+    const pinButton = within(section).getByRole("button", { name: "Pin Shakshuka vast" });
+    expect(pinButton.getAttribute("aria-pressed")).toBe("false");
+    await userEvent.click(pinButton);
+
+    const rows = within(section).getAllByRole("listitem");
+    expect(rows[0]?.textContent).toContain("Shakshuka");
+    expect(rows[0]?.hasAttribute("data-pinned")).toBe(true);
+    expect(
+      within(section)
+        .getByRole("button", { name: "Maak Shakshuka los" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+    await waitFor(() =>
+      expect(calls).toContainEqual({
+        method: "PATCH",
+        url: "/api/menu/ideas/2",
+        body: { pinned: true },
+      }),
+    );
+  });
+});
+
+describe("repin", () => {
+  const list = (): MenuIdea[] =>
+    [1, 2, 3].map((id) => ({
+      id,
+      kind: "idea",
+      text: `Idee ${id}`,
+      url: null,
+      planned: null,
+      pinned: id === 3,
+    }));
+
+  it("puts a newly pinned idea first and an unpinned one back in its place", async () => {
+    const { repin } = await import("./InspirationPage.tsx");
+    expect(repin(list(), 2, true).map((idea) => idea.id)).toEqual([2, 3, 1]);
+    const pinnedFirst = [list()[2], list()[0], list()[1]] as MenuIdea[];
+    expect(repin(pinnedFirst, 3, false).map((idea) => idea.id)).toEqual([1, 2, 3]);
   });
 });

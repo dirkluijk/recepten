@@ -142,6 +142,9 @@ export const addIdeas = (kind: MenuIdea["kind"], items: Omit<MenuIdeaBody, "kind
 export const saveIdea = (id: number, idea: MenuIdeaBody) =>
   send<unknown>("PUT", `/api/menu/ideas/${id}`, idea, "Opslaan lukt niet.");
 
+export const pinIdea = (id: number, pinned: boolean) =>
+  send<unknown>("PATCH", `/api/menu/ideas/${id}`, { pinned }, "Vastpinnen lukt niet.");
+
 export const removeIdea = (id: number) =>
   send<unknown>("DELETE", `/api/menu/ideas/${id}`, undefined, "Verwijderen lukt niet.");
 

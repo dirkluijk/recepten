@@ -157,6 +157,9 @@ export const menuIdeaBody = z.strictObject({
 });
 export type MenuIdeaBody = z.infer<typeof menuIdeaBody>;
 
+/** Pin an idea to the top of Inspiratie, or unpin it. */
+export const menuIdeaPinBody = z.strictObject({ pinned: z.boolean() });
+
 /** One or more pasted lines of the same kind, added at once. */
 export const menuIdeasBody = z.strictObject({
   kind: menuIdeaBody.shape.kind,

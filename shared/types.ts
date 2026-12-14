@@ -131,6 +131,8 @@ export interface MenuIdea {
   url: string | null;
   /** The first day on the menu from today on, or null. */
   planned: string | null;
+  /** Pinned ideas come first in Inspiratie and in the planner. */
+  pinned: boolean;
 }
 
 export interface FreezerItem {

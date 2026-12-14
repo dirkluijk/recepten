@@ -11,7 +11,10 @@ interface IdeaRow {
   text: string;
   url: string | null;
   planned: string | null;
+  pinned: number;
 }
+
+const toIdea = (row: IdeaRow): MenuIdea => ({ ...row, pinned: row.pinned === 1 });
 
 interface FreezerRow {
   id: number;
@@ -39,15 +42,16 @@ const orNull = (value: string | null) => value || null;
 export async function listIdeas(env: Env, today: string): Promise<MenuIdea[]> {
   const { results } = await env.DB.prepare(
     `SELECT i.id, i.kind, i.text, i.url,
-       (SELECT min(d.date) FROM menu_dishes d WHERE d.idea_id = i.id AND d.date >= ?1) AS planned
+       (SELECT min(d.date) FROM menu_dishes d WHERE d.idea_id = i.id AND d.date >= ?1) AS planned,
+       i.pinned_at IS NOT NULL AS pinned
      FROM menu_ideas i
      WHERE i.kind = 'easy'
        OR NOT EXISTS (SELECT 1 FROM menu_dishes d WHERE d.idea_id = i.id AND d.date < ?1)
-     ORDER BY i.id`,
+     ORDER BY i.pinned_at IS NULL, i.pinned_at DESC, i.id`,
   )
     .bind(today)
     .all<IdeaRow>();
-  return results;
+  return results.map(toIdea);
 }
 
 export async function addIdeas(
@@ -59,11 +63,20 @@ export async function addIdeas(
   const results = await env.DB.batch<IdeaRow>(
     items.map((item) =>
       env.DB.prepare(
-        "INSERT INTO menu_ideas (kind, text, url, created_by) VALUES (?, ?, ?, ?) RETURNING id, kind, text, url, NULL AS planned",
+        "INSERT INTO menu_ideas (kind, text, url, created_by) VALUES (?, ?, ?, ?) RETURNING id, kind, text, url, NULL AS planned, 0 AS pinned",
       ).bind(kind, item.text, orNull(item.url), by),
     ),
   );
-  return results.flatMap((result) => result.results);
+  return results.flatMap((result) => result.results.map(toIdea));
+}
+
+export async function pinIdea(env: Env, id: number, pinned: boolean): Promise<void> {
+  const { meta } = await env.DB.prepare(
+    "UPDATE menu_ideas SET pinned_at = CASE WHEN ?1 THEN strftime('%Y-%m-%dT%H:%M:%fZ', 'now') END WHERE id = ?2",
+  )
+    .bind(pinned ? 1 : 0, id)
+    .run();
+  if (meta.changes === 0) throw new InputError("Dit ideetje bestaat niet meer.", 404);
 }
 
 export async function updateIdea(env: Env, id: number, body: MenuIdeaBody): Promise<void> {

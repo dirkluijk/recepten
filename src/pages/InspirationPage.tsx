@@ -1,10 +1,10 @@
-import { ExternalLink, Lightbulb, Link2, Smile } from "lucide-react";
+import { ExternalLink, Lightbulb, Link2, Pin, Smile } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import type { MenuIdea } from "../../shared/types.ts";
 import { iconProps } from "../components/icons.ts";
 import { ListSkeleton, LoadFailed } from "../components/States.tsx";
 import { useMenuAccess } from "../menu/access.ts";
-import { addIdeas, fetchIdeas, MenuError, removeIdea, saveIdea } from "../menu/api.ts";
+import { addIdeas, fetchIdeas, MenuError, pinIdea, removeIdea, saveIdea } from "../menu/api.ts";
 import { domain } from "../menu/format.ts";
 import {
   EditSheet,
@@ -31,6 +31,7 @@ function Inspiration() {
   const [ideas, setIdeas] = useState<Load>("loading");
   const [pasting, setPasting] = useState<PasteTarget | null>(null);
   const [editing, setEditing] = useState<MenuIdea | null>(null);
+  const [lifted, setLifted] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { online } = useOffline();
 
@@ -59,6 +60,20 @@ function Inspiration() {
       setError(problem instanceof Error ? problem.message : "Toevoegen lukt niet.");
       throw problem;
     }
+  };
+
+  const pin = async (idea: MenuIdea) => {
+    const pinned = !idea.pinned;
+    setError(null);
+    setLifted(pinned ? idea.id : null);
+    // At once on screen: a newly pinned idea goes to the top, an unpinned one below the pinned.
+    setIdeas((current) => (Array.isArray(current) ? repin(current, idea.id, pinned) : current));
+    try {
+      await pinIdea(idea.id, pinned);
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : "Vastpinnen lukt niet.");
+    }
+    void reload();
   };
 
   return (
@@ -100,7 +115,9 @@ function Inspiration() {
                     key={idea.id}
                     idea={idea}
                     disabled={!online}
+                    lifted={lifted === idea.id}
                     onEdit={() => setEditing(idea)}
+                    onPin={() => void pin(idea)}
                   />
                 ))}
               </ul>
@@ -133,18 +150,43 @@ function Inspiration() {
   );
 }
 
+/** The list after pinning or unpinning one idea, in the order the server will send it. */
+export function repin(ideas: MenuIdea[], id: number, pinned: boolean): MenuIdea[] {
+  const idea = ideas.find((item) => item.id === id);
+  if (!idea) return ideas;
+  const others = ideas.filter((item) => item.id !== id);
+  const changed = { ...idea, pinned };
+  if (pinned)
+    return [
+      changed,
+      ...others.filter((item) => item.pinned),
+      ...others.filter((item) => !item.pinned),
+    ];
+  const rest = [...others.filter((item) => !item.pinned), changed].sort((a, b) => a.id - b.id);
+  return [...others.filter((item) => item.pinned), ...rest];
+}
+
 function IdeaRow({
   idea,
   disabled,
+  lifted,
   onEdit,
+  onPin,
 }: {
   idea: MenuIdea;
   disabled: boolean;
+  lifted: boolean;
   onEdit: () => void;
+  onPin: () => void;
 }) {
   const Icon = idea.kind === "easy" ? Smile : idea.url ? Link2 : Lightbulb;
   return (
-    <li className="list-row" data-planned={idea.planned ? true : undefined}>
+    <li
+      className="list-row"
+      data-planned={idea.planned ? true : undefined}
+      data-pinned={idea.pinned || undefined}
+      data-lifted={lifted || undefined}
+    >
       <div className="list-row-body">
         <button
           type="button"
@@ -166,6 +208,17 @@ function IdeaRow({
         )}
       </div>
       <PlannedChip date={idea.planned} />
+      <button
+        type="button"
+        className="pin-button"
+        aria-pressed={idea.pinned}
+        aria-label={idea.pinned ? `Maak ${idea.text} los` : `Pin ${idea.text} vast`}
+        title={idea.pinned ? "Losmaken" : "Vastpinnen"}
+        disabled={disabled}
+        onClick={onPin}
+      >
+        <Pin {...iconProps} size={17} />
+      </button>
     </li>
   );
 }

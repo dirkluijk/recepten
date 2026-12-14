@@ -10,6 +10,7 @@ import {
   menuAddBody,
   menuDayBody,
   menuIdeaBody,
+  menuIdeaPinBody,
   menuIdeasBody,
   menuWeekBody,
   pushDeviceBody,
@@ -47,6 +48,7 @@ import {
   deleteIdea,
   listFreezer,
   listIdeas,
+  pinIdea,
   updateFreezerItem,
   updateIdea,
 } from "./db/lists.ts";
@@ -197,6 +199,13 @@ app.put("/menu/ideas/:id{[0-9]+}", async (c) => {
   const id = Number(c.req.param("id"));
   await updateIdea(c.env, id, await parse(c.req.raw, menuIdeaBody));
   return c.json({ id });
+});
+
+app.patch("/menu/ideas/:id{[0-9]+}", async (c) => {
+  const id = Number(c.req.param("id"));
+  const { pinned } = await parse(c.req.raw, menuIdeaPinBody);
+  await pinIdea(c.env, id, pinned);
+  return c.json({ id, pinned });
 });
 
 app.delete("/menu/ideas/:id{[0-9]+}", async (c) => {

@@ -23,7 +23,7 @@ Step 2 of the zones concept (direction C): a dish planned from the freezer thaws
 - [x] #2 Under that dish a line shows how many are left in the freezer, with the number ticking in; it goes away after a few seconds
 - [x] #3 With reduced motion there is no transition, the line still shows
 - [x] #4 Works in light and dark with AA contrast; no drag-only actions
-- [ ] #5 Pinning an idea: not built, it needs a new field (proposal: menu_ideas.pinned_at, pinned flag on MenuIdea, PATCH on the idea endpoint, pinned ideas first in the planner)
+- [x] #5 Pinning an idea: menu_ideas.pinned_at (migration 0016), PATCH /api/menu/ideas/:id {pinned} for editors only, MenuIdea.pinned, pinned ideas first in Inspiratie and in the planner
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -32,4 +32,6 @@ Step 2 of the zones concept (direction C): a dish planned from the freezer thaws
 src/menu/thaw.ts works out which freezer dishes were added (or got a larger amount) compared with the saved days, and how many are left after them. The day sheet hands them straight to the week; the plan screen leaves them in sessionStorage for the week view, which takes them once. The dish li gets data-thaw; motion.css animates it only with prefers-reduced-motion: no-preference. The line clears after 6 s.
 
 Review (Nora, light): ready. Nit, not fixed: the thaw is matched on the freezer item id only, so if the same freezer item is twice on one day, both dishes thaw.
+
+Pinning (after Dirk's yes): migration 0016_idea_pinned.sql adds pinned_at; the idea list orders by pinned_at (newest pin first), then id; PATCH takes a strict {pinned: boolean} under the existing /menu/* editor middleware and origin check. The planner keeps the server order, so pinned ideas come first there too. Inspiratie pins optimistically, the row lifts once (no-preference only) and takes the note tint.
 <!-- SECTION:NOTES:END -->
