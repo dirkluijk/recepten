@@ -100,6 +100,21 @@ describe("recipe page and the week menu", () => {
     expect(screen.queryByRole("region", { name: "Weekmenu" })).toBeNull();
   });
 
+  it("opens the sheet on next week, with this week one tap away", async () => {
+    serve({ lastEaten: null, timesThisYear: 0, nextPlanned: null });
+    renderApp("/recept/linzencurry", undefined, { editor: "editor" });
+
+    await userEvent.click(await screen.findByRole("button", { name: "Zet op het weekmenu" }));
+    const sheet = screen.getByRole("dialog", { name: "Linzencurry op het menu" });
+    expect(
+      within(sheet).getByRole("button", { name: "Volgende week" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(await within(sheet).findByRole("button", { name: /Ma 21/ })).toBeDefined();
+
+    await userEvent.click(within(sheet).getByRole("button", { name: "Deze week" }));
+    expect(await within(sheet).findByRole("button", { name: /Ma 14/ })).toBeDefined();
+  });
+
   it("shows what is already planned on each day", async () => {
     serve({ lastEaten: null, timesThisYear: 0, nextPlanned: null });
     renderApp("/recept/linzencurry", undefined, { editor: "editor" });
@@ -124,35 +139,35 @@ describe("recipe page and the week menu", () => {
       release = resolve;
     });
     vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
-      if (url.endsWith("2026-W52")) await gate;
+      if (url.endsWith("2026-W51")) await gate;
       return served(url, init);
     });
     renderApp("/recept/linzencurry", undefined, { editor: "editor" });
 
     await userEvent.click(await screen.findByRole("button", { name: "Zet op het weekmenu" }));
     const sheet = screen.getByRole("dialog", { name: "Linzencurry op het menu" });
-    await within(sheet).findByRole("button", { name: /Do 17/ });
+    await within(sheet).findByRole("button", { name: /Do 24/ });
     const loadedRows = sheet.querySelectorAll(".add-menu-day");
     expect(loadedRows).toHaveLength(7);
 
-    await userEvent.click(within(sheet).getByRole("button", { name: "Volgende week" }));
+    await userEvent.click(within(sheet).getByRole("button", { name: "Deze week" }));
     const days = sheet.querySelector(".add-menu-days");
     expect(days?.getAttribute("aria-busy")).toBe("true");
     const loadingRows = [...sheet.querySelectorAll(".add-menu-day")];
     expect(loadingRows).toHaveLength(7);
     expect(loadingRows.map((row) => row.querySelector(".add-menu-day-name")?.textContent)).toEqual([
-      "Ma 21",
-      "Di 22",
-      "Wo 23",
-      "Do 24",
-      "Vr 25",
-      "Za 26",
-      "Zo 27",
+      "Ma 14",
+      "Di 15",
+      "Wo 16",
+      "Do 17",
+      "Vr 18",
+      "Za 19",
+      "Zo 20",
     ]);
     expect(loadingRows.every((row) => row.querySelector(".add-menu-day-plan"))).toBe(true);
 
     release();
-    expect(await within(sheet).findByRole("button", { name: /Do 24/ })).toBeDefined();
+    expect(await within(sheet).findByRole("button", { name: /Do 17/ })).toBeDefined();
     expect(days?.getAttribute("aria-busy")).toBe("false");
     expect(sheet.querySelectorAll(".add-menu-day")).toHaveLength(7);
   });
@@ -160,14 +175,14 @@ describe("recipe page and the week menu", () => {
   it("forgets a failed load when the week changes or the sheet opens again", async () => {
     serve({ lastEaten: null, timesThisYear: 0, nextPlanned: null });
     const served = globalThis.fetch;
-    let failThisWeek = true;
+    let failNextWeek = true;
     let release = () => {};
     const gate = new Promise<void>((resolve) => {
       release = resolve;
     });
     vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
-      if (url.endsWith("2026-W51") && failThisWeek) return new Response("{}", { status: 500 });
-      if (url.endsWith("2026-W52")) await gate;
+      if (url.endsWith("2026-W52") && failNextWeek) return new Response("{}", { status: 500 });
+      if (url.endsWith("2026-W51")) await gate;
       return served(url, init);
     });
     renderApp("/recept/linzencurry", undefined, { editor: "editor" });
@@ -178,18 +193,18 @@ describe("recipe page and the week menu", () => {
       "Het weekmenu laden lukt niet.",
     );
 
-    await userEvent.click(within(sheet).getByRole("button", { name: "Volgende week" }));
+    await userEvent.click(within(sheet).getByRole("button", { name: "Deze week" }));
     expect(within(sheet).queryByRole("alert")).toBeNull();
     expect(sheet.querySelector(".add-menu-days")?.getAttribute("aria-busy")).toBe("true");
     expect(sheet.querySelectorAll(".add-menu-day")).toHaveLength(7);
     release();
-    expect(await within(sheet).findByRole("button", { name: /Do 24/ })).toBeDefined();
+    expect(await within(sheet).findByRole("button", { name: /Do 17/ })).toBeDefined();
 
     await userEvent.click(within(sheet).getByRole("button", { name: "Annuleer" }));
-    failThisWeek = false;
+    failNextWeek = false;
     await userEvent.click(screen.getByRole("button", { name: "Zet op het weekmenu" }));
     sheet = screen.getByRole("dialog", { name: "Linzencurry op het menu" });
-    expect(await within(sheet).findByRole("button", { name: /Do 17/ })).toBeDefined();
+    expect(await within(sheet).findByRole("button", { name: /Do 24/ })).toBeDefined();
     expect(within(sheet).queryByRole("alert")).toBeNull();
   });
 

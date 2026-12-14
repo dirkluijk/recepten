@@ -97,7 +97,8 @@ function AddToMenuSheet({
   onAdded: () => void;
 }) {
   const thisWeek = isoWeekOf(today());
-  const [week, setWeek] = useState(thisWeek);
+  // This week is nearly always planned already, so the sheet starts on next week.
+  const [week, setWeek] = useState(() => addWeeks(thisWeek, 1));
   const [menu, setMenu] = useState<MenuWeek | null>(null);
   const [date, setDate] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);

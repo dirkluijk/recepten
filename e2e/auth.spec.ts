@@ -389,6 +389,8 @@ test("the week menu is private, reads offline and is forgotten at logout", async
   await page.goto("/recept/linzencurry");
   await page.getByRole("button", { name: "Zet op het weekmenu" }).click();
   const addSheet = page.getByRole("dialog", { name: "Linzencurry op het menu" });
+  // The sheet opens on next week; today's dishes are one tap away.
+  await addSheet.getByRole("button", { name: "Deze week" }).click();
   await expect(
     addSheet.locator(".add-menu-day").filter({ hasText: "Appeltaartje, Restjes" }),
   ).toHaveCount(1);

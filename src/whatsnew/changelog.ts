@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-14",
     items: [
       {
+        time: "10:34",
+        text: "'Zet op het weekmenu' opent nu meteen op volgende week. Deze week staat er met één tik naast.",
+      },
+      {
         time: "10:33",
         text: "Hier staat nu ook wat er zondagavond nog veranderde.",
       },
