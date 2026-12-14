@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-14",
     items: [
       {
+        time: "12:06",
+        text: "In de kookmodus vindt een stap vaker de ingrediënten die erbij horen, ook als de lijst roomboter zegt en de stap boter.",
+      },
+      {
         time: "12:05",
         text: "Zet je iets uit de vriezer op een dag die al voorbij is, dan telt dat nu meteen mee. Zo kun je de laatste portie niet ook nog op een andere dag zetten.",
       },
