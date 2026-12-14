@@ -12,7 +12,7 @@ export function TabBar() {
   const { requestEdit, status, firstName } = useEditor();
   const { online } = useOffline();
   const menu = useMenuAccess() === "yes";
-  const managing = useMatch("/beheer") !== null;
+  const managing = useMatch("/beheer/*") !== null;
   const onOverview = useMatch("/") !== null;
 
   const search = () => {

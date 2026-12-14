@@ -7,7 +7,7 @@ const weekdays = ["Maandag", "Dinsdag", "Woensdag", "Donderdag", "Vrijdag", "Zat
 type Send = (method: string, path: string, body?: unknown) => Promise<void>;
 type Run = (action: () => Promise<void>, done: string) => void;
 
-/** Dagthema's in /beheer: an emoji and a name per weekday, as a hint in the week menu. */
+/** Dagthema's in Mijn: an emoji and a name per weekday, as a hint in the week menu. */
 export function ManageThemes({ online, send, run }: { online: boolean; send: Send; run: Run }) {
   const [themes, setThemes] = useState<(DayTheme | null)[] | null>(null);
 
@@ -25,7 +25,9 @@ export function ManageThemes({ online, send, run }: { online: boolean; send: Sen
   if (!themes) return null;
   return (
     <section aria-labelledby="manage-themes">
-      <h2 id="manage-themes">Dagthema's</h2>
+      <h2 className="visually-hidden" id="manage-themes">
+        Dagthema's
+      </h2>
       <p className="hint">Een hint bij de dag in het weekmenu.</p>
       <ul className="manage-list">
         {weekdays.map((weekday, index) => (

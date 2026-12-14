@@ -20,6 +20,10 @@ export const changelog: ChangelogDay[] = [
       },
       {
         time: "10:34",
+        text: "Mijn is opgeruimd: een kort menu met Account, Meldingen, Weergave, Receptenboek en Over de app. Hoofdstukken, labels, eenheden, dagthema's, foto's en de vriezerherinnering hebben nu elk een eigen pagina, en het receptenboek als PDF staat er ook.",
+      },
+      {
+        time: "10:34",
         text: "'Zet op het weekmenu' opent nu meteen op volgende week. Deze week staat er met één tik naast.",
       },
       {

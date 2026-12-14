@@ -16,7 +16,7 @@ const kinds: { value: UnitKind | ""; name: string }[] = [
 type Send = (method: string, path: string, body?: unknown) => Promise<void>;
 type Run = (action: () => Promise<void>, done: string) => void;
 
-/** The units in /beheer: add, rename (also in every recipe), reorder and remove unused ones. */
+/** The units in Mijn: add, rename (also in every recipe), reorder and remove unused ones. */
 export function ManageUnits({
   units,
   online,
@@ -38,7 +38,9 @@ export function ManageUnits({
 
   return (
     <section aria-labelledby="manage-units">
-      <h2 id="manage-units">Eenheden</h2>
+      <h2 className="visually-hidden" id="manage-units">
+        Eenheden
+      </h2>
       <p className="hint">
         In enkelvoud en meervoud. Het recept toont het meervoud als de hoeveelheid groter is dan 1.
       </p>

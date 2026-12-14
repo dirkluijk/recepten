@@ -3,10 +3,11 @@ import { flushSync } from "react-dom";
 import { type Location, type NavigationType, useLocation, useNavigationType } from "react-router";
 import { prefersReducedMotion } from "./motion.ts";
 
-/** How deep a page sits: the list, a recipe or another page, then cooking or editing. */
+/** How deep a page sits: the list, a recipe or another page, then cooking, editing or a page inside Mijn. */
 export function pageDepth(pathname: string): number {
   if (pathname === "/") return 0;
   if (/^\/recept\/[^/]+\/(koken|bewerken)\/?$/.test(pathname)) return 2;
+  if (/^\/beheer\/[^/]+\/?$/.test(pathname) || pathname === "/account") return 2;
   return 1;
 }
 

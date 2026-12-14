@@ -122,9 +122,9 @@ describe("AiPhoto", () => {
 });
 
 describe("recipes without a photo", () => {
-  it("go one by one in /beheer, with a skip", async () => {
+  it("go one by one in Mijn, Foto's, with a skip", async () => {
     stubApi({ "GET /api/edit/ai/usage": () => Response.json(usage(90, 7)) });
-    renderApp("/beheer", undefined, { editor: "editor" });
+    renderApp("/beheer/fotos", undefined, { editor: "editor" });
 
     expect(screen.getByText("Nog 8 recepten zonder foto.")).toBeDefined();
     expect(

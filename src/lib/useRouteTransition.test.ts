@@ -8,6 +8,8 @@ describe("page transitions", () => {
     expect(pageDepth("/beheer")).toBe(1);
     expect(pageDepth("/recept/giouvetsi/koken")).toBe(2);
     expect(pageDepth("/recept/giouvetsi/bewerken")).toBe(2);
+    expect(pageDepth("/beheer/hoofdstukken")).toBe(2);
+    expect(pageDepth("/account")).toBe(2);
   });
 
   it("moves forward when going deeper and back when going up", () => {
@@ -15,6 +17,8 @@ describe("page transitions", () => {
     expect(navDirection("/recept/giouvetsi", "/recept/giouvetsi/koken")).toBe("forward");
     expect(navDirection("/recept/giouvetsi/koken", "/recept/giouvetsi")).toBe("back");
     expect(navDirection("/beheer", "/")).toBe("back");
+    expect(navDirection("/beheer", "/beheer/labels")).toBe("forward");
+    expect(navDirection("/beheer/labels", "/beheer")).toBe("back");
     expect(navDirection("/recept/a", "/recept/b")).toBe("fade");
   });
 

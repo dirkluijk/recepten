@@ -1,4 +1,4 @@
-import { KeyRound, Plus } from "lucide-react";
+import { ChevronLeft, KeyRound, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
 import { authClient, deletePasskey, deviceName } from "../auth/client.ts";
@@ -94,6 +94,10 @@ export function AccountPage() {
       <TopBar />
       <OfflineBanner />
       <main className="auth-page account">
+        <Link to="/beheer" className="back-link" aria-label="Terug naar Mijn">
+          <ChevronLeft {...iconProps} size={18} />
+          Mijn
+        </Link>
         <h1>Account</h1>
         <p>Ingelogd als {session.data.user.email}.</p>
 
@@ -131,10 +135,6 @@ export function AccountPage() {
           </button>
           {message && <p role="status">{message}</p>}
         </section>
-
-        <Link to="/beheer" className="button">
-          Mijn
-        </Link>
 
         <button type="button" className="link-button" disabled={!online} onClick={logOut}>
           Log uit

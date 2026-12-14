@@ -1,7 +1,7 @@
-import { ChevronRight, Sparkles } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { iconProps } from "../components/icons.ts";
+import { MenuRow } from "../components/MenuRow.tsx";
 import { TabBar } from "../components/TabBar.tsx";
 import { TopBar } from "../components/TopBar.tsx";
 import { changelog, hasUnseen, markSeen } from "./changelog.ts";
@@ -68,18 +68,18 @@ export function WhatsNewLink() {
   );
 }
 
-/** Row for /beheer, in the style of the account row. */
+/** Row for the Over de app group on Mijn. */
 export function WhatsNewRow() {
   return (
-    <Link to="/wat-is-er-nieuw" className="account-row">
-      <Sparkles {...iconProps} size={24} />
-      <span className="account-row-text">
-        <span className="account-row-title">
+    <MenuRow
+      to="/wat-is-er-nieuw"
+      icon={Sparkles}
+      title={
+        <>
           Wat is er nieuw <NewsDot />
-        </span>{" "}
-        <span className="account-row-sub">Wat er de laatste dagen veranderd is</span>
-      </span>
-      <ChevronRight {...iconProps} size={18} />
-    </Link>
+        </>
+      }
+      sub="Wat er de laatste dagen veranderd is"
+    />
   );
 }

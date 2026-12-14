@@ -1,18 +1,31 @@
-import { Plus } from "lucide-react";
-import { useState } from "react";
+import {
+  Bell,
+  BookOpen,
+  CalendarDays,
+  ChevronLeft,
+  CircleUserRound,
+  FileDown,
+  ImagePlus,
+  Plus,
+  Scale,
+  Tags,
+} from "lucide-react";
+import { type ReactNode, useState } from "react";
+import { Link, useLocation, useParams } from "react-router";
 import { type ChapterMode, chapterColors, chapterModes } from "../../shared/schema.ts";
 import type { Chapter, Label } from "../../shared/types.ts";
+import { authClient } from "../auth/client.ts";
 import { useEditor } from "../auth/editor.tsx";
-import { AccountRow } from "../components/AccountLink.tsx";
 import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
 import { iconProps, labelIcons } from "../components/icons.ts";
 import { LabelIcon } from "../components/Labels.tsx";
+import { MenuGroup, MenuRow } from "../components/MenuRow.tsx";
 import { RecipeSkeleton } from "../components/States.tsx";
 import { Switch } from "../components/Switch.tsx";
 import { TabBar } from "../components/TabBar.tsx";
 import { ThemeSwitch } from "../components/ThemeSwitch.tsx";
 import { TopBar } from "../components/TopBar.tsx";
-import { useBook, useReloadBook } from "../data/book.tsx";
+import { type Book, useBook, useReloadBook } from "../data/book.tsx";
 import { modeOf, modeTexts } from "../lib/chapterMode.ts";
 import { useOffline } from "../offline/context.ts";
 import { useHoldUpdate } from "../offline/hold.ts";
@@ -23,6 +36,7 @@ import { ManagePhotos } from "./ManagePhotos.tsx";
 import { ManageReminders } from "./ManageReminders.tsx";
 import { ManageThemes } from "./ManageThemes.tsx";
 import { ManageUnits } from "./ManageUnits.tsx";
+import { NotFound } from "./NotFound.tsx";
 
 const colorNames: Record<(typeof chapterColors)[number], string> = {
   terracotta: "Terracotta",
@@ -47,12 +61,29 @@ async function send(method: string, path: string, body?: unknown) {
   }
 }
 
-/** Chapters, labels and units: add, rename, recolour, reorder or remove. */
-export function ManagePage() {
+type Run = (action: () => Promise<void>, done: string) => Promise<void>;
+
+interface ManageContext {
+  book: Book;
+  online: boolean;
+  run: Run;
+}
+
+/** Signed-in frame for Mijn and its pages: login when needed, the save message and the tab bar. */
+function ManageFrame({
+  title,
+  back,
+  children,
+}: {
+  title: string;
+  back: boolean;
+  children: (context: ManageContext) => ReactNode;
+}) {
   const book = useBook();
-  const { status, requestEdit, firstName } = useEditor();
+  const { status, requestEdit } = useEditor();
   const reload = useReloadBook();
   const { online } = useOffline();
+  const { pathname } = useLocation();
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
 
   if (book.status !== "ready" || status === "unknown") {
@@ -63,7 +94,7 @@ export function ManagePage() {
       <main className="auth-page">
         <h1>Inloggen</h1>
         <p>Alleen nodig om te bewerken.</p>
-        <button type="button" className="button primary" onClick={() => requestEdit("/beheer")}>
+        <button type="button" className="button primary" onClick={() => requestEdit(pathname)}>
           Log in
         </button>
         <ThemeSwitch />
@@ -71,7 +102,7 @@ export function ManagePage() {
     );
   }
 
-  const run = async (action: () => Promise<void>, done: string) => {
+  const run: Run = async (action, done) => {
     setMessage(null);
     try {
       await action();
@@ -89,11 +120,14 @@ export function ManagePage() {
     <div className="page">
       <TopBar />
       <OfflineBanner />
-      <main className="manage">
-        <h1>{firstName ?? "Mijn"}</h1>
-        <ThemeSwitch />
-        <AccountRow />
-        <WhatsNewRow />
+      <main className={back ? "manage manage-sub" : "manage mijn"}>
+        {back && (
+          <Link to="/beheer" className="back-link" aria-label="Terug naar Mijn">
+            <ChevronLeft {...iconProps} size={18} />
+            Mijn
+          </Link>
+        )}
+        <h1>{title}</h1>
         {message && (
           <p
             role={message.error ? "alert" : "status"}
@@ -102,71 +136,197 @@ export function ManagePage() {
             {message.text}
           </p>
         )}
-
-        <ManageReminders online={online} />
-
-        <section aria-labelledby="manage-chapters">
-          <h2 id="manage-chapters">Hoofdstukken</h2>
-          <ul className="manage-list">
-            {book.chapters.map((chapter) => (
-              <ChapterRow
-                key={chapter.slug}
-                chapter={chapter}
-                online={online}
-                onSave={(body) =>
-                  run(
-                    () => send("PUT", `/api/edit/chapters/${chapter.slug}`, body),
-                    "Hoofdstuk bewaard.",
-                  )
-                }
-                onDelete={() =>
-                  run(
-                    () => send("DELETE", `/api/edit/chapters/${chapter.slug}`),
-                    "Hoofdstuk verwijderd.",
-                  )
-                }
-              />
-            ))}
-          </ul>
-          <NewChapter
-            online={online}
-            onAdd={(body) =>
-              run(() => send("POST", "/api/edit/chapters", body), "Hoofdstuk toegevoegd.")
-            }
-          />
-        </section>
-
-        <section aria-labelledby="manage-labels">
-          <h2 id="manage-labels">Labels</h2>
-          <ul className="manage-list">
-            {book.labels.map((label) => (
-              <LabelRow
-                key={label.slug}
-                label={label}
-                online={online}
-                onSave={(body) =>
-                  run(() => send("PUT", `/api/edit/labels/${label.slug}`, body), "Label bewaard.")
-                }
-                onDelete={() =>
-                  run(() => send("DELETE", `/api/edit/labels/${label.slug}`), "Label verwijderd.")
-                }
-              />
-            ))}
-          </ul>
-          <NewLabel
-            online={online}
-            onAdd={(body) => run(() => send("POST", "/api/edit/labels", body), "Label toegevoegd.")}
-          />
-        </section>
-
-        <ManageUnits units={book.units} online={online} send={send} run={run} />
-
-        <ManageThemes online={online} send={send} run={run} />
-        <ManagePhotos recipes={book.recipes} online={online} />
-        <VersionLine />
+        {children({ book, online, run })}
       </main>
       <TabBar />
     </div>
+  );
+}
+
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** Mijn: a short menu in sections; the longer settings open on their own page. */
+export function ManagePage() {
+  const { firstName } = useEditor();
+  const session = authClient.useSession();
+  return (
+    <ManageFrame title={firstName ?? "Mijn"} back={false}>
+      {({ book }) => {
+        const withoutPhoto = book.recipes.filter((recipe) => !recipe.photoKey).length;
+        return (
+          <>
+            <MenuGroup title="Account">
+              <MenuRow
+                to="/account"
+                icon={CircleUserRound}
+                title={session.data?.user.email ?? "Account"}
+                sub="Naam, passkeys en uitloggen"
+              />
+            </MenuGroup>
+            <MenuGroup title="Meldingen">
+              <MenuRow
+                to="/beheer/meldingen"
+                icon={Bell}
+                title="Vriezerherinnering"
+                sub="Op dit apparaat"
+              />
+            </MenuGroup>
+            <ThemeSwitch />
+            <MenuGroup title="Receptenboek">
+              <MenuRow
+                to="/beheer/hoofdstukken"
+                icon={BookOpen}
+                title="Hoofdstukken"
+                sub={count(book.chapters.length, "hoofdstuk", "hoofdstukken")}
+              />
+              <MenuRow
+                to="/beheer/labels"
+                icon={Tags}
+                title="Labels"
+                sub={count(book.labels.length, "label", "labels")}
+              />
+              <MenuRow
+                to="/beheer/eenheden"
+                icon={Scale}
+                title="Eenheden"
+                sub={count(book.units.length, "eenheid", "eenheden")}
+              />
+              <MenuRow
+                to="/beheer/dagthemas"
+                icon={CalendarDays}
+                title="Dagthema's"
+                sub="Een hint per dag in het weekmenu"
+              />
+              <MenuRow
+                to="/beheer/fotos"
+                icon={ImagePlus}
+                title="Foto's"
+                sub={
+                  withoutPhoto === 0
+                    ? "Alle recepten hebben een foto"
+                    : `Nog ${count(withoutPhoto, "recept", "recepten")} zonder foto`
+                }
+              />
+              <MenuRow
+                to="/boek"
+                icon={FileDown}
+                title="Receptenboek als PDF"
+                sub="Het hele boek, om te printen of te bewaren"
+              />
+            </MenuGroup>
+            <MenuGroup title="Over de app">
+              <WhatsNewRow />
+              <li>
+                <VersionLine />
+              </li>
+            </MenuGroup>
+          </>
+        );
+      }}
+    </ManageFrame>
+  );
+}
+
+const sections: Record<string, { title: string; render: (context: ManageContext) => ReactNode }> = {
+  meldingen: {
+    title: "Meldingen",
+    render: ({ online }) => <ManageReminders online={online} />,
+  },
+  hoofdstukken: {
+    title: "Hoofdstukken",
+    render: ({ book, online, run }) => (
+      <Chapters chapters={book.chapters} online={online} run={run} />
+    ),
+  },
+  labels: {
+    title: "Labels",
+    render: ({ book, online, run }) => <Labels labels={book.labels} online={online} run={run} />,
+  },
+  eenheden: {
+    title: "Eenheden",
+    render: ({ book, online, run }) => (
+      <ManageUnits units={book.units} online={online} send={send} run={run} />
+    ),
+  },
+  dagthemas: {
+    title: "Dagthema's",
+    render: ({ online, run }) => <ManageThemes online={online} send={send} run={run} />,
+  },
+  fotos: {
+    title: "Foto's",
+    render: ({ book, online }) => <ManagePhotos recipes={book.recipes} online={online} />,
+  },
+};
+
+/** One section of Mijn on its own page, such as /beheer/hoofdstukken. */
+export function ManageSectionPage() {
+  const { section = "" } = useParams();
+  const page = Object.hasOwn(sections, section) ? sections[section] : undefined;
+  if (!page) return <NotFound />;
+  return (
+    <ManageFrame title={page.title} back>
+      {page.render}
+    </ManageFrame>
+  );
+}
+
+function Chapters({ chapters, online, run }: { chapters: Chapter[]; online: boolean; run: Run }) {
+  return (
+    <section aria-label="Hoofdstukken">
+      <ul className="manage-list">
+        {chapters.map((chapter) => (
+          <ChapterRow
+            key={chapter.slug}
+            chapter={chapter}
+            online={online}
+            onSave={(body) =>
+              run(
+                () => send("PUT", `/api/edit/chapters/${chapter.slug}`, body),
+                "Hoofdstuk bewaard.",
+              )
+            }
+            onDelete={() =>
+              run(
+                () => send("DELETE", `/api/edit/chapters/${chapter.slug}`),
+                "Hoofdstuk verwijderd.",
+              )
+            }
+          />
+        ))}
+      </ul>
+      <NewChapter
+        online={online}
+        onAdd={(body) =>
+          run(() => send("POST", "/api/edit/chapters", body), "Hoofdstuk toegevoegd.")
+        }
+      />
+    </section>
+  );
+}
+
+function Labels({ labels, online, run }: { labels: Label[]; online: boolean; run: Run }) {
+  return (
+    <section aria-label="Labels">
+      <ul className="manage-list">
+        {labels.map((label) => (
+          <LabelRow
+            key={label.slug}
+            label={label}
+            online={online}
+            onSave={(body) =>
+              run(() => send("PUT", `/api/edit/labels/${label.slug}`, body), "Label bewaard.")
+            }
+            onDelete={() =>
+              run(() => send("DELETE", `/api/edit/labels/${label.slug}`), "Label verwijderd.")
+            }
+          />
+        ))}
+      </ul>
+      <NewLabel
+        online={online}
+        onAdd={(body) => run(() => send("POST", "/api/edit/labels", body), "Label toegevoegd.")}
+      />
+    </section>
   );
 }
 

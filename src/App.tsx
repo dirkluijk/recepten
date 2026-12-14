@@ -10,7 +10,7 @@ import { FreezerPage } from "./pages/FreezerPage.tsx";
 import { HistoryPage } from "./pages/HistoryPage.tsx";
 import { InspirationPage } from "./pages/InspirationPage.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
-import { ManagePage } from "./pages/ManagePage.tsx";
+import { ManagePage, ManageSectionPage } from "./pages/ManagePage.tsx";
 import { MenuPage } from "./pages/MenuPage.tsx";
 import { NotFound } from "./pages/NotFound.tsx";
 import { Overview } from "./pages/Overview.tsx";
@@ -33,6 +33,7 @@ export function App() {
         <Route path="/nieuw" element={<EditRecipePage />} />
         <Route path="/recept/:slug/bewerken" element={<EditRecipePage />} />
         <Route path="/beheer" element={<ManagePage />} />
+        <Route path="/beheer/:section" element={<ManageSectionPage />} />
         <Route path="/weekmenu" element={<MenuPage />} />
         <Route path="/weekmenu/plannen" element={<PlanPage />} />
         <Route path="/weekmenu/geschiedenis" element={<HistoryPage />} />

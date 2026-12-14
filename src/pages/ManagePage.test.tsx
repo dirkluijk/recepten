@@ -9,8 +9,61 @@ afterEach(() => {
 });
 
 describe("ManagePage", () => {
-  it("holds the update prompt only while a row or new item has unsaved input", async () => {
+  it("is a short menu with sections that lead to their own pages", async () => {
+    vi.stubGlobal("fetch", async () => new Response("{}", { status: 200 }));
+    renderApp("/beheer", undefined, { editor: "editor", firstName: "Mira" });
+
+    expect(screen.getByRole("heading", { level: 1, name: "Mira" })).toBeDefined();
+    expect(
+      screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent),
+    ).toEqual(["Account", "Meldingen", "Weergave", "Receptenboek", "Over de app"]);
+    const links = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
+    for (const href of [
+      "/account",
+      "/beheer/meldingen",
+      "/beheer/hoofdstukken",
+      "/beheer/labels",
+      "/beheer/eenheden",
+      "/beheer/dagthemas",
+      "/beheer/fotos",
+      "/boek",
+      "/wat-is-er-nieuw",
+    ]) {
+      expect(links).toContain(href);
+    }
+    expect(screen.queryByLabelText("Nieuw hoofdstuk")).toBeNull();
+    expect(screen.getByText(/^Versie /)).toBeDefined();
+  });
+
+  it("opens a section with a way back to Mijn and keeps the Mijn tab active", async () => {
     renderApp("/beheer", undefined, { editor: "editor" });
+
+    await userEvent.click(screen.getByRole("link", { name: /^Hoofdstukken/ }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Hoofdstukken" })).toBeDefined();
+    expect(screen.getByLabelText("Nieuw hoofdstuk")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Mijn" }).getAttribute("aria-current")).toBe("page");
+
+    await userEvent.click(screen.getByRole("link", { name: "Terug naar Mijn" }));
+    expect(await screen.findByRole("heading", { level: 2, name: "Receptenboek" })).toBeDefined();
+  });
+
+  it("keeps the freezer reminder under Meldingen", async () => {
+    vi.stubGlobal("fetch", async () => new Response("{}", { status: 200 }));
+    renderApp("/beheer/meldingen", undefined, { editor: "editor" });
+
+    expect(screen.getByRole("heading", { level: 1, name: "Meldingen" })).toBeDefined();
+    expect(screen.getByRole("heading", { level: 2, name: "Vriezerherinnering" })).toBeDefined();
+  });
+
+  it("shows an unknown section as not found", () => {
+    renderApp("/beheer/bestaat-niet", undefined, { editor: "editor" });
+
+    expect(screen.queryByRole("heading", { level: 1, name: "Mijn" })).toBeNull();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).not.toBe("");
+  });
+
+  it("holds the update prompt only while a row or new item has unsaved input", async () => {
+    renderApp("/beheer/hoofdstukken", undefined, { editor: "editor" });
     expect(isUpdateHeld()).toBe(false);
 
     const name = screen.getByLabelText("Naam van Desserts");
@@ -54,7 +107,7 @@ describe("ManagePage", () => {
         });
       return new Response(JSON.stringify({ slug: "x" }), { status: 200 });
     });
-    renderApp("/beheer", undefined, { editor: "editor" });
+    renderApp("/beheer/hoofdstukken", undefined, { editor: "editor" });
 
     await userEvent.type(screen.getByLabelText("Nieuw hoofdstuk"), "Bijgerechten");
     await userEvent.click(screen.getByRole("button", { name: "Hoofdstuk" }));
@@ -66,7 +119,9 @@ describe("ManagePage", () => {
     });
     expect((await screen.findByRole("status")).textContent).toBe("Hoofdstuk toegevoegd.");
 
-    const name = screen.getByLabelText("Naam van Mager");
+    await userEvent.click(screen.getByRole("link", { name: "Terug naar Mijn" }));
+    await userEvent.click(await screen.findByRole("link", { name: /^Labels/ }));
+    const name = await screen.findByLabelText("Naam van Mager");
     await userEvent.clear(name);
     await userEvent.type(name, "Licht");
     const row = name.closest("li") as HTMLElement;
@@ -89,7 +144,7 @@ describe("ManagePage", () => {
       });
       return new Response(JSON.stringify({ slug: "x" }), { status: 200 });
     });
-    renderApp("/beheer", undefined, { editor: "editor" });
+    renderApp("/beheer/hoofdstukken", undefined, { editor: "editor" });
 
     const mode = screen.getByLabelText("Modus van Desserts");
     expect((mode as HTMLSelectElement).value).toBe("bereiden");
@@ -106,7 +161,7 @@ describe("ManagePage", () => {
   });
 
   it("keeps chapters with recipes from being removed", () => {
-    renderApp("/beheer", undefined, { editor: "editor" });
+    renderApp("/beheer/hoofdstukken", undefined, { editor: "editor" });
 
     const desserts = screen.getByLabelText("Naam van Desserts").closest("li") as HTMLElement;
     const remove = [...desserts.querySelectorAll("button")].find(
@@ -132,7 +187,7 @@ describe("ManagePage", () => {
 
     it("adds a unit with its plural and kind", async () => {
       const calls = record();
-      renderApp("/beheer", undefined, { editor: "editor" });
+      renderApp("/beheer/eenheden", undefined, { editor: "editor" });
 
       await userEvent.type(screen.getByLabelText("Nieuwe eenheid"), "kopje");
       await userEvent.type(screen.getByLabelText("Meervoud van de nieuwe eenheid"), "kopjes");
@@ -149,7 +204,7 @@ describe("ManagePage", () => {
 
     it("renames a unit", async () => {
       const calls = record();
-      renderApp("/beheer", undefined, { editor: "editor" });
+      renderApp("/beheer/eenheden", undefined, { editor: "editor" });
 
       const name = screen.getByLabelText("Naam van teen");
       await userEvent.clear(name);
@@ -170,7 +225,7 @@ describe("ManagePage", () => {
 
     it("moves a unit up in the order", async () => {
       const calls = record();
-      renderApp("/beheer", undefined, { editor: "editor" });
+      renderApp("/beheer/eenheden", undefined, { editor: "editor" });
 
       await userEvent.click(screen.getByRole("button", { name: "el omhoog" }));
 
@@ -182,7 +237,7 @@ describe("ManagePage", () => {
     });
 
     it("only removes units that no recipe uses", () => {
-      renderApp("/beheer", undefined, { editor: "editor" });
+      renderApp("/beheer/eenheden", undefined, { editor: "editor" });
 
       const remove = (unit: string) =>
         within(screen.getByLabelText(`Naam van ${unit}`).closest("li") as HTMLElement).getByRole(
@@ -217,7 +272,7 @@ describe("ManagePage", () => {
         }
         return Response.json({ ok: true });
       });
-      renderApp("/beheer", undefined, { editor: "editor" });
+      renderApp("/beheer/dagthemas", undefined, { editor: "editor" });
 
       const tuesday = await screen.findByLabelText("Thema voor dinsdag");
       expect((tuesday as HTMLInputElement).value).toBe("Vergeten of makkelijk");
