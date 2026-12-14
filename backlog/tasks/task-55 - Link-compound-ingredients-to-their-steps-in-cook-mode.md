@@ -1,10 +1,10 @@
 ---
 id: TASK-55
 title: Link compound ingredients to their steps in cook mode
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-14T11:06:34Z'
-updated_date: '2026-12-14T12:14:40Z'
+updated_date: '2026-12-14T12:25:20Z'
 labels:
   - app
 dependencies: []
@@ -33,4 +33,6 @@ Step 1 (measured 2026-12-14 on the live recipes, read-only through GET /api/reci
 Step 1 and 2 of the proposal (2026-12-14): ingredientsForSteps links a step that adds 'all/other/remaining ingredients', 'the rest of the ingredients' or plain 'the ingredients' (not 'the ingredients for the ...') to every ingredient no step names, only when exactly one step of the recipe says so; with two or more it adds nothing. 'Dry/wet ingredients' does not count. Cook mode uses it. The matcher also reads irregular plurals (tomaat/tomaten, noot/noten, peer/peren without turning peren into 'per', ei/eieren), an apostrophe plural, text in brackets and a trailing 'in blik', 'uit pot', 'zonder pit' or 'uitgelekt'. On the live recipes unlinked rows go from 370 to 126 (16%), in 34 recipes instead of 75; 244 links added, none dropped, checked by hand. Step 3 waits for Dirk.
 
 Third code step (2026-12-14): 'alles' and 'de rest' (not 'de rest van de ...') count as 'the other ingredients' under the same once-per-recipe rule. A step about 'the dry ingredients' gets the unnamed ones on a fixed dry list (bloem, meel, suiker, bakpoeder, zout, cacao, maizena, havermout, kaneel, nootmuskaat, gist, baksoda, kokosrasp) and one about 'the wet ingredients' those on a wet list (melk, ei, eieren, boter, olie, water, yoghurt, room, kwark, honing, extract), by the last word or a compound's end; anything else stays unlinked. Then 'the other ingredients' gets what is left. 'The ingredients for the ...' already works through the group word and is left alone without a group. Live recipes: 126 to 79 unlinked rows (9.7%), 47 links added, none dropped.
+
+Closed (2026-12-14, Dirk's choice): end result on the live recipes 393 to 79 unlinked ingredient rows (48% to 9.7%), in 28 instead of 77 recipes. The rest is left for linking by hand in the editor (TASK-60): collective words such as 'kruiden' or 'groente' (22), only the first part of a compound named (11), recipes with several collective steps, dry or wet ingredients off the lists, or 'for the ...' without a group (16), and about 30 for spelling, synonyms, rows with several ingredients or ingredients named nowhere. Suggestions per recipe were not built.
 <!-- SECTION:NOTES:END -->
