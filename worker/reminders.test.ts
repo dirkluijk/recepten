@@ -247,14 +247,14 @@ describe("sendDueReminders", () => {
     expect((await lastSent())[0]).toMatchObject({ last_sent_key: "2026-12-14 evening" });
   });
 
-  it("sends at most 20 pushes per run and the rest the next hour", async () => {
+  it("sends at most 12 pushes per run and the rest the next hour", async () => {
     await plan("2026-12-14", "Zalm", "freezer");
-    for (let index = 0; index < 25; index++) {
+    for (let index = 0; index < 17; index++) {
       await addDevice("cron-editor", fcm(`d${String(index).padStart(2, "0")}`), "evening", 20);
     }
-    expect((await sendDueReminders(env, at("2026-12-13T19:00:00Z"))).sent).toBe(20);
+    expect((await sendDueReminders(env, at("2026-12-13T19:00:00Z"))).sent).toBe(12);
     expect((await sendDueReminders(env, at("2026-12-13T20:00:00Z"))).sent).toBe(5);
-    expect(new Set(sent).size).toBe(25);
+    expect(new Set(sent).size).toBe(17);
   });
 
   it("stamps each device as soon as its push is sent", async () => {
