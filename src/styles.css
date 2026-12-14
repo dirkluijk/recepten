@@ -2780,6 +2780,42 @@ textarea.auto-grow {
   font-size: 12pt;
 }
 
+/* A phone cannot show A4: the page keeps its look but stacks, so nothing runs off the paper. */
+@media screen and (max-width: 719px) {
+  .paper {
+    min-height: 0;
+    padding: 10mm 6mm 8mm 9mm;
+  }
+
+  .paper-title {
+    font-size: 26pt;
+    overflow-wrap: anywhere;
+  }
+
+  .paper-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+
+  .book-cover,
+  .chapter-page {
+    min-height: 120mm;
+  }
+
+  .book-cover h1 {
+    font-size: 30pt;
+  }
+
+  .chapter-page h2 {
+    font-size: 28pt;
+    overflow-wrap: anywhere;
+  }
+
+  .toc-chapter ol {
+    columns: 1;
+  }
+}
+
 @page {
   size: A4;
   margin: 14mm;
