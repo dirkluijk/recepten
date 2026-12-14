@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-14",
     items: [
       {
+        time: "12:15",
+        text: "In de kookmodus horen nu ook de ingrediënten bij een stap als die stap 'de andere ingrediënten' zegt. En tomaat of tomaten, ei of eieren: hij vindt ze allebei.",
+      },
+      {
         time: "12:13",
         text: "In de geschiedenis van een recept kun je een oudere versie terugzetten. De versie van daarvoor blijft bewaard, en een foto gaat niet mee terug.",
       },
