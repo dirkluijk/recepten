@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-14",
     items: [
       {
+        time: "10:37",
+        text: "Staat volgende week nog niet helemaal op het weekmenu, dan krijg je woensdagochtend een melding om te plannen. Dat gebeurt op elk apparaat waar de herinneringen op Mijn aanstaan.",
+      },
+      {
         time: "10:34",
         text: "'Zet op het weekmenu' opent nu meteen op volgende week. Deze week staat er met één tik naast.",
       },
