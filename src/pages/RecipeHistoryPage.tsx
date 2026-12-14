@@ -205,7 +205,7 @@ function Version({
   return (
     <li className="version" aria-labelledby={id}>
       <h2 id={id} className="version-title">
-        {outside ? "Bijgewerkt buiten de app" : kindTitle[version.kind]}
+        {version.reason ?? (outside ? "Bijgewerkt buiten de app" : kindTitle[version.kind])}
       </h2>
       <p className="version-meta">
         {when(version.createdAt)}

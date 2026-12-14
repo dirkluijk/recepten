@@ -14,6 +14,7 @@ const versions: RecipeVersion[] = [
     kind: "edit",
     createdAt: "2026-12-14T09:31:00.000Z",
     by: "Mira",
+    reason: null,
     recipe: {
       ...snapshot,
       title: "Linzencurry met kokos",
@@ -25,9 +26,17 @@ const versions: RecipeVersion[] = [
     kind: "edit",
     createdAt: "2026-12-13T18:05:00.000Z",
     by: "Sam",
+    reason: null,
     recipe: snapshot,
   },
-  { id: 1, kind: "baseline", createdAt: "2026-12-13T18:05:00.000Z", by: null, recipe: snapshot },
+  {
+    id: 1,
+    kind: "baseline",
+    createdAt: "2026-12-13T18:05:00.000Z",
+    by: null,
+    reason: null,
+    recipe: snapshot,
+  },
 ];
 
 function serve(list: RecipeVersion[] | number) {
@@ -117,6 +126,7 @@ describe("RecipeHistoryPage", () => {
       kind: "baseline",
       createdAt: "2026-12-14T10:00:00.000Z",
       by: null,
+      reason: null,
       recipe: { ...snapshot, title: "Linzencurry uit het boek" },
     };
     serve([imported, ...versions]);
@@ -129,6 +139,30 @@ describe("RecipeHistoryPage", () => {
     expect(items[0]?.textContent).toContain(
       "Titel: “Linzencurry met kokos” werd “Linzencurry uit het boek”",
     );
+  });
+
+  it("shows the reason of a change made in Beheer as its title", async () => {
+    const beheer: RecipeVersion = {
+      id: 5,
+      kind: "edit",
+      createdAt: "2026-12-14T11:00:00.000Z",
+      by: "Mira",
+      reason: "Via Beheer: label Vegan verwijderd",
+      recipe: {
+        ...snapshot,
+        title: "Linzencurry met kokos",
+        labels: [],
+        steps: [...snapshot.steps, "Serveer met rijst."],
+      },
+    };
+    serve([beheer, ...versions]);
+    renderApp("/recept/linzencurry/geschiedenis", undefined, { editor: "editor" });
+
+    const items = await screen.findAllByRole("listitem", { name: /Via Beheer|Aangepast|Zo stond/ });
+    expect(within(items[0] as HTMLElement).getByRole("heading").textContent).toBe(
+      "Via Beheer: label Vegan verwijderd",
+    );
+    expect(items[0]?.textContent).toContain("Label weg: Vegan");
   });
 
   it("says when there is no history yet", async () => {

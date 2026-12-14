@@ -81,15 +81,49 @@ export async function baselineFor(db: D1Database, recipeId: number, slug: string
     .first();
   if (known) return null;
   const recipe = await getRecipe(db, slug);
-  if (!recipe) return null;
-  // Two first edits at the same time both get here; only the first baseline lands.
+  return recipe ? baselineStatement(db, slug, toSnapshot(recipe)) : null;
+}
+
+/** A baseline that only lands when the recipe has no version yet, also when two saves race. */
+function baselineStatement(db: D1Database, slug: string, snapshot: RecipeInput) {
   return db
     .prepare(
       `INSERT INTO recipe_versions (recipe_id, slug, kind, snapshot, created_by)
        SELECT id, slug, 'baseline', ?, NULL FROM recipes
        WHERE slug = ? AND NOT EXISTS (SELECT 1 FROM recipe_versions WHERE recipe_id = recipes.id)`,
     )
-    .bind(JSON.stringify(toSnapshot(recipe)), slug);
+    .bind(JSON.stringify(snapshot), slug);
+}
+
+/**
+ * For a change made in Beheer that changes recipes (a unit renamed, a label deleted): per recipe a
+ * baseline when it has no history yet (to run before the change), and a version of the result with
+ * the reason (to run after it), all in the batch of the change itself. `change` turns a recipe into
+ * what the change makes of it.
+ */
+export async function beheerStatements(
+  db: D1Database,
+  slugs: string[],
+  change: (recipe: RecipeInput) => RecipeInput,
+  reason: string,
+  editor: string,
+): Promise<{ before: D1PreparedStatement[]; after: D1PreparedStatement[] }> {
+  const statements = { before: [] as D1PreparedStatement[], after: [] as D1PreparedStatement[] };
+  for (const slug of slugs) {
+    const recipe = await getRecipe(db, slug);
+    if (!recipe) continue;
+    const before = toSnapshot(recipe);
+    statements.before.push(baselineStatement(db, slug, before));
+    statements.after.push(
+      db
+        .prepare(
+          `INSERT INTO recipe_versions (recipe_id, slug, kind, snapshot, created_by, reason)
+           SELECT id, slug, 'edit', ?, ?, ? FROM recipes WHERE slug = ?`,
+        )
+        .bind(JSON.stringify(change(before)), editor, reason, slug),
+    );
+  }
+  return statements;
 }
 
 /** The versions of a recipe, newest first, with the editor's name as on the week menu. */
@@ -99,7 +133,7 @@ export async function listVersions(env: Env, slug: string): Promise<RecipeVersio
     .first<{ id: number }>();
   if (!recipe) throw new InputError("Dit recept bestaat niet (meer).", 404);
   const { results } = await env.DB.prepare(
-    `SELECT id, kind, snapshot, created_at, created_by FROM recipe_versions
+    `SELECT id, kind, snapshot, created_at, created_by, reason FROM recipe_versions
      WHERE recipe_id = ? ORDER BY id DESC`,
   )
     .bind(recipe.id)
@@ -109,6 +143,7 @@ export async function listVersions(env: Env, slug: string): Promise<RecipeVersio
       snapshot: string;
       created_at: string;
       created_by: string | null;
+      reason: string | null;
     }>();
   const names = new Map((await household(env)).map((member) => [member.id, member.name]));
   return results.map((row) => ({
@@ -116,6 +151,7 @@ export async function listVersions(env: Env, slug: string): Promise<RecipeVersio
     kind: row.kind,
     createdAt: row.created_at,
     by: row.created_by ? (names.get(row.created_by.toLowerCase()) ?? row.created_by) : null,
+    reason: row.reason,
     recipe: JSON.parse(row.snapshot) as RecipeInput,
   }));
 }

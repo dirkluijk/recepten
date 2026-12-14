@@ -1,6 +1,7 @@
 import type { UnitBody } from "../../shared/schema.ts";
 import type { Unit } from "../../shared/types.ts";
 import { InputError } from "./editing.ts";
+import { beheerStatements } from "./versions.ts";
 
 interface UnitRow {
   id: number;
@@ -46,7 +47,7 @@ export async function createUnit(db: D1Database, body: UnitBody): Promise<number
 }
 
 /** A new name also goes into every ingredient that uses the unit, in the same batch. */
-export async function updateUnit(db: D1Database, id: number, body: UnitBody) {
+export async function updateUnit(db: D1Database, id: number, body: UnitBody, editor: string) {
   const existing = await db
     .prepare("SELECT name FROM units WHERE id = ?")
     .bind(id)
@@ -57,11 +58,32 @@ export async function updateUnit(db: D1Database, id: number, body: UnitBody) {
   if (await nameTaken(db, body.name, id)) {
     throw new InputError(`De eenheid ${body.name} bestaat al.`, 409);
   }
+  // A new name changes the ingredients of every recipe that uses the unit: those get a version.
+  const versions =
+    body.name === existing.name
+      ? { before: [], after: [] }
+      : await beheerStatements(
+          db,
+          await recipesWithUnit(db, existing.name),
+          (recipe) => ({
+            ...recipe,
+            ingredientGroups: recipe.ingredientGroups.map((group) => ({
+              ...group,
+              ingredients: group.ingredients.map((ingredient) =>
+                ingredient.unit === existing.name ? { ...ingredient, unit: body.name } : ingredient,
+              ),
+            })),
+          }),
+          `Via Beheer: eenheid ${existing.name} heet nu ${body.name}`,
+          editor,
+        );
   await db.batch([
+    ...versions.before,
     db
       .prepare("UPDATE units SET name = ?, plural = ?, kind = ? WHERE id = ?")
       .bind(body.name, body.plural, body.kind, id),
     db.prepare("UPDATE ingredients SET unit = ? WHERE unit = ?").bind(body.name, existing.name),
+    ...versions.after,
   ]);
 }
 
@@ -122,4 +144,15 @@ export async function checkUnits(db: D1Database, used: (string | null)[]) {
   if (unknown.length > 0) {
     throw new InputError(`Onbekende eenheid: ${unknown.join(", ")}. Voeg die toe in Beheer.`);
   }
+}
+
+async function recipesWithUnit(db: D1Database, unit: string): Promise<string[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT DISTINCT r.slug FROM recipes r JOIN ingredient_groups g ON g.recipe_id = r.id
+       JOIN ingredients i ON i.group_id = g.id WHERE i.unit = ? ORDER BY r.slug`,
+    )
+    .bind(unit)
+    .all<{ slug: string }>();
+  return results.map((row) => row.slug);
 }

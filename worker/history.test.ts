@@ -334,3 +334,92 @@ describe("restoring a version", () => {
     ).toBe(403);
   });
 });
+
+describe("changes made in Beheer", () => {
+  const withReason = async (slug: string) => {
+    const { results } = await env.DB.prepare(
+      `SELECT v.kind, v.created_by, v.reason, v.snapshot FROM recipe_versions v
+       JOIN recipes r ON r.id = v.recipe_id WHERE r.slug = ? ORDER BY v.id`,
+    )
+      .bind(slug)
+      .all<{ kind: string; created_by: string | null; reason: string | null; snapshot: string }>();
+    return results.map((row) => ({
+      kind: row.kind,
+      by: row.created_by,
+      reason: row.reason,
+      recipe: JSON.parse(row.snapshot) as RecipeInput,
+    }));
+  };
+
+  it("saves a version with a reason for every recipe that uses a renamed unit", async () => {
+    const unit = await env.DB.prepare(
+      "SELECT id, plural, kind FROM units WHERE name = 'el'",
+    ).first<{
+      id: number;
+      plural: string;
+      kind: string;
+    }>();
+    const rename = (name: string) =>
+      call("PUT", `/api/edit/units/${unit?.id}`, { name, plural: unit?.plural, kind: unit?.kind });
+    try {
+      expect((await rename("eetlepel")).status).toBe(200);
+
+      const list = await withReason("linzencurry");
+      expect(list.map(({ kind, by, reason }) => [kind, by, reason])).toEqual([
+        ["baseline", null, null],
+        ["edit", "editor@example.test", "Via Beheer: eenheid el heet nu eetlepel"],
+      ]);
+      const units = (version: (typeof list)[number] | undefined) =>
+        version?.recipe.ingredientGroups.flatMap((group) => group.ingredients.map((i) => i.unit));
+      expect(units(list[0])).toContain("el");
+      expect(units(list[1])).toContain("eetlepel");
+      expect(units(list[1])).not.toContain("el");
+      expect((await withReason("gemberlimonade")).length).toBe(0);
+    } finally {
+      await rename("el");
+    }
+  });
+
+  it("saves a version with a reason for every recipe that had a deleted label", async () => {
+    await env.DB.prepare(
+      "INSERT INTO labels (slug, name, icon, position) VALUES ('test-label', 'Testlabel', 'leaf', 99)",
+    ).run();
+    await env.DB.prepare(
+      `INSERT INTO recipe_labels (recipe_id, label_id, possible)
+       SELECT r.id, l.id, 0 FROM recipes r, labels l WHERE r.slug = 'linzencurry' AND l.slug = 'test-label'`,
+    ).run();
+    await call("PUT", "/api/edit/recipes/linzencurry", {
+      ...draft,
+      chapter: "hoofdgerechten",
+      labels: [{ slug: "test-label", possible: false }],
+    });
+
+    expect((await call("DELETE", "/api/edit/labels/test-label")).status).toBe(204);
+
+    const list = await withReason("linzencurry");
+    expect(list.map(({ kind, reason }) => [kind, reason])).toEqual([
+      ["baseline", null],
+      ["edit", null],
+      ["edit", "Via Beheer: label Testlabel verwijderd"],
+    ]);
+    expect(list[1]?.recipe.labels).toEqual([{ slug: "test-label", possible: false }]);
+    expect(list[2]?.recipe.labels).toEqual([]);
+  });
+
+  it("shows the reason in the list of versions", async () => {
+    await env.DB.prepare(
+      "INSERT INTO labels (slug, name, icon, position) VALUES ('test-label-2', 'Weg', 'leaf', 98)",
+    ).run();
+    await call("PUT", "/api/edit/recipes/linzencurry", {
+      ...draft,
+      chapter: "hoofdgerechten",
+      labels: [{ slug: "test-label-2", possible: false }],
+    });
+    await call("DELETE", "/api/edit/labels/test-label-2");
+
+    const list = (await (await call("GET", "/api/edit/recipes/linzencurry/versions")).json()) as {
+      reason: string | null;
+    }[];
+    expect(list[0]?.reason).toBe("Via Beheer: label Weg verwijderd");
+  });
+});

@@ -373,7 +373,7 @@ app.put("/edit/labels/:slug", async (c) => {
 });
 
 app.delete("/edit/labels/:slug", async (c) => {
-  await deleteLabel(c.env.DB, c.req.param("slug"));
+  await deleteLabel(c.env.DB, c.req.param("slug"), c.get("editor").email);
   return c.body(null, 204);
 });
 
@@ -389,7 +389,7 @@ app.put("/edit/units/order", async (c) => {
 
 app.put("/edit/units/:id{[0-9]+}", async (c) => {
   const id = Number(c.req.param("id"));
-  await updateUnit(c.env.DB, id, await parse(c.req.raw, unitBody));
+  await updateUnit(c.env.DB, id, await parse(c.req.raw, unitBody), c.get("editor").email);
   return c.json({ id });
 });
 

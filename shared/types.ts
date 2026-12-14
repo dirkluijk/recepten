@@ -157,5 +157,7 @@ export interface RecipeVersion {
   createdAt: string;
   /** The editor's name; null for a baseline. */
   by: string | null;
+  /** Why it was saved when it was not an edit of the recipe, such as a unit renamed in Beheer. */
+  reason: string | null;
   recipe: RecipeInput;
 }

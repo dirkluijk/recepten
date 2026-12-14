@@ -1,7 +1,7 @@
 import type { ChapterBody, LabelBody, RecipeBody } from "../../shared/schema.ts";
 import { childStatements, insertRecipe } from "./recipes.ts";
 import { checkUnits } from "./units.ts";
-import { baselineFor, snapshotOfBody, versionStatement } from "./versions.ts";
+import { baselineFor, beheerStatements, snapshotOfBody, versionStatement } from "./versions.ts";
 
 /** A problem with the input that the editor can show next to the form. */
 export class InputError extends Error {
@@ -226,9 +226,32 @@ export async function updateLabel(db: D1Database, slug: string, body: LabelBody)
 }
 
 /** Removes the label and with it the label from every recipe. */
-export async function deleteLabel(db: D1Database, slug: string) {
-  const result = await db.prepare("DELETE FROM labels WHERE slug = ?").bind(slug).run();
-  if (result.meta.changes === 0) {
+/** Deleting a label takes it off its recipes; each of them gets a version with the reason. */
+export async function deleteLabel(db: D1Database, slug: string, editor: string) {
+  const label = await db
+    .prepare("SELECT name FROM labels WHERE slug = ?")
+    .bind(slug)
+    .first<{ name: string }>();
+  if (!label) {
     throw new InputError("Dit label bestaat niet (meer).", 404);
   }
+  const { results } = await db
+    .prepare(
+      `SELECT r.slug FROM recipes r JOIN recipe_labels rl ON rl.recipe_id = r.id
+       JOIN labels l ON l.id = rl.label_id WHERE l.slug = ? ORDER BY r.slug`,
+    )
+    .bind(slug)
+    .all<{ slug: string }>();
+  const versions = await beheerStatements(
+    db,
+    results.map((row) => row.slug),
+    (recipe) => ({ ...recipe, labels: recipe.labels.filter((other) => other.slug !== slug) }),
+    `Via Beheer: label ${label.name} verwijderd`,
+    editor,
+  );
+  await db.batch([
+    ...versions.before,
+    db.prepare("DELETE FROM labels WHERE slug = ?").bind(slug),
+    ...versions.after,
+  ]);
 }
