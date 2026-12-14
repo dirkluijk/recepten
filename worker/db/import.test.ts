@@ -77,6 +77,7 @@ describe("parseRecipeInputs", () => {
 
 describe("importStatements", () => {
   beforeEach(async () => {
+    await env.DB.exec("DELETE FROM recipe_versions");
     await env.DB.exec("DELETE FROM recipes");
     for (const fixture of fixtureRecipes) {
       await insertRecipe(env.DB, fixture);
@@ -121,5 +122,48 @@ describe("importStatements", () => {
       .bind(recipe.slug)
       .all<{ n: number }>();
     expect(results[0]?.n).toBe(4);
+  });
+
+  it("links the history of a recipe that is imported again, and notes the imported state", async () => {
+    const id = (
+      await env.DB.prepare("SELECT id FROM recipes WHERE slug = 'made-in-the-app'").first<{
+        id: number;
+      }>()
+    )?.id;
+    await env.DB.prepare(
+      "INSERT INTO recipe_versions (recipe_id, slug, kind, snapshot, created_by) VALUES (?, 'made-in-the-app', 'edit', '{}', 'editor@example.test')",
+    )
+      .bind(id)
+      .run();
+    const again = { ...recipe, slug: "made-in-the-app", title: "Opnieuw geïmporteerd" };
+
+    const statements = await importStatements([again], { replace: [] });
+    await run(statements);
+    await run(statements);
+
+    const newId = (
+      await env.DB.prepare("SELECT id FROM recipes WHERE slug = 'made-in-the-app'").first<{
+        id: number;
+      }>()
+    )?.id;
+    const { results } = await env.DB.prepare(
+      "SELECT recipe_id, kind, created_by, snapshot FROM recipe_versions WHERE slug = 'made-in-the-app' ORDER BY id",
+    ).all<{ recipe_id: number; kind: string; created_by: string | null; snapshot: string }>();
+    expect(results.map((row) => [row.recipe_id, row.kind, row.created_by])).toEqual([
+      [newId, "edit", "editor@example.test"],
+      [newId, "baseline", null],
+    ]);
+    expect(JSON.parse(results[1]?.snapshot ?? "{}")).toMatchObject({
+      title: "Opnieuw geïmporteerd",
+    });
+  });
+
+  it("adds no history to a recipe that never had any", async () => {
+    await run(await importStatements([recipe], { replace: [] }));
+
+    const row = await env.DB.prepare("SELECT count(*) AS n FROM recipe_versions WHERE slug = ?")
+      .bind(recipe.slug)
+      .first<{ n: number }>();
+    expect(row?.n).toBe(0);
   });
 });

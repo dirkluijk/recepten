@@ -200,16 +200,18 @@ function Version({
 }) {
   const id = `version-${version.id}`;
   const changes = before ? describeChanges(before.recipe, version.recipe, names) : [];
+  // A baseline after other versions: the recipe changed outside the app, for example by an import.
+  const outside = version.kind === "baseline" && before !== undefined;
   return (
     <li className="version" aria-labelledby={id}>
       <h2 id={id} className="version-title">
-        {kindTitle[version.kind]}
+        {outside ? "Bijgewerkt buiten de app" : kindTitle[version.kind]}
       </h2>
       <p className="version-meta">
         {when(version.createdAt)}
         {version.by && ` · ${version.by}`}
       </p>
-      {version.kind === "baseline" ? (
+      {version.kind === "baseline" && !outside ? (
         <p className="version-note">Zo stond het recept er voor de eerste wijziging.</p>
       ) : version.kind === "create" || !before ? (
         <p className="version-note">Het recept is gemaakt.</p>

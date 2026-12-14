@@ -111,6 +111,26 @@ describe("RecipeHistoryPage", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("past niet meer");
   });
 
+  it("shows a later baseline, such as an import, as a change from outside the app", async () => {
+    const imported: RecipeVersion = {
+      id: 4,
+      kind: "baseline",
+      createdAt: "2026-12-14T10:00:00.000Z",
+      by: null,
+      recipe: { ...snapshot, title: "Linzencurry uit het boek" },
+    };
+    serve([imported, ...versions]);
+    renderApp("/recept/linzencurry/geschiedenis", undefined, { editor: "editor" });
+
+    const items = await screen.findAllByRole("listitem", { name: /Bijgewerkt|Aangepast|Zo stond/ });
+    expect(within(items[0] as HTMLElement).getByRole("heading").textContent).toBe(
+      "Bijgewerkt buiten de app",
+    );
+    expect(items[0]?.textContent).toContain(
+      "Titel: “Linzencurry met kokos” werd “Linzencurry uit het boek”",
+    );
+  });
+
   it("says when there is no history yet", async () => {
     serve([]);
     renderApp("/recept/linzencurry/geschiedenis", undefined, { editor: "editor" });

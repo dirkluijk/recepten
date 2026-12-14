@@ -4,7 +4,7 @@ title: Recipe version history
 status: Done
 assignee: []
 created_date: '2026-12-13T21:12:43Z'
-updated_date: '2026-12-14T11:11:57Z'
+updated_date: '2026-12-14T11:20:42Z'
 labels:
   - shaping
   - editing
@@ -31,6 +31,7 @@ Touches: a D1 migration (the next number after the latest), editor-only worker e
 - [x] #5 Restoring a version asks for confirmation and saves a new version
 - [x] #6 Only editors can read or use the history; nothing of it reaches the public routes
 - [x] #7 All versions are kept, without retention
+- [x] #8 Deleting a recipe keeps its versions (recipe_id becomes null, the slug stays); importing a recipe with the same slug again links them to the new recipe and adds the imported state as a version ('Bijgewerkt buiten de app'); documented in docs/development.md
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -56,4 +57,6 @@ Follow-up on Nora's review of slice B (fixed): steps are compared with a longest
 Slice C: POST /api/edit/recipes/:slug/versions/:id/restore (editor session, Origin and host checks of /api/edit) puts a version back through updateRecipe with kind 'restore', in the same batch as its new version, so the state before the restore stays in the history. The photo is not restored: the recipe keeps its current photo. A version of another recipe, or one that does not exist, gives 404; a version that no longer fits gives 400: a chapter, label or unit that is gone gives the message of the normal save check (for example 'Onbekend hoofdstuk: …'), a snapshot that fails the schema gives 'Deze versie past niet meer bij het receptenboek en kan niet terug.' On the history screen every version except the newest has 'Zet deze versie terug'; a confirmation says the current version stays and the photo does not come back; afterwards the list and the book reload and a toast says 'Teruggezet'.
 
 Open from Nora's review of slice C (suggestion): the restore button has no busy state, so a second restore can start while the first runs; harmless, but it saves an extra version.
+
+Follow-up after Dirk's decision on deleted recipes: no cascade (already since slice A: recipe_id ON DELETE SET NULL, slug in the row). importStatements now relinks the versions of a re-imported slug to the new row and, for a recipe that has a history, adds the imported state as a 'baseline' version (once, also when the same import runs twice); the history screen shows a baseline that is not the oldest as 'Bijgewerkt buiten de app' with its changes. A new recipe made in the app with the slug of a deleted one does not get the old history: only the import relinks.
 <!-- SECTION:NOTES:END -->
