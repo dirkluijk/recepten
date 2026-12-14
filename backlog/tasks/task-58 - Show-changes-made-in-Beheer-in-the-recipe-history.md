@@ -4,7 +4,7 @@ title: Show changes made in Beheer in the recipe history
 status: Done
 assignee: []
 created_date: '2026-12-14T11:30:59Z'
-updated_date: '2026-12-14T11:36:07Z'
+updated_date: '2026-12-14T12:14:20Z'
 labels:
   - editing
 dependencies: []
@@ -34,4 +34,6 @@ Migration 0019 adds recipe_versions.reason. Renaming a unit (only when the name 
 After Nora's review (blocker): beheerStatements read every affected recipe with getRecipe (two D1 queries each), which would pass the 50 queries per request of Workers Free when a label is on half the book. It now reads all recipes in one batch (listRecipes) and filters; deleting a label or renaming a unit is a fixed number of queries (about five), however many recipes it touches. The test environment does not enforce the limit, so no test checks the count. Open (suggestion): the snapshot is read before the batch, so an edit of the same recipe landing in between makes the Beheer version the newest with older content; unlikely.
 
 Nora's re-review: ready. Not measured: whether reading the whole book (listRecipes, 91 recipes) for a Beheer change stays within the 10 ms CPU of Workers Free.
+
+Query count is now tested: with 60 recipes, deleting a label costs at most 6 D1 calls and renaming a unit at most 7, counted with a proxy around the database (first, all, run, raw and batch each count as one). With the earlier getRecipe-per-recipe version both tests fail.
 <!-- SECTION:NOTES:END -->

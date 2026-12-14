@@ -4,7 +4,9 @@ import { fixtureRecipes } from "../fixtures/recipes.ts";
 import type { RecipeBody } from "../shared/schema.ts";
 import type { RecipeInput } from "../shared/types.ts";
 import { hashInviteCode } from "./auth/invite-code.ts";
+import { deleteLabel } from "./db/editing.ts";
 import { insertRecipe } from "./db/recipes.ts";
+import { updateUnit } from "./db/units.ts";
 import { baselineFor } from "./db/versions.ts";
 
 const base = "http://localhost:5173";
@@ -421,5 +423,98 @@ describe("changes made in Beheer", () => {
       reason: string | null;
     }[];
     expect(list[0]?.reason).toBe("Via Beheer: label Weg verwijderd");
+  });
+});
+
+/** Counts the calls that each cost one D1 query in production: first, all, run and batch. */
+function countingDb(db: D1Database) {
+  let queries = 0;
+  const statement = (inner: D1PreparedStatement): D1PreparedStatement =>
+    new Proxy(inner, {
+      get(target, key, receiver) {
+        if (key === "bind") {
+          return (...values: unknown[]) => statement(target.bind(...values));
+        }
+        if (key === "first" || key === "all" || key === "run" || key === "raw") {
+          return (...args: unknown[]) => {
+            queries++;
+            return (target[key] as (...a: unknown[]) => unknown).apply(target, args);
+          };
+        }
+        return Reflect.get(target, key, receiver);
+      },
+    });
+  const counted = new Proxy(db, {
+    get(target, key) {
+      if (key === "prepare") return (sql: string) => statement(target.prepare(sql));
+      if (key === "batch") {
+        return (statements: D1PreparedStatement[]) => {
+          queries++;
+          return target.batch(statements);
+        };
+      }
+      return Reflect.get(target, key);
+    },
+  });
+  return { db: counted, queries: () => queries };
+}
+
+describe("Beheer changes on many recipes", () => {
+  // Workers Free allows 50 D1 queries per request; the cost may not grow with the number of recipes.
+  async function sixtyRecipes() {
+    const base = fixtureRecipes.find((recipe) => recipe.slug === "linzencurry");
+    if (!base) throw new Error("fixture missing");
+    await env.DB.prepare(
+      "INSERT INTO labels (slug, name, icon, position) VALUES ('veel', 'Veel', 'leaf', 97)",
+    ).run();
+    for (let index = 0; index < 60; index++) {
+      await insertRecipe(env.DB, {
+        ...base,
+        slug: `veel-${index}`,
+        title: `Veel ${index}`,
+        labels: [{ slug: "veel", possible: false }],
+      });
+    }
+  }
+
+  it("deletes a label on 60 recipes in a few queries", async () => {
+    await sixtyRecipes();
+    const counting = countingDb(env.DB);
+
+    await deleteLabel(counting.db, "veel", "editor@example.test");
+
+    expect(counting.queries()).toBeLessThanOrEqual(6);
+    const row = await env.DB.prepare(
+      "SELECT count(*) AS n FROM recipe_versions WHERE slug LIKE 'veel-%' AND reason IS NOT NULL",
+    ).first<{ n: number }>();
+    expect(row?.n).toBe(60);
+  });
+
+  it("renames a unit on 60 recipes in a few queries", async () => {
+    await sixtyRecipes();
+    const unit = await env.DB.prepare(
+      "SELECT id, plural, kind FROM units WHERE name = 'el'",
+    ).first<{
+      id: number;
+      plural: string;
+      kind: "gewicht" | "volume" | "stuk";
+    }>();
+    const counting = countingDb(env.DB);
+    try {
+      await updateUnit(
+        counting.db,
+        unit?.id ?? 0,
+        { name: "eetlepel", plural: unit?.plural ?? "", kind: unit?.kind ?? "volume" },
+        "editor@example.test",
+      );
+      expect(counting.queries()).toBeLessThanOrEqual(7);
+    } finally {
+      await updateUnit(
+        env.DB,
+        unit?.id ?? 0,
+        { name: "el", plural: unit?.plural ?? "", kind: unit?.kind ?? "volume" },
+        "editor@example.test",
+      );
+    }
   });
 });
