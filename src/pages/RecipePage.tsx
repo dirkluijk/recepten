@@ -1,7 +1,8 @@
-import { ChevronLeft, Minus, Plus, Printer, Share } from "lucide-react";
+import { ChevronLeft, History, Minus, Plus, Printer, Share } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import type { Ingredient, Recipe, Servings, Unit } from "../../shared/types.ts";
+import { useEditor } from "../auth/editor.tsx";
 import { Country } from "../components/Country.tsx";
 import { EditRecipeButton, SavedToast } from "../components/EditButtons.tsx";
 import { iconProps } from "../components/icons.ts";
@@ -24,6 +25,18 @@ import { PrintButton } from "../print/PrintButton.tsx";
 import { PrintRecipe } from "../print/PrintRecipe.tsx";
 import { usePrinting } from "../print/usePrinting.ts";
 import { NotFound } from "./NotFound.tsx";
+
+/** For editors: the versions of this recipe. */
+function HistoryLink({ slug }: { slug: string }) {
+  const { status } = useEditor();
+  if (status !== "editor") return null;
+  return (
+    <Link to={`/recept/${slug}/geschiedenis`} className="text-button recipe-history-link">
+      <History {...iconProps} size={16} />
+      Geschiedenis
+    </Link>
+  );
+}
 
 export function RecipePage() {
   const state = useBook();
@@ -141,6 +154,7 @@ function RecipeContent({ recipe, book }: { recipe: Recipe; book: Book }) {
             {recipe.countryCode && <Country code={recipe.countryCode} />}
             <RecipeLabels labels={recipe.labels} all={book.labels} />
             <RecipeMenu recipe={recipe} />
+            <HistoryLink slug={recipe.slug} />
             <div className="recipe-actions">
               <Link
                 to={`/recept/${recipe.slug}/koken${target ? `?p=${target}` : ""}`}

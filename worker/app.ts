@@ -67,6 +67,7 @@ import {
 import { deleteDevice, deleteDeviceById, findDevice, saveDevice } from "./db/push.ts";
 import { getRecipe, listChapters, listLabels, listRecipes } from "./db/recipes.ts";
 import { createUnit, deleteUnit, listUnits, reorderUnits, updateUnit } from "./db/units.ts";
+import { listVersions } from "./db/versions.ts";
 import { isAllowedHost } from "./host.ts";
 import { bookPdf, recipePdf } from "./pdf.ts";
 import { removePhoto, servePhoto, storePhoto } from "./photos.ts";
@@ -409,6 +410,12 @@ app.put("/edit/recipes/:slug/photo", async (c) => {
   const bytes = new Uint8Array(await c.req.arrayBuffer());
   const photoKey = await storePhoto(c.env, c.req.param("slug"), bytes, "upload");
   return c.json({ photoKey, photoSource: "upload" });
+});
+
+app.get("/edit/recipes/:slug/versions", async (c) => {
+  const versions = await listVersions(c.env, c.req.param("slug"));
+  c.header("cache-control", "private, no-store");
+  return c.json(versions);
 });
 
 app.get("/edit/ai/usage", async (c) => c.json(await aiUsage(c.env.DB)));

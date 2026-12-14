@@ -15,6 +15,7 @@ import { MenuPage } from "./pages/MenuPage.tsx";
 import { NotFound } from "./pages/NotFound.tsx";
 import { Overview } from "./pages/Overview.tsx";
 import { PlanPage } from "./pages/PlanPage.tsx";
+import { RecipeHistoryPage } from "./pages/RecipeHistoryPage.tsx";
 import { RecipePage } from "./pages/RecipePage.tsx";
 import { WelcomePage } from "./pages/WelcomePage.tsx";
 import { WhatsNewPage } from "./whatsnew/WhatsNew.tsx";
@@ -32,6 +33,7 @@ export function App() {
         <Route path="/recept/:slug/koken" element={<CookPage />} />
         <Route path="/nieuw" element={<EditRecipePage />} />
         <Route path="/recept/:slug/bewerken" element={<EditRecipePage />} />
+        <Route path="/recept/:slug/geschiedenis" element={<RecipeHistoryPage />} />
         <Route path="/beheer" element={<ManagePage />} />
         <Route path="/beheer/:section" element={<ManageSectionPage />} />
         <Route path="/weekmenu" element={<MenuPage />} />

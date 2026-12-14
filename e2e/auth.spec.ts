@@ -257,6 +257,16 @@ test("an editor creates, changes and deletes a recipe", async ({ page, context, 
   await expect(page).toHaveURL(/\/recept\/e2e-stoofpot$/);
   await expect(page.getByRole("heading", { level: 1, name: "E2E stoofpot van oma" })).toBeVisible();
 
+  // TASK-46: the history shows both saves, newest first, with what changed.
+  await page.getByRole("link", { name: "Geschiedenis" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Geschiedenis" })).toBeVisible();
+  const versions = page.locator(".version");
+  await expect(versions).toHaveCount(2);
+  await expect(versions.first()).toContainText("Aangepast");
+  await expect(versions.first()).toContainText("Titel: “E2E stoofpot” werd “E2E stoofpot van oma”");
+  await expect(versions.last()).toContainText("Aangemaakt");
+  await page.goto("/recept/e2e-stoofpot");
+
   await page.getByRole("banner").getByRole("button", { name: "Bewerken" }).click();
   await page.getByRole("button", { name: "Recept verwijderen" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Verwijder" }).click();

@@ -1,5 +1,7 @@
 import type { RecipeBody } from "../../shared/schema.ts";
-import type { Recipe, RecipeInput } from "../../shared/types.ts";
+import type { Recipe, RecipeInput, RecipeVersion } from "../../shared/types.ts";
+import { InputError } from "./editing.ts";
+import { household } from "./menu.ts";
 import { getRecipe } from "./recipes.ts";
 
 // The history of a recipe: a full snapshot per save. Only reached through /api/edit, which needs an
@@ -80,4 +82,32 @@ export async function baselineFor(db: D1Database, recipeId: number, slug: string
   if (known) return null;
   const recipe = await getRecipe(db, slug);
   return recipe ? versionStatement(db, slug, "baseline", toSnapshot(recipe), null) : null;
+}
+
+/** The versions of a recipe, newest first, with the editor's name as on the week menu. */
+export async function listVersions(env: Env, slug: string): Promise<RecipeVersion[]> {
+  const recipe = await env.DB.prepare("SELECT id FROM recipes WHERE slug = ?")
+    .bind(slug)
+    .first<{ id: number }>();
+  if (!recipe) throw new InputError("Dit recept bestaat niet (meer).", 404);
+  const { results } = await env.DB.prepare(
+    `SELECT id, kind, snapshot, created_at, created_by FROM recipe_versions
+     WHERE recipe_id = ? ORDER BY id DESC`,
+  )
+    .bind(recipe.id)
+    .all<{
+      id: number;
+      kind: VersionKind;
+      snapshot: string;
+      created_at: string;
+      created_by: string | null;
+    }>();
+  const names = new Map((await household(env)).map((member) => [member.id, member.name]));
+  return results.map((row) => ({
+    id: row.id,
+    kind: row.kind,
+    createdAt: row.created_at,
+    by: row.created_by ? (names.get(row.created_by.toLowerCase()) ?? row.created_by) : null,
+    recipe: JSON.parse(row.snapshot) as RecipeInput,
+  }));
 }

@@ -4,7 +4,7 @@ title: Recipe version history
 status: In Progress
 assignee: []
 created_date: '2026-12-13T21:12:43Z'
-updated_date: '2026-12-14T10:03:47Z'
+updated_date: '2026-12-14T10:18:00Z'
 labels:
   - shaping
   - editing
@@ -27,9 +27,9 @@ Touches: a D1 migration (the next number after the latest), editor-only worker e
 - [x] #1 Every save keeps a full JSON snapshot with the time and the editor; the first edit of an existing recipe first keeps its current state as a baseline
 - [x] #2 Import and seed create no versions; the history of an imported recipe starts at its first edit
 - [x] #3 A snapshot keeps the photo only as a reference
-- [ ] #4 Editors see the versions of a recipe (time, who) and per version what changed, in plain words, mobile first, light and dark
+- [x] #4 Editors see the versions of a recipe (time, who) and per version what changed, in plain words, mobile first, light and dark
 - [ ] #5 Restoring a version asks for confirmation and saves a new version
-- [ ] #6 Only editors can read or use the history; nothing of it reaches the public routes
+- [x] #6 Only editors can read or use the history; nothing of it reaches the public routes
 - [x] #7 All versions are kept, without retention
 <!-- AC:END -->
 
@@ -48,4 +48,6 @@ Slice A: migration 0017 adds recipe_versions (recipe_id, slug, kind baseline/cre
 Open from Nora's review (suggestion): renaming a unit or deleting a label changes recipes without a version; in slice B that would look like a change by the next editor who saves that recipe.
 
 Open from Nora's re-review (suggestion): baselineFor checks for versions before the batch, so two editors making the very first edit of a recipe at the same time can save two baselines; a NOT EXISTS guard in the baseline insert would prevent that.
+
+Slice B: GET /api/edit/recipes/:slug/versions (editor session, Origin and host checks of /api/edit, cache-control private, no-store) returns the versions newest first with the editor's name as on the week menu (the e-mail when there is no name; null for a baseline), 404 for an unknown recipe. /recept/:slug/geschiedenis (editors; visitors get the login prompt and nothing is loaded) lists them with kind, Dutch time and name, and per version the changes against the version before it in plain words (src/history/diff.ts: title, chapter, country, servings, labels, ingredients that came and went, changed/added/removed steps, tip, photo). A 'Geschiedenis' link on the recipe page shows for editors only. Checked at 390px in light and dark.
 <!-- SECTION:NOTES:END -->

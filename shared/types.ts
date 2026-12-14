@@ -148,3 +148,14 @@ export interface FreezerItem {
   /** How many are on the menu from today on (a dish without an amount counts as one). */
   plannedAmount: number;
 }
+
+/** A saved state of a recipe, in its history (editors only). */
+export interface RecipeVersion {
+  id: number;
+  /** baseline: the state before the history began; create, edit or restore: a save. */
+  kind: "baseline" | "create" | "edit" | "restore";
+  createdAt: string;
+  /** The editor's name; null for a baseline. */
+  by: string | null;
+  recipe: RecipeInput;
+}

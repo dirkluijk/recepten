@@ -205,3 +205,37 @@ describe("recipe versions", () => {
     }
   });
 });
+
+describe("reading the history", () => {
+  it("lists the versions newest first with the editor's name, for editors only", async () => {
+    await env.DB.prepare('UPDATE "user" SET name = ? WHERE email = ?')
+      .bind("Sam", "editor@example.test")
+      .run();
+    await call("PUT", "/api/edit/recipes/linzencurry", { ...draft, chapter: "hoofdgerechten" });
+
+    const response = await call("GET", "/api/edit/recipes/linzencurry/versions");
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    const list = (await response.json()) as {
+      id: number;
+      kind: string;
+      createdAt: string;
+      by: string | null;
+      recipe: RecipeInput;
+    }[];
+    expect(list.map(({ kind, by, recipe }) => [kind, by, recipe.title])).toEqual([
+      ["edit", "Sam", "Linzensoep"],
+      ["baseline", null, fixtureRecipes.find((recipe) => recipe.slug === "linzencurry")?.title],
+    ]);
+    expect(list[0]?.createdAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+
+    const anonymous = await exports.default.fetch(`${base}/api/edit/recipes/linzencurry/versions`);
+    expect(anonymous.status).toBe(401);
+    expect((await call("GET", "/api/edit/recipes/bestaat-niet/versions")).status).toBe(404);
+  });
+
+  it("is empty for a recipe that was never edited", async () => {
+    const list = await (await call("GET", "/api/edit/recipes/linzencurry/versions")).json();
+    expect(list).toEqual([]);
+  });
+});
