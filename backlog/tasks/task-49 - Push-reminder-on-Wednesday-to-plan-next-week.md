@@ -34,6 +34,6 @@ On Wednesday around 09:00 Dutch time, send a push 'Plan volgende week' to every 
 - Goes to every subscription whose user is in EDITOR_EMAILS, whatever its freezer mode or hour. Notice: 'Plan volgende week', body '<n> van 7 dagen gepland.' or 'Er staat nog niets op het weekmenu.', url /weekmenu?week=<next ISO week>, tag plan-<week>, no badge.
 - Migration 0015 adds push_subscriptions.plan_sent_week. Each device is claimed with a conditional UPDATE ... RETURNING before its push, so repeated or overlapping runs send once per week. A push service error sets the claim back to NULL so the next hour retries; 404 or 410 removes the device. Without VAPID_PRIVATE_KEY nothing runs.
 - Workers Free: one read of the devices, three for next week's menu (getWeek), then per device a claim and a push, at most 8 per run. The freezer cap went from 20 to 12 so both fit in one run of 50 subrequests.
-- The menu.test check that a menu date never shows in public recipe responses used 2026-12-14, which is today's date in recipe timestamps on 14 Dec; it now uses 2031-03-12.
+- Review suggestions, not built: lower the plan cap to 6, because a run where every push fails or is gone can reach 54 subrequests (freezer 2 + 2 x 12, plan 4 + 3 x 8); and start sendPlanReminders with .finally or its own waitUntil, so an error in the freezer run does not skip the plan push.
 - Follow-up: a setting on Mijn to turn the plan reminder off and to choose the day and time per device (not built yet).
 <!-- SECTION:NOTES:END -->
