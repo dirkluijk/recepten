@@ -1,25 +1,7 @@
-import { ChevronRight, CircleUserRound, UserRound } from "lucide-react";
+import { UserRound } from "lucide-react";
 import { Link } from "react-router";
-import { authClient } from "../auth/client.ts";
 import { useEditor } from "../auth/editor.tsx";
 import { iconProps } from "./icons.ts";
-
-/** A row at the top of /beheer that leads to the account page. */
-export function AccountRow() {
-  const session = authClient.useSession();
-  return (
-    <Link to="/account" className="account-row">
-      <CircleUserRound {...iconProps} size={24} />
-      <span className="account-row-text">
-        <span className="account-row-title">Account</span>{" "}
-        <span className="account-row-sub">
-          {session.data?.user.email ?? "Passkeys en uitloggen"}
-        </span>
-      </span>
-      <ChevronRight {...iconProps} size={18} />
-    </Link>
-  );
-}
 
 /** First letter of the signed-in editor's name, in a calm circle. */
 export function Initial({ name }: { name: string | null }) {

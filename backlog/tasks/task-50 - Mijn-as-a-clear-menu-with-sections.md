@@ -38,5 +38,5 @@ Choice: a grouped settings list in the style of iOS Settings, the same on phone 
 - Meldingen holds the freezer reminder as its own `h2` section; the coming plan reminder can be a second section on the same page and a second row under Meldingen on Mijn.
 - The account page got the same back link instead of the Mijn button at the bottom. Log out and passkeys are unchanged. No server or auth flow changes.
 - Checked at 375px (dark and light) and 1280px, signed in and out. Screenshots in the mission home under design/mijn-menu.
-- Review notes (not changed): `AccountRow` in `src/components/AccountLink.tsx` and the `.account-row` CSS are no longer used. Going straight from one Mijn page to another (browser back or a typed URL) keeps the last save message, such as "Label bewaard." on Eenheden; a `key={section}` on `ManageFrame` would reset it. The back link does not have this.
+- Review notes, fixed: the unused `AccountRow` and its `.account-row` CSS are gone, and `ManageFrame` has `key={section}`, so going straight from one Mijn page to another (browser back or a typed URL) no longer keeps the last save message. A test goes from Labels to Eenheden after a save.
 <!-- SECTION:NOTES:END -->

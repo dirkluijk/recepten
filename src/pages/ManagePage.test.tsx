@@ -1,8 +1,12 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Link, MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { App } from "../App.tsx";
+import { EditorContext } from "../auth/editor.tsx";
+import { BookContext, BookReloadContext } from "../data/book.tsx";
 import { isUpdateHeld } from "../offline/hold.ts";
-import { renderApp } from "../test/render.tsx";
+import { chapters, labels, recipes, renderApp, units } from "../test/render.tsx";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -45,6 +49,33 @@ describe("ManagePage", () => {
 
     await userEvent.click(screen.getByRole("link", { name: "Terug naar Mijn" }));
     expect(await screen.findByRole("heading", { level: 2, name: "Receptenboek" })).toBeDefined();
+  });
+
+  it("starts the next page without the save message of the previous one", async () => {
+    vi.stubGlobal("fetch", async () => new Response("{}", { status: 200 }));
+    render(
+      <MemoryRouter initialEntries={["/beheer/labels"]}>
+        <BookContext value={{ status: "ready", chapters, labels, units, recipes }}>
+          <BookReloadContext value={async () => {}}>
+            <EditorContext value={{ status: "editor", requestEdit: () => {}, firstName: null }}>
+              <Link to="/beheer/eenheden">Naar eenheden</Link>
+              <App />
+            </EditorContext>
+          </BookReloadContext>
+        </BookContext>
+      </MemoryRouter>,
+    );
+
+    const name = screen.getByLabelText("Naam van Mager");
+    await userEvent.type(name, "!");
+    await userEvent.click(
+      within(name.closest("li") as HTMLElement).getByRole("button", { name: "Bewaar" }),
+    );
+    expect((await screen.findByRole("status")).textContent).toBe("Label bewaard.");
+
+    await userEvent.click(screen.getByRole("link", { name: "Naar eenheden" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Eenheden" })).toBeDefined();
+    expect(screen.queryByText("Label bewaard.")).toBeNull();
   });
 
   it("keeps the freezer reminder under Meldingen", async () => {

@@ -264,7 +264,7 @@ export function ManageSectionPage() {
   const page = Object.hasOwn(sections, section) ? sections[section] : undefined;
   if (!page) return <NotFound />;
   return (
-    <ManageFrame title={page.title} back>
+    <ManageFrame key={section} title={page.title} back>
       {page.render}
     </ManageFrame>
   );
