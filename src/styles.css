@@ -3332,6 +3332,17 @@ body:not(:has(.tabbar)) .install-card {
   background: var(--color-surface);
 }
 
+/* The legend floats so it sits inside the card. The day editor is a flex container, which places
+   itself beside a float instead of below it, so it has to clear the legend. A fieldset also grows
+   to its content's min-content width by default; min-inline-size keeps it on the screen. */
+.plan-day {
+  min-inline-size: 0;
+}
+
+.plan-day > .day-editor {
+  clear: both;
+}
+
 .plan-day[data-today] {
   border-color: var(--color-accent);
 }

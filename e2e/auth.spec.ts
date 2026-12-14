@@ -1,5 +1,13 @@
 import { execFileSync } from "node:child_process";
-import { type BrowserContext, expect, type Locator, type Page, test } from "@playwright/test";
+import {
+  type BrowserContext,
+  devices,
+  expect,
+  type Locator,
+  type Page,
+  test,
+  webkit,
+} from "@playwright/test";
 
 function sql(command: string) {
   execFileSync(
@@ -572,4 +580,63 @@ test.describe("week menu layout while loading", () => {
     expect(switchLoaded).toHaveLength(7);
     expect(switchLoaded).toEqual(switchLoading);
   });
+});
+
+/** Everything inside each day card and the save bar stays within the card and the screen. */
+async function planFits(page: Page): Promise<string[]> {
+  await page.goto("/weekmenu/plannen");
+  await expect(page.getByRole("button", { name: "Bewaar week" })).toBeVisible();
+  await expect(page.locator(".plan-day").first().getByRole("combobox")).toBeVisible();
+  return page.evaluate<string[]>(`(() => {
+    const problems = [];
+    const width = document.documentElement.clientWidth;
+    if (document.documentElement.scrollWidth > width + 1) {
+      problems.push("page scrolls sideways: " + document.documentElement.scrollWidth + " > " + width);
+    }
+    for (const box of document.querySelectorAll(".plan-day, .plan-save")) {
+      const outer = box.getBoundingClientRect();
+      for (const element of box.querySelectorAll("input, button, .presence, .day-editor")) {
+        const rect = element.getBoundingClientRect();
+        if (rect.width === 0) continue;
+        if (rect.right > outer.right + 1 || rect.left < outer.left - 1 || rect.top < outer.top - 1) {
+          problems.push(box.className + " > " + element.className + " at " + Math.round(rect.left) + ".." + Math.round(rect.right) + " outside " + Math.round(outer.left) + ".." + Math.round(outer.right));
+        }
+      }
+    }
+    return problems.slice(0, 5);
+  })()`);
+}
+
+// TASK-52: on an iPhone the planner's day cards were empty and their content stood outside them.
+test("the planner fits a 390px phone in Chromium and WebKit, light and dark", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  sql('DELETE FROM "user"; DELETE FROM menu_days;');
+  await addAuthenticator(context, page);
+  await page.goto(createInvite("editor@example.test", baseURL ?? ""));
+  await page.getByRole("button", { name: "Maak passkey" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await planFits(page)).toEqual([]);
+
+  const session = await context.storageState();
+  const browser = await webkit.launch();
+  try {
+    for (const colorScheme of ["light", "dark"] as const) {
+      const iphone = await browser.newContext({
+        ...devices["iPhone 13"],
+        baseURL: baseURL ?? "",
+        colorScheme,
+        storageState: session,
+      });
+      const phone = await iphone.newPage();
+      expect(await planFits(phone), `WebKit, ${colorScheme}`).toEqual([]);
+      await iphone.close();
+    }
+  } finally {
+    await browser.close();
+  }
 });
