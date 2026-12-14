@@ -15,7 +15,7 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-14",
     items: [
       {
-        time: "12:12",
+        time: "12:13",
         text: "In de geschiedenis van een recept kun je een oudere versie terugzetten. De versie van daarvoor blijft bewaard, en een foto gaat niet mee terug.",
       },
       {

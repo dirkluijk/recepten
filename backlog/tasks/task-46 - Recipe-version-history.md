@@ -1,10 +1,10 @@
 ---
 id: TASK-46
 title: Recipe version history
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-13T21:12:43Z'
-updated_date: '2026-12-14T11:09:14Z'
+updated_date: '2026-12-14T11:11:57Z'
 labels:
   - shaping
   - editing
@@ -53,5 +53,7 @@ Slice B: GET /api/edit/recipes/:slug/versions (editor session and host check of 
 
 Follow-up on Nora's review of slice B (fixed): steps are compared with a longest-common-subsequence diff, so an inserted or removed step does not mark the rest, and a changed step shows the old and the new text; ingredients are compared and shown with their exact amounts; the change lines have index keys. The baseline insert has a NOT EXISTS guard, so two first edits at the same time save one baseline. Locally the two WebKit scroll tests (iphone project) time out, also on origin/main; not related to this slice.
 
-Slice C: POST /api/edit/recipes/:slug/versions/:id/restore (editor session, Origin and host checks of /api/edit) puts a version back through updateRecipe with kind 'restore', in the same batch as its new version, so the state before the restore stays in the history. The photo is not restored: the recipe keeps its current photo. A version of another recipe, or one that does not exist, gives 404; a version that no longer validates (for example a chapter that is gone) gives 400 with a plain message. On the history screen every version except the newest has 'Zet deze versie terug'; a confirmation says the current version stays and the photo does not come back; afterwards the list and the book reload and a toast says 'Teruggezet'.
+Slice C: POST /api/edit/recipes/:slug/versions/:id/restore (editor session, Origin and host checks of /api/edit) puts a version back through updateRecipe with kind 'restore', in the same batch as its new version, so the state before the restore stays in the history. The photo is not restored: the recipe keeps its current photo. A version of another recipe, or one that does not exist, gives 404; a version that no longer fits gives 400: a chapter, label or unit that is gone gives the message of the normal save check (for example 'Onbekend hoofdstuk: …'), a snapshot that fails the schema gives 'Deze versie past niet meer bij het receptenboek en kan niet terug.' On the history screen every version except the newest has 'Zet deze versie terug'; a confirmation says the current version stays and the photo does not come back; afterwards the list and the book reload and a toast says 'Teruggezet'.
+
+Open from Nora's review of slice C (suggestion): the restore button has no busy state, so a second restore can start while the first runs; harmless, but it saves an extra version.
 <!-- SECTION:NOTES:END -->
