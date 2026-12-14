@@ -40,6 +40,62 @@ function candidates(name: string): string[] {
 const mentions = (text: string, form: string) =>
   new RegExp(`(^|[^a-z])${escapeRegExp(form)}(en|n|s|e)?([^a-z]|$)`).test(text);
 
+/**
+ * Head words that do not point at the ingredient: too general ("pasta" in "misopasta" is not the
+ * pasta) or an ordinary word that a name happens to end in ("ander" in "koriander").
+ */
+const genericHeads = new Set([
+  "pasta",
+  "saus",
+  "sap",
+  "mix",
+  "poeder",
+  "water",
+  "appel",
+  "appels",
+  "ander",
+  "even",
+  "over",
+  "onder",
+  "rest",
+  "deel",
+  "door",
+]);
+
+/** Three-letter heads are usually just letters ("ten" in "pistachenoten"); these few are food. */
+const shortHeads = new Set(["vis", "kip", "ham"]);
+
+const lastWord = (name: string) =>
+  normalize(name)
+    .replace(/\(.*?\)/g, " ")
+    .split(/[^a-z]+/)
+    .filter(Boolean)
+    .at(-1) ?? "";
+
+/**
+ * Dutch compounds end in the word they are about: "roomboter" is butter, "witvis" is fish. These
+ * are the possible head words of a name's last word, from long to short, each at least four
+ * letters (or a known three-letter one) with at least three in front of it. Which one is a real word shows when a step uses it.
+ */
+function heads(name: string): string[] {
+  const word = lastWord(name);
+  const found: string[] = [];
+  for (let start = 3; word.length - start >= 3; start++) {
+    const head = word.slice(start);
+    if (head.length === 3 ? shortHeads.has(head) : !genericHeads.has(head)) found.push(head);
+  }
+  return found;
+}
+
+/** Compounds in a step that end in the word: "tuinerwten" for "erwten". */
+function compoundsWith(text: string, word: string): string[] {
+  const pattern = new RegExp(
+    `(?:^|[^a-z])([a-z]{3,}${escapeRegExp(word)}(?:en|n|s|e)?)(?=[^a-z]|$)`,
+    "g",
+  );
+  return [...text.matchAll(pattern)].map((match) => match[1] ?? "");
+}
+
 /** The word a group is known by: "marinade" for "Voor de marinade". */
 function groupWord(name: string | null): string | null {
   const last =
@@ -56,11 +112,31 @@ function groupWord(name: string | null): string | null {
  */
 export function ingredientsForStep(step: string, refs: IngredientRef[]): IngredientRef[] {
   const text = normalize(step);
-  return refs.filter((ref) => {
-    const word = groupWord(ref.group);
-    return (
-      (word !== null && mentions(text, word)) ||
-      candidates(ref.ingredient.name).some((form) => mentions(text, form))
+  const forms = refs.map((ref) => candidates(ref.ingredient.name));
+  const direct = refs.map((_, index) => (forms[index] ?? []).some((form) => mentions(text, form)));
+  // A compound only counts when it points at one ingredient: with both "olie" and "sesamolie",
+  // "olie" in a step is the plain oil, and "sesamolie" in a step is the sesame oil.
+  const named = (word: string, except: number) =>
+    forms.some(
+      (list, index) =>
+        index !== except &&
+        list.some((form) => form === word || `${form}en` === word || `${form}s` === word),
     );
+  const headOwners = new Map<string, number>();
+  for (const ref of refs) {
+    for (const head of new Set(heads(ref.ingredient.name))) {
+      headOwners.set(head, (headOwners.get(head) ?? 0) + 1);
+    }
+  }
+  return refs.filter((ref, index) => {
+    const word = groupWord(ref.group);
+    if ((word !== null && mentions(text, word)) || direct[index]) return true;
+    const byHead = heads(ref.ingredient.name).some(
+      (head) => headOwners.get(head) === 1 && !named(head, index) && mentions(text, head),
+    );
+    if (byHead) return true;
+    const last = lastWord(ref.ingredient.name);
+    if (last.length < 4) return false;
+    return compoundsWith(text, last).some((compound) => !named(compound, index));
   });
 }

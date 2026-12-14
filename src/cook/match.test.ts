@@ -66,4 +66,44 @@ describe("ingredientsForStep", () => {
   it("ignores case and accents", () => {
     expect(names("Voeg de CRÈME FRAÎCHE toe.", ["crème fraîche"])).toEqual(["crème fraîche"]);
   });
+
+  describe("compounds", () => {
+    it("finds a compound ingredient by its head word in the step", () => {
+      expect(names("Smelt de boter in een pan.", ["roomboter", "suiker"])).toEqual(["roomboter"]);
+      expect(names("Bak de champignons.", ["kastanjechampignons"])).toEqual([
+        "kastanjechampignons",
+      ]);
+      expect(names("Rooster de noten.", ["ongezouten pistachenoten"])).toEqual([
+        "ongezouten pistachenoten",
+      ]);
+      expect(names("Bak de vis kort.", ["witvis"])).toEqual(["witvis"]);
+    });
+
+    it("finds an ingredient inside a compound in the step", () => {
+      expect(names("Voeg de tuinerwten toe.", ["erwten"])).toEqual(["erwten"]);
+      // Only the head counts: the knoflook in it stays unlinked.
+      expect(names("Maak een knoflookmayonaise.", ["mayonaise", "knoflook"])).toEqual([
+        "mayonaise",
+      ]);
+    });
+
+    it("leaves a head word alone when another ingredient has it too", () => {
+      expect(names("Verhit de olie.", ["zonnebloemolie", "olijfolie"])).toEqual([]);
+      expect(names("Verhit de olie.", ["olie", "sesamolie"])).toEqual(["olie"]);
+      expect(names("Besprenkel met sesamolie.", ["olie", "sesamolie"])).toEqual(["sesamolie"]);
+    });
+
+    it("does not take generic head words", () => {
+      expect(names("Kook de pasta.", ["misopasta"])).toEqual([]);
+      expect(names("Giet het water af.", ["rozenwater"])).toEqual([]);
+      expect(names("Maak de saus.", ["sojasaus"])).toEqual([]);
+      expect(names("Schil de appels.", ["aardappelen"])).toEqual([]);
+      expect(names("Voeg de andere kruiden toe.", ["koriander"])).toEqual([]);
+    });
+
+    it("keeps short parts out", () => {
+      expect(names("Snijd de ui.", ["bosui"])).toEqual([]);
+      expect(names("Rasp de kaas.", ["roomkaasje"])).toEqual([]);
+    });
+  });
 });
