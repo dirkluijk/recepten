@@ -15,7 +15,7 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-14",
     items: [
       {
-        time: "12:32",
+        time: "12:36",
         text: "Hernoem je een eenheid of haal je een label weg op Mijn, dan zie je dat terug in de geschiedenis van de recepten die het raakt, met de reden erbij.",
       },
       {
