@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-14",
     items: [
       {
+        time: "12:05",
+        text: "Zet je iets uit de vriezer op een dag die al voorbij is, dan telt dat nu meteen mee. Zo kun je de laatste portie niet ook nog op een andere dag zetten.",
+      },
+      {
         time: "11:57",
         text: "Bij elk recept staat voor wie mag bewerken een knop Geschiedenis: je ziet wie het wanneer aanpaste en wat er veranderde.",
       },
