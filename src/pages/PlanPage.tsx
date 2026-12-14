@@ -10,6 +10,7 @@ import { fetchWeek, saveWeek } from "../menu/api.ts";
 import { DayEditor, type DraftDay, dayToDraft, draftToBody } from "../menu/DayEditor.tsx";
 import { dayMonth, fullDate, isEasyDay, themeLabel, today, weekRange } from "../menu/format.ts";
 import { freezerChangeOfDays, useLastEaten, usePantry } from "../menu/pantry.ts";
+import { rememberThaws, thawsOf } from "../menu/thaw.ts";
 import { useOffline } from "../offline/context.ts";
 import { OfflineBanner } from "../offline/OfflineStatus.tsx";
 import { MenuPage } from "./MenuPage.tsx";
@@ -94,6 +95,14 @@ function PlanWeek() {
         days.map((day) => draftToBody(day, menu.household)),
       );
       localStorage.removeItem(draftKey(week));
+      rememberThaws(
+        thawsOf(
+          menu.days.map((day, index) => ({ date: day.date, dishes: days[index]?.dishes ?? [] })),
+          menu.days,
+          pantry,
+          today(),
+        ),
+      );
       navigate(week === thisWeek ? "/weekmenu" : `/weekmenu?week=${week}`, {
         state: { saved: true },
       });

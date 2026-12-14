@@ -320,3 +320,33 @@ describe("MenuPage", () => {
     expect(screen.getByRole("navigation", { name: "Menu" }).textContent).toContain("Zoeken");
   });
 });
+
+describe("a freezer dish thawing onto the week", () => {
+  it("marks a dish that was just planned from the freezer and shows what is left, once", async () => {
+    const week = menu("2026-W51", false);
+    const wednesday = week.days[2];
+    if (wednesday) {
+      wednesday.dishes = [
+        {
+          recipe: null,
+          text: "Erwtensoep",
+          url: null,
+          source: { kind: "freezer", id: 7, amount: 1 },
+        },
+      ];
+    }
+    vi.stubGlobal("fetch", async (url: string) =>
+      /\/api\/menu\/weeks\//.test(url) ? Response.json(week) : Response.json([]),
+    );
+    sessionStorage.setItem(
+      "menu-thaw",
+      JSON.stringify([{ date: "2026-12-16", id: 7, left: 2, unit: "porties" }]),
+    );
+    renderApp("/weekmenu", undefined, { editor: "editor" });
+
+    const left = await screen.findByText(/in de vriezer/);
+    expect(left.textContent).toBe("Nog 2 porties in de vriezer");
+    expect(left.closest("li")?.hasAttribute("data-thaw")).toBe(true);
+    expect(sessionStorage.getItem("menu-thaw")).toBeNull();
+  });
+});

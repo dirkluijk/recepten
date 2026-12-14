@@ -40,6 +40,7 @@ import {
 } from "../menu/format.ts";
 import { MenuTabs } from "../menu/MenuTabs.tsx";
 import { freezerChangeOfDays, useLastEaten, usePantry } from "../menu/pantry.ts";
+import { type Thaw, takeThaws, thawsOf } from "../menu/thaw.ts";
 import { useOffline } from "../offline/context.ts";
 import { OfflineBanner } from "../offline/OfflineStatus.tsx";
 import { clearReminderBadge } from "../push/badge.ts";
@@ -161,6 +162,14 @@ function MenuWeekView({ onUnauthorized }: { onUnauthorized: () => void }) {
   // The day themes are the same every week, so the rows of the next week can show them while it loads.
   const [themes, setThemes] = useState<MenuWeek["themes"] | null>(rememberedThemes);
   const [editing, setEditing] = useState<MenuDay | null>(null);
+  const [thaws, setThaws] = useState<Thaw[]>(takeThaws);
+
+  // The thaw shows once, right after planning; then the week is just the week again.
+  useEffect(() => {
+    if (thaws.length === 0) return;
+    const timer = setTimeout(() => setThaws([]), 6000);
+    return () => clearTimeout(timer);
+  }, [thaws]);
   const location = useLocation();
   const [saved, setSaved] = useState(
     (location.state as { saved?: boolean } | null)?.saved === true ? 1 : 0,
@@ -242,6 +251,7 @@ function MenuWeekView({ onUnauthorized }: { onUnauthorized: () => void }) {
                 menu={load.menu}
                 canEdit={online}
                 titles={titles}
+                thaws={thaws.filter((thaw) => thaw.date === day.date)}
                 onEdit={() => setEditing(day)}
               />
             ))}
@@ -270,8 +280,9 @@ function MenuWeekView({ onUnauthorized }: { onUnauthorized: () => void }) {
           menu={load.menu}
           recipes={book.status === "ready" ? book.recipes : []}
           onClose={() => setEditing(null)}
-          onSaved={async () => {
+          onSaved={async (planned) => {
             setEditing(null);
+            setThaws(planned);
             setSaved((count) => count + 1);
             await reload();
           }}
@@ -319,12 +330,14 @@ function DayRow({
   menu,
   canEdit,
   titles,
+  thaws = [],
   onEdit,
 }: {
   day: MenuDay;
   menu: MenuWeek;
   canEdit: boolean;
   titles: Set<string>;
+  thaws?: Thaw[];
   onEdit: () => void;
 }) {
   const now = today();
@@ -355,9 +368,13 @@ function DayRow({
             <ul className="menu-dishes">
               {day.dishes.map((dish, index) => {
                 const href = recipeHref(dish, people);
+                const thaw =
+                  dish.source?.kind === "freezer"
+                    ? thaws.find((item) => item.id === dish.source?.id)
+                    : undefined;
                 return (
                   // biome-ignore lint/suspicious/noArrayIndexKey: dishes have no ids
-                  <li key={index}>
+                  <li key={index} data-thaw={thaw ? true : undefined}>
                     {href ? (
                       <Link to={href} className="menu-dish recipe">
                         {dish.text}
@@ -378,6 +395,7 @@ function DayRow({
                         {dish.text}
                       </span>
                     )}
+                    {thaw && <ThawLeft thaw={thaw} />}
                     {toRecipeHref(dish, day.date, titles) && (
                       <Link to={toRecipeHref(dish, day.date, titles) ?? ""} className="to-recipe">
                         <NotebookPen {...iconProps} size={14} />
@@ -415,7 +433,7 @@ function DaySheet({
   menu: MenuWeek;
   recipes: Recipe[];
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: (thaws: Thaw[]) => void;
 }) {
   const [draft, setDraft] = useState<DraftDay>(() => dayToDraft(day));
   const pantry = usePantry();
@@ -435,7 +453,7 @@ function DaySheet({
     setError(null);
     try {
       await saveDay(day.date, draftToBody(draft, menu.household));
-      onSaved();
+      onSaved(thawsOf([{ date: day.date, dishes: draft.dishes }], [day], pantry, today()));
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : "Opslaan lukt niet.");
       setSaving(false);
@@ -565,5 +583,16 @@ function PlanBar({
         </span>
       )}
     </section>
+  );
+}
+
+/** Under a dish that just came out of the freezer: what is left, with the count ticking down. */
+function ThawLeft({ thaw }: { thaw: Thaw }) {
+  if (thaw.left === null) return <small className="thaw-left">Uit de vriezer</small>;
+  return (
+    <small className="thaw-left">
+      Nog <span className="thaw-count">{thaw.left}</span>
+      {thaw.unit ? ` ${thaw.unit}` : ""} in de vriezer
+    </small>
   );
 }
