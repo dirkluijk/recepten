@@ -1,10 +1,10 @@
 ---
 id: TASK-49
 title: Push reminder on Wednesday to plan next week
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-14T09:27:49Z'
-updated_date: '2026-12-14T09:32:56Z'
+updated_date: '2026-12-14T11:06:27Z'
 labels:
   - weekmenu
 dependencies: []
@@ -19,11 +19,11 @@ On Wednesday around 09:00 Dutch time, send a push 'Plan volgende week' to every 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 On Wednesday from 09:00 Europe/Amsterdam time (CET and CEST), editor devices with push on get 'Plan volgende week' when next week has fewer than 7 planned days
-- [ ] #2 The planned-days rule is shared with the 'Plan volgende week' bar, so both always agree
-- [ ] #3 Each device gets at most one plan reminder per week, also when the cron runs twice or concurrently
-- [ ] #4 Tapping the notification opens the week menu on next week
-- [ ] #5 Devices of people who are no longer editors get nothing; devices the push service no longer knows are removed
+- [x] #1 On Wednesday from 09:00 Europe/Amsterdam time (CET and CEST), editor devices with push on get 'Plan volgende week' when next week has fewer than 7 planned days
+- [x] #2 The planned-days rule is shared with the 'Plan volgende week' bar, so both always agree
+- [x] #3 Each device gets at most one plan reminder per week, also when the cron runs twice or concurrently
+- [x] #4 Tapping the notification opens the week menu on next week
+- [x] #5 Devices of people who are no longer editors get nothing; devices the push service no longer knows are removed
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -36,4 +36,6 @@ On Wednesday around 09:00 Dutch time, send a push 'Plan volgende week' to every 
 - Workers Free: one read of the devices, three for next week's menu (getWeek), then per device a claim and a push, at most 6 per run. The freezer cap went from 20 to 12 so both fit in one run of 50 subrequests.
 - After review: the plan cap is 6 per run, so a run where every push fails or is gone stays at 48 subrequests (freezer 2 + 2 x 12, plan 4 + 3 x 6). The freezer and plan runs each get their own waitUntil, so an error in one never skips the other.
 - Follow-up: a setting on Mijn to turn the plan reminder off and to choose the day and time per device (not built yet).
+
+Done: the only open point, a per-device setting to turn the plan reminder off and choose its moment, is TASK-56.
 <!-- SECTION:NOTES:END -->
