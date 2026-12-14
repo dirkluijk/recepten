@@ -2539,6 +2539,36 @@ textarea.auto-grow {
   display: contents;
 }
 
+/* The book is white paper in every theme: it pins the light tokens, as :root defines them. */
+.paper {
+  --color-bg: #fbf7f0;
+  --color-surface: #ffffff;
+  --color-surface-sunken: #f3ece1;
+  --color-surface-tint: #f6eedf;
+  --color-linen: #efe7da;
+  --color-border: #e9e1d4;
+  --color-border-strong: #d6cdbf;
+  --color-text: #211c17;
+  --color-text-muted: #5e554b;
+  --color-text-subtle: #7a6f63;
+  --color-accent: #b94b34;
+  --color-accent-hover: #a33f2a;
+  --color-on-accent: #ffffff;
+  --color-success: #3f7a3b;
+  --color-success-bg: #eaf2e6;
+  --color-danger: #b3261e;
+  --color-danger-bg: #fce8e6;
+  --color-scrim: rgb(33 28 23 / 0.38);
+  --chapter-terracotta: #c8553d;
+  --chapter-saffron: #d99a1e;
+  --chapter-herb: #4f8a4b;
+  --chapter-plum: #b04a78;
+  --chapter-teal: #25808f;
+  --chapter-indigo: #5a5ba8;
+  --chapter-olive: #7f7a2e;
+  --chapter-blue: #3f6fa8;
+}
+
 .paper {
   position: relative;
   display: flex;

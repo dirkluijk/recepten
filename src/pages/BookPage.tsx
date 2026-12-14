@@ -91,7 +91,7 @@ export function BookPage() {
 
         {chapters.map(({ chapter, recipes }) => (
           <section key={chapter.slug} className="book-chapter" data-color={chapter.color}>
-            <div className="paper chapter-page">
+            <div className="paper chapter-page" data-color={chapter.color}>
               <div className="paper-band" aria-hidden="true" />
               <h2>
                 <span className="chapter-page-no">{twoDigits(chapter.position)}</span>{" "}

@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-14",
     items: [
       {
+        time: "12:20",
+        text: "In het boek blijven de pagina's ook in de donkere weergave wit, met goed leesbare kleuren.",
+      },
+      {
         time: "12:15",
         text: "In de kookmodus horen nu ook de ingrediënten bij een stap als die stap 'de andere ingrediënten' zegt. En tomaat of tomaten, ei of eieren: hij vindt ze allebei.",
       },
