@@ -87,13 +87,14 @@ describe("week menu access", () => {
   });
 
   it("stays out of the public recipe responses", async () => {
-    await call("PUT", "/api/menu/days/2026-12-14", day);
+    // A day far from today, so the recipe's own updatedAt never matches it.
+    expect((await call("PUT", "/api/menu/days/2031-03-17", day)).status).toBe(200);
     const recipe = await (
       await exports.default.fetch(`${base}/api/recipes/kip-uit-de-oven`)
     ).text();
     const all = await (await exports.default.fetch(`${base}/api/recipes`)).text();
     for (const body of [recipe, all]) {
-      expect(body).not.toContain("2026-12-14");
+      expect(body).not.toContain("2031-03-17");
       expect(body).not.toContain("Makreel");
     }
   });
