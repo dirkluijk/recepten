@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-14",
     items: [
       {
+        time: "10:47",
+        text: "Ga je op Mijn van de ene pagina naar de andere, dan blijft de melding 'bewaard' van de vorige pagina niet meer staan.",
+      },
+      {
         time: "10:45",
         text: "Zet je iets uit de vriezer op de week, dan ontdooit het even zichtbaar op het bord en zie je eronder hoeveel er nog in de vriezer ligt.",
       },
