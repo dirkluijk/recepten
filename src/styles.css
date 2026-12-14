@@ -2263,6 +2263,12 @@ textarea.auto-grow {
     display: inline-flex;
     min-height: 44px;
     font-size: 14.5px;
+    white-space: nowrap;
+  }
+
+  /* Below 1080px the header has no room for "Nieuw recept" next to search, Weekmenu and the avatar. */
+  .new-recipe-more {
+    display: none;
   }
 
   .sheet {
@@ -2276,6 +2282,10 @@ textarea.auto-grow {
 /* Desktop: filter sidebar, two-column recipe */
 
 @media (min-width: 1080px) {
+  .new-recipe-more {
+    display: inline;
+  }
+
   .filter-button,
   .rail {
     display: none;

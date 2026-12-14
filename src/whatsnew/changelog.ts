@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-14",
     items: [
       {
+        time: "10:48",
+        text: "Op een smaller computerscherm staat de knop bovenin er nu als 'Nieuw' op één regel, in plaats van over twee regels.",
+      },
+      {
         time: "10:47",
         text: "Ga je op Mijn van de ene pagina naar de andere, dan blijft de melding 'bewaard' van de vorige pagina niet meer staan.",
       },

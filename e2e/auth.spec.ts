@@ -640,3 +640,23 @@ test("the planner fits a 390px phone in Chromium and WebKit, light and dark", as
     await browser.close();
   }
 });
+
+test("the new recipe button in the header never wraps", async ({ page, context, baseURL }) => {
+  sql('DELETE FROM "user";');
+  await addAuthenticator(context, page);
+  await page.goto(createInvite("editor@example.test", baseURL ?? ""));
+  await page.getByRole("button", { name: "Maak passkey" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+  await page.goto("/");
+
+  const button = page.getByRole("button", { name: "Nieuw recept" });
+  for (const width of [720, 900, 1000, 1040, 1079, 1080, 1200, 1400]) {
+    await page.setViewportSize({ width, height: 900 });
+    const box = await button.boundingBox();
+    // One line: as tall as the button's own minimum height.
+    expect(box?.height, `height at ${width}px`).toBeLessThanOrEqual(44);
+    await expect(button).toHaveText(width < 1080 ? "Nieuw" : "Nieuw recept", {
+      useInnerText: true,
+    });
+  }
+});

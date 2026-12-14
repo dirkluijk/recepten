@@ -14,12 +14,13 @@ export function NewRecipeButton() {
     <button
       type="button"
       className="button primary new-recipe"
+      aria-label="Nieuw recept"
       disabled={!online}
       title={online ? undefined : offlineHint}
       onClick={() => requestEdit("/nieuw")}
     >
       <Plus {...iconProps} size={18} />
-      Nieuw recept
+      Nieuw<span className="new-recipe-more"> recept</span>
     </button>
   );
 }
