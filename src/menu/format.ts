@@ -1,4 +1,7 @@
+import { eaters, nobodyHome } from "../../shared/plan.ts";
 import type { HouseholdMember, MenuDay, MenuDish, MenuWeek } from "../../shared/types.ts";
+
+export { eaters, nobodyHome };
 
 const shortDays = ["Ma", "Di", "Wo", "Do", "Vr", "Za", "Zo"];
 
@@ -45,18 +48,6 @@ export function weekRange(dates: string[]): string {
 export function today(now = new Date()): string {
   const pad = (value: number) => String(value).padStart(2, "0");
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
-
-export function eaters(
-  day: Pick<MenuDay, "away" | "guests">,
-  household: HouseholdMember[],
-): number {
-  const home = household.filter((member) => !day.away.includes(member.id)).length;
-  return home + day.guests;
-}
-
-export function nobodyHome(day: Pick<MenuDay, "away" | "guests">, household: HouseholdMember[]) {
-  return eaters(day, household) === 0;
 }
 
 /** "Dirk weg", "Beiden weg", "1 gast · 3 personen", or null for the usual household. */

@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
+import { plannedDays } from "../../shared/plan.ts";
 import type { MenuDay, MenuDish, MenuWeek, Recipe } from "../../shared/types.ts";
 import { addWeeks, isoWeekOf, parseIsoWeek, weekDates, weekNumber } from "../../shared/week.ts";
 import { useEditor } from "../auth/editor.tsx";
@@ -477,10 +478,6 @@ function DaySheet({
       </div>
     </div>
   );
-}
-
-function plannedDays(menu: MenuWeek): number {
-  return menu.days.filter((day) => day.dishes.length > 0 || nobodyHome(day, menu.household)).length;
 }
 
 function PlanBars({
