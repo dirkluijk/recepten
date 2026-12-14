@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-14",
     items: [
       {
+        time: "13:14",
+        text: "Zegt een stap in de kookmodus 'voeg alles toe' of 'meng de droge ingrediënten', dan zie je nu ook welke ingrediënten dat zijn.",
+      },
+      {
         time: "12:36",
         text: "Hernoem je een eenheid of haal je een label weg op Mijn, dan zie je dat terug in de geschiedenis van de recepten die het raakt, met de reden erbij.",
       },
