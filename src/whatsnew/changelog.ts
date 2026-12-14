@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-14",
     items: [
       {
+        time: "11:18",
+        text: "In de Vriezer staat bij elk gerecht een knop Plan. Kies een dag, en bij iets met een aantal hoeveel porties; het komt meteen op het weekmenu en ontdooit daar.",
+      },
+      {
         time: "11:14",
         text: "Bij het bewerken van een recept past de eenheid weer in zijn vakje, ook langere zoals stengels of blaadjes. Op een telefoon staat de naam van het ingrediënt nu op een eigen regel.",
       },
