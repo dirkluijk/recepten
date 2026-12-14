@@ -1,0 +1,172 @@
+import { env, exports } from "cloudflare:workers";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { fixtureRecipes } from "../fixtures/recipes.ts";
+import type { RecipeBody } from "../shared/schema.ts";
+import type { RecipeInput } from "../shared/types.ts";
+import { hashInviteCode } from "./auth/invite-code.ts";
+import { insertRecipe } from "./db/recipes.ts";
+
+const base = "http://localhost:5173";
+let cookie = "";
+
+function call(method: string, path: string, body?: unknown) {
+  return exports.default.fetch(`${base}${path}`, {
+    method,
+    headers: { origin: base, "content-type": "application/json", cookie },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+}
+
+interface VersionRow {
+  recipe_id: number;
+  kind: string;
+  created_by: string | null;
+  snapshot: string;
+}
+
+async function versions(slug: string) {
+  const { results } = await env.DB.prepare(
+    `SELECT v.recipe_id, v.kind, v.created_by, v.snapshot FROM recipe_versions v
+     JOIN recipes r ON r.id = v.recipe_id WHERE r.slug = ? ORDER BY v.id`,
+  )
+    .bind(slug)
+    .all<VersionRow>();
+  return results.map((row) => ({
+    kind: row.kind,
+    by: row.created_by,
+    recipe: JSON.parse(row.snapshot) as RecipeInput,
+  }));
+}
+
+const draft: RecipeBody = {
+  title: "Linzensoep",
+  chapter: "soepen",
+  countryCode: null,
+  servings: { min: 4, max: null },
+  labels: [],
+  ingredientGroups: [
+    {
+      name: null,
+      ingredients: [{ amount: { min: 200, max: null }, unit: "g", name: "linzen", note: null }],
+    },
+  ],
+  steps: ["Kook de linzen."],
+  note: null,
+};
+
+beforeAll(async () => {
+  await env.DB.prepare("DELETE FROM invites").run();
+  await env.DB.prepare("INSERT INTO invites (code_hash, email, expires_at) VALUES (?, ?, ?)")
+    .bind(
+      await hashInviteCode("history-tests-1"),
+      "editor@example.test",
+      "2999-01-01T00:00:00.000Z",
+    )
+    .run();
+  const response = await exports.default.fetch(`${base}/api/auth/invite/redeem`, {
+    method: "POST",
+    headers: { origin: base, "content-type": "application/json" },
+    body: JSON.stringify({ code: "history-tests-1" }),
+  });
+  cookie =
+    response.headers
+      .getSetCookie()
+      .find((value) => value.startsWith("better-auth.session_token="))
+      ?.split(";")[0] ?? "";
+});
+
+beforeEach(async () => {
+  await env.DB.exec("DELETE FROM recipes");
+  for (const recipe of fixtureRecipes) {
+    await insertRecipe(env.DB, recipe);
+  }
+});
+
+describe("recipe versions", () => {
+  it("keeps no versions for imported recipes until they are edited", async () => {
+    const row = await env.DB.prepare("SELECT count(*) AS n FROM recipe_versions").first<{
+      n: number;
+    }>();
+    expect(row?.n).toBe(0);
+  });
+
+  it("saves the first state of a new recipe with who made it", async () => {
+    const created = (await (await call("POST", "/api/edit/recipes", draft)).json()) as {
+      slug: string;
+    };
+
+    const list = await versions(created.slug);
+    expect(list.map(({ kind, by }) => ({ kind, by }))).toEqual([
+      { kind: "create", by: "editor@example.test" },
+    ]);
+    expect(list[0]?.recipe).toMatchObject({
+      slug: created.slug,
+      title: "Linzensoep",
+      chapter: "soepen",
+      steps: ["Kook de linzen."],
+      photoKey: null,
+    });
+  });
+
+  it("keeps the state before the first edit as a baseline, then every edit", async () => {
+    const before = fixtureRecipes.find((recipe) => recipe.slug === "linzencurry");
+    const edit = (title: string) => ({ ...draft, chapter: before?.chapter ?? "", title });
+
+    expect(
+      (await call("PUT", "/api/edit/recipes/linzencurry", edit("Linzencurry met kokos"))).status,
+    ).toBe(200);
+    expect((await call("PUT", "/api/edit/recipes/linzencurry", edit("Linzencurry"))).status).toBe(
+      200,
+    );
+
+    const list = await versions("linzencurry");
+    expect(list.map(({ kind, by, recipe }) => [kind, by, recipe.title])).toEqual([
+      ["baseline", null, before?.title],
+      ["edit", "editor@example.test", "Linzencurry met kokos"],
+      ["edit", "editor@example.test", "Linzencurry"],
+    ]);
+    expect(list[0]?.recipe.steps).toEqual(before?.steps);
+    expect(list[2]?.recipe.steps).toEqual(["Kook de linzen."]);
+  });
+
+  it("keeps the photo as a reference in the snapshot", async () => {
+    await env.DB.prepare("UPDATE recipes SET photo_key = ? WHERE slug = 'linzencurry'")
+      .bind("photos/linzencurry-1.jpg")
+      .run();
+    await call("PUT", "/api/edit/recipes/linzencurry", { ...draft, chapter: "hoofdgerechten" });
+
+    const list = await versions("linzencurry");
+    expect(list.map((version) => version.recipe.photoKey)).toEqual([
+      "photos/linzencurry-1.jpg",
+      "photos/linzencurry-1.jpg",
+    ]);
+  });
+
+  it("saves nothing for a refused edit", async () => {
+    const response = await call("PUT", "/api/edit/recipes/linzencurry", {
+      ...draft,
+      chapter: "bestaat-niet",
+    });
+    expect(response.status).toBe(400);
+    expect(await versions("linzencurry")).toEqual([]);
+  });
+
+  it("stays out of the public recipe responses", async () => {
+    await call("PUT", "/api/edit/recipes/linzencurry", {
+      ...draft,
+      chapter: "hoofdgerechten",
+      title: "Geheime titel",
+    });
+    await call("PUT", "/api/edit/recipes/linzencurry", {
+      ...draft,
+      chapter: "hoofdgerechten",
+      title: "Linzencurry",
+    });
+
+    for (const path of ["/api/recipes", "/api/recipes/linzencurry"]) {
+      const body = await (await exports.default.fetch(`${base}${path}`)).text();
+      expect(body).not.toContain("Geheime titel");
+      expect(body).not.toContain("baseline");
+    }
+  });
+});

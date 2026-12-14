@@ -328,13 +328,17 @@ async function parse<T>(request: Request, schema: z.ZodType<T>): Promise<T> {
 }
 
 app.post("/edit/recipes", async (c) => {
-  const slug = await createRecipe(c.env.DB, await parse(c.req.raw, recipeBody));
+  const slug = await createRecipe(
+    c.env.DB,
+    await parse(c.req.raw, recipeBody),
+    c.get("editor").email,
+  );
   return c.json({ slug }, 201);
 });
 
 app.put("/edit/recipes/:slug", async (c) => {
   const slug = c.req.param("slug");
-  await updateRecipe(c.env.DB, slug, await parse(c.req.raw, recipeBody));
+  await updateRecipe(c.env.DB, slug, await parse(c.req.raw, recipeBody), c.get("editor").email);
   return c.json({ slug });
 });
 

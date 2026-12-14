@@ -1,9 +1,10 @@
 ---
 id: TASK-46
 title: Recipe version history
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-13T21:12:43Z'
+updated_date: '2026-12-14T09:57:45Z'
 labels:
   - shaping
   - editing
@@ -20,3 +21,28 @@ Open questions for shaping: what to store (full snapshot or diff), who and when 
 
 Touches: a D1 migration (the next number after the latest), editor-only worker endpoints and the UI; needs Nora's review before main. Edits made before the history exists can only be recovered through D1 Time Travel.
 <!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [x] #1 Every save keeps a full JSON snapshot with the time and the editor; the first edit of an existing recipe first keeps its current state as a baseline
+- [x] #2 Import and seed create no versions; the history of an imported recipe starts at its first edit
+- [x] #3 A snapshot keeps the photo only as a reference
+- [ ] #4 Editors see the versions of a recipe (time, who) and per version what changed, in plain words, mobile first, light and dark
+- [ ] #5 Restoring a version asks for confirmation and saves a new version
+- [ ] #6 Only editors can read or use the history; nothing of it reaches the public routes
+- [x] #7 All versions are kept, without retention
+<!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Decisions (Dirk, 14 Dec 2026): (1) every save keeps a full snapshot of the recipe (JSON); the diff is made when it is shown. (2) Restoring is allowed and saves a new version itself. (3) Photos: only the reference to the photo is in the snapshot; replaced or removed photos do not come back. (4) Only editors see and use the history. (5) Everything is kept, no retention. Per version: the time and which editor (from the session). The state before the first change is kept too: the first edit of an existing recipe first saves its current state as a baseline.
+
+Slices, each to main after Nora's review: A) migration 0017, a snapshot on every save, a deliberate choice for import and seed; B) a history screen for editors on a recipe: the versions (time, who) and per version what changed (title, ingredients, steps, other fields) in plain words, mobile first, light and dark; C) restore with a confirmation.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Slice A: migration 0017 adds recipe_versions (recipe_id, kind baseline/create/edit/restore, snapshot JSON in the shape of RecipeInput with photoKey, created_at, created_by). createRecipe saves a 'create' version and updateRecipe an 'edit' version with the editor's e-mail from the session; a recipe without versions first gets a 'baseline' of its current state, in the same batch as the update. A refused edit saves nothing. Import and seed (insertRecipe) save no versions on purpose: the history of an imported recipe starts at its first edit. Photo changes (upload, AI photo, remove) are not versions; the photo key is in the next saved snapshot. Deleting a recipe deletes its versions (ON DELETE CASCADE), as there is no way to show the history of a recipe that is gone. Nothing of the history is in the public routes yet; the read endpoint comes with slice B under /api/edit.
+<!-- SECTION:NOTES:END -->

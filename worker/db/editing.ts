@@ -1,6 +1,7 @@
 import type { ChapterBody, LabelBody, RecipeBody } from "../../shared/schema.ts";
 import { childStatements, insertRecipe } from "./recipes.ts";
 import { checkUnits } from "./units.ts";
+import { baselineFor, saveVersion } from "./versions.ts";
 
 /** A problem with the input that the editor can show next to the form. */
 export class InputError extends Error {
@@ -74,7 +75,11 @@ async function checkReferences(db: D1Database, body: RecipeBody) {
 
 const nextNumber = "(SELECT coalesce(max(number), 0) + 1 FROM recipes WHERE chapter_id = ?)";
 
-export async function createRecipe(db: D1Database, body: RecipeBody): Promise<string> {
+export async function createRecipe(
+  db: D1Database,
+  body: RecipeBody,
+  editor: string,
+): Promise<string> {
   const chapterId = await checkReferences(db, body);
   const slug = await uniqueSlug(db, "recipes", slugify(body.title));
   const next = await db
@@ -82,11 +87,15 @@ export async function createRecipe(db: D1Database, body: RecipeBody): Promise<st
     .bind(chapterId)
     .first<{ number: number }>();
   await insertRecipe(db, { ...body, slug, number: next?.number ?? 1, photoKey: null });
+  await saveVersion(db, slug, "create", editor);
   return slug;
 }
 
-/** Replaces the recipe's content in one batch. The slug stays, so shared links keep working. */
-export async function updateRecipe(db: D1Database, slug: string, body: RecipeBody) {
+/**
+ * Replaces the recipe's content in one batch, and saves the result as a version. The slug stays, so
+ * shared links keep working. A recipe without history first keeps its old state as a baseline.
+ */
+export async function updateRecipe(db: D1Database, slug: string, body: RecipeBody, editor: string) {
   const chapterId = await checkReferences(db, body);
   const existing = await db
     .prepare("SELECT id, chapter_id FROM recipes WHERE slug = ?")
@@ -96,7 +105,9 @@ export async function updateRecipe(db: D1Database, slug: string, body: RecipeBod
     throw new InputError("Dit recept bestaat niet (meer).", 404);
   }
   const moved = existing.chapter_id !== chapterId;
+  const baseline = await baselineFor(db, existing.id, slug);
   await db.batch([
+    ...(baseline ? [baseline] : []),
     db
       .prepare(
         `UPDATE recipes SET title = ?, chapter_id = ?, number = ${moved ? nextNumber : "number"},
@@ -119,6 +130,7 @@ export async function updateRecipe(db: D1Database, slug: string, body: RecipeBod
     db.prepare("DELETE FROM steps WHERE recipe_id = ?").bind(existing.id),
     ...childStatements(db, slug, body),
   ]);
+  await saveVersion(db, slug, "edit", editor);
 }
 
 /** Deletes the recipe and returns the key of its photo, if any, for the caller to remove. */
