@@ -1,10 +1,10 @@
 ---
 id: TASK-58
 title: Show changes made in Beheer in the recipe history
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-14T11:30:59Z'
-updated_date: '2026-12-14T11:35:05Z'
+updated_date: '2026-12-14T11:36:07Z'
 labels:
   - editing
 dependencies: []
@@ -32,4 +32,6 @@ Renaming a unit (it changes the unit in every ingredient) or deleting a label (i
 Migration 0019 adds recipe_versions.reason. Renaming a unit (only when the name changes) and deleting a label now save, in the batch of that change, per affected recipe: a baseline of the state before (only when the recipe has no history yet, with the NOT EXISTS guard) and an 'edit' version of the result with the editor from the session and the reason ('Via Beheer: eenheid el heet nu eetlepel', 'Via Beheer: label Vegan verwijderd'). The snapshot of the result is the state before with the unit renamed or the label taken off (versions.beheerStatements). GET …/versions returns the reason; the history shows it as the title of that version instead of 'Aangepast', with the changes below. Other Beheer actions do not change a snapshot (renaming a label or chapter keeps its slug; a used unit or a non-empty chapter cannot be deleted).
 
 After Nora's review (blocker): beheerStatements read every affected recipe with getRecipe (two D1 queries each), which would pass the 50 queries per request of Workers Free when a label is on half the book. It now reads all recipes in one batch (listRecipes) and filters; deleting a label or renaming a unit is a fixed number of queries (about five), however many recipes it touches. The test environment does not enforce the limit, so no test checks the count. Open (suggestion): the snapshot is read before the batch, so an edit of the same recipe landing in between makes the Beheer version the newest with older content; unlikely.
+
+Nora's re-review: ready. Not measured: whether reading the whole book (listRecipes, 91 recipes) for a Beheer change stays within the 10 ms CPU of Workers Free.
 <!-- SECTION:NOTES:END -->
