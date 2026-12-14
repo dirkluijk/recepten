@@ -167,8 +167,8 @@ export function ManagePage() {
               <MenuRow
                 to="/beheer/meldingen"
                 icon={Bell}
-                title="Vriezerherinnering"
-                sub="Op dit apparaat"
+                title="Herinneringen"
+                sub="Vriezer en weekmenu plannen, op dit apparaat"
               />
             </MenuGroup>
             <ThemeSwitch />
