@@ -76,6 +76,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
+  await env.DB.exec("DELETE FROM recipe_versions");
   await env.DB.exec("DELETE FROM recipes");
   for (const recipe of fixtureRecipes) {
     await insertRecipe(env.DB, recipe);
@@ -149,6 +150,40 @@ describe("recipe versions", () => {
     });
     expect(response.status).toBe(400);
     expect(await versions("linzencurry")).toEqual([]);
+  });
+
+  it("keeps the versions of a deleted recipe", async () => {
+    await call("PUT", "/api/edit/recipes/linzencurry", { ...draft, chapter: "hoofdgerechten" });
+    expect((await call("DELETE", "/api/edit/recipes/linzencurry")).status).toBe(204);
+
+    const { results } = await env.DB.prepare(
+      "SELECT recipe_id, kind FROM recipe_versions WHERE slug = 'linzencurry' ORDER BY id",
+    ).all<{ recipe_id: number | null; kind: string }>();
+    expect(results).toEqual([
+      { recipe_id: null, kind: "baseline" },
+      { recipe_id: null, kind: "edit" },
+    ]);
+  });
+
+  it("saves the same snapshot as the recipe reads back, labels in their order", async () => {
+    await call("PUT", "/api/edit/recipes/linzencurry", {
+      ...draft,
+      chapter: "hoofdgerechten",
+      labels: [
+        { slug: "vegan", possible: false },
+        { slug: "groenten", possible: false },
+      ],
+    });
+    const recipe = (await (
+      await exports.default.fetch(`${base}/api/recipes/linzencurry`)
+    ).json()) as RecipeInput & {
+      id: number;
+      updatedAt: string;
+      photoSource: string | null;
+    };
+    const { id: _, updatedAt: __, photoSource: ___, ...expected } = recipe;
+    const list = await versions("linzencurry");
+    expect(list.at(-1)?.recipe).toEqual(expected);
   });
 
   it("stays out of the public recipe responses", async () => {

@@ -1,7 +1,7 @@
 import type { ChapterBody, LabelBody, RecipeBody } from "../../shared/schema.ts";
 import { childStatements, insertRecipe } from "./recipes.ts";
 import { checkUnits } from "./units.ts";
-import { baselineFor, saveVersion } from "./versions.ts";
+import { baselineFor, snapshotOfBody, versionStatement } from "./versions.ts";
 
 /** A problem with the input that the editor can show next to the form. */
 export class InputError extends Error {
@@ -86,8 +86,10 @@ export async function createRecipe(
     .prepare(`SELECT ${nextNumber} AS number`)
     .bind(chapterId)
     .first<{ number: number }>();
-  await insertRecipe(db, { ...body, slug, number: next?.number ?? 1, photoKey: null });
-  await saveVersion(db, slug, "create", editor);
+  const snapshot = await snapshotOfBody(db, slug, body);
+  await insertRecipe(db, { ...body, slug, number: next?.number ?? 1, photoKey: null }, [
+    versionStatement(db, slug, "create", snapshot, editor),
+  ]);
   return slug;
 }
 
@@ -106,6 +108,7 @@ export async function updateRecipe(db: D1Database, slug: string, body: RecipeBod
   }
   const moved = existing.chapter_id !== chapterId;
   const baseline = await baselineFor(db, existing.id, slug);
+  const snapshot = await snapshotOfBody(db, slug, body);
   await db.batch([
     ...(baseline ? [baseline] : []),
     db
@@ -129,8 +132,8 @@ export async function updateRecipe(db: D1Database, slug: string, body: RecipeBod
     db.prepare("DELETE FROM ingredient_groups WHERE recipe_id = ?").bind(existing.id),
     db.prepare("DELETE FROM steps WHERE recipe_id = ?").bind(existing.id),
     ...childStatements(db, slug, body),
+    versionStatement(db, slug, "edit", snapshot, editor),
   ]);
-  await saveVersion(db, slug, "edit", editor);
 }
 
 /** Deletes the recipe and returns the key of its photo, if any, for the caller to remove. */

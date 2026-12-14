@@ -125,7 +125,9 @@ npm run db:import:remote -- /path/to/recipes.json   # remote database
 > [!WARNING]
 > The book was imported into production once, on 2026-12-12. Since then the app is the source of
 > truth for the recipes. Do not run `db:import:remote` again without agreement: it overwrites edits
-> made in the app to the imported recipes.
+> made in the app to the imported recipes. Their version history stays in `recipe_versions`, but no
+> longer linked to the recipe (`recipe_id` becomes null; the slug is kept), so the app does not
+> show it anymore. Imported recipes get no versions until their first edit.
 
 The file is validated before anything is written. Recipes with the same slug and the made-up
 fixtures are replaced; recipes created in the app with other slugs stay. Running it again gives the

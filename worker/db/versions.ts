@@ -1,3 +1,4 @@
+import type { RecipeBody } from "../../shared/schema.ts";
 import type { Recipe, RecipeInput } from "../../shared/types.ts";
 import { getRecipe } from "./recipes.ts";
 
@@ -6,7 +7,7 @@ import { getRecipe } from "./recipes.ts";
 
 export type VersionKind = "baseline" | "create" | "edit" | "restore";
 
-/** What a version keeps: the recipe as the editor saved it, the photo only as its key. */
+/** What a version keeps: the recipe as it was saved, the photo only as its key. */
 export function toSnapshot({
   id: _,
   updatedAt: __,
@@ -16,23 +17,60 @@ export function toSnapshot({
   return recipe;
 }
 
-export function insertVersion(
+/**
+ * The snapshot of a save, built from what the editor sent, in the shape getRecipe returns (labels in
+ * label order). The number and the photo key come from the recipe row in the same batch.
+ */
+export async function snapshotOfBody(
   db: D1Database,
-  recipeId: number,
+  slug: string,
+  body: RecipeBody,
+): Promise<RecipeInput> {
+  const { results } = await db
+    .prepare("SELECT slug, position FROM labels")
+    .all<{ slug: string; position: number }>();
+  const position = new Map(results.map((label) => [label.slug, label.position]));
+  return {
+    slug,
+    title: body.title,
+    chapter: body.chapter,
+    number: null,
+    countryCode: body.countryCode,
+    servings: body.servings,
+    labels: [...body.labels].sort(
+      (a, b) => (position.get(a.slug) ?? 0) - (position.get(b.slug) ?? 0),
+    ),
+    ingredientGroups: body.ingredientGroups,
+    steps: body.steps,
+    note: body.note,
+    photoKey: null,
+  };
+}
+
+/**
+ * Saves a snapshot as a version of the recipe with this slug, as a statement for the batch of the
+ * save itself, after the recipe row is written: so a save never lands without its version.
+ */
+export function versionStatement(
+  db: D1Database,
+  slug: string,
   kind: VersionKind,
   snapshot: RecipeInput,
   by: string | null,
 ): D1PreparedStatement {
   return db
     .prepare(
-      "INSERT INTO recipe_versions (recipe_id, kind, snapshot, created_by) VALUES (?, ?, ?, ?)",
+      `INSERT INTO recipe_versions (recipe_id, slug, kind, snapshot, created_by)
+       SELECT id, slug, ?, json_set(?, '$.number', number, '$.photoKey', photo_key), ?
+       FROM recipes WHERE slug = ?`,
     )
-    .bind(recipeId, kind, JSON.stringify(snapshot), by);
+    .bind(kind, JSON.stringify(snapshot), by, slug);
 }
 
 /**
  * The state before the first edit of a recipe that has no history yet (one that was imported or
- * existed before the history did), or null when the recipe already has versions.
+ * existed before the history did), as a statement for the batch of that edit; null when the recipe
+ * already has versions.
  */
 export async function baselineFor(db: D1Database, recipeId: number, slug: string) {
   const known = await db
@@ -41,11 +79,5 @@ export async function baselineFor(db: D1Database, recipeId: number, slug: string
     .first();
   if (known) return null;
   const recipe = await getRecipe(db, slug);
-  return recipe ? insertVersion(db, recipeId, "baseline", toSnapshot(recipe), null) : null;
-}
-
-/** Saves the recipe as it is now as a version. */
-export async function saveVersion(db: D1Database, slug: string, kind: VersionKind, by: string) {
-  const recipe = await getRecipe(db, slug);
-  if (recipe) await insertVersion(db, recipe.id, kind, toSnapshot(recipe), by).run();
+  return recipe ? versionStatement(db, slug, "baseline", toSnapshot(recipe), null) : null;
 }

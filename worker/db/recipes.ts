@@ -235,9 +235,14 @@ function toIngredient(row: IngredientRow): Ingredient {
 
 /**
  * Inserts a recipe with its labels, ingredients and steps in one batch, so it lands completely or
- * not at all. Used by the dev seed and tests now, and by the editor and the import later.
+ * not at all. Used by the dev seed and tests now, and by the editor and the import later. `extra`
+ * statements run in the same batch, after the recipe (the editor's first version).
  */
-export async function insertRecipe(db: D1Database, input: RecipeInput): Promise<number> {
+export async function insertRecipe(
+  db: D1Database,
+  input: RecipeInput,
+  extra: D1PreparedStatement[] = [],
+): Promise<number> {
   const recipeId = "(SELECT id FROM recipes WHERE slug = ?)";
   const statements: D1PreparedStatement[] = [
     db
@@ -258,6 +263,7 @@ export async function insertRecipe(db: D1Database, input: RecipeInput): Promise<
       ),
   ];
   statements.push(...childStatements(db, input.slug, input));
+  statements.push(...extra);
   statements.push(db.prepare(`SELECT ${recipeId} AS id`).bind(input.slug));
 
   const results = await db.batch<{ id: number }>(statements);
