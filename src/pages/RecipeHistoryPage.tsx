@@ -1,12 +1,14 @@
-import { ChevronLeft } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { ChevronLeft, RotateCcw } from "lucide-react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import type { RecipeVersion } from "../../shared/types.ts";
 import { useEditor } from "../auth/editor.tsx";
+import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
 import { iconProps } from "../components/icons.ts";
 import { ListSkeleton, LoadFailed } from "../components/States.tsx";
+import { Toast } from "../components/Toast.tsx";
 import { TopBar } from "../components/TopBar.tsx";
-import { useBook } from "../data/book.tsx";
+import { useBook, useReloadBook } from "../data/book.tsx";
 import { describeChanges, type Names } from "../history/diff.ts";
 import { NotFound } from "./NotFound.tsx";
 
@@ -61,25 +63,54 @@ export function RecipeHistoryPage() {
 
 function History({ slug, onLogin }: { slug: string; onLogin: () => void }) {
   const book = useBook();
+  const reloadBook = useReloadBook();
   const [load, setLoad] = useState<Load>("loading");
+  const [restoring, setRestoring] = useState<RecipeVersion | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [restored, setRestored] = useState(0);
 
-  useEffect(() => {
-    let active = true;
-    fetch(`/api/edit/recipes/${encodeURIComponent(slug)}/versions`, {
-      headers: { accept: "application/json" },
-    })
-      .then(async (response) => {
-        if (!active) return;
+  const restore = async (version: RecipeVersion) => {
+    setRestoring(null);
+    setError(null);
+    const response = await fetch(
+      `/api/edit/recipes/${encodeURIComponent(slug)}/versions/${version.id}/restore`,
+      { method: "POST", headers: { "content-type": "application/json" } },
+    ).catch(() => null);
+    if (response?.status === 401) return setLoad("unauthorized");
+    if (!response?.ok) {
+      const data = (await response?.json().catch(() => null)) as { error?: string } | null;
+      return setError(data?.error ?? "Terugzetten lukt niet.");
+    }
+    setRestored((count) => count + 1);
+    await read();
+    await reloadBook();
+  };
+
+  const read = useCallback(
+    async (isActive: () => boolean = () => true) => {
+      try {
+        const response = await fetch(`/api/edit/recipes/${encodeURIComponent(slug)}/versions`, {
+          headers: { accept: "application/json" },
+        });
+        if (!isActive()) return;
         if (response.status === 401) return setLoad("unauthorized");
         if (response.status === 404) return setLoad("missing");
         if (!response.ok) return setLoad("error");
         setLoad((await response.json()) as RecipeVersion[]);
-      })
-      .catch(() => active && setLoad("error"));
+      } catch {
+        if (isActive()) setLoad("error");
+      }
+    },
+    [slug],
+  );
+
+  useEffect(() => {
+    let active = true;
+    void read(() => active);
     return () => {
       active = false;
     };
-  }, [slug]);
+  }, [read]);
 
   if (load === "missing") return <NotFound />;
   if (load === "unauthorized") {
@@ -121,11 +152,34 @@ function History({ slug, onLogin }: { slug: string; onLogin: () => void }) {
             Nog geen geschiedenis. Die begint bij de eerste wijziging die je bewaart.
           </p>
         ) : (
-          <ol className="versions">
-            {load.map((version, index) => (
-              <Version key={version.id} version={version} before={load[index + 1]} names={names} />
-            ))}
-          </ol>
+          <>
+            {error && (
+              <p role="alert" className="error-banner">
+                {error}
+              </p>
+            )}
+            <ol className="versions">
+              {load.map((version, index) => (
+                <Version
+                  key={version.id}
+                  version={version}
+                  before={load[index + 1]}
+                  names={names}
+                  onRestore={index > 0 ? () => setRestoring(version) : undefined}
+                />
+              ))}
+            </ol>
+            {restoring && (
+              <ConfirmDialog
+                title="Deze versie terugzetten?"
+                body={`Het recept wordt weer zoals het was op ${when(restoring.createdAt)}. De huidige versie blijft in de geschiedenis. Een foto gaat niet mee terug.`}
+                confirm="Zet terug"
+                onConfirm={() => void restore(restoring)}
+                onCancel={() => setRestoring(null)}
+              />
+            )}
+            <Toast message="Teruggezet" id={restored} />
+          </>
         )
       }
     />
@@ -136,10 +190,13 @@ function Version({
   version,
   before,
   names,
+  onRestore,
 }: {
   version: RecipeVersion;
   before: RecipeVersion | undefined;
   names: Names;
+  /** Absent for the newest version: that is the recipe as it is now. */
+  onRestore: (() => void) | undefined;
 }) {
   const id = `version-${version.id}`;
   const changes = before ? describeChanges(before.recipe, version.recipe, names) : [];
@@ -165,6 +222,12 @@ function Version({
             <li key={index}>{line}</li>
           ))}
         </ul>
+      )}
+      {onRestore && (
+        <button type="button" className="text-button version-restore" onClick={onRestore}>
+          <RotateCcw {...iconProps} size={15} />
+          Zet deze versie terug
+        </button>
       )}
     </li>
   );

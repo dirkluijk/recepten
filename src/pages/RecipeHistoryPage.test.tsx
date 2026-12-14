@@ -32,8 +32,9 @@ const versions: RecipeVersion[] = [
 
 function serve(list: RecipeVersion[] | number) {
   const urls: string[] = [];
-  vi.stubGlobal("fetch", async (url: string) => {
-    urls.push(url);
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
+    urls.push(`${init.method ?? "GET"} ${url}`);
+    if (init.method === "POST") return Response.json({ slug: "linzencurry" });
     if (typeof list === "number") return Response.json({ error: "x" }, { status: list });
     return Response.json(list);
   });
@@ -64,7 +65,50 @@ describe("RecipeHistoryPage", () => {
     ]);
     expect(items[1]?.textContent).toContain("Geen zichtbare wijziging");
     expect(items[2]?.textContent).toContain("Zo stond het recept er voor de eerste wijziging");
-    expect(urls).toEqual(["/api/edit/recipes/linzencurry/versions"]);
+    expect(urls).toEqual(["GET /api/edit/recipes/linzencurry/versions"]);
+  });
+
+  it("puts an older version back after a confirmation, not the newest", async () => {
+    const urls = serve(versions);
+    renderApp("/recept/linzencurry/geschiedenis", undefined, { editor: "editor" });
+    const items = await screen.findAllByRole("listitem", { name: /Aangepast|Zo stond/ });
+
+    expect(
+      within(items[0] as HTMLElement).queryByRole("button", { name: "Zet deze versie terug" }),
+    ).toBeNull();
+    await userEvent.click(
+      within(items[2] as HTMLElement).getByRole("button", { name: "Zet deze versie terug" }),
+    );
+    const dialog = screen.getByRole("alertdialog", { name: "Deze versie terugzetten?" });
+    expect(dialog.textContent).toContain("Een foto gaat niet mee terug.");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Zet terug" }));
+
+    expect(await screen.findByText("Teruggezet")).toBeDefined();
+    expect(urls).toEqual([
+      "GET /api/edit/recipes/linzencurry/versions",
+      "POST /api/edit/recipes/linzencurry/versions/1/restore",
+      "GET /api/edit/recipes/linzencurry/versions",
+    ]);
+  });
+
+  it("explains a version that cannot go back", async () => {
+    vi.stubGlobal("fetch", async (_url: string, init: RequestInit = {}) =>
+      init.method === "POST"
+        ? Response.json(
+            { error: "Deze versie past niet meer bij het receptenboek en kan niet terug." },
+            { status: 400 },
+          )
+        : Response.json(versions),
+    );
+    renderApp("/recept/linzencurry/geschiedenis", undefined, { editor: "editor" });
+    const items = await screen.findAllByRole("listitem", { name: /Aangepast|Zo stond/ });
+
+    await userEvent.click(
+      within(items[1] as HTMLElement).getByRole("button", { name: "Zet deze versie terug" }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Zet terug" }));
+
+    expect((await screen.findByRole("alert")).textContent).toContain("past niet meer");
   });
 
   it("says when there is no history yet", async () => {

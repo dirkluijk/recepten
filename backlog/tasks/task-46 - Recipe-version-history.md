@@ -4,7 +4,7 @@ title: Recipe version history
 status: In Progress
 assignee: []
 created_date: '2026-12-13T21:12:43Z'
-updated_date: '2026-12-14T10:57:14Z'
+updated_date: '2026-12-14T11:09:14Z'
 labels:
   - shaping
   - editing
@@ -28,7 +28,7 @@ Touches: a D1 migration (the next number after the latest), editor-only worker e
 - [x] #2 Import and seed create no versions; the history of an imported recipe starts at its first edit
 - [x] #3 A snapshot keeps the photo only as a reference
 - [x] #4 Editors see the versions of a recipe (time, who) and per version what changed, in plain words, mobile first, light and dark
-- [ ] #5 Restoring a version asks for confirmation and saves a new version
+- [x] #5 Restoring a version asks for confirmation and saves a new version
 - [x] #6 Only editors can read or use the history; nothing of it reaches the public routes
 - [x] #7 All versions are kept, without retention
 <!-- AC:END -->
@@ -52,4 +52,6 @@ Open from Nora's re-review (suggestion): baselineFor checks for versions before 
 Slice B: GET /api/edit/recipes/:slug/versions (editor session and host check of /api/edit, cache-control private, no-store) returns the versions newest first with the editor's name as on the week menu (account name, else the part before the @; the full e-mail only for someone who is no longer an editor; null for a baseline), 404 for an unknown recipe. /recept/:slug/geschiedenis (editors; visitors get the login prompt and nothing is loaded) lists them with kind, Dutch time and name, and per version the changes against the version before it in plain words (src/history/diff.ts: title, chapter, country, servings, labels, ingredients that came and went, changed/added/removed steps, tip, photo). A 'Geschiedenis' link on the recipe page shows for editors only. Checked at 390px in light and dark.
 
 Follow-up on Nora's review of slice B (fixed): steps are compared with a longest-common-subsequence diff, so an inserted or removed step does not mark the rest, and a changed step shows the old and the new text; ingredients are compared and shown with their exact amounts; the change lines have index keys. The baseline insert has a NOT EXISTS guard, so two first edits at the same time save one baseline. Locally the two WebKit scroll tests (iphone project) time out, also on origin/main; not related to this slice.
+
+Slice C: POST /api/edit/recipes/:slug/versions/:id/restore (editor session, Origin and host checks of /api/edit) puts a version back through updateRecipe with kind 'restore', in the same batch as its new version, so the state before the restore stays in the history. The photo is not restored: the recipe keeps its current photo. A version of another recipe, or one that does not exist, gives 404; a version that no longer validates (for example a chapter that is gone) gives 400 with a plain message. On the history screen every version except the newest has 'Zet deze versie terug'; a confirmation says the current version stays and the photo does not come back; afterwards the list and the book reload and a toast says 'Teruggezet'.
 <!-- SECTION:NOTES:END -->

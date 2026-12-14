@@ -67,7 +67,7 @@ import {
 import { deleteDevice, deleteDeviceById, findDevice, findSettings, saveDevice } from "./db/push.ts";
 import { getRecipe, listChapters, listLabels, listRecipes } from "./db/recipes.ts";
 import { createUnit, deleteUnit, listUnits, reorderUnits, updateUnit } from "./db/units.ts";
-import { listVersions } from "./db/versions.ts";
+import { listVersions, restoreVersion } from "./db/versions.ts";
 import { isAllowedHost } from "./host.ts";
 import { bookPdf, recipePdf } from "./pdf.ts";
 import { removePhoto, servePhoto, storePhoto } from "./photos.ts";
@@ -414,6 +414,12 @@ app.get("/edit/recipes/:slug/versions", async (c) => {
   const versions = await listVersions(c.env, c.req.param("slug"));
   c.header("cache-control", "private, no-store");
   return c.json(versions);
+});
+
+app.post("/edit/recipes/:slug/versions/:id{[0-9]+}/restore", async (c) => {
+  const slug = c.req.param("slug");
+  await restoreVersion(c.env, slug, Number(c.req.param("id")), c.get("editor").email);
+  return c.json({ slug });
 });
 
 app.get("/edit/ai/usage", async (c) => c.json(await aiUsage(c.env.DB)));

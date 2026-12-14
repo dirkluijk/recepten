@@ -265,13 +265,22 @@ test("an editor creates, changes and deletes a recipe", async ({ page, context, 
   await expect(versions.first()).toContainText("Aangepast");
   await expect(versions.first()).toContainText("Titel: “E2E stoofpot” werd “E2E stoofpot van oma”");
   await expect(versions.last()).toContainText("Aangemaakt");
+
+  // Putting the first version back makes a new version and brings the old title back.
+  await versions.last().getByRole("button", { name: "Zet deze versie terug" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Zet terug" }).click();
+  await expect(versions).toHaveCount(3);
+  await expect(versions.first()).toContainText("Teruggezet");
   await page.goto("/recept/e2e-stoofpot");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "E2E stoofpot", exact: true }),
+  ).toBeVisible();
 
   await page.getByRole("banner").getByRole("button", { name: "Bewerken" }).click();
   await page.getByRole("button", { name: "Recept verwijderen" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Verwijder" }).click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("link", { name: "E2E stoofpot van oma" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /^E2E stoofpot/ })).toHaveCount(0);
 });
 
 test("anonymous visitors get the login sheet when they want to edit", async ({ browser }) => {

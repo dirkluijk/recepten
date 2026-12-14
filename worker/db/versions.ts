@@ -1,6 +1,6 @@
-import type { RecipeBody } from "../../shared/schema.ts";
+import { type RecipeBody, recipeBody } from "../../shared/schema.ts";
 import type { Recipe, RecipeInput, RecipeVersion } from "../../shared/types.ts";
-import { InputError } from "./editing.ts";
+import { InputError, updateRecipe } from "./editing.ts";
 import { household } from "./menu.ts";
 import { getRecipe } from "./recipes.ts";
 
@@ -118,4 +118,29 @@ export async function listVersions(env: Env, slug: string): Promise<RecipeVersio
     by: row.created_by ? (names.get(row.created_by.toLowerCase()) ?? row.created_by) : null,
     recipe: JSON.parse(row.snapshot) as RecipeInput,
   }));
+}
+
+/**
+ * Puts an older version back: its content is saved like an edit, as a new 'restore' version, so the
+ * current state stays in the history. The photo is not part of it: the recipe keeps its photo.
+ */
+export async function restoreVersion(env: Env, slug: string, id: number, editor: string) {
+  const version = await env.DB.prepare(
+    `SELECT v.snapshot FROM recipe_versions v JOIN recipes r ON r.id = v.recipe_id
+     WHERE v.id = ? AND r.slug = ?`,
+  )
+    .bind(id, slug)
+    .first<{ snapshot: string }>();
+  if (!version) throw new InputError("Deze versie bestaat niet (meer).", 404);
+  const {
+    slug: _,
+    number: __,
+    photoKey: ___,
+    ...content
+  } = JSON.parse(version.snapshot) as RecipeInput;
+  const parsed = recipeBody.safeParse(content);
+  if (!parsed.success) {
+    throw new InputError("Deze versie past niet meer bij het receptenboek en kan niet terug.");
+  }
+  await updateRecipe(env.DB, slug, parsed.data, editor, "restore");
 }

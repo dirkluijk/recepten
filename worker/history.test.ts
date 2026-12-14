@@ -254,3 +254,83 @@ describe("the baseline", () => {
     expect((await versions("linzencurry")).map((version) => version.kind)).toEqual(["baseline"]);
   });
 });
+
+describe("restoring a version", () => {
+  const listed = async (slug: string) =>
+    (await (await call("GET", `/api/edit/recipes/${slug}/versions`)).json()) as {
+      id: number;
+      kind: string;
+      by: string | null;
+      recipe: RecipeInput;
+    }[];
+
+  it("puts an older version back as a new version, and keeps the current photo", async () => {
+    const before = fixtureRecipes.find((recipe) => recipe.slug === "linzencurry");
+    await call("PUT", "/api/edit/recipes/linzencurry", { ...draft, chapter: "hoofdgerechten" });
+    await env.DB.prepare("UPDATE recipes SET photo_key = ? WHERE slug = 'linzencurry'")
+      .bind("photos/linzencurry-2.jpg")
+      .run();
+    const baseline = (await listed("linzencurry")).at(-1);
+
+    const response = await call(
+      "POST",
+      `/api/edit/recipes/linzencurry/versions/${baseline?.id}/restore`,
+    );
+    expect(response.status).toBe(200);
+
+    const recipe = (await (
+      await exports.default.fetch(`${base}/api/recipes/linzencurry`)
+    ).json()) as RecipeInput;
+    expect(recipe.title).toBe(before?.title);
+    expect(recipe.steps).toEqual(before?.steps);
+    expect(recipe.photoKey).toBe("photos/linzencurry-2.jpg");
+    const list = await listed("linzencurry");
+    expect(list.map((version) => version.kind)).toEqual(["restore", "edit", "baseline"]);
+    expect(list[0]?.by).not.toBeNull();
+    expect(list[0]?.recipe.title).toBe(before?.title);
+  });
+
+  it("refuses a version of another recipe or one that does not exist", async () => {
+    await call("PUT", "/api/edit/recipes/linzencurry", { ...draft, chapter: "hoofdgerechten" });
+    const id = (await listed("linzencurry"))[0]?.id;
+
+    expect(
+      (await call("POST", `/api/edit/recipes/kip-uit-de-oven/versions/${id}/restore`)).status,
+    ).toBe(404);
+    expect(
+      (await call("POST", "/api/edit/recipes/linzencurry/versions/999999/restore")).status,
+    ).toBe(404);
+  });
+
+  it("explains a version that no longer fits, such as a chapter that is gone", async () => {
+    await call("PUT", "/api/edit/recipes/linzencurry", { ...draft, chapter: "hoofdgerechten" });
+    const id = (await listed("linzencurry"))[0]?.id;
+    await env.DB.prepare(
+      "UPDATE recipe_versions SET snapshot = json_set(snapshot, '$.chapter', 'weg') WHERE id = ?",
+    )
+      .bind(id)
+      .run();
+
+    const response = await call("POST", `/api/edit/recipes/linzencurry/versions/${id}/restore`);
+    expect(response.status).toBe(400);
+  });
+
+  it("is for editors only, from the app's own origin", async () => {
+    await call("PUT", "/api/edit/recipes/linzencurry", { ...draft, chapter: "hoofdgerechten" });
+    const id = (await listed("linzencurry"))[0]?.id;
+    const path = `/api/edit/recipes/linzencurry/versions/${id}/restore`;
+
+    expect(
+      (await exports.default.fetch(`${base}${path}`, { method: "POST", headers: { origin: base } }))
+        .status,
+    ).toBe(401);
+    expect(
+      (
+        await exports.default.fetch(`${base}${path}`, {
+          method: "POST",
+          headers: { origin: "https://evil.example.test", cookie },
+        })
+      ).status,
+    ).toBe(403);
+  });
+});

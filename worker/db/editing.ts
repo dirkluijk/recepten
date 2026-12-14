@@ -97,7 +97,13 @@ export async function createRecipe(
  * Replaces the recipe's content in one batch, and saves the result as a version. The slug stays, so
  * shared links keep working. A recipe without history first keeps its old state as a baseline.
  */
-export async function updateRecipe(db: D1Database, slug: string, body: RecipeBody, editor: string) {
+export async function updateRecipe(
+  db: D1Database,
+  slug: string,
+  body: RecipeBody,
+  editor: string,
+  kind: "edit" | "restore" = "edit",
+) {
   const chapterId = await checkReferences(db, body);
   const existing = await db
     .prepare("SELECT id, chapter_id FROM recipes WHERE slug = ?")
@@ -132,7 +138,7 @@ export async function updateRecipe(db: D1Database, slug: string, body: RecipeBod
     db.prepare("DELETE FROM ingredient_groups WHERE recipe_id = ?").bind(existing.id),
     db.prepare("DELETE FROM steps WHERE recipe_id = ?").bind(existing.id),
     ...childStatements(db, slug, body),
-    versionStatement(db, slug, "edit", snapshot, editor),
+    versionStatement(db, slug, kind, snapshot, editor),
   ]);
 }
 
