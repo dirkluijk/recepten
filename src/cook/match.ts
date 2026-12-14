@@ -170,26 +170,80 @@ export function ingredientsForStep(step: string, refs: IngredientRef[]): Ingredi
 }
 
 /**
- * A step that adds "the other ingredients" (or all of them, or the rest of them) without naming
- * them. Dry and wet ingredients are left out: which ones those are is not in the list.
+ * A step that adds "the other ingredients", all of them or the rest, without naming them:
+ * "Voeg de andere ingrediënten toe", "Meng alles", "Voeg de rest toe". "De rest van de room" is
+ * about the room, and "de ingrediënten voor de vulling" is about a group (see groupWord).
  */
 const collective =
-  /\b(alle|andere|overige|resterende)\s+ingredienten\b|\bde rest van de ingredienten\b|\bde ingredienten\b(?!\s+voor\b)/;
+  /\b(alle|andere|overige|resterende)\s+ingredienten\b|\bde rest van de ingredienten\b|\bde ingredienten\b(?!\s+voor\b)|\balles\b|\bde rest\b(?!\s+van\b)/;
+
+const dryStep = /\bdroge\s+ingredienten\b/;
+const wetStep = /\bnatte\s+ingredienten\b/;
 
 /**
- * The ingredients for every step of a recipe. When exactly one step adds "the other ingredients",
- * it gets every ingredient that no step names. With more such steps it is unclear which gets
- * what, so none of them gets more.
+ * What counts as dry or wet in baking, by the last word of the name; a compound counts by its
+ * end ("basterdsuiker", "roomboter"). Anything else is left out of a dry or wet step.
+ */
+const dryWords = [
+  "bloem",
+  "meel",
+  "bakmeel",
+  "suiker",
+  "bakpoeder",
+  "zout",
+  "cacao",
+  "cacaopoeder",
+  "maizena",
+  "havermout",
+  "kaneel",
+  "nootmuskaat",
+  "gist",
+  "baksoda",
+  "kokosrasp",
+];
+const wetWords = [
+  "melk",
+  "ei",
+  "eieren",
+  "eidooiers",
+  "boter",
+  "olie",
+  "water",
+  "yoghurt",
+  "room",
+  "kwark",
+  "honing",
+  "extract",
+];
+
+function isKind(ref: IngredientRef, words: string[]): boolean {
+  const word = lastWord(ref.ingredient.name);
+  return words.some((kind) => word === kind || (kind.length >= 4 && word.endsWith(kind)));
+}
+
+/** The single step that matches, or undefined when none or more than one does. */
+function onlyStep(steps: string[], pattern: RegExp): number | undefined {
+  const found = steps.flatMap((step, index) => (pattern.test(normalize(step)) ? [index] : []));
+  return found.length === 1 ? found[0] : undefined;
+}
+
+/**
+ * The ingredients for every step of a recipe. A step about "the dry ingredients" gets the dry
+ * ones that no step names, and one about "the wet ingredients" the wet ones. Then a step that
+ * adds "the other ingredients" (or "alles", or "de rest") gets everything still unnamed. Each of
+ * these only works when exactly one step says it: with more, it is unclear which gets what, so
+ * none of them gets more.
  */
 export function ingredientsForSteps(steps: string[], refs: IngredientRef[]): IngredientRef[][] {
   const perStep = steps.map((step) => ingredientsForStep(step, refs));
-  const collectiveSteps = steps.flatMap((step, index) =>
-    collective.test(normalize(step)) ? [index] : [],
-  );
-  const only = collectiveSteps.length === 1 ? collectiveSteps[0] : undefined;
-  if (only === undefined) return perStep;
-  const named = new Set(perStep.flat().map((ref) => ref.key));
-  const own = new Set((perStep[only] ?? []).map((ref) => ref.key));
-  perStep[only] = refs.filter((ref) => own.has(ref.key) || !named.has(ref.key));
+  const give = (index: number | undefined, wanted: (ref: IngredientRef) => boolean) => {
+    if (index === undefined) return;
+    const named = new Set(perStep.flat().map((ref) => ref.key));
+    const own = new Set((perStep[index] ?? []).map((ref) => ref.key));
+    perStep[index] = refs.filter((ref) => own.has(ref.key) || (!named.has(ref.key) && wanted(ref)));
+  };
+  give(onlyStep(steps, dryStep), (ref) => isKind(ref, dryWords));
+  give(onlyStep(steps, wetStep), (ref) => isKind(ref, wetWords));
+  give(onlyStep(steps, collective), () => true);
   return perStep;
 }

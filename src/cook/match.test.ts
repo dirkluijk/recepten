@@ -162,11 +162,60 @@ describe("ingredientsForSteps", () => {
     ).toEqual([[], ["ui"], []]);
   });
 
-  it("leaves dry and wet ingredients and the rest of one ingredient alone", () => {
-    expect(steps(["Meng de droge ingrediënten."], ["bloem", "melk"])).toEqual([[]]);
+  it("leaves the rest of one ingredient alone", () => {
     expect(
       steps(["Kook de rijst.", "Roer de rest van de room erdoor."], ["rijst", "room", "zout"]),
     ).toEqual([["rijst"], ["room"]]);
+  });
+
+  it("reads 'alles' and 'de rest' the same way, once per recipe", () => {
+    expect(
+      steps(["Kook de bulgur.", "Voeg alles toe aan de bulgur."], ["bulgur", "munt", "feta"]),
+    ).toEqual([["bulgur"], ["bulgur", "munt", "feta"]]);
+    expect(steps(["Fruit de ui.", "Voeg de rest toe."], ["ui", "bonen"])).toEqual([
+      ["ui"],
+      ["bonen"],
+    ]);
+    expect(
+      steps(["Meng alles.", "Fruit de ui.", "Voeg de andere ingrediënten toe."], ["ui", "bonen"]),
+    ).toEqual([[], ["ui"], []]);
+  });
+
+  it("gives dry and wet steps only what is clearly dry or wet", () => {
+    expect(
+      steps(
+        [
+          "Meng de droge ingrediënten.",
+          "Klop de natte ingrediënten los.",
+          "Meng beide en bak 30 minuten.",
+        ],
+        [
+          "zelfrijzend bakmeel",
+          "basterdsuiker",
+          "snufje zout",
+          "eieren",
+          "karnemelk",
+          "roomboter",
+          "rozijnen",
+        ],
+      ),
+    ).toEqual([
+      ["zelfrijzend bakmeel", "basterdsuiker", "snufje zout"],
+      ["eieren", "karnemelk", "roomboter"],
+      [],
+    ]);
+  });
+
+  it("gives the other ingredients what dry and wet left", () => {
+    expect(
+      steps(
+        ["Meng de droge ingrediënten.", "Voeg de andere ingrediënten toe."],
+        ["bloem", "cacao", "melk", "walnoten"],
+      ),
+    ).toEqual([
+      ["bloem", "cacao"],
+      ["melk", "walnoten"],
+    ]);
   });
 
   it("keeps the links of every other step as they are", () => {
