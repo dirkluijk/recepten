@@ -4,7 +4,7 @@ title: Recipe version history
 status: Done
 assignee: []
 created_date: '2026-12-13T21:12:43Z'
-updated_date: '2026-12-14T11:20:42Z'
+updated_date: '2026-12-14T11:22:35Z'
 labels:
   - shaping
   - editing
@@ -59,4 +59,6 @@ Slice C: POST /api/edit/recipes/:slug/versions/:id/restore (editor session, Orig
 Open from Nora's review of slice C (suggestion): the restore button has no busy state, so a second restore can start while the first runs; harmless, but it saves an extra version.
 
 Follow-up after Dirk's decision on deleted recipes: no cascade (already since slice A: recipe_id ON DELETE SET NULL, slug in the row). importStatements now relinks the versions of a re-imported slug to the new row and, for a recipe that has a history, adds the imported state as a 'baseline' version (once, also when the same import runs twice); the history screen shows a baseline that is not the oldest as 'Bijgewerkt buiten de app' with its changes. A new recipe made in the app with the slug of a deleted one does not get the old history: only the import relinks.
+
+Tests for the re-import follow-up ran green locally (worker import and history tests, the history page tests, prepush). Open from Nora's review (suggestion): the import's baseline check compares the JSON as text, so an imported state equal in content to the last app version but written differently (json_set against JSON.stringify) adds one extra 'Bijgewerkt buiten de app' with 'Geen zichtbare wijziging'; harmless.
 <!-- SECTION:NOTES:END -->
