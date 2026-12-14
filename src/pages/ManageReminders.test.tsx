@@ -15,13 +15,23 @@ vi.mock("../push/device.ts", async (original) => ({
   sendTestReminder: vi.fn(async () => {}),
 }));
 
+const both: device.ReminderSettings = {
+  mode: "evening",
+  hour: 20,
+  freezerOn: true,
+  planOn: true,
+  planWeekday: 3,
+  planHour: 9,
+};
+
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(device.pushSupport).mockReturnValue("ok");
   vi.mocked(device.loadReminder).mockResolvedValue(null);
 });
 
-const toggle = () => screen.findByRole("switch", { name: "Herinnering op dit apparaat" });
+const freezer = () => screen.findByRole("switch", { name: "Vriezerherinnering" });
+const plan = () => screen.findByRole("switch", { name: "Plan volgende week" });
 
 describe("ManageReminders", () => {
   it("explains that an iPhone needs the app on the Home Screen", async () => {
@@ -37,69 +47,124 @@ describe("ManageReminders", () => {
     expect(await screen.findByText(/Meldingen staan uit voor deze app/)).toBeTruthy();
   });
 
-  it("turns on for the evening before at 20:00 straight from the tap", async () => {
+  it("turns the freezer reminder on alone, for the evening before at 20:00", async () => {
     render(<ManageReminders online />);
-    const on = await toggle();
+    const on = await freezer();
     expect(on.getAttribute("aria-checked")).toBe("false");
-    expect(screen.queryByLabelText("Hoe laat")).toBeNull();
+    expect((await plan()).getAttribute("aria-checked")).toBe("false");
 
     await userEvent.click(on);
 
     expect(device.enableReminder).toHaveBeenCalledWith("public-key", {
-      mode: "evening",
-      hour: 20,
+      ...both,
+      planOn: false,
     });
     await waitFor(() => expect(on.getAttribute("aria-checked")).toBe("true"));
     expect(
       screen.getByRole("button", { name: "De avond ervoor" }).getAttribute("aria-pressed"),
     ).toBe("true");
     expect((screen.getByLabelText("Hoe laat") as HTMLSelectElement).value).toBe("20");
-    expect(screen.getByRole("status").textContent).toBe("Herinnering staat aan.");
+    expect(screen.queryByLabelText("Dag")).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("Vriezerherinnering staat aan.");
+  });
+
+  it("turns the plan reminder on alone, on Wednesday at 09:00", async () => {
+    render(<ManageReminders online />);
+    await userEvent.click(await plan());
+
+    expect(device.enableReminder).toHaveBeenCalledWith("public-key", {
+      ...both,
+      freezerOn: false,
+    });
+    await waitFor(() =>
+      expect((screen.getByLabelText("Dag") as HTMLSelectElement).value).toBe("3"),
+    );
+    expect((screen.getByLabelText("Om") as HTMLSelectElement).value).toBe("9");
+    expect(screen.queryByLabelText("Hoe laat")).toBeNull();
   });
 
   it("shows a refused permission and stays off", async () => {
     vi.mocked(device.enableReminder).mockRejectedValueOnce(new Error("Geen toestemming."));
     render(<ManageReminders online />);
-    const on = await toggle();
+    const on = await freezer();
     await userEvent.click(on);
     expect((await screen.findByRole("alert")).textContent).toBe("Geen toestemming.");
     expect(on.getAttribute("aria-checked")).toBe("false");
   });
 
-  it("changes the moment and the hour of a device that is on", async () => {
-    vi.mocked(device.loadReminder).mockResolvedValue({ mode: "evening", hour: 20 });
+  it("changes the plan reminder's day and hour", async () => {
+    vi.mocked(device.loadReminder).mockResolvedValue(both);
     render(<ManageReminders online />);
-    await waitFor(async () => expect((await toggle()).getAttribute("aria-checked")).toBe("true"));
 
-    await userEvent.click(screen.getByRole("button", { name: "De ochtend zelf" }));
-    expect(device.updateReminder).toHaveBeenLastCalledWith({ mode: "morning", hour: 7 });
-    await waitFor(() =>
-      expect((screen.getByLabelText("Hoe laat") as HTMLSelectElement).value).toBe("7"),
-    );
-
-    await userEvent.selectOptions(screen.getByLabelText("Hoe laat"), "8");
-    expect(device.updateReminder).toHaveBeenLastCalledWith({ mode: "morning", hour: 8 });
+    await userEvent.selectOptions(await screen.findByLabelText("Dag"), "7");
+    expect(device.updateReminder).toHaveBeenLastCalledWith({ ...both, planWeekday: 7 });
+    await userEvent.selectOptions(screen.getByLabelText("Om"), "19");
+    expect(device.updateReminder).toHaveBeenLastCalledWith({
+      ...both,
+      planWeekday: 7,
+      planHour: 19,
+    });
     expect((await screen.findByRole("status")).textContent).toBe("Bewaard.");
   });
 
-  it("keeps a chosen hour when switching the moment", async () => {
-    vi.mocked(device.loadReminder).mockResolvedValue({ mode: "evening", hour: 19 });
+  it("changes the moment and the hour of the freezer reminder", async () => {
+    vi.mocked(device.loadReminder).mockResolvedValue(both);
     render(<ManageReminders online />);
+
     await userEvent.click(await screen.findByRole("button", { name: "De ochtend zelf" }));
-    expect(device.updateReminder).toHaveBeenLastCalledWith({ mode: "morning", hour: 19 });
+    expect(device.updateReminder).toHaveBeenLastCalledWith({ ...both, mode: "morning", hour: 7 });
+    await userEvent.selectOptions(screen.getByLabelText("Hoe laat"), "8");
+    expect(device.updateReminder).toHaveBeenLastCalledWith({ ...both, mode: "morning", hour: 8 });
   });
 
-  it("sends a test notification and turns off", async () => {
-    vi.mocked(device.loadReminder).mockResolvedValue({ mode: "morning", hour: 7 });
+  it("keeps a chosen hour when switching the moment", async () => {
+    vi.mocked(device.loadReminder).mockResolvedValue({ ...both, hour: 19 });
+    render(<ManageReminders online />);
+    await userEvent.click(await screen.findByRole("button", { name: "De ochtend zelf" }));
+    expect(device.updateReminder).toHaveBeenLastCalledWith({
+      ...both,
+      mode: "morning",
+      hour: 19,
+    });
+  });
+
+  it("turns one reminder off and keeps the device for the other", async () => {
+    vi.mocked(device.loadReminder).mockResolvedValue(both);
+    render(<ManageReminders online />);
+
+    await userEvent.click(await freezer());
+    expect(device.updateReminder).toHaveBeenLastCalledWith({ ...both, freezerOn: false });
+    expect(device.disableReminder).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByLabelText("Hoe laat")).toBeNull());
+    expect(screen.getByLabelText("Dag")).toBeTruthy();
+  });
+
+  it("removes the device when the last reminder goes off", async () => {
+    vi.mocked(device.loadReminder).mockResolvedValue({ ...both, freezerOn: false });
+    render(<ManageReminders online />);
+
+    await userEvent.click(await plan());
+    expect(device.disableReminder).toHaveBeenCalled();
+    expect(device.updateReminder).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByLabelText("Dag")).toBeNull());
+    expect((await freezer()).getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("turns the second reminder on without asking for permission again", async () => {
+    vi.mocked(device.loadReminder).mockResolvedValue({ ...both, planOn: false });
+    render(<ManageReminders online />);
+    await userEvent.click(await plan());
+    expect(device.enableReminder).not.toHaveBeenCalled();
+    expect(device.updateReminder).toHaveBeenLastCalledWith(both);
+  });
+
+  it("sends a test notification while a reminder is on", async () => {
+    vi.mocked(device.loadReminder).mockResolvedValue({ ...both, freezerOn: false });
     render(<ManageReminders online />);
 
     await userEvent.click(await screen.findByRole("button", { name: "Stuur testmelding" }));
     expect(device.sendTestReminder).toHaveBeenCalled();
     expect((await screen.findByRole("status")).textContent).toBe("Testmelding verstuurd.");
-
-    await userEvent.click(await toggle());
-    expect(device.disableReminder).toHaveBeenCalled();
-    await waitFor(() => expect(screen.queryByLabelText("Hoe laat")).toBeNull());
   });
 
   it("says why it cannot be turned on when the server has no push set up", async () => {
@@ -110,11 +175,13 @@ describe("ManageReminders", () => {
     expect((await screen.findByRole("alert")).textContent).toBe(
       "Herinneringen zijn nog niet ingesteld.",
     );
-    expect((await toggle()).hasAttribute("disabled")).toBe(true);
+    expect((await freezer()).hasAttribute("disabled")).toBe(true);
+    expect((await plan()).hasAttribute("disabled")).toBe(true);
   });
 
   it("is read-only offline", async () => {
     render(<ManageReminders online={false} />);
-    expect((await toggle()).hasAttribute("disabled")).toBe(true);
+    expect((await freezer()).hasAttribute("disabled")).toBe(true);
+    expect((await plan()).hasAttribute("disabled")).toBe(true);
   });
 });

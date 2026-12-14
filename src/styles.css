@@ -4243,7 +4243,7 @@ body:not(:has(.tabbar)) .install-card {
   color: var(--color-text-subtle);
 }
 
-/* Vriezerherinnering in Mijn */
+/* Herinneringen on Mijn > Meldingen */
 
 .reminders .segmented {
   margin: 0;
@@ -4271,7 +4271,13 @@ body:not(:has(.tabbar)) .install-card {
   width: auto;
 }
 
-.reminders > .button {
+.reminder-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.reminder-page > .button {
   align-self: flex-start;
 }
 

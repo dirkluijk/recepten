@@ -1,12 +1,27 @@
 import type { ReminderMode } from "../../shared/schema.ts";
 import { isIos, isStandalone } from "../lib/install.ts";
 
+/** One device's reminders: the freezer one (mode and hour) and 'Plan volgende week'. */
 export interface ReminderSettings {
   mode: ReminderMode;
   hour: number;
+  freezerOn: boolean;
+  planOn: boolean;
+  /** ISO weekday, 1 = Monday to 7 = Sunday. */
+  planWeekday: number;
+  planHour: number;
 }
 
 export const defaultHour: Record<ReminderMode, number> = { evening: 20, morning: 7 };
+
+export const defaultSettings: ReminderSettings = {
+  mode: "evening",
+  hour: defaultHour.evening,
+  freezerOn: true,
+  planOn: true,
+  planWeekday: 3,
+  planHour: 9,
+};
 
 /** What this device can do: iOS only delivers push to the app on the Home Screen. */
 export type PushSupport = "ok" | "ios-browser" | "unsupported" | "denied";
