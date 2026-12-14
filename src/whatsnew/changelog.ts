@@ -15,12 +15,12 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-14",
     items: [
       {
-        time: "10:37",
-        text: "Staat volgende week nog niet helemaal op het weekmenu, dan krijg je woensdagochtend een melding om te plannen. Dat gebeurt op elk apparaat waar de herinneringen op Mijn aanstaan.",
+        time: "10:39",
+        text: "Mijn is opgeruimd: een kort menu met Account, Meldingen, Weergave, Receptenboek en Over de app. Hoofdstukken, labels, eenheden, dagthema's, foto's en de vriezerherinnering hebben nu elk een eigen pagina, en het receptenboek als PDF staat er ook.",
       },
       {
-        time: "10:34",
-        text: "Mijn is opgeruimd: een kort menu met Account, Meldingen, Weergave, Receptenboek en Over de app. Hoofdstukken, labels, eenheden, dagthema's, foto's en de vriezerherinnering hebben nu elk een eigen pagina, en het receptenboek als PDF staat er ook.",
+        time: "10:37",
+        text: "Staat volgende week nog niet helemaal op het weekmenu, dan krijg je woensdagochtend een melding om te plannen. Dat gebeurt op elk apparaat waar de herinneringen op Mijn aanstaan.",
       },
       {
         time: "10:34",
