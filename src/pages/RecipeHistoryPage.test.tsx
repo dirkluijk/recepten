@@ -132,10 +132,7 @@ describe("RecipeHistoryPage", () => {
   it("explains a version that cannot go back", async () => {
     vi.stubGlobal("fetch", async (_url: string, init: RequestInit = {}) =>
       init.method === "POST"
-        ? Response.json(
-            { error: "Deze versie past niet meer bij het receptenboek en kan niet terug." },
-            { status: 400 },
-          )
+        ? Response.json({ error: "Onbekend hoofdstuk: weg" }, { status: 400 })
         : Response.json(versions),
     );
     renderApp("/recept/linzencurry/geschiedenis", undefined, { editor: "editor" });
@@ -146,7 +143,9 @@ describe("RecipeHistoryPage", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "Zet terug" }));
 
-    expect((await screen.findByRole("alert")).textContent).toContain("past niet meer");
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Deze versie kan niet terug: hij past niet meer bij het receptenboek (Onbekend hoofdstuk: weg).",
+    );
   });
 
   it("shows a later baseline, such as an import, as a change from outside the app", async () => {

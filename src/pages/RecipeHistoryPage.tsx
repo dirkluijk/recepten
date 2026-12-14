@@ -83,6 +83,12 @@ function History({ slug, onLogin }: { slug: string; onLogin: () => void }) {
       if (response?.status === 401) return setLoad("unauthorized");
       if (!response?.ok) {
         const data = (await response?.json().catch(() => null)) as { error?: string } | null;
+        // A chapter, label or unit that is gone: say why in words, with the check's own detail.
+        if (response?.status === 400 && !data?.error?.startsWith("Deze versie")) {
+          return setError(
+            `Deze versie kan niet terug: hij past niet meer bij het receptenboek (${data?.error ?? "onbekende fout"}).`,
+          );
+        }
         return setError(data?.error ?? "Terugzetten lukt niet.");
       }
       setRestored((count) => count + 1);
