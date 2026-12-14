@@ -32,5 +32,5 @@ The Geschiedenis link for editors (TASK-46 slice B) sits right under Zet op het 
 - The header now goes straight from Zet op het weekmenu to the actions, as before TASK-46 slice B. The link sits inside the screen-only recipe layout, so print and the PDF do not change.
 - Checked at 390px and 1280px, light and dark (design/history-link in the mission home). A test checks the link comes after the steps and outside the header, and that visitors do not see it.
 - Coordinated with Dave (slice 8): his slice C works on the history page itself, not on the recipe page.
-- Review nit (not changed): the test checks the link comes after the Bereiding heading and outside the header, not explicitly that it comes after the note.
+- Review nit, fixed: the test now also checks that the link comes after the note, on a recipe that has one.
 <!-- SECTION:NOTES:END -->

@@ -98,14 +98,17 @@ describe("RecipePage", () => {
     );
   });
 
-  it("puts the history link for editors at the bottom, after the steps", () => {
-    renderApp("/recept/kip-uit-de-oven", undefined, { editor: "editor" });
+  it("puts the history link for editors at the bottom, after the steps and the note", () => {
+    renderApp("/recept/tomatenpasta-met-basilicum", undefined, { editor: "editor" });
 
     const link = screen.getByRole("link", { name: "Geschiedenis" });
-    expect(link.getAttribute("href")).toBe("/recept/kip-uit-de-oven/geschiedenis");
+    expect(link.getAttribute("href")).toBe("/recept/tomatenpasta-met-basilicum/geschiedenis");
     expect(link.closest("header")).toBeNull();
     const steps = screen.getByRole("heading", { level: 2, name: "Bereiding" });
-    expect(steps.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const note = screen.getByText("Lekker met een groene salade.");
+    for (const before of [steps, note]) {
+      expect(before.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
   });
 
   it("shows no history link to visitors", () => {
