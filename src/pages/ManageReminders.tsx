@@ -113,8 +113,9 @@ export function ManageReminders({ online }: { online: boolean }) {
     <section aria-labelledby="manage-reminders" className="reminders">
       <h2 id="manage-reminders">Vriezerherinnering</h2>
       <p className="hint">
-        Een melding als er iets uit de vriezer op het weekmenu staat. Je zet dit per apparaat aan.
-        Op een iPhone werkt het alleen vanuit de app op je beginscherm.
+        Een melding als er iets uit de vriezer op het weekmenu staat, en op woensdagochtend als
+        volgende week nog niet gepland is. Je zet dit per apparaat aan. Op een iPhone werkt het
+        alleen vanuit de app op je beginscherm.
       </p>
 
       {support === "ios-browser" && (
