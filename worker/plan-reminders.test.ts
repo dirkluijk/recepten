@@ -206,13 +206,13 @@ describe("sendPlanReminders", () => {
     expect((await claimed())[0]).toMatchObject({ plan_sent_week: nextWeek });
   });
 
-  it("sends at most 8 pushes per run and the rest the next hour", async () => {
-    for (let index = 0; index < 10; index++) {
+  it("sends at most 6 pushes per run and the rest the next hour", async () => {
+    for (let index = 0; index < 8; index++) {
       await addDevice("plan-editor", fcm(`d${index}`));
     }
-    expect((await sendPlanReminders(env, wednesday)).sent).toBe(8);
+    expect((await sendPlanReminders(env, wednesday)).sent).toBe(6);
     expect((await sendPlanReminders(env, at("2026-12-16T09:00:00Z"))).sent).toBe(2);
-    expect(new Set(sent).size).toBe(10);
+    expect(new Set(sent).size).toBe(8);
   });
 
   it("sends nothing without a VAPID key", async () => {
@@ -237,6 +237,40 @@ describe("sendPlanReminders", () => {
       } as unknown as ExecutionContext,
     );
     await Promise.all(waits);
+    expect(sent).toEqual([fcm("one")]);
+  });
+
+  it("still sends the plan push when the freezer run fails", async () => {
+    await addDevice("plan-editor", fcm("one"));
+    const broken = {
+      ...env,
+      DB: new Proxy(env.DB, {
+        get(target, key) {
+          if (key === "prepare") {
+            return (sql: string) => {
+              if (sql.includes("last_sent_key")) throw new Error("freezer query broke");
+              return target.prepare(sql);
+            };
+          }
+          const value = Reflect.get(target, key);
+          return typeof value === "function" ? value.bind(target) : value;
+        },
+      }),
+    } as Env;
+    const waits: Promise<unknown>[] = [];
+    await worker.scheduled?.(
+      {
+        cron: "0 * * * *",
+        scheduledTime: wednesday.getTime(),
+        noRetry: () => {},
+      } as ScheduledController,
+      broken,
+      {
+        waitUntil: (promise: Promise<unknown>) => waits.push(promise),
+      } as unknown as ExecutionContext,
+    );
+    const settled = await Promise.allSettled(waits);
+    expect(settled.some((result) => result.status === "rejected")).toBe(true);
     expect(sent).toEqual([fcm("one")]);
   });
 });

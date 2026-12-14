@@ -6,8 +6,8 @@ import { type PushNotice, type PushResult, pushConfigured, sendPush } from "./pu
 
 // One run an hour (Cron Trigger "0 * * * *"). Workers Free allows 50 subrequests and 10 ms CPU
 // per run: two D1 reads, then per device one push and one D1 write. The Wednesday plan push
-// (worker/plan-reminders.ts) shares the run: 2 + 2 x 12 here and 4 + 2 x 8 there leaves room for
-// a few retries. The rest follows an hour later, within the catch-up window.
+// (worker/plan-reminders.ts) shares the run: 2 + 2 x 12 here and at most 4 + 3 x 6 there.
+// The rest follows an hour later, within the catch-up window.
 const maxPushesPerRun = 12;
 
 // A missed or late run still sends within this many hours after the chosen one.

@@ -21,10 +21,12 @@ export default {
     return app.fetch(request, env, ctx);
   },
   // Hourly; each device's reminder hour is checked in Europe/Amsterdam time (worker/reminders.ts),
-  // and on Wednesday morning the 'Plan volgende week' push (worker/plan-reminders.ts). One after the
-  // other, so together they stay within the 50 subrequests of a run.
+  // and on Wednesday morning the 'Plan volgende week' push (worker/plan-reminders.ts). Their caps
+  // keep both within the 50 subrequests of a run; each runs on its own, so one failing never
+  // skips the other.
   scheduled: (controller, env, ctx) => {
     const now = new Date(controller.scheduledTime);
-    ctx.waitUntil(sendDueReminders(env, now).then(() => sendPlanReminders(env, now)));
+    ctx.waitUntil(sendDueReminders(env, now));
+    ctx.waitUntil(sendPlanReminders(env, now));
   },
 } satisfies ExportedHandler<Env>;

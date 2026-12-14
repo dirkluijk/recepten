@@ -7,8 +7,9 @@ import { type PushNotice, type PushResult, pushConfigured, sendPush } from "./pu
 import { amsterdamClock } from "./reminders.ts";
 
 // Runs in the same hourly Cron invocation as the freezer reminders and shares its 50 subrequests:
-// one read of the devices, three for next week's menu, then per device a claim and a push.
-export const maxPlanPushesPerRun = 8;
+// one read of the devices, three for next week's menu, then per device a claim, a push and at
+// worst a release or removal. 4 + 3 x 6 here plus 2 + 2 x 12 for the freezer stays at 48.
+export const maxPlanPushesPerRun = 6;
 
 const planHour = 9;
 const catchUpHours = 3;
