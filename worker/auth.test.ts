@@ -245,8 +245,12 @@ describe("rate limiting", () => {
   });
 
   it("slows down repeated calls to auth endpoints", async () => {
+    // The binding allows 30 calls a minute (wrangler.jsonc) in windows aligned to the wall
+    // clock, which the test cannot fix: Miniflare counts in a Durable Object with the real time.
+    // 40 calls could straddle a minute boundary as 20 + 20 and never hit the limit. 61 calls take
+    // well under a minute, so they span at most two windows and one of them gets at least 31.
     const statuses: number[] = [];
-    for (let attempt = 0; attempt < 40; attempt++) {
+    for (let attempt = 0; attempt < 61 && !statuses.includes(429); attempt++) {
       const response = await request("/api/auth/passkey/generate-authenticate-options", {
         headers: { "cf-connecting-ip": "203.0.113.9" },
       });
@@ -254,6 +258,7 @@ describe("rate limiting", () => {
     }
 
     expect(statuses).toContain(429);
+    expect(statuses.filter((status) => status === 200).length).toBeGreaterThanOrEqual(30);
   });
 });
 
