@@ -68,22 +68,29 @@ function History({ slug, onLogin }: { slug: string; onLogin: () => void }) {
   const [restoring, setRestoring] = useState<RecipeVersion | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [restored, setRestored] = useState(0);
+  // One restore at a time: a second tap while one runs would save an extra version.
+  const [busy, setBusy] = useState(false);
 
   const restore = async (version: RecipeVersion) => {
     setRestoring(null);
     setError(null);
-    const response = await fetch(
-      `/api/edit/recipes/${encodeURIComponent(slug)}/versions/${version.id}/restore`,
-      { method: "POST", headers: { "content-type": "application/json" } },
-    ).catch(() => null);
-    if (response?.status === 401) return setLoad("unauthorized");
-    if (!response?.ok) {
-      const data = (await response?.json().catch(() => null)) as { error?: string } | null;
-      return setError(data?.error ?? "Terugzetten lukt niet.");
+    setBusy(true);
+    try {
+      const response = await fetch(
+        `/api/edit/recipes/${encodeURIComponent(slug)}/versions/${version.id}/restore`,
+        { method: "POST", headers: { "content-type": "application/json" } },
+      ).catch(() => null);
+      if (response?.status === 401) return setLoad("unauthorized");
+      if (!response?.ok) {
+        const data = (await response?.json().catch(() => null)) as { error?: string } | null;
+        return setError(data?.error ?? "Terugzetten lukt niet.");
+      }
+      setRestored((count) => count + 1);
+      await read();
+      await reloadBook();
+    } finally {
+      setBusy(false);
     }
-    setRestored((count) => count + 1);
-    await read();
-    await reloadBook();
   };
 
   const read = useCallback(
@@ -166,6 +173,7 @@ function History({ slug, onLogin }: { slug: string; onLogin: () => void }) {
                   before={load[index + 1]}
                   names={names}
                   onRestore={index > 0 ? () => setRestoring(version) : undefined}
+                  busy={busy}
                 />
               ))}
             </ol>
@@ -191,12 +199,14 @@ function Version({
   before,
   names,
   onRestore,
+  busy,
 }: {
   version: RecipeVersion;
   before: RecipeVersion | undefined;
   names: Names;
   /** Absent for the newest version: that is the recipe as it is now. */
   onRestore: (() => void) | undefined;
+  busy: boolean;
 }) {
   const id = `version-${version.id}`;
   const changes = before ? describeChanges(before.recipe, version.recipe, names) : [];
@@ -226,7 +236,12 @@ function Version({
         </ul>
       )}
       {onRestore && (
-        <button type="button" className="text-button version-restore" onClick={onRestore}>
+        <button
+          type="button"
+          className="text-button version-restore"
+          disabled={busy}
+          onClick={onRestore}
+        >
           <RotateCcw {...iconProps} size={15} />
           Zet deze versie terug
         </button>

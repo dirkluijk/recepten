@@ -100,6 +100,35 @@ describe("RecipeHistoryPage", () => {
     ]);
   });
 
+  it("disables the restore buttons while a restore runs", async () => {
+    let release = () => {};
+    const posts: string[] = [];
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
+      if (init.method !== "POST") return Response.json(versions);
+      posts.push(url);
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      return Response.json({ slug: "linzencurry" });
+    });
+    renderApp("/recept/linzencurry/geschiedenis", undefined, { editor: "editor" });
+    const items = await screen.findAllByRole("listitem", { name: /Aangepast|Zo stond/ });
+
+    await userEvent.click(
+      within(items[2] as HTMLElement).getByRole("button", { name: "Zet deze versie terug" }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Zet terug" }));
+    for (const button of screen.getAllByRole("button", { name: "Zet deze versie terug" })) {
+      expect(button).toHaveProperty("disabled", true);
+    }
+    release();
+    expect(await screen.findByText("Teruggezet")).toBeDefined();
+    expect(posts).toHaveLength(1);
+    for (const button of screen.getAllByRole("button", { name: "Zet deze versie terug" })) {
+      expect(button).toHaveProperty("disabled", false);
+    }
+  });
+
   it("explains a version that cannot go back", async () => {
     vi.stubGlobal("fetch", async (_url: string, init: RequestInit = {}) =>
       init.method === "POST"
