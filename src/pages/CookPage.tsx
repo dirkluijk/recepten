@@ -12,7 +12,7 @@ import type { ChapterMode } from "../../shared/schema.ts";
 import type { Recipe } from "../../shared/types.ts";
 import { iconProps } from "../components/icons.ts";
 import { RecipeSkeleton } from "../components/States.tsx";
-import { type IngredientRef, ingredientRefs, ingredientsForStep } from "../cook/match.ts";
+import { type IngredientRef, ingredientRefs, ingredientsForSteps } from "../cook/match.ts";
 import { type CookProgress, clearProgress, loadProgress, saveProgress } from "../cook/progress.ts";
 import { useWakeLock } from "../cook/useWakeLock.ts";
 import { useBook } from "../data/book.tsx";
@@ -128,7 +128,7 @@ function Cook({ recipe, mode }: { recipe: Recipe; mode: ChapterMode }) {
       { replace: true },
     );
 
-  const needed = step === null ? [] : ingredientsForStep(recipe.steps[step] ?? "", refs);
+  const needed = step === null ? [] : (ingredientsForSteps(recipe.steps, refs)[step] ?? []);
 
   return (
     <div className="cook" onPointerDown={onPointerDown} onPointerUp={onPointerUp}>

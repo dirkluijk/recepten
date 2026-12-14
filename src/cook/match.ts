@@ -20,9 +20,33 @@ export function ingredientRefs(recipe: Recipe): IngredientRef[] {
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+/** How an ingredient is packed or prepared, after its name: "tomaten in blik". */
+const packing = /\s+(in blik|uit blik|uit (de )?pot|zonder pit(ten)?|uitgelekt)$/;
+
+/** The name as a step would say it: no brackets, no packing, no apostrophe plural. */
+function core(name: string): string {
+  return normalize(name)
+    .replace(/[’']s\b/g, "")
+    .replace(/\(.*?\)/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(packing, "");
+}
+
+/** Plurals that are not just an ending: tomaat and tomaten, noot and noten, ei and eieren. */
+function irregular(word: string): string[] {
+  if (word === "ei") return ["eieren"];
+  if (word === "eieren") return ["ei"];
+  const single = /^(.*[^aeiou])([aeou])([^aeiouwj])en$/.exec(word);
+  if (single) return [`${single[1]}${single[2]}${single[2]}${single[3]}`];
+  const double = /^(.*[^aeiou])([aeou])\2([^aeiouwj])$/.exec(word);
+  if (double) return [`${double[1]}${double[2]}${double[3]}en`];
+  return [];
+}
+
 /** Forms of an ingredient name to look for in a step: the name, and without a plural ending. */
 function candidates(name: string): string[] {
-  const full = normalize(name);
+  const full = core(name);
   const words = full.split(/\s+/).filter(Boolean);
   const last = words.at(-1) ?? "";
   const forms = new Set([full]);
@@ -33,6 +57,10 @@ function candidates(name: string): string[] {
         forms.add(form.slice(0, -ending.length));
       }
     }
+  }
+  // After the endings, so "peren" never turns into "per".
+  for (const form of [full, last]) {
+    for (const other of irregular(form)) forms.add(other);
   }
   return [...forms];
 }
@@ -139,4 +167,29 @@ export function ingredientsForStep(step: string, refs: IngredientRef[]): Ingredi
     if (last.length < 4) return false;
     return compoundsWith(text, last).some((compound) => !named(compound, index));
   });
+}
+
+/**
+ * A step that adds "the other ingredients" (or all of them, or the rest of them) without naming
+ * them. Dry and wet ingredients are left out: which ones those are is not in the list.
+ */
+const collective =
+  /\b(alle|andere|overige|resterende)\s+ingredienten\b|\bde rest van de ingredienten\b|\bde ingredienten\b(?!\s+voor\b)/;
+
+/**
+ * The ingredients for every step of a recipe. When exactly one step adds "the other ingredients",
+ * it gets every ingredient that no step names. With more such steps it is unclear which gets
+ * what, so none of them gets more.
+ */
+export function ingredientsForSteps(steps: string[], refs: IngredientRef[]): IngredientRef[][] {
+  const perStep = steps.map((step) => ingredientsForStep(step, refs));
+  const collectiveSteps = steps.flatMap((step, index) =>
+    collective.test(normalize(step)) ? [index] : [],
+  );
+  const only = collectiveSteps.length === 1 ? collectiveSteps[0] : undefined;
+  if (only === undefined) return perStep;
+  const named = new Set(perStep.flat().map((ref) => ref.key));
+  const own = new Set((perStep[only] ?? []).map((ref) => ref.key));
+  perStep[only] = refs.filter((ref) => own.has(ref.key) || !named.has(ref.key));
+  return perStep;
 }

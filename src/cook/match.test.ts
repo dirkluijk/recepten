@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Ingredient } from "../../shared/types.ts";
-import { ingredientsForStep } from "./match.ts";
+import { ingredientsForStep, ingredientsForSteps } from "./match.ts";
 
 const refs = (names: string[]) =>
   names.map((name, index) => ({
@@ -105,5 +105,74 @@ describe("ingredientsForStep", () => {
       expect(names("Snijd de ui.", ["bosui"])).toEqual([]);
       expect(names("Rasp de kaas.", ["roomkaasje"])).toEqual([]);
     });
+  });
+
+  describe("irregular forms", () => {
+    it("matches plurals that double a vowel or change the word", () => {
+      expect(names("Snijd de tomaat in blokjes.", ["tomaten"])).toEqual(["tomaten"]);
+      expect(names("Pel de bananen.", ["banaan"])).toEqual(["banaan"]);
+      expect(names("Klop het ei los.", ["eieren"])).toEqual(["eieren"]);
+      expect(names("Klop de eieren los.", ["ei"])).toEqual(["ei"]);
+      expect(names("Rooster de noten.", ["noot"])).toEqual(["noot"]);
+    });
+
+    it("does not turn a stem into a word of its own", () => {
+      expect(names("Meng per kom de saus.", ["peer"])).toEqual([]);
+    });
+
+    it("reads past an apostrophe plural, brackets and how it is packed", () => {
+      expect(names("Snijd de paprika in reepjes.", ["paprika’s"])).toEqual(["paprika’s"]);
+      expect(names("Voeg de tomaten toe.", ["tomaten in blik"])).toEqual(["tomaten in blik"]);
+      expect(names("Hak de dadels fijn.", ["dadels zonder pit"])).toEqual(["dadels zonder pit"]);
+      expect(names("Los het bouillonblokje op.", ["bouillonblokje (groente)"])).toEqual([
+        "bouillonblokje (groente)",
+      ]);
+      expect(names("Voeg de kersen toe.", ["kersen uit pot"])).toEqual(["kersen uit pot"]);
+    });
+  });
+});
+
+describe("ingredientsForSteps", () => {
+  const steps = (list: string[], ingredients: string[]) =>
+    ingredientsForSteps(list, refs(ingredients)).map((step) =>
+      step.map((ref) => ref.ingredient.name),
+    );
+
+  it("gives a step about the other ingredients everything no step names", () => {
+    expect(
+      steps(
+        ["Fruit de ui.", "Voeg de andere ingrediënten toe en laat stoven."],
+        ["ui", "linzen", "kokosmelk"],
+      ),
+    ).toEqual([["ui"], ["linzen", "kokosmelk"]]);
+    expect(steps(["Meng alle ingrediënten."], ["yoghurt", "honing"])).toEqual([
+      ["yoghurt", "honing"],
+    ]);
+    expect(
+      steps(["Bak de kip.", "Voeg de rest van de ingrediënten toe."], ["kip", "room"]),
+    ).toEqual([["kip"], ["room"]]);
+  });
+
+  it("links nothing extra when more than one step says so", () => {
+    expect(
+      steps(
+        ["Meng de andere ingrediënten.", "Fruit de ui.", "Voeg de overige ingrediënten toe."],
+        ["ui", "linzen"],
+      ),
+    ).toEqual([[], ["ui"], []]);
+  });
+
+  it("leaves dry and wet ingredients and the rest of one ingredient alone", () => {
+    expect(steps(["Meng de droge ingrediënten."], ["bloem", "melk"])).toEqual([[]]);
+    expect(
+      steps(["Kook de rijst.", "Roer de rest van de room erdoor."], ["rijst", "room", "zout"]),
+    ).toEqual([["rijst"], ["room"]]);
+  });
+
+  it("keeps the links of every other step as they are", () => {
+    expect(steps(["Fruit de ui.", "Bak de kip."], ["ui", "kip", "zout"])).toEqual([
+      ["ui"],
+      ["kip"],
+    ]);
   });
 });

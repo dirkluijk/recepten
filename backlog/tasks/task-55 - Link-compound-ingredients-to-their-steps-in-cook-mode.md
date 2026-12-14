@@ -4,7 +4,7 @@ title: Link compound ingredients to their steps in cook mode
 status: In Progress
 assignee: []
 created_date: '2026-12-14T11:06:34Z'
-updated_date: '2026-12-14T11:06:42Z'
+updated_date: '2026-12-14T11:14:20Z'
 labels:
   - app
 dependencies: []
@@ -29,4 +29,6 @@ Cook mode links an ingredient to a step when the step names it (src/cook/match.t
 
 <!-- SECTION:NOTES:BEGIN -->
 Step 1 (measured 2026-12-14 on the live recipes, read-only through GET /api/recipes): 393 of 813 ingredient rows (48%) were linked to no step. By cause, estimated with a heuristic and checked by hand in samples: about 267 sit in recipes whose steps say 'the other/all/dry ingredients', 35 are spelling or inflection (irregular plurals, an apostrophe plural, a trailing 'in blik' or text in brackets), 28 are compounds named by their head word, 16 by their first part, 22 by a collective word such as 'kruiden', 14 are one row with several ingredients, 6 are synonyms and 5 are not named at all. The full report and the script stay outside the repo, in the mission home. Step 2: match.ts now links a compound in the list to a step that names its head word (at least four letters with three in front, or vis, kip, ham) and an ingredient to a step compound that ends in it; not when another ingredient has the same head or is named exactly like it, and not for generic heads (pasta, saus, sap, mix, poeder, water, appel) or ordinary words a name ends in (ander, even, over, onder, rest, deel, door). On the live recipes that adds 26 links and drops none (checked one by one); unlinked rows go from 393 to 370. Step 3, suggestions per recipe that an editor approves, is not built; the proposal is to first link 'the other ingredients' steps and the irregular forms in code.
+
+Step 1 and 2 of the proposal (2026-12-14): ingredientsForSteps links a step that adds 'all/other/remaining ingredients', 'the rest of the ingredients' or plain 'the ingredients' (not 'the ingredients for the ...') to every ingredient no step names, only when exactly one step of the recipe says so; with two or more it adds nothing. 'Dry/wet ingredients' does not count. Cook mode uses it. The matcher also reads irregular plurals (tomaat/tomaten, noot/noten, peer/peren without turning peren into 'per', ei/eieren), an apostrophe plural, text in brackets and a trailing 'in blik', 'uit pot', 'zonder pit' or 'uitgelekt'. On the live recipes unlinked rows go from 370 to 126 (16%), in 34 recipes instead of 75; 244 links added, none dropped, checked by hand. Step 3 waits for Dirk.
 <!-- SECTION:NOTES:END -->
