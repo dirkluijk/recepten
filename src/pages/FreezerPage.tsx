@@ -1,5 +1,6 @@
-import { Minus, Plus, Snowflake } from "lucide-react";
+import { CalendarPlus, Minus, Plus, Snowflake } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router";
 import type { FreezerItem } from "../../shared/types.ts";
 import { iconProps } from "../components/icons.ts";
 import { LoadFailed, RecipeSkeleton } from "../components/States.tsx";
@@ -10,8 +11,11 @@ import {
   fetchFreezer,
   MenuError,
   removeFreezerItem,
+  saveDay,
   saveFreezerItem,
 } from "../menu/api.ts";
+import { dayToDraft, draftToBody } from "../menu/DayEditor.tsx";
+import { today } from "../menu/format.ts";
 import {
   EditSheet,
   ListPage,
@@ -22,6 +26,8 @@ import {
   QuickAdd,
 } from "../menu/ListParts.tsx";
 import { parseFreezerLines, setAsideEmoji, setAsideNames } from "../menu/lists.ts";
+import { PlanSheet } from "../menu/PlanSheet.tsx";
+import { rememberThaws, thawsOf } from "../menu/thaw.ts";
 import { useOffline } from "../offline/context.ts";
 import { MenuLogin, MenuPage } from "./MenuPage.tsx";
 
@@ -42,6 +48,7 @@ function Freezer() {
   const [items, setItems] = useState<Load>("loading");
   const [pasting, setPasting] = useState<PasteTarget | null>(null);
   const [editing, setEditing] = useState<FreezerItem | null>(null);
+  const [planning, setPlanning] = useState<FreezerItem | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [emptied, setEmptied] = useState<{ item: FreezerItem; id: number } | null>(null);
   const removal = useRef<{ item: FreezerItem; timer: number } | null>(null);
@@ -197,6 +204,7 @@ function Freezer() {
                     disabled={!online}
                     onEdit={() => setEditing(item)}
                     onCount={(count) => change(item, count)}
+                    onPlan={() => setPlanning(item)}
                   />
                 ))}
               </ul>
@@ -220,6 +228,7 @@ function Freezer() {
           }}
         />
       )}
+      {planning && <FreezerPlanSheet item={planning} onClose={() => setPlanning(null)} />}
       {editing && (
         <FreezerSheet
           item={editing}
@@ -250,11 +259,13 @@ function FreezerRow({
   disabled,
   onEdit,
   onCount,
+  onPlan,
 }: {
   item: FreezerItem;
   disabled: boolean;
   onEdit: () => void;
   onCount: (count: number) => void;
+  onPlan: () => void;
 }) {
   return (
     <li className="list-row" data-planned={item.planned ? true : undefined}>
@@ -301,7 +312,109 @@ function FreezerRow({
           </button>
         </span>
       )}
+      <button
+        type="button"
+        className="text-button accent list-plan"
+        aria-label={`Plan ${item.name}`}
+        disabled={disabled || freeOf(item) === 0}
+        onClick={onPlan}
+      >
+        <CalendarPlus {...iconProps} size={16} />
+        Plan
+      </button>
     </li>
+  );
+}
+
+/** How many are not on the menu yet; null for an item without a count. */
+const freeOf = (item: FreezerItem) =>
+  item.count === null ? null : Math.max(0, item.count - item.plannedAmount);
+
+/**
+ * "Plan" on a freezer row: pick a day (next week first) and, for an item with a count, how many.
+ * The dish is added to that day as it is, and thaws onto the week after it.
+ */
+function FreezerPlanSheet({ item, onClose }: { item: FreezerItem; onClose: () => void }) {
+  const navigate = useNavigate();
+  const free = freeOf(item);
+  const [amount, setAmount] = useState(1);
+
+  return (
+    <PlanSheet
+      title={`${item.name} op het menu`}
+      onClose={onClose}
+      onConfirm={async (date, menu) => {
+        const day = menu.days.find((candidate) => candidate.date === date);
+        if (!day) return;
+        const draft = dayToDraft(day);
+        const dishes = [
+          ...draft.dishes,
+          {
+            key: "plan",
+            recipe: null,
+            text: item.name,
+            url: null,
+            source: {
+              kind: "freezer" as const,
+              id: item.id,
+              amount: item.count === null ? null : amount,
+            },
+          },
+        ];
+        await saveDay(date, draftToBody({ ...draft, dishes }, menu.household));
+        rememberThaws(
+          thawsOf(
+            [{ date, dishes }],
+            menu.days,
+            [
+              {
+                kind: "freezer",
+                id: item.id,
+                text: item.name,
+                url: null,
+                detail: null,
+                count: item.count,
+                unit: item.unit,
+                plannedAmount: item.plannedAmount,
+              },
+            ],
+            today(),
+          ),
+        );
+        onClose();
+        navigate(`/weekmenu?week=${menu.week}`);
+      }}
+    >
+      {free !== null && (
+        <div className="plan-amount">
+          <span>Hoeveel</span>
+          <span className="freezer-count">
+            <button
+              type="button"
+              className="freezer-step"
+              aria-label="Minder porties"
+              disabled={amount <= 1}
+              onClick={() => setAmount(amount - 1)}
+            >
+              <Minus {...iconProps} size={14} />
+            </button>
+            <span className="freezer-count-label" aria-live="polite">
+              {amount} van {free}
+              {item.unit ? ` ${item.unit}` : ""}
+            </span>
+            <button
+              type="button"
+              className="freezer-step"
+              aria-label="Meer porties"
+              disabled={amount >= free}
+              onClick={() => setAmount(amount + 1)}
+            >
+              <Plus {...iconProps} size={14} />
+            </button>
+          </span>
+        </div>
+      )}
+    </PlanSheet>
   );
 }
 

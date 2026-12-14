@@ -1,7 +1,8 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { FreezerItem } from "../../shared/types.ts";
+import type { FreezerItem, MenuWeek } from "../../shared/types.ts";
+import { weekDates } from "../../shared/week.ts";
 import { renderApp } from "../test/render.tsx";
 
 interface Call {
@@ -26,6 +27,10 @@ function serve(items: FreezerItem[]) {
     }
     if (url === "/api/menu/freezer") return Response.json(items);
     if (url === "/api/menu/ideas") return Response.json([]);
+    const week = /\/api\/menu\/weeks\/(.+)$/.exec(url)?.[1];
+    if (week) return Response.json(menuWeek(week));
+    if (url.startsWith("/api/menu/days/")) return Response.json({ ok: true });
+    if (!url.startsWith("/api/menu/freezer/")) return Response.json([]);
     const id = Number(url.split("/").pop());
     const index = items.findIndex((item) => item.id === id);
     if (init.method === "PUT") items[index] = { id, ...(body as Omit<FreezerItem, "id">) };
@@ -33,6 +38,26 @@ function serve(items: FreezerItem[]) {
     return Response.json({ id });
   });
   return calls;
+}
+
+const household = [
+  { id: "dirk@example.test", name: "Dirk" },
+  { id: "sam@example.test", name: "Sam" },
+];
+
+/** Next week has Gyoza on Monday and nobody home on Friday. */
+function menuWeek(week: string): MenuWeek {
+  return {
+    week,
+    themes: [null, null, null, null, null, null, null],
+    household,
+    days: weekDates(week).map((date, index) => ({
+      date,
+      away: index === 4 ? household.map((member) => member.id) : [],
+      guests: index === 4 ? 0 : 1,
+      dishes: index === 0 ? [{ recipe: null, text: "Gyoza", url: null, source: null }] : [],
+    })),
+  };
 }
 
 const items = (): FreezerItem[] => [
@@ -78,12 +103,14 @@ describe("FreezerPage", () => {
 
     const freezer = await screen.findByRole("region", { name: "Vriezer" });
     const rows = within(freezer).getAllByRole("listitem");
-    expect(rows.map((row) => row.textContent)).toEqual(["Boontjes2 zakken", "Pizzadeeg"]);
+    expect(rows.map((row) => row.textContent)).toEqual(["Boontjes2 zakkenPlan", "PizzadeegPlan"]);
     expect(within(rows[1] as HTMLElement).queryByRole("button", { name: /Minder/ })).toBeNull();
     const setAside = screen.getByRole("region", { name: "Voor Pip" });
     expect(within(setAside).getByText("Pastasaus")).toBeDefined();
     expect(within(setAside).getByRole("heading").textContent).toBe("Voor Pip 💛");
-    expect(within(setAside).getAllByRole("listitem")[0]?.textContent).toBe("💛Pastasaus1 bakje");
+    expect(within(setAside).getAllByRole("listitem")[0]?.textContent).toBe(
+      "💛Pastasaus1 bakjePlan",
+    );
   });
 
   it("shows how much of an item is planned", async () => {
@@ -272,5 +299,113 @@ describe("FreezerPage", () => {
         forWhom: "Pip",
       }),
     );
+  });
+
+  describe("Plan", () => {
+    const today = () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-12-16T10:00:00"));
+    };
+
+    it("puts an item on a day of next week with an amount and thaws it onto the week", async () => {
+      today();
+      const calls = serve(items());
+      renderApp("/weekmenu/vriezer", undefined, { editor: "editor" });
+
+      await userEvent.click(await screen.findByRole("button", { name: "Plan Boontjes" }));
+      const sheet = screen.getByRole("dialog", { name: "Boontjes op het menu" });
+      expect(
+        within(sheet).getByRole("button", { name: "Volgende week" }).getAttribute("aria-pressed"),
+      ).toBe("true");
+      expect(within(sheet).getByText("1 van 2 zakken")).toBeDefined();
+      await userEvent.click(within(sheet).getByRole("button", { name: "Meer porties" }));
+      expect(within(sheet).getByText("2 van 2 zakken")).toBeDefined();
+      expect(within(sheet).getByRole("button", { name: "Meer porties" })).toHaveProperty(
+        "disabled",
+        true,
+      );
+      await userEvent.click(await within(sheet).findByRole("button", { name: /Ma 21/ }));
+      await userEvent.click(within(sheet).getByRole("button", { name: "Zet op maandag" }));
+
+      await waitFor(() =>
+        expect(calls.find((call) => call.method === "PUT")).toEqual({
+          method: "PUT",
+          url: "/api/menu/days/2026-12-21",
+          body: {
+            away: [],
+            guests: 1,
+            dishes: [
+              { recipe: null, text: "Gyoza", url: null, source: null },
+              {
+                recipe: null,
+                text: "Boontjes",
+                url: null,
+                source: { kind: "freezer", id: 1, amount: 2 },
+              },
+            ],
+          },
+        }),
+      );
+      expect(await screen.findByRole("heading", { level: 1, name: "Weekmenu" })).toBeDefined();
+      expect(calls.some((call) => call.url === "/api/menu/weeks/2026-W52")).toBe(true);
+    });
+
+    it("plans an item without a count without asking how many", async () => {
+      today();
+      const calls = serve(items());
+      renderApp("/weekmenu/vriezer", undefined, { editor: "editor" });
+
+      await userEvent.click(await screen.findByRole("button", { name: "Plan Pizzadeeg" }));
+      const sheet = screen.getByRole("dialog", { name: "Pizzadeeg op het menu" });
+      expect(within(sheet).queryByRole("button", { name: "Meer porties" })).toBeNull();
+      expect(await within(sheet).findByRole("button", { name: /Vr 25/ })).toHaveProperty(
+        "disabled",
+        true,
+      );
+      await userEvent.click(within(sheet).getByRole("button", { name: /Wo 23/ }));
+      await userEvent.click(within(sheet).getByRole("button", { name: "Zet op woensdag" }));
+
+      await waitFor(() =>
+        expect(
+          (calls.find((call) => call.method === "PUT")?.body as { dishes: unknown[] } | undefined)
+            ?.dishes,
+        ).toEqual([
+          {
+            recipe: null,
+            text: "Pizzadeeg",
+            url: null,
+            source: { kind: "freezer", id: 2, amount: null },
+          },
+        ]),
+      );
+    });
+
+    it("cannot plan what is already all on the menu", async () => {
+      today();
+      const all = items().map((item) =>
+        item.id === 1 ? { ...item, planned: "2026-12-17", plannedAmount: 2 } : item,
+      );
+      serve(all);
+      renderApp("/weekmenu/vriezer", undefined, { editor: "editor" });
+
+      expect(await screen.findByRole("button", { name: "Plan Boontjes" })).toHaveProperty(
+        "disabled",
+        true,
+      );
+    });
+
+    it("closes with Escape and gives the focus back to the Plan button", async () => {
+      today();
+      serve(items());
+      renderApp("/weekmenu/vriezer", undefined, { editor: "editor" });
+
+      const plan = await screen.findByRole("button", { name: "Plan Boontjes" });
+      await userEvent.click(plan);
+      expect(screen.getByRole("dialog")).toBeDefined();
+      await userEvent.keyboard("{Escape}");
+
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(document.activeElement).toBe(plan);
+    });
   });
 });

@@ -3768,6 +3768,25 @@ body:not(:has(.tabbar)) .install-card {
   cursor: default;
 }
 
+/* "Plan" on a Vriezer row: opens the day sheet, like "Zet op het weekmenu". */
+.list-plan {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14.5px;
+}
+
+.plan-amount {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  font-size: 15px;
+  color: var(--color-text-muted);
+}
+
 .list-icon {
   flex: none;
   width: 32px;

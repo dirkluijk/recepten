@@ -660,3 +660,45 @@ test("the new recipe button in the header never wraps", async ({ page, context, 
     });
   }
 });
+
+// TASK-53: "Plan" on a Vriezer row puts the item on a day and it thaws onto the week.
+test("a freezer item is planned from its row and thaws onto the week", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  sql(
+    "DELETE FROM \"user\"; DELETE FROM menu_days; DELETE FROM freezer_items; INSERT INTO freezer_items (name, count, unit) VALUES ('Erwtensoep', 3, 'porties');",
+  );
+  await addAuthenticator(context, page);
+  await page.goto(createInvite("editor@example.test", baseURL ?? ""));
+  await page.getByRole("button", { name: "Maak passkey" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/weekmenu/vriezer");
+  const plan = page.getByRole("button", { name: "Plan Erwtensoep" });
+  await expect(plan).toBeVisible();
+  const box = await plan.boundingBox();
+  expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(390);
+
+  await plan.focus();
+  await page.keyboard.press("Enter");
+  const sheet = page.getByRole("dialog", { name: "Erwtensoep op het menu" });
+  await expect(sheet.getByRole("button", { name: "Volgende week" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await sheet.getByRole("button", { name: "Meer porties" }).click();
+  await expect(sheet.getByText("2 van 3 porties")).toBeVisible();
+  const day = sheet.locator(".add-menu-day:not([disabled])").first();
+  await day.click();
+  await sheet.getByRole("button", { name: /^Zet op / }).click();
+
+  await expect(page).toHaveURL(/\/weekmenu\?week=/);
+  await expect(page.getByText("Erwtensoep").first()).toBeVisible();
+  await expect(page.getByText("Nog 1 porties in de vriezer")).toBeVisible();
+
+  await page.goto("/weekmenu/vriezer");
+  await expect(page.getByText("gepland 2 van 3")).toBeVisible();
+});
