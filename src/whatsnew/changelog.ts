@@ -32,10 +32,6 @@ export const changelog: ChangelogDay[] = [
       },
       {
         time: "12:11",
-        text: "De link naar de geschiedenis van een recept staat nu onderaan, onder de bereiding. Zo blijven de knoppen bovenaan rustig.",
-      },
-      {
-        time: "12:11",
         text: "Het hele boek past nu ook op je telefoon: niets loopt meer van de pagina af, in licht en donker.",
       },
       {
