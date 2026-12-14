@@ -32,4 +32,5 @@ In Recept bewerken the unit field of an ingredient row cuts off units such as gr
 - Below 480px the row stacks: amount, unit and remove on the first line, the name and the note each full width under it. Otherwise the name would shrink to about 80px on a 390px phone. From 480px up the row keeps its four columns.
 - Only CSS. `e2e/ingredient-row.spec.ts` takes the longest name or plural from `/api/units`, builds an ingredient row with the real stylesheet on a public page (the editor needs a login) and checks `scrollWidth <= clientWidth` for 1000 and that unit at 390px and 1280px, on desktop and mobile Chromium. It failed on the old widths.
 - Checked in the editor at 390px (light and dark), 540px dark and 1280px light, also with the datalist arrow showing on focus. Screenshots in the mission home under design/unit-width.
+- Review suggestion (not changed): unit names may be up to 20 characters (`shared/schema.ts`), the column fits about ten letters. A longer unit added later in Mijn > Eenheden would be cut off again; the e2e test only sees the units in its own test data.
 <!-- SECTION:NOTES:END -->
