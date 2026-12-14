@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-14",
     items: [
       {
+        time: "20:08",
+        text: "Typ je bij een dag in het weekmenu een gerecht op je telefoon, dan schuift het venster helemaal omhoog. Je ziet dan veel meer suggesties boven het toetsenbord, met bovenin nog de dag en wie er eet.",
+      },
+      {
         time: "13:14",
         text: "Zegt een stap in de kookmodus 'voeg alles toe' of 'meng de droge ingrediënten', dan zie je nu ook welke ingrediënten dat zijn.",
       },

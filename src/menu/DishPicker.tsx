@@ -207,6 +207,8 @@ export function DishPicker({
   lastEaten = {},
   easyFirst = false,
   label,
+  blurOnPick = false,
+  onFocusChange,
   onPick,
 }: {
   recipes: Recipe[];
@@ -215,6 +217,9 @@ export function DishPicker({
   lastEaten?: Record<string, string>;
   easyFirst?: boolean;
   label: string;
+  /** Let go of the field after a pick, so a folded day sheet opens up again. */
+  blurOnPick?: boolean | undefined;
+  onFocusChange?: ((focused: boolean) => void) | undefined;
   onPick: (dish: PickedDish) => void;
 }) {
   const id = useId();
@@ -275,6 +280,7 @@ export function DishPicker({
     setQuery("");
     setActive(0);
     setSuggesting(false);
+    if (blurOnPick) fieldRef.current?.blur();
   };
 
   return (
@@ -290,9 +296,15 @@ export function DishPicker({
         aria-activedescendant={open ? `${id}-${active}` : undefined}
         placeholder={label}
         value={query}
-        onFocus={() => setSuggesting(true)}
+        onFocus={() => {
+          setSuggesting(true);
+          onFocusChange?.(true);
+        }}
         onClick={() => setSuggesting(true)}
-        onBlur={() => setSuggesting(false)}
+        onBlur={() => {
+          setSuggesting(false);
+          onFocusChange?.(false);
+        }}
         onChange={(event) => {
           setQuery(event.target.value);
           setActive(0);

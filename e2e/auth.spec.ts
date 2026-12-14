@@ -434,6 +434,8 @@ test("the week menu is private, reads offline and is forgotten at logout", async
   const options = page.getByRole("dialog").getByRole("listbox");
   await expect(options).toBeVisible();
   await expectInSight(options, page.getByRole("dialog"));
+  // On a phone the sheet is folded while searching (TASK-61): Klaar opens it up again.
+  await page.getByRole("dialog").getByRole("button", { name: "Klaar" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Annuleer" }).click();
   if (size) await page.setViewportSize(size);
 
@@ -720,4 +722,70 @@ test("a freezer item is planned from its row and thaws onto the week", async ({
 
   await page.goto("/weekmenu/vriezer");
   await expect(page.getByText("gepland 2 van 3")).toBeVisible();
+});
+
+test("the day sheet folds up on a phone while you search for a dish", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  sql('DELETE FROM "user"; DELETE FROM menu_days;');
+  await addAuthenticator(context, page);
+  await page.goto(createInvite("editor@example.test", baseURL ?? ""));
+  await page.getByRole("button", { name: "Maak passkey" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+
+  const openDay = async () => {
+    await page.goto("/weekmenu");
+    await page
+      .locator(".menu-day[aria-current='date']")
+      .getByRole("button", { name: /aanpassen$/ })
+      .click();
+    return page.getByRole("dialog");
+  };
+
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.setViewportSize({ width: 390, height: 844 });
+    const sheet = await openDay();
+    const title = sheet.getByRole("heading", { level: 2 });
+    await expect(title).toBeVisible();
+
+    // "Recept of eigen tekst", or "Nog een gerecht" once the day has a dish.
+    const field = sheet.getByRole("combobox");
+    await field.click();
+    await field.fill("o");
+    // Full height, header folded to one line with who eats and the guests.
+    await expect(title).toBeHidden();
+    await expect(sheet.locator(".search-head")).toContainText("Geen gasten");
+    const box = await sheet.boundingBox();
+    const height = await page.evaluate<number>(
+      "window.visualViewport?.height ?? window.innerHeight",
+    );
+    expect(Math.round(box?.height ?? 0)).toBe(Math.round(height));
+    // The suggestions run to the bottom of the visible area, not past it.
+    const list = sheet.getByRole("listbox");
+    await expect(list).toBeVisible();
+    const listBox = await list.boundingBox();
+    expect((listBox?.y ?? 0) + (listBox?.height ?? 0)).toBeLessThanOrEqual(height);
+    expect(await list.getByRole("option").count()).toBeGreaterThan(2);
+
+    // Picking lets go of the field and the sheet opens up again.
+    await list.getByRole("option").first().click();
+    await expect(title).toBeVisible();
+    await expect(sheet.locator(".search-head")).toHaveCount(0);
+
+    // Blur does the same.
+    await field.click();
+    await expect(title).toBeHidden();
+    await sheet.locator(".search-head").getByRole("button", { name: "Klaar" }).click();
+    await expect(title).toBeVisible();
+  }
+
+  // On a wide screen the sheet keeps its layout while typing.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const sheet = await openDay();
+  await sheet.getByRole("combobox").first().click();
+  await expect(sheet.getByRole("heading", { level: 2 })).toBeVisible();
+  await expect(sheet.locator(".search-head")).toHaveCount(0);
 });

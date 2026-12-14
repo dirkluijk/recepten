@@ -40,6 +40,7 @@ import {
 } from "../menu/format.ts";
 import { MenuTabs } from "../menu/MenuTabs.tsx";
 import { freezerChangeOfDays, useLastEaten, usePantry } from "../menu/pantry.ts";
+import { isNarrow, presenceLabels, useVisibleViewport } from "../menu/searchMode.ts";
 import { type Thaw, takeThaws, thawsOf } from "../menu/thaw.ts";
 import { useOffline } from "../offline/context.ts";
 import { OfflineBanner } from "../offline/OfflineStatus.tsx";
@@ -441,6 +442,12 @@ function DaySheet({
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const title = fullDate(day.date);
+  // On a phone the sheet folds up while you search for a dish, so the suggestions get the room
+  // above the keyboard. On wider screens nothing changes.
+  const [searching, setSearching] = useState(false);
+  const folded = searching && isNarrow();
+  const visible = useVisibleViewport(folded);
+  const [who, visitors] = presenceLabels(menu.household, draft.away, draft.guests);
 
   useEffect(() => {
     const close = (event: KeyboardEvent) => event.key === "Escape" && onClose();
@@ -463,7 +470,32 @@ function DaySheet({
   return (
     <div className="sheet-layer">
       <button type="button" className="sheet-backdrop" aria-label="Sluit dag" onClick={onClose} />
-      <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="day-sheet-title">
+      <div
+        className="sheet day-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="day-sheet-title"
+        data-searching={folded || undefined}
+        style={visible}
+      >
+        {folded && (
+          <div className="search-head">
+            <b>
+              {shortDay(day.date)} {dayMonth(day.date)}
+            </b>
+            <span className="search-label">{who}</span>
+            <span className="search-label">{visitors}</span>
+            <button
+              type="button"
+              className="text-button accent"
+              onClick={() =>
+                document.activeElement instanceof HTMLElement && document.activeElement.blur()
+              }
+            >
+              Klaar
+            </button>
+          </div>
+        )}
         <h2 id="day-sheet-title">{title}</h2>
         {themeLabel(menu, day.date) && <p className="theme-hint">{themeLabel(menu, day.date)}</p>}
         <DayEditor
@@ -478,6 +510,8 @@ function DaySheet({
             [day],
             today(),
           )}
+          blurOnPick={isNarrow()}
+          onSearchChange={setSearching}
           onChange={setDraft}
         />
         {error && (

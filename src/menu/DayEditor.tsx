@@ -69,6 +69,8 @@ export function DayEditor({
   lastEaten,
   easyFirst,
   freezerChange = new Map(),
+  blurOnPick,
+  onSearchChange,
   onChange,
 }: {
   draft: DraftDay;
@@ -80,6 +82,9 @@ export function DayEditor({
   easyFirst: boolean;
   /** Freezer items this editor uses on top of the saved menu, so the free amounts stay right. */
   freezerChange?: Map<number, number>;
+  /** For the folded day sheet on a phone: report focus on the dish field, let go after a pick. */
+  blurOnPick?: boolean;
+  onSearchChange?: (searching: boolean) => void;
   onChange: (draft: DraftDay) => void;
 }) {
   const empty = nobodyHome(draft, household);
@@ -204,6 +209,8 @@ export function DayEditor({
             lastEaten={lastEaten}
             easyFirst={easyFirst}
             label={draft.dishes.length === 0 ? "Recept of eigen tekst" : "Nog een gerecht"}
+            blurOnPick={blurOnPick}
+            onFocusChange={onSearchChange}
             onPick={(picked) =>
               onChange({
                 ...draft,
