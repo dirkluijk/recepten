@@ -473,6 +473,49 @@ describe("lists and the week menu", () => {
     );
   });
 
+  it("counts a freezer dish on a past day that was not settled yet as used", async () => {
+    const { soup } = await seed();
+    const soupDish = (amount: number) => ({
+      recipe: null,
+      text: "Erwtensoep",
+      url: null,
+      source: { kind: "freezer", id: soup?.id, amount },
+    });
+    expect((await call("PUT", `/api/menu/days/${day(1)}`, dayWith([soupDish(1)]))).status).toBe(
+      200,
+    );
+    expect((await call("PUT", `/api/menu/days/${day(-1)}`, dayWith([soupDish(1)]))).status).toBe(
+      200,
+    );
+
+    const tomorrow = await call("PUT", `/api/menu/days/${day(2)}`, dayWith([soupDish(1)]));
+    expect(tomorrow.status).toBe(400);
+    const earlier = await call("PUT", `/api/menu/days/${day(-2)}`, dayWith([soupDish(1)]));
+    expect(earlier.status).toBe(400);
+  });
+
+  it("counts nothing again for a past day that was settled", async () => {
+    const { soup } = await seed();
+    const soupDish = (amount: number) => ({
+      recipe: null,
+      text: "Erwtensoep",
+      url: null,
+      source: { kind: "freezer", id: soup?.id, amount },
+    });
+    await call("PUT", `/api/menu/days/${day(-1)}`, dayWith([soupDish(1)]));
+    expect((await listFreezer()).find((item) => item.id === soup?.id)?.count).toBe(1);
+
+    expect((await call("PUT", `/api/menu/days/${day(-1)}`, dayWith([soupDish(1)]))).status).toBe(
+      200,
+    );
+    expect((await call("PUT", `/api/menu/days/${day(1)}`, dayWith([soupDish(1)]))).status).toBe(
+      200,
+    );
+    expect((await call("PUT", `/api/menu/days/${day(2)}`, dayWith([soupDish(1)]))).status).toBe(
+      400,
+    );
+  });
+
   it("still saves a day when the freezer count went down after planning", async () => {
     const { soup } = await seed();
     const soupDish = {

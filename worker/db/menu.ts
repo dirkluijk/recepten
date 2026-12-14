@@ -257,8 +257,9 @@ function toDish(row: DishRow): MenuDish {
 type SourceKind = "idea" | "easy" | "freezer";
 
 /**
- * Refuses to plan more of a freezer item with a count, from today on, than there is. A save that
- * uses no more than before still goes through, also when the count went down since.
+ * Refuses to plan more of a freezer item with a count than there is. A dish counts from today on,
+ * and on a day before today until the freezer list settles that day for the item (freezer_used).
+ * A save that uses no more than before still goes through, also when the count went down since.
  */
 async function checkFreezerAmounts(
   env: Env,
@@ -266,27 +267,45 @@ async function checkFreezerAmounts(
   sources: Map<string, { kind: SourceKind; id: number }>,
 ) {
   const today = amsterdamToday();
-  const used = new Map<number, number>();
+  const uses: { id: number; date: string; amount: number }[] = [];
   for (const [date, body] of days) {
-    if (date < today) continue;
     for (const dish of body.dishes) {
       const source = dish.source ? sources.get(`${dish.source.kind}:${dish.source.id}`) : undefined;
       if (source?.kind !== "freezer") continue;
-      used.set(source.id, (used.get(source.id) ?? 0) + (dish.source?.amount ?? 1));
+      uses.push({ id: source.id, date, amount: dish.source?.amount ?? 1 });
     }
   }
+  if (uses.length === 0) return;
+  const ids = [...new Set(uses.map((use) => use.id))];
+  const past = [...new Set(uses.filter((use) => use.date < today).map((use) => use.date))];
+  const settled = new Set<string>();
+  if (past.length > 0) {
+    const { results } = await env.DB.prepare(
+      `SELECT freezer_id, date FROM freezer_used
+       WHERE freezer_id IN (${ids.map(() => "?").join(", ")})
+         AND date IN (${past.map(() => "?").join(", ")})`,
+    )
+      .bind(...ids, ...past)
+      .all<{ freezer_id: number; date: string }>();
+    for (const row of results) settled.add(`${row.freezer_id}:${row.date}`);
+  }
+  const used = new Map<number, number>();
+  for (const use of uses) {
+    if (settled.has(`${use.id}:${use.date}`)) continue;
+    used.set(use.id, (used.get(use.id) ?? 0) + use.amount);
+  }
   if (used.size === 0) return;
-  const ids = [...used.keys()];
   const dates = days.map(([date]) => date);
   const sum = `SELECT coalesce(sum(coalesce(d.amount, 1)), 0) FROM menu_dishes d
-    WHERE d.freezer_id = f.id AND d.date >= ?`;
+    WHERE d.freezer_id = f.id AND (d.date >= ?
+      OR NOT EXISTS (SELECT 1 FROM freezer_used u WHERE u.freezer_id = d.freezer_id AND u.date = d.date))`;
   const { results } = await env.DB.prepare(
     `SELECT f.id, f.name, f.count, (${sum}) AS planned,
        (${sum} AND d.date IN (${dates.map(() => "?").join(", ")})) AS replaced
      FROM freezer_items f
-     WHERE f.count IS NOT NULL AND f.id IN (${ids.map(() => "?").join(", ")})`,
+     WHERE f.count IS NOT NULL AND f.id IN (${[...used.keys()].map(() => "?").join(", ")})`,
   )
-    .bind(today, today, ...dates, ...ids)
+    .bind(today, today, ...dates, ...used.keys())
     .all<{ id: number; name: string; count: number; planned: number; replaced: number }>();
   for (const row of results) {
     const after = row.planned - row.replaced + (used.get(row.id) ?? 0);

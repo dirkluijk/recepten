@@ -46,6 +46,24 @@ describe("freezer amounts in the planner", () => {
     ]).toEqual([[1, -1]]);
   });
 
+  it("counts a dish added to a day that has passed, as the next settlement takes it off", () => {
+    const saved = [
+      { date: "2026-12-14", dishes: [dish(2, null)] },
+      { date: "2026-12-15", dishes: [] },
+    ];
+    const drafts = [
+      { date: "2026-12-14", dishes: [dish(2, null), dish(1, 1)] },
+      { date: "2026-12-15", dishes: [dish(1, 1)] },
+    ];
+    expect([...freezerChangeOfDays(drafts, saved, "2026-12-16")]).toEqual([[1, 2]]);
+  });
+
+  it("counts nothing more for an item a passed day already had", () => {
+    const saved = [{ date: "2026-12-15", dishes: [dish(1, 1)] }];
+    const drafts = [{ date: "2026-12-15", dishes: [dish(1, 2)] }];
+    expect(freezerChangeOfDays(drafts, saved, "2026-12-16").get(1) ?? 0).toBe(0);
+  });
+
   it("says how much is still free", () => {
     expect(freeAmount({ ...soup, plannedAmount: 1 }, new Map())).toBe(1);
     expect(freeAmount({ ...soup, plannedAmount: 1 }, new Map([[1, 1]]))).toBe(0);

@@ -92,8 +92,9 @@ export function freezerChange(
 }
 
 /**
- * The same for whole days. Days before today are left out: their freezer dishes were already
- * taken off the count, so removing one there frees nothing.
+ * The same for whole days. On a day before today, an item the saved day already had was taken
+ * off the count by the freezer list, so removing or changing it there frees or uses nothing. An
+ * item new to such a day is used: the next settlement takes it off the count.
  */
 export function freezerChangeOfDays(
   drafts: { date: string; dishes: Parameters<typeof freezerUse>[0] }[],
@@ -102,7 +103,15 @@ export function freezerChangeOfDays(
 ): Map<number, number> {
   const from = (days: typeof drafts) =>
     days.filter((day) => day.date >= now).flatMap((day) => day.dishes);
-  return freezerChange(from(drafts), from(saved));
+  const change = freezerChange(from(drafts), from(saved));
+  for (const draft of drafts) {
+    if (draft.date >= now) continue;
+    const settled = freezerUse(saved.find((day) => day.date === draft.date)?.dishes ?? []);
+    for (const [id, amount] of freezerUse(draft.dishes)) {
+      if (!settled.has(id)) change.set(id, (change.get(id) ?? 0) + amount);
+    }
+  }
+  return change;
 }
 
 /** How many of a freezer item are still free, or null for an item without a count. */
