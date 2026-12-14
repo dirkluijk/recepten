@@ -4,7 +4,7 @@ title: Recipe version history
 status: In Progress
 assignee: []
 created_date: '2026-12-13T21:12:43Z'
-updated_date: '2026-12-14T10:01:58Z'
+updated_date: '2026-12-14T10:03:47Z'
 labels:
   - shaping
   - editing
@@ -46,4 +46,6 @@ Slices, each to main after Nora's review: A) migration 0017, a snapshot on every
 <!-- SECTION:NOTES:BEGIN -->
 Slice A: migration 0017 adds recipe_versions (recipe_id, slug, kind baseline/create/edit/restore, snapshot JSON in the shape of RecipeInput with photoKey, created_at, created_by). createRecipe and updateRecipe write their version in the same batch as the save, so a save never lands without it: the snapshot is built from the saved body in the shape getRecipe returns (labels in label order) and the number and photo key come from the recipe row via json_set. A recipe without versions first gets a 'baseline' of its current state in that batch. The editor comes from the session. A refused edit saves nothing. Import and seed (insertRecipe) save no versions on purpose: the history of an imported recipe starts at its first edit. Photo changes (upload, AI photo, remove) are not versions; the photo key is in the next saved snapshot. Everything is kept: deleting a recipe, or overwriting it with db:import:remote, leaves its versions with recipe_id null and the slug (documented in docs/development.md). Nothing of the history is in the public routes; the read endpoint comes with slice B under /api/edit.
 Open from Nora's review (suggestion): renaming a unit or deleting a label changes recipes without a version; in slice B that would look like a change by the next editor who saves that recipe.
+
+Open from Nora's re-review (suggestion): baselineFor checks for versions before the batch, so two editors making the very first edit of a recipe at the same time can save two baselines; a NOT EXISTS guard in the baseline insert would prevent that.
 <!-- SECTION:NOTES:END -->
