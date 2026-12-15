@@ -224,4 +224,37 @@ describe("ingredientsForSteps", () => {
       ["kip"],
     ]);
   });
+
+  describe("exceptions", () => {
+    it("leaves out what comes after behalve or zonder", () => {
+      expect(names("Bak de ui, zonder knoflook.", ["ui", "knoflook"])).toEqual(["ui"]);
+      expect(names("Rooster de noten zonder olie of boter.", ["noten", "olie", "boter"])).toEqual([
+        "noten",
+      ]);
+      expect(names("Voeg de peper (behalve de dragon) toe.", ["peper", "dragon"])).toEqual([
+        "peper",
+      ]);
+    });
+
+    it("stops the exception at the next part of the sentence", () => {
+      expect(names("Verhit de pan zonder boter en bak de vis.", ["boter", "vis"])).toEqual(["vis"]);
+      expect(names("Meng alles behalve de ham. Strooi de kaas erover.", ["ham", "kaas"])).toEqual([
+        "kaas",
+      ]);
+    });
+  });
+});
+
+describe("ingredientsForSteps and exceptions", () => {
+  const steps = (list: string[], ingredients: string[]) =>
+    ingredientsForSteps(list, refs(ingredients)).map((step) =>
+      step.map((ref) => ref.ingredient.name),
+    );
+
+  it("does not give the excepted ingredient to a step about all ingredients", () => {
+    expect(
+      steps(["Meng alles behalve de ham.", "Leg de ham erop."], ["ham", "ei", "bloem"]),
+    ).toEqual([["ei", "bloem"], ["ham"]]);
+    expect(steps(["Meng alle ingrediënten behalve de kaas."], ["kaas", "ei"])).toEqual([["ei"]]);
+  });
 });

@@ -134,12 +134,32 @@ function groupWord(name: string | null): string | null {
 }
 
 /**
+ * "Meng alles behalve de bacon", "zonder olie of boter", "(behalve kasuri methi)": what follows
+ * behalve or zonder is not used in the step. The exception runs to the next punctuation mark or
+ * "en", which starts the next part of the sentence ("zonder boter en bak de vis").
+ */
+const exception = /\b(?:behalve|zonder)\b.*?(?=[.,;:!?()]|\sen\s|$)/g;
+
+/** The step without its exceptions, and the exceptions on their own. */
+function splitExceptions(step: string): { text: string; excepted: string } {
+  const text = normalize(step);
+  return {
+    text: text.replace(exception, " "),
+    excepted: (text.match(exception) ?? []).join(" | "),
+  };
+}
+
+/**
  * Ingredients that a step mentions by name, such as "kikkererwten" in "Voeg de kikkererwten toe".
  * Plural and singular count as the same word ("ui" and "uien"). A step that names a group
  * ("de marinade") needs everything in that group.
+ * Whatever follows behalve or zonder does not count.
  */
 export function ingredientsForStep(step: string, refs: IngredientRef[]): IngredientRef[] {
-  const text = normalize(step);
+  return linkedIn(splitExceptions(step).text, refs);
+}
+
+function linkedIn(text: string, refs: IngredientRef[]): IngredientRef[] {
   const forms = refs.map((ref) => candidates(ref.ingredient.name));
   const direct = refs.map((_, index) => (forms[index] ?? []).some((form) => mentions(text, form)));
   // A compound only counts when it points at one ingredient: with both "olie" and "sesamolie",
@@ -240,7 +260,11 @@ export function ingredientsForSteps(steps: string[], refs: IngredientRef[]): Ing
     if (index === undefined) return;
     const named = new Set(perStep.flat().map((ref) => ref.key));
     const own = new Set((perStep[index] ?? []).map((ref) => ref.key));
-    perStep[index] = refs.filter((ref) => own.has(ref.key) || (!named.has(ref.key) && wanted(ref)));
+    const { excepted } = splitExceptions(steps[index] ?? "");
+    const left = new Set(excepted ? linkedIn(excepted, refs).map((ref) => ref.key) : []);
+    perStep[index] = refs.filter(
+      (ref) => own.has(ref.key) || (!named.has(ref.key) && !left.has(ref.key) && wanted(ref)),
+    );
   };
   give(onlyStep(steps, dryStep), (ref) => isKind(ref, dryWords));
   give(onlyStep(steps, wetStep), (ref) => isKind(ref, wetWords));
