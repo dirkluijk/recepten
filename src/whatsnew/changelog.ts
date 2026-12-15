@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-15",
     items: [
       {
+        time: "17:15",
+        text: "Het kader om vandaag in het weekmenu is weer heel, ook aan de onderkant.",
+      },
+      {
         time: "10:55",
         text: "Klik op een computer op je initiaal rechtsboven voor een klein menu: kies licht of donker, of ga naar je account, meldingen of beheer.",
       },

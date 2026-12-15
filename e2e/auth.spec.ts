@@ -1019,3 +1019,32 @@ test("the initial opens a small menu with Weergave on top", async ({ page, conte
     }
   }
 });
+
+test("today keeps its outline on every side on the board", async ({ page, context, baseURL }) => {
+  sql('DELETE FROM "user";');
+  await addAuthenticator(context, page);
+  await page.goto(createInvite("editor@example.test", baseURL ?? ""));
+  await page.getByRole("button", { name: "Maak passkey" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+
+  for (const width of [390, 1280]) {
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.emulateMedia({ colorScheme });
+      await page.goto("/weekmenu");
+      const today = page.locator(".menu-days .menu-day[aria-current='date']");
+      await expect(today).toBeVisible();
+      const sides = await today.evaluate((row) => {
+        const style = row.ownerDocument.defaultView?.getComputedStyle(row);
+        if (!style) return [];
+        return ["Top", "Right", "Bottom", "Left"].map((side) => [
+          style.getPropertyValue(`border-${side.toLowerCase()}-width`),
+          style.getPropertyValue(`border-${side.toLowerCase()}-color`),
+        ]);
+      });
+      const colors = new Set(sides.map(([, color]) => color));
+      expect(colors.size, `${width} ${colorScheme}: ${JSON.stringify(sides)}`).toBe(1);
+      expect(sides.every(([w]) => Number.parseFloat(w ?? "0") >= 1)).toBe(true);
+    }
+  }
+});

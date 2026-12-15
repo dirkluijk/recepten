@@ -4314,6 +4314,11 @@ body:not(:has(.tabbar)) .install-card {
   border-bottom-color: var(--zone-board-line);
 }
 
+/* Today keeps its accent outline on every side, on top of the board's row lines. */
+.menu-days .menu-day[data-today] {
+  border-color: var(--color-accent);
+}
+
 .menu-days .menu-day:last-child {
   border-bottom: 0;
 }
