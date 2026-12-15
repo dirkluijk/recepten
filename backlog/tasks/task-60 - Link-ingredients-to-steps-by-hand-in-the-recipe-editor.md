@@ -4,7 +4,7 @@ title: Link ingredients to steps by hand in the recipe editor
 status: In Progress
 assignee: []
 created_date: '2026-12-14T12:25:20Z'
-updated_date: '2026-12-15T09:09:18Z'
+updated_date: '2026-12-15T09:11:44Z'
 labels:
   - app
 dependencies: []
@@ -45,4 +45,6 @@ Review slice 3 (Nora): both important points fixed. Suggestions are added to the
 Nit from the follow-up review (not done): addSuggestions does not check that the suggested step and row still exist in the draft or that the pair is new; a step removed while waiting gives an invisible dead link that counts in 'N voorstellen' and is dropped on save, and a very unlikely order can give a duplicate pair that the server refuses.
 
 Slice 4 (2026-12-15), the backfill: POST /api/edit/recipes/:slug/links/ai { loose } (editors only) loads the stored recipe, asks the same suggestLinks as the editor button and saves the suggestions at once as source 'ai', only for rows without a link of their own, in one batch with a baseline (when the recipe has none) and an 'edit' version with reason 'AI-koppelingen toegevoegd (N)'; nothing to add changes nothing. DELETE /api/edit/links/ai removes every AI link and gives each recipe that had one a version 'AI-koppelingen verwijderd'; links by hand stay. Mijn has a row 'Koppelingen' in Receptenboek (/beheer/koppelingen): 'AI-koppelingen voor N recepten' asks first (with the estimated AI points), then calls the endpoint recipe by recipe with the loose rows the cook mode matcher leaves, shows progress, stops at the first error and says how many it added; 'Alle AI-koppelingen verwijderen' asks first. The report per recipe for the mission home is made from D1 after Dirk runs it.
+
+Review slice 4 (Nora): ready. Suggestions not done: after an error the page does not reload the book, so it shows old counts and a new run asks AI again for rows that are already linked (the server filters them, but it costs AI points); the success message counts recipes, not the links added, also for recipes where AI found nothing; a save of the recipe during the AI call (about 1.5 s) can shift the row positions, so a link may land on another ingredient or hit the primary key.
 <!-- SECTION:NOTES:END -->
