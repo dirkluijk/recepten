@@ -185,6 +185,11 @@ describe("EditRecipePage", () => {
     );
     expect(lime).toHaveProperty("disabled", true);
     expect(lime.getAttribute("title")).toBe("Deze stap noemt dit ingrediënt");
+    // A title does not show on a phone, so the explanation is also on screen.
+    const hint = document.getElementById(lime.getAttribute("aria-describedby") ?? "");
+    expect(hint?.textContent).toBe(
+      "Gedimd: de stap noemt dit ingrediënt, dus het hoort er altijd bij.",
+    );
   });
 
   it("asks AI where the loose ingredients go, and keeps the suggestions as AI links", async () => {

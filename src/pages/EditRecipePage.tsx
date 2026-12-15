@@ -722,6 +722,8 @@ function StepLinks({
   const id = useId();
   const label = `Ingrediënten bij stap ${number}`;
   const names = rows.filter((row) => linked.has(row.key)).map((row) => row.name);
+  const hintId = `${id}-hint`;
+  const anyLocked = rows.some((row) => linked.has(row.key) && fixed(row.key));
   return (
     <div className="step-links">
       <button
@@ -748,6 +750,7 @@ function StepLinks({
                 aria-label={kind === "ai" ? `${row.name} (AI)` : row.name}
                 data-kind={kind}
                 disabled={locked}
+                aria-describedby={locked ? hintId : undefined}
                 title={
                   locked
                     ? "Deze stap noemt dit ingrediënt"
@@ -765,6 +768,11 @@ function StepLinks({
             );
           })}
         </fieldset>
+      )}
+      {open && anyLocked && (
+        <p id={hintId} className="step-links-hint">
+          Gedimd: de stap noemt dit ingrediënt, dus het hoort er altijd bij.
+        </p>
       )}
     </div>
   );

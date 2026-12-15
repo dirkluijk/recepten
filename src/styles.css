@@ -4902,3 +4902,9 @@ body:not(:has(.tabbar)) .install-card {
 .user-menu-links .user-menu-out {
   color: var(--color-accent);
 }
+
+.step-links-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-text-subtle);
+}
