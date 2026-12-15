@@ -175,6 +175,18 @@ describe("EditRecipePage", () => {
     ]);
   });
 
+  it("explains a chip that cannot be turned off because the step names it", async () => {
+    renderApp("/recept/gemberlimonade/bewerken", undefined, { editor: "editor" });
+    await userEvent.click(screen.getByRole("button", { name: "Ingrediënten bij stap 1" }));
+
+    const lime = within(screen.getByRole("group", { name: "Ingrediënten bij stap 1" })).getByRole(
+      "button",
+      { name: "limoenen" },
+    );
+    expect(lime).toHaveProperty("disabled", true);
+    expect(lime.getAttribute("title")).toBe("Deze stap noemt dit ingrediënt");
+  });
+
   it("asks AI where the loose ingredients go, and keeps the suggestions as AI links", async () => {
     const calls: { url: string; body: unknown }[] = [];
     vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {

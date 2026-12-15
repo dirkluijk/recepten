@@ -266,6 +266,19 @@ export function toggleLink(draft: Draft, stepKey: string, rowKey: string): Draft
   return [...others, ...next];
 }
 
+/**
+ * Whether toggling a row in a step changes what that step shows. Turning off the last link of a
+ * row that the step text names changes nothing: the row goes back to the matcher, which finds it
+ * there again.
+ */
+export function toggleChanges(draft: Draft, stepKey: string, rowKey: string): boolean {
+  const before = stepIngredients(draft).perStep.get(stepKey)?.has(rowKey) ?? false;
+  const after = stepIngredients({ ...draft, links: toggleLink(draft, stepKey, rowKey) })
+    .perStep.get(stepKey)
+    ?.has(rowKey);
+  return before !== (after ?? false);
+}
+
 /** What the suggest endpoint takes: named rows and steps with text, and the loose rows. */
 export function suggestRequest(draft: Draft) {
   const refs = draftRefs(draft);

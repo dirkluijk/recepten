@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { recipeBody } from "../../shared/schema.ts";
 import { labels, recipes, units } from "../test/render.tsx";
-import { draftToBody, newDraft, recipeToDraft, stepIngredients, toggleLink } from "./draft.ts";
+import {
+  draftToBody,
+  newDraft,
+  recipeToDraft,
+  stepIngredients,
+  toggleChanges,
+  toggleLink,
+} from "./draft.ts";
 
 function must<T>(value: T | undefined): T {
   if (value === undefined) throw new Error("missing");
@@ -180,6 +187,16 @@ describe("draft", () => {
 
       const off = toggleLink(draft, "new", munt.key);
       expect(off.filter((link) => link.ingredient === munt.key)).toEqual([]);
+    });
+
+    it("knows when turning a row off would change nothing, because the step names it", () => {
+      const draft = linked();
+      const [s1, s2] = draft.steps;
+      const [ui, kip] = must(draft.groups[0]).ingredients;
+
+      expect(toggleChanges(draft, must(s1).key, must(ui).key)).toBe(false);
+      expect(toggleChanges(draft, must(s2).key, must(ui).key)).toBe(true);
+      expect(toggleChanges(draft, must(s1).key, must(kip).key)).toBe(true);
     });
 
     it("lets an AI link go, and makes it a link by hand when it comes back", () => {

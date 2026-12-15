@@ -26,6 +26,7 @@ import {
   recipeToDraft,
   stepIngredients,
   suggestRequest,
+  toggleChanges,
   toggleLink,
 } from "../editor/draft.ts";
 import { PhotoEditor } from "../editor/PhotoEditor.tsx";
@@ -395,6 +396,7 @@ function RecipeEditor({
                     number={index + 1}
                     rows={namedRows}
                     linked={links.perStep.get(step.key) ?? new Map()}
+                    fixed={(row) => !toggleChanges(draft, step.key, row)}
                     open={openLinks.has(step.key)}
                     onOpen={() =>
                       setOpenLinks((current) => {
@@ -704,6 +706,7 @@ function StepLinks({
   rows,
   linked,
   open,
+  fixed,
   onOpen,
   onToggle,
 }: {
@@ -711,6 +714,8 @@ function StepLinks({
   rows: { key: string; name: string }[];
   linked: Map<string, LinkKind>;
   open: boolean;
+  /** Rows that cannot be turned off here, because the step text names them. */
+  fixed: (row: string) => boolean;
   onOpen: () => void;
   onToggle: (row: string) => void;
 }) {
@@ -733,6 +738,7 @@ function StepLinks({
         <fieldset id={id} aria-label={label} className="chips step-links-chips">
           {rows.map((row) => {
             const kind = linked.get(row.key);
+            const locked = kind !== undefined && fixed(row.key);
             return (
               <button
                 key={row.key}
@@ -741,12 +747,15 @@ function StepLinks({
                 aria-pressed={kind !== undefined}
                 aria-label={kind === "ai" ? `${row.name} (AI)` : row.name}
                 data-kind={kind}
+                disabled={locked}
                 title={
-                  kind === "ai"
-                    ? "Gekoppeld door AI"
-                    : kind === "auto"
-                      ? "Gevonden in de tekst van de stap"
-                      : undefined
+                  locked
+                    ? "Deze stap noemt dit ingrediënt"
+                    : kind === "ai"
+                      ? "Gekoppeld door AI"
+                      : kind === "auto"
+                        ? "Gevonden in de tekst van de stap"
+                        : undefined
                 }
                 onClick={() => onToggle(row.key)}
               >
