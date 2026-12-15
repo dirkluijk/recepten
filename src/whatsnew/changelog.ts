@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-15",
     items: [
       {
+        time: "10:00",
+        text: "Staat een ingrediënt nog bij geen stap, tik dan op 'Stel koppelingen voor'. AI kiest de stap, jij kijkt het na, en bij Bewaar blijft het staan. Zo'n koppeling heeft een klein AI-labeltje.",
+      },
+      {
         time: "09:34",
         text: "Bij het bewerken van een recept zie je onder elke stap welke ingrediënten erbij horen in de kookmodus. Tik erop om ze zelf aan of uit te zetten, en bovenaan staat wat nog bij geen stap hoort.",
       },
