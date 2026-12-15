@@ -4,7 +4,7 @@ title: Link ingredients to steps by hand in the recipe editor
 status: In Progress
 assignee: []
 created_date: '2026-12-14T12:25:20Z'
-updated_date: '2026-12-15T09:18:02Z'
+updated_date: '2026-12-15T09:19:24Z'
 labels:
   - app
 dependencies: []
@@ -49,4 +49,6 @@ Slice 4 (2026-12-15), the backfill: POST /api/edit/recipes/:slug/links/ai { loos
 Review slice 4 (Nora): ready. Suggestions not done: after an error the page does not reload the book, so it shows old counts and a new run asks AI again for rows that are already linked (the server filters them, but it costs AI points); the success message counts recipes, not the links added, also for recipes where AI found nothing; a save of the recipe during the AI call (about 1.5 s) can shift the row positions, so a link may land on another ingredient or hit the primary key.
 
 Follow-up of Nora's slice 2 suggestion (Vera): a chip whose last link cannot be turned off, because the step text names the row and the matcher would find it again, is disabled with the title 'Deze stap noemt dit ingrediënt' instead of doing nothing silently. No 'in no step' state was added. The removed-step fix itself was already in 6216a47 (links to a removed or emptied step do not count in toggleLink, cook mode and the save).
+
+Review of the chip hint (Nora, light): ready. Suggestion not done: a locked chip has no style of its own and a title does not show on touch, so on a phone a tap still visibly does nothing; a muted style or a visible hint would help.
 <!-- SECTION:NOTES:END -->
