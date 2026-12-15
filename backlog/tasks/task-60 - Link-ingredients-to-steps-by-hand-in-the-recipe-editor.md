@@ -4,7 +4,7 @@ title: Link ingredients to steps by hand in the recipe editor
 status: In Progress
 assignee: []
 created_date: '2026-12-14T12:25:20Z'
-updated_date: '2026-12-15T08:58:37Z'
+updated_date: '2026-12-15T09:00:14Z'
 labels:
   - app
 dependencies: []
@@ -41,4 +41,6 @@ Review slice 2 (Nora): important point fixed: toggleLink ignores links to a remo
 Slice 3 (2026-12-15): POST /api/edit/links/suggest (editors only, under /edit) takes the named ingredients, the steps and the indexes of the loose rows, calls @cf/zai-org/glm-4.7-flash through the AI binding once, without thinking (chat_template_kwargs.enable_thinking false), with a forced link_steps tool call, temperature 0 and the trial's v2 prompt. It keeps only valid ids of loose rows and steps that exist, and for each row only the first step named. The reported neurons are added to the shared daily AI budget of worker/ai.ts; a call is refused (429) below 20 neurons left. It times out after 20 s (504 'Het voorstel duurt te lang'), a failing model gives 502 and counts nothing, nothing loose asks nothing. In the editor 'Stel koppelingen voor' shows next to 'Nog bij geen stap'; suggestions land in the draft as AI links (marked 'AI', aria-label 'naam (AI)') and are only stored on Bewaar. One real call through the binding in local dev: 200 in 1.5 s, about 6 neurons, roomboter to the step with 'boter' and two herbs to the step with 'de kruiden'.
 
 Review slice 3 (Nora): both important points fixed. Suggestions are added to the draft as it is when the answer comes, so toggles made while waiting stay; the button only shows when there is a step with text. Also done: a row whose only link points at a removed or empty step counts as free for a suggestion. Suggestions not done, kept here: mark the day's budget as spent when the model reports its daily limit (the photo path does); a call that finishes after the 20 s timeout uses neurons that are not counted; the request limits (80 rows, 40 steps, 2,000 characters a step) are not in the recipe schema, so a very long recipe would get an English error.
+
+Nit from the follow-up review (not done): addSuggestions does not check that the suggested step and row still exist in the draft or that the pair is new; a step removed while waiting gives an invisible dead link that counts in 'N voorstellen' and is dropped on save, and a very unlikely order can give a duplicate pair that the server refuses.
 <!-- SECTION:NOTES:END -->
