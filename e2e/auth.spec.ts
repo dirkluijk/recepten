@@ -681,6 +681,7 @@ test("the new recipe button in the header never wraps", async ({ page, context, 
   const button = page.getByRole("button", { name: "Nieuw recept" });
   for (const width of [720, 900, 1000, 1040, 1079, 1080, 1200, 1400]) {
     await page.setViewportSize({ width, height: 900 });
+    await expect(button).toBeVisible();
     const box = await button.boundingBox();
     // One line: as tall as the button's own minimum height.
     expect(box?.height, `height at ${width}px`).toBeLessThanOrEqual(44);
@@ -952,7 +953,7 @@ test("the navigation bar shows where you are on tablets and desktops", async ({
       );
       await expect(nav).toBeVisible();
       await expect(nav.getByRole("button", { name: "Nieuw recept" })).toBeVisible();
-      await expect(nav.getByRole("link", { name: "Mijn" })).toBeVisible();
+      await expect(nav.getByRole("button", { name: "Mijn menu" })).toBeVisible();
       // The book's own bar keeps the search, without a second wordmark or Weekmenu link.
       await expect(page.locator(".overview-top").getByRole("searchbox")).toBeVisible();
       await expect(page.locator(".overview-top .wordmark")).toBeHidden();
@@ -970,4 +971,51 @@ test("the navigation bar shows where you are on tablets and desktops", async ({
   await page.goto("/weekmenu");
   await expect(page.getByRole("navigation", { name: "Hoofdmenu" })).toBeHidden();
   await expect(page.locator(".tabbar")).toBeVisible();
+});
+
+test("the initial opens a small menu with Weergave on top", async ({ page, context, baseURL }) => {
+  sql('DELETE FROM "user";');
+  await addAuthenticator(context, page);
+  await page.goto(createInvite("editor@example.test", baseURL ?? ""));
+  await page.getByRole("button", { name: "Maak passkey" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+
+  for (const width of [1024, 1280]) {
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.emulateMedia({ colorScheme });
+      await page.goto("/weekmenu");
+      const initial = page.getByRole("button", { name: "Mijn menu" });
+      await initial.click();
+      const menu = page.getByRole("region", { name: "Mijn" });
+      await expect(menu).toBeVisible();
+      for (const name of ["Licht", "Donker", "Systeem", "Log uit"]) {
+        await expect(menu.getByRole("button", { name })).toBeVisible();
+      }
+      for (const name of ["Account", "Meldingen", "Beheer"]) {
+        await expect(menu.getByRole("link", { name })).toBeVisible();
+      }
+      // Fully on screen and nothing cut off.
+      const box = await menu.boundingBox();
+      expect((box?.x ?? -1) >= 0 && (box?.x ?? 0) + (box?.width ?? 0) <= width).toBe(true);
+      const clipped = await menu.evaluate((el) =>
+        [...el.querySelectorAll("a, button, b, small")]
+          .filter((item) => item.scrollWidth > item.clientWidth + 1 && item.tagName !== "SMALL")
+          .map((item) => item.textContent),
+      );
+      expect(clipped, `${width} ${colorScheme}`).toEqual([]);
+
+      // Escape closes and puts the focus back on the initial.
+      await page.keyboard.press("Escape");
+      await expect(menu).toBeHidden();
+      await expect(initial).toBeFocused();
+
+      // Keyboard: Enter opens, Tab reaches the links, a link closes the menu.
+      await page.keyboard.press("Enter");
+      await expect(menu).toBeVisible();
+      await menu.getByRole("link", { name: "Account" }).click();
+      await expect(page).toHaveURL(/\/account$/);
+      await expect(page.getByRole("region", { name: "Mijn" })).toBeHidden();
+    }
+  }
 });

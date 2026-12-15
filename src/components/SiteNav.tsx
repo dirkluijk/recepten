@@ -2,9 +2,9 @@ import { BookOpen, CalendarDays } from "lucide-react";
 import { Link, useLocation } from "react-router";
 import { useMenuAccess } from "../menu/access.ts";
 import { OfflineIndicator } from "../offline/OfflineStatus.tsx";
-import { UserButton } from "./AccountLink.tsx";
 import { NewRecipeButton } from "./EditButtons.tsx";
 import { iconProps } from "./icons.ts";
+import { UserMenu } from "./UserMenu.tsx";
 
 /** Which tab a path belongs to: the week menu and its lists, or the recipe book. */
 export function navSection(pathname: string): "menu" | "book" | null {
@@ -49,7 +49,7 @@ export function SiteNav() {
       <span className="sitenav-end">
         <OfflineIndicator />
         <NewRecipeButton />
-        <UserButton />
+        <UserMenu />
       </span>
     </nav>
   );
