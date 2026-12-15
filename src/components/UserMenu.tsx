@@ -21,7 +21,6 @@ const themes: { value: ThemeChoice; name: string }[] = [
  */
 export function UserMenu() {
   const { status, firstName } = useEditor();
-  const session = authClient.useSession();
   const { online } = useOffline();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -86,7 +85,7 @@ export function UserMenu() {
         <section ref={panel} id={id} className="user-menu-panel" aria-label="Mijn">
           <div className="user-menu-who">
             <b>{firstName ?? "Mijn"}</b>
-            {session.data?.user.email && <small>{session.data.user.email}</small>}
+            <Email />
           </div>
           <span className="user-menu-label" id={`${id}-theme`}>
             Weergave
@@ -133,4 +132,14 @@ export function UserMenu() {
       )}
     </span>
   );
+}
+
+/**
+ * The e-mail address, read from the session only while the menu is open. Reading the session in
+ * the always-mounted bar left better-auth listeners behind in tests.
+ */
+function Email() {
+  const session = authClient.useSession();
+  const email = session.data?.user.email;
+  return email ? <small>{email}</small> : null;
 }
