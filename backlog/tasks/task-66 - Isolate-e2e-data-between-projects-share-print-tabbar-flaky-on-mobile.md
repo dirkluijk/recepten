@@ -34,4 +34,6 @@ Also flaky (Jules, 2026-12-15, local only): e2e/auth.spec.ts 'the session surviv
 Dirk takes this along in the next iteration.
 
 Another flaky test seen on 15 Dec: src/pages/FreezerPage.test.tsx once ended with an unhandled error from better-auth's session cleanup after the test (TypeError: target.removeEventListener is not a function, in better-auth/dist/client/broadcast-channel.mjs via a nanostores timer). All 14 tests passed; the full suite was green on the next two runs. Likely the session atom's delayed cleanup running after jsdom was torn down.
+- e2e "the new recipe button in the header never wraps" (auth.spec.ts) is flaky locally and failed in the CI run on 3d5603c: `button.boundingBox()` returned undefined right after a viewport change (720 px). A wait for visible was added in TASK-42; it still flakes now and then.
+- CI run on 67a01f1 failed in check on an unhandled error from src/pages/RecipePage.test.tsx: `TypeError: target.removeEventListener is not a function` in better-auth's broadcast-channel cleanup (session-refresh teardown via a nanostores timeout) after the test ended. 3d5603c reduces it by reading the session in the initial menu only while it is open; the next runs were green.
 <!-- SECTION:NOTES:END -->
