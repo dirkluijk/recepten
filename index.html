@@ -20,6 +20,35 @@
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180x180.png" />
     <meta name="apple-mobile-web-app-title" content="Recepten" />
     <title>Ons receptenboek</title>
+    <!-- A page from an older deploy can point at hashed files that are gone. Reload once to get
+         the current page, at most once a minute so a lasting failure cannot loop. -->
+    <script id="recover">
+      (() => {
+        const key = "recepten.recovered";
+        const recover = () => {
+          try {
+            if (Date.now() - Number(sessionStorage.getItem(key)) < 60000) return;
+            sessionStorage.setItem(key, String(Date.now()));
+          } catch {
+            return;
+          }
+          location.reload();
+        };
+        addEventListener(
+          "error",
+          (event) => {
+            if (event.target instanceof HTMLScriptElement && event.target.type === "module") {
+              recover();
+            }
+          },
+          true,
+        );
+        addEventListener("vite:preloadError", (event) => {
+          event.preventDefault();
+          recover();
+        });
+      })();
+    </script>
     <!-- Pins a manual theme before the first paint, like applyTheme in src/lib/theme.ts. -->
     <script>
       try {

@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { useBook } from "../data/book.tsx";
 import { OfflineContext, type OfflineState, useOnlineStatus } from "./context.ts";
 import { prepareOffline, waitForController } from "./prepare.ts";
+import { useNewVersion } from "./update.ts";
 
 const updateCheckMs = 60 * 60 * 1000;
 
@@ -18,13 +19,11 @@ function checkForUpdates(registration: ServiceWorkerRegistration) {
 }
 
 export function OfflineProvider({ children }: { children: ReactNode }) {
-  const {
-    needRefresh: [updateAvailable],
-    updateServiceWorker,
-  } = useRegisterSW({
+  useRegisterSW({
     immediate: true,
     onRegisteredSW: (_url, registration) => registration && checkForUpdates(registration),
   });
+  const updateAvailable = useNewVersion();
   const book = useBook();
   const online = useOnlineStatus();
   const supported = "serviceWorker" in navigator && "caches" in window;
@@ -57,7 +56,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
         state,
         online,
         progress: { done, total: recipes?.length ?? 0 },
-        update: { available: updateAvailable, apply: () => void updateServiceWorker(true) },
+        update: { available: updateAvailable, apply: () => window.location.reload() },
       }}
     >
       {children}

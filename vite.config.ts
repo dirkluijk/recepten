@@ -32,7 +32,8 @@ export default defineConfig({
       remoteBindings: process.env.RECEPTEN_REMOTE_AI === "1",
     }),
     VitePWA({
-      // A new version waits until the user taps Vernieuwen (src/offline/UpdatePrompt.tsx).
+      // A new service worker takes over at once (skipWaiting below), but the open page keeps
+      // running until the user taps Vernieuwen (src/offline/UpdatePrompt.tsx).
       registerType: "prompt",
       injectRegister: null,
       manifest: {
@@ -60,12 +61,28 @@ export default defineConfig({
         globPatterns: ["**/*.{js,css,html,svg,png,ico}", "**/*-latin-*.woff2"],
         // The first install still takes over the open page, so offline caching starts at once.
         clientsClaim: true,
-        navigateFallback: "index.html",
-        navigateFallbackDenylist: [/^\/api\//],
+        // A waiting worker could never replace one that serves a broken page: a page that fails
+        // to start never shows the Vernieuwen prompt.
+        skipWaiting: true,
+        // Navigations go to the network first (runtimeCaching below), so the precache must not
+        // answer them: not as the SPA fallback and not for "/" as the directory index.
+        navigateFallback: null,
+        directoryIndex: null,
         cleanupOutdatedCaches: true,
         // Push and notification taps for the freezer reminders.
         importScripts: ["/push-sw.js"],
         runtimeCaching: [
+          {
+            // Pages come from the network while online, so they always point at the hashed files
+            // of the live deploy. The precached index.html is only the offline fallback: served
+            // online, it outlives the deploy it belongs to and loads files that are gone.
+            // The cast only satisfies the Workers Request type in this config's types.
+            urlPattern: ({ request, url }) =>
+              (request as { mode?: string }).mode === "navigate" &&
+              !url.pathname.startsWith("/api/"),
+            handler: "NetworkOnly",
+            options: { precacheFallback: { fallbackURL: "index.html" } },
+          },
           {
             // The private week menu, for reading this and next week, Inspiratie and Vriezer
             // offline. Only 200 answers are kept, so a signed-out visitor (401) never fills it;
