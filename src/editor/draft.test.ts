@@ -169,6 +169,19 @@ describe("draft", () => {
       ]);
     });
 
+    it("forgets links of a removed step when a row is changed", () => {
+      const draft = linked();
+      const [s1, , s3] = draft.steps;
+      const munt = must(must(draft.groups[0]).ingredients[2]);
+      // The garnish step goes; munt now only shows where the text names it, which is nowhere.
+      draft.steps = [must(s1), { key: "new", text: "Strooi de munt erover." }];
+      void s3;
+      expect(must(stepIngredients(draft).perStep.get("new")).get(munt.key)).toBe("auto");
+
+      const off = toggleLink(draft, "new", munt.key);
+      expect(off.filter((link) => link.ingredient === munt.key)).toEqual([]);
+    });
+
     it("lets an AI link go, and makes it a link by hand when it comes back", () => {
       const draft = linked();
       const s3 = must(draft.steps[2]);

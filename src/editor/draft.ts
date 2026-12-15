@@ -245,8 +245,10 @@ export function stepIngredients(draft: Draft): {
  * to the matcher.
  */
 export function toggleLink(draft: Draft, stepKey: string, rowKey: string): DraftLink[] {
+  // Links to a step that was removed or emptied no longer count, as in cook mode.
+  const live = new Set(draft.steps.filter((step) => step.text.trim()).map((step) => step.key));
   const others = draft.links.filter((link) => link.ingredient !== rowKey);
-  let own = draft.links.filter((link) => link.ingredient === rowKey);
+  let own = draft.links.filter((link) => link.ingredient === rowKey && live.has(link.step));
   if (own.length === 0) {
     const { perStep } = stepIngredients(draft);
     own = draft.steps.flatMap((step) =>

@@ -4,7 +4,7 @@ title: Link ingredients to steps by hand in the recipe editor
 status: In Progress
 assignee: []
 created_date: '2026-12-14T12:25:20Z'
-updated_date: '2026-12-15T08:31:37Z'
+updated_date: '2026-12-15T08:33:37Z'
 labels:
   - app
 dependencies: []
@@ -35,4 +35,6 @@ Review slice 1 (Nora): important point fixed: the history matches links across i
 A re-import (db:import) recreates the recipes it imports, and with them their steps and ingredients, so their links go too; cook mode then falls back to the matcher. Plan (agreed with Vera): slice 2 editor UI (AI links marked 'AI', ticking by hand makes 'manual', turning an AI link off and on may become 'manual'); slice 3 'Stel koppelingen voor' button, suggestions with source 'ai'; slice 4 backfill of the recipes with unlinked rows through a protected endpoint that shares the suggest code and saves at once as 'ai', with a version per recipe (reason 'AI-koppelingen toegevoegd'), reviewed by Nora before it runs on production.
 
 Slice 2 (2026-12-15): stepLinks is required in the POST and PUT body; an app from before the links gets a 400 'Ververs de app en bewaar opnieuw' and the editor keeps the form. Restore fills in [] for a snapshot without links; the import keeps the default. In the recipe editor every step with text shows the ingredients cook mode will show for it, as a link button that opens toggles per ingredient (a fieldset named 'Ingrediënten bij stap N'). An AI link carries an 'AI' mark, an automatic one (found in the step text) has a dashed edge in its off state. Changing a row that only had automatic links first turns those into links by hand, so nothing else moves; turning a link on is always 'manual', also when it came from AI. Above the steps the editor lists the named rows no step uses ('Nog bij geen stap'). Limitation: a row whose last link is turned off goes back to the matcher, so it can show up again where the step text names it.
+
+Review slice 2 (Nora): important point fixed: toggleLink ignores links to a removed or emptied step, as cook mode does, so turning a chip off there no longer adds a link. Suggestion kept as the known limitation above: turning off the last link of a row that the step text names leaves it on (back to the matcher); a real fix needs a 'no step' state in the data.
 <!-- SECTION:NOTES:END -->
