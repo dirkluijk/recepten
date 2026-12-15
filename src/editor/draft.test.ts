@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import { recipeBody } from "../../shared/schema.ts";
 import { labels, recipes, units } from "../test/render.tsx";
 import {
+  addSuggestions,
   draftToBody,
   newDraft,
   recipeToDraft,
   stepIngredients,
+  suggestRequest,
   toggleChanges,
   toggleLink,
 } from "./draft.ts";
@@ -197,6 +199,35 @@ describe("draft", () => {
       expect(toggleChanges(draft, must(s1).key, must(ui).key)).toBe(false);
       expect(toggleChanges(draft, must(s2).key, must(ui).key)).toBe(true);
       expect(toggleChanges(draft, must(s1).key, must(kip).key)).toBe(true);
+    });
+
+    it("adds only suggestions for steps and rows that are still there, once", () => {
+      const draft = linked();
+      draft.links = [];
+      const request = suggestRequest(draft);
+      const [s1, s2] = draft.steps;
+      const munt = must(must(draft.groups[0]).ingredients[2]);
+      // While waiting: step 2 is emptied and the munt row is cleared.
+      const now = {
+        ...draft,
+        steps: [must(s1), { ...must(s2), text: "" }, must(draft.steps[2])],
+        groups: [
+          {
+            ...must(draft.groups[0]),
+            ingredients: must(draft.groups[0]).ingredients.map((row) =>
+              row.key === munt.key ? { ...row, name: "" } : row,
+            ),
+          },
+        ],
+      };
+      const links = addSuggestions(now, request, [
+        { step: 1, ingredient: 0 },
+        { step: 2, ingredient: 2 },
+        { step: 0, ingredient: 1 },
+        { step: 0, ingredient: 1 },
+      ]);
+
+      expect(links).toEqual([{ step: must(s1).key, ingredient: request.rowKeys[1], source: "ai" }]);
     });
 
     it("lets an AI link go, and makes it a link by hand when it comes back", () => {

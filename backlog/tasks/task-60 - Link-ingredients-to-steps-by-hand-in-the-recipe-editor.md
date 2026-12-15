@@ -4,7 +4,7 @@ title: Link ingredients to steps by hand in the recipe editor
 status: In Progress
 assignee: []
 created_date: '2026-12-14T12:25:20Z'
-updated_date: '2026-12-15T09:34:52Z'
+updated_date: '2026-12-15T09:35:58Z'
 labels:
   - app
 dependencies: []
@@ -57,4 +57,6 @@ Slice 4 polish (Nora's suggestions 1 and 2, Vera): after an error the backfill r
 Slice 3 follow-up (Vera): when the model reports the account's daily limit, the suggest path marks the day's budget as spent, as the photo path does, so the app stops asking today; the request limits answer in Dutch ('Dit recept is te lang om koppelingen voor te laten voorstellen.', 'Er zijn nog geen stappen.'). Still only noted: neurons of a call that finishes after the 20 s timeout are not counted.
 
 The locked chip now has a muted style (opacity 0.6), so on a phone a tap that does nothing is expected (Nora's suggestion on the chip hint).
+
+Nora's slice 3 nit, done (client only, Vera: no new review): addSuggestions skips suggestions for steps that are gone or empty and rows that are gone or unnamed in the draft as it is when the answer comes, and pairs that exist already, so the count in the editor only counts links that were really added.
 <!-- SECTION:NOTES:END -->

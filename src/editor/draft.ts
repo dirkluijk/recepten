@@ -305,12 +305,21 @@ export function addSuggestions(
   const taken = new Set(
     draft.links.filter((link) => live.has(link.step)).map((link) => link.ingredient),
   );
+  // The draft may have changed while the suggestions were on their way: only steps with text
+  // and named rows that are still there count, and a pair that exists is not added again.
+  const rows = new Set(
+    draft.groups.flatMap((group) =>
+      group.ingredients.filter((row) => row.name.trim()).map((row) => row.key),
+    ),
+  );
+  const pairs = new Set(draft.links.map((link) => `${link.step} ${link.ingredient}`));
   const added = links.flatMap((link) => {
     const step = request.stepKeys[link.step];
     const ingredient = request.rowKeys[link.ingredient];
-    return step && ingredient && !taken.has(ingredient)
-      ? [{ step, ingredient, source: "ai" as const }]
-      : [];
+    if (!step || !ingredient || !live.has(step) || !rows.has(ingredient)) return [];
+    if (taken.has(ingredient) || pairs.has(`${step} ${ingredient}`)) return [];
+    pairs.add(`${step} ${ingredient}`);
+    return [{ step, ingredient, source: "ai" as const }];
   });
   return [...draft.links, ...added];
 }
