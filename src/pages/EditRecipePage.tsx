@@ -1,5 +1,5 @@
 import { ClipboardPaste, Plus, Sparkles, X } from "lucide-react";
-import { type ReactNode, useEffect, useId, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import type { Label, Unit } from "../../shared/types.ts";
 import { useEditor } from "../auth/editor.tsx";
@@ -120,6 +120,8 @@ function RecipeEditor({
 
   const [openLinks, setOpenLinks] = useState<Set<string>>(new Set());
   const [suggesting, setSuggesting] = useState(false);
+  const latest = useRef(draft);
+  latest.current = draft;
   const [suggested, setSuggested] = useState<number | null>(null);
 
   // AI suggestions for the rows no step uses; they land in the draft and are kept on save.
@@ -132,9 +134,12 @@ function RecipeEditor({
       const result = (await send("POST", "/api/edit/links/suggest", request.body)) as {
         links: { step: number; ingredient: number }[];
       };
-      const next = addSuggestions(draft, request, result.links);
-      if (next.length !== draft.links.length) update({ links: next });
-      setSuggested(next.length - draft.links.length);
+      // Toggles made while waiting stay: the suggestions go on top of the draft as it is now.
+      const current = latest.current;
+      const links = addSuggestions(current, request, result.links);
+      const count = links.length - current.links.length;
+      if (count > 0) update({ links });
+      setSuggested(count);
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : String(problem));
     } finally {
@@ -341,15 +346,17 @@ function RecipeEditor({
           {unusedNames.length > 0 && (
             <div className="link-unused">
               <p>Nog bij geen stap: {unusedNames.join(", ")}</p>
-              <button
-                type="button"
-                className="link-button"
-                disabled={!online || suggesting}
-                onClick={suggest}
-              >
-                <Sparkles {...iconProps} size={14} />
-                {suggesting ? "Even denken…" : "Stel koppelingen voor"}
-              </button>
+              {draft.steps.some((step) => step.text.trim()) && (
+                <button
+                  type="button"
+                  className="link-button"
+                  disabled={!online || suggesting}
+                  onClick={suggest}
+                >
+                  <Sparkles {...iconProps} size={14} />
+                  {suggesting ? "Even denken…" : "Stel koppelingen voor"}
+                </button>
+              )}
             </div>
           )}
           {suggested !== null && (

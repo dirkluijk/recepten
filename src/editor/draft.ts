@@ -288,7 +288,10 @@ export function addSuggestions(
   request: ReturnType<typeof suggestRequest>,
   links: { step: number; ingredient: number }[],
 ): DraftLink[] {
-  const taken = new Set(draft.links.map((link) => link.ingredient));
+  const live = new Set(draft.steps.filter((step) => step.text.trim()).map((step) => step.key));
+  const taken = new Set(
+    draft.links.filter((link) => live.has(link.step)).map((link) => link.ingredient),
+  );
   const added = links.flatMap((link) => {
     const step = request.stepKeys[link.step];
     const ingredient = request.rowKeys[link.ingredient];

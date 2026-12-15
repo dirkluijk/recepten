@@ -4,7 +4,7 @@ title: Link ingredients to steps by hand in the recipe editor
 status: In Progress
 assignee: []
 created_date: '2026-12-14T12:25:20Z'
-updated_date: '2026-12-15T08:53:42Z'
+updated_date: '2026-12-15T08:58:37Z'
 labels:
   - app
 dependencies: []
@@ -39,4 +39,6 @@ Slice 2 (2026-12-15): stepLinks is required in the POST and PUT body; an app fro
 Review slice 2 (Nora): important point fixed: toggleLink ignores links to a removed or emptied step, as cook mode does, so turning a chip off there no longer adds a link. Suggestion kept as the known limitation above: turning off the last link of a row that the step text names leaves it on (back to the matcher); a real fix needs a 'no step' state in the data.
 
 Slice 3 (2026-12-15): POST /api/edit/links/suggest (editors only, under /edit) takes the named ingredients, the steps and the indexes of the loose rows, calls @cf/zai-org/glm-4.7-flash through the AI binding once, without thinking (chat_template_kwargs.enable_thinking false), with a forced link_steps tool call, temperature 0 and the trial's v2 prompt. It keeps only valid ids of loose rows and steps that exist, and for each row only the first step named. The reported neurons are added to the shared daily AI budget of worker/ai.ts; a call is refused (429) below 20 neurons left. It times out after 20 s (504 'Het voorstel duurt te lang'), a failing model gives 502 and counts nothing, nothing loose asks nothing. In the editor 'Stel koppelingen voor' shows next to 'Nog bij geen stap'; suggestions land in the draft as AI links (marked 'AI', aria-label 'naam (AI)') and are only stored on Bewaar. One real call through the binding in local dev: 200 in 1.5 s, about 6 neurons, roomboter to the step with 'boter' and two herbs to the step with 'de kruiden'.
+
+Review slice 3 (Nora): both important points fixed. Suggestions are added to the draft as it is when the answer comes, so toggles made while waiting stay; the button only shows when there is a step with text. Also done: a row whose only link points at a removed or empty step counts as free for a suggestion. Suggestions not done, kept here: mark the day's budget as spent when the model reports its daily limit (the photo path does); a call that finishes after the 20 s timeout uses neurons that are not counted; the request limits (80 rows, 40 steps, 2,000 characters a step) are not in the recipe schema, so a very long recipe would get an English error.
 <!-- SECTION:NOTES:END -->

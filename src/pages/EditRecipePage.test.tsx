@@ -220,6 +220,46 @@ describe("EditRecipePage", () => {
     ]);
   });
 
+  it("offers no suggestions before there is a step", async () => {
+    renderApp("/nieuw", undefined, { editor: "editor" });
+    await userEvent.type(screen.getAllByLabelText("Ingrediënt 1")[0] as HTMLElement, "ui");
+
+    expect(screen.getByText(/Nog bij geen stap/)).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Stel koppelingen voor" })).toBeNull();
+  });
+
+  it("keeps a toggle made while the suggestion was on its way", async () => {
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (url === "/api/edit/links/suggest") {
+        await gate;
+        return Response.json({ links: [{ step: 1, ingredient: 1 }] });
+      }
+      return Response.json({ slug: "gemberlimonade" });
+    });
+    renderApp("/recept/gemberlimonade/bewerken", undefined, { editor: "editor" });
+    await userEvent.clear(screen.getByLabelText("Stap 1"));
+    await userEvent.type(screen.getByLabelText("Stap 1"), "Rasp de gember.");
+    await userEvent.click(screen.getByRole("button", { name: "Stel koppelingen voor" }));
+
+    await userEvent.click(screen.getByRole("button", { name: "Ingrediënten bij stap 1" }));
+    await userEvent.click(
+      within(screen.getByRole("group", { name: "Ingrediënten bij stap 1" })).getByRole("button", {
+        name: "honing",
+      }),
+    );
+    release();
+
+    expect(await screen.findByText(/1 voorstel/)).toBeDefined();
+    const step1 = screen.getByRole("group", { name: "Ingrediënten bij stap 1" });
+    expect(within(step1).getByRole("button", { name: "honing" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+  });
+
   it("shows why a suggestion did not work and keeps the form", async () => {
     vi.stubGlobal("fetch", async () =>
       Response.json(
