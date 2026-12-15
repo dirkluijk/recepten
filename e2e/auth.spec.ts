@@ -900,3 +900,74 @@ test("Weergave shows Thema and Openen op as two whole rows", async ({ page, cont
     }
   }
 });
+
+/** Every visible element in the navigation bar shows its whole text and stays inside the bar. */
+async function navFits(page: Page) {
+  return page.locator(".sitenav").evaluate((nav) => {
+    const bar = nav.getBoundingClientRect();
+    return [...nav.querySelectorAll("a, button")]
+      .filter((el) => el.getBoundingClientRect().width > 0)
+      .filter((el) => {
+        const box = el.getBoundingClientRect();
+        return (
+          el.scrollWidth > el.clientWidth + 1 || box.right > bar.right + 1 || box.left < bar.left
+        );
+      })
+      .map((el) => el.textContent);
+  });
+}
+
+test("the navigation bar shows where you are on tablets and desktops", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  sql('DELETE FROM "user";');
+  await addAuthenticator(context, page);
+  await page.goto(createInvite("editor@example.test", baseURL ?? ""));
+  await page.getByRole("button", { name: "Maak passkey" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+
+  for (const width of [1024, 1280]) {
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.emulateMedia({ colorScheme });
+      const nav = page.getByRole("navigation", { name: "Hoofdmenu" });
+
+      await page.goto("/weekmenu");
+      await expect(nav.getByRole("link", { name: "Weekmenu", exact: true })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+      await expect(
+        nav.getByRole("link", { name: "Receptenboek", exact: true }),
+      ).not.toHaveAttribute("aria-current");
+      expect(await navFits(page), `weekmenu ${width} ${colorScheme}`).toEqual([]);
+
+      await nav.getByRole("link", { name: "Receptenboek", exact: true }).click();
+      await expect(page).toHaveURL(/\/$/);
+      await expect(nav.getByRole("link", { name: "Receptenboek", exact: true })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+      await expect(nav).toBeVisible();
+      await expect(nav.getByRole("button", { name: "Nieuw recept" })).toBeVisible();
+      await expect(nav.getByRole("link", { name: "Mijn" })).toBeVisible();
+      // The book's own bar keeps the search, without a second wordmark or Weekmenu link.
+      await expect(page.locator(".overview-top").getByRole("searchbox")).toBeVisible();
+      await expect(page.locator(".overview-top .wordmark")).toBeHidden();
+      // The bar sits at the top of the page, above the search.
+      const navBox = await nav.boundingBox();
+      const searchBox = await page.locator(".overview-top").getByRole("searchbox").boundingBox();
+      expect(navBox?.y ?? 99).toBeLessThan(10);
+      expect((navBox?.y ?? 0) + (navBox?.height ?? 0)).toBeLessThanOrEqual(searchBox?.y ?? 0);
+      expect(await navFits(page), `boek ${width} ${colorScheme}`).toEqual([]);
+    }
+  }
+
+  // Phones keep the tab bar and no navigation bar.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/weekmenu");
+  await expect(page.getByRole("navigation", { name: "Hoofdmenu" })).toBeHidden();
+  await expect(page.locator(".tabbar")).toBeVisible();
+});

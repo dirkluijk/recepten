@@ -1,9 +1,7 @@
 import type { ReactNode } from "react";
-import { Link } from "react-router";
-import { MenuLink } from "../menu/MenuLink.tsx";
-import { OfflineIndicator } from "../offline/OfflineStatus.tsx";
-import { UserButton } from "./AccountLink.tsx";
+import { SiteNav } from "./SiteNav.tsx";
 
+/** The navigation bar, and below it the page's own bar (search, actions) when it has one. */
 export function TopBar({
   children,
   actions,
@@ -14,15 +12,14 @@ export function TopBar({
   className?: string;
 }) {
   return (
-    <header className={className ? `topbar ${className}` : "topbar"}>
-      <Link to="/" className="wordmark">
-        Ons receptenboek <span aria-hidden="true">♡</span>
-      </Link>
-      <div className="topbar-search">{children}</div>
-      <MenuLink />
-      <OfflineIndicator />
-      {actions}
-      <UserButton />
-    </header>
+    <>
+      <SiteNav />
+      {(children || actions) && (
+        <header className={className ? `topbar ${className}` : "topbar"}>
+          <div className="topbar-search">{children}</div>
+          {actions}
+        </header>
+      )}
+    </>
   );
 }

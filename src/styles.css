@@ -2305,7 +2305,7 @@ textarea.auto-grow {
   .overview {
     display: grid;
     grid-template-columns: 240px 1fr;
-    grid-template-areas: "top top" "side main";
+    grid-template-areas: "nav nav" "top top" "side main";
     max-width: 1280px;
     margin: 0 auto;
   }
@@ -3087,10 +3087,6 @@ body:not(:has(.tabbar)) .install-card {
 
 /* Week menu */
 
-.topbar-link {
-  display: none;
-}
-
 .menu {
   max-width: 720px;
   margin: 0 auto;
@@ -3334,22 +3330,6 @@ body:not(:has(.tabbar)) .install-card {
 .name-form > div {
   display: flex;
   gap: 8px;
-}
-
-@media (min-width: 720px) {
-  .topbar-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--color-text-muted);
-    text-decoration: none;
-  }
-
-  .topbar-link.active {
-    color: var(--color-text);
-  }
 }
 
 /* Week menu: plan screen and plan bar */
@@ -4760,4 +4740,79 @@ body:not(:has(.tabbar)) .install-card {
 .manage-links p {
   margin: 0;
   color: var(--color-text-muted);
+}
+
+/* Navigation bar on tablets and desktops (TASK-65); the tab bar does this on phones. */
+
+.sitenav {
+  display: none;
+}
+
+@media (min-width: 720px) {
+  .sitenav {
+    display: flex;
+    align-items: center;
+    gap: var(--space-5);
+    min-height: 60px;
+    padding: 8px 36px;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .sitenav .wordmark {
+    display: inline;
+  }
+
+  .sitenav-tabs {
+    display: flex;
+    gap: 4px;
+  }
+
+  .sitenav-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: var(--radius-md);
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--color-text-muted);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .sitenav-tab:hover {
+    color: var(--color-text);
+  }
+
+  .sitenav-tab[aria-current="page"] {
+    background: var(--color-surface-sunken);
+    color: var(--color-text);
+  }
+
+  .sitenav-end {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .topbar.overview-top .offline-indicator {
+    display: none;
+  }
+
+  .overview-top .wordmark {
+    display: none;
+  }
+}
+
+/* The overview is a grid on wide screens; the navigation bar spans it. */
+.overview > .sitenav {
+  grid-area: nav;
+}
+
+@media print {
+  .sitenav {
+    display: none;
+  }
 }

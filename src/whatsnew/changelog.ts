@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-15",
     items: [
       {
+        time: "10:38",
+        text: "Op een computer of tablet staat bovenin nu een balk met Receptenboek en Weekmenu, zodat je altijd ziet waar je bent en met één klik wisselt.",
+      },
+      {
         time: "10:11",
         text: "In Mijn staat bij Receptenboek nu Koppelingen. Daar laat je AI in één keer de losse ingrediënten van alle recepten aan een stap koppelen, en met één knop haal je alle AI-koppelingen weer weg.",
       },

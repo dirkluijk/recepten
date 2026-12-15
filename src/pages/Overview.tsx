@@ -3,12 +3,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import type { Chapter, Recipe } from "../../shared/types.ts";
 import { useEditor } from "../auth/editor.tsx";
-import { UserButton } from "../components/AccountLink.tsx";
-import { NewRecipeButton } from "../components/EditButtons.tsx";
 import { FilterPanel } from "../components/FilterPanel.tsx";
 import { iconProps } from "../components/icons.ts";
 import { RecipeCard } from "../components/RecipeCard.tsx";
 import { SearchField } from "../components/SearchField.tsx";
+import { SiteNav } from "../components/SiteNav.tsx";
 import { EmptyState, LoadFailed, OverviewSkeleton } from "../components/States.tsx";
 import { TabBar } from "../components/TabBar.tsx";
 import { TopBar } from "../components/TopBar.tsx";
@@ -24,7 +23,6 @@ import {
 } from "../lib/filter.ts";
 import { focusAndRelease } from "../lib/keyboardProxy.ts";
 import { useSheetExit } from "../lib/motion.ts";
-import { MenuLink } from "../menu/MenuLink.tsx";
 import { OfflineIndicator } from "../offline/OfflineStatus.tsx";
 import { WhatsNewLink } from "../whatsnew/WhatsNew.tsx";
 
@@ -91,10 +89,8 @@ function OverviewContent({ book }: { book: Book }) {
 
   return (
     <div className="page overview">
+      <SiteNav />
       <header className="topbar overview-top">
-        <Link to="/" className="wordmark">
-          Ons receptenboek <span aria-hidden="true">♡</span>
-        </Link>
         <p className="mark">
           Ons receptenboek <span aria-hidden="true">♡</span>
         </p>
@@ -118,10 +114,7 @@ function OverviewContent({ book }: { book: Book }) {
             </button>
           </SearchField>
         </div>
-        <MenuLink />
         <OfflineIndicator />
-        <NewRecipeButton />
-        <UserButton />
       </header>
 
       <aside className="sidebar" aria-label="Filters">
