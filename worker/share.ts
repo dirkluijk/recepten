@@ -1,4 +1,5 @@
 import type { Recipe } from "../shared/types.ts";
+import { appShell } from "./assets.ts";
 import { getRecipe, listChapters } from "./db/recipes.ts";
 
 // The app is a single page app, so link previews (WhatsApp, iMessage, Slack) only see index.html.
@@ -33,7 +34,7 @@ export function recipeDescription(
 }
 
 export async function recipePage(request: Request, env: Env, slug: string): Promise<Response> {
-  const shell = await env.ASSETS.fetch(request);
+  const shell = await appShell(request, env);
   const recipe = await getRecipe(env.DB, slug);
   if (!recipe || !shell.headers.get("content-type")?.includes("text/html")) {
     return shell;

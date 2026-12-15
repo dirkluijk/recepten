@@ -5,7 +5,10 @@
   "compatibility_date": "2026-12-08",
   "assets": {
     "binding": "ASSETS",
-    "not_found_handling": "single-page-application",
+    // No index.html fallback here: a missing /assets/* file must be a 404, or a page from an older
+    // deploy loads HTML as its script. The Worker serves the app shell for app routes
+    // (worker/assets.ts).
+    "not_found_handling": "none",
     // Requests go through the Worker: it moves the old workers.dev address and plain http to
     // https://APP_HOST, fills in link previews for /recept/* (worker/share.ts) and hands the rest
     // to ASSETS. Hashed assets and icons skip it, so they do not count against the daily limit.

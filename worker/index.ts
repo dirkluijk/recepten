@@ -1,4 +1,5 @@
 import { app } from "./app.ts";
+import { serveAsset } from "./assets.ts";
 import { moveToAppHost } from "./host.ts";
 import { sendPlanReminders } from "./plan-reminders.ts";
 import { sendDueReminders } from "./reminders.ts";
@@ -16,7 +17,7 @@ export default {
     }
     // Other /recept/* pages, such as /recept/:slug/bewerken, are plain app routes.
     if (!new URL(request.url).pathname.startsWith("/api/")) {
-      return env.ASSETS.fetch(request);
+      return serveAsset(request, env);
     }
     return app.fetch(request, env, ctx);
   },
