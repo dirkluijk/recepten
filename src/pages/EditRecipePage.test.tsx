@@ -142,6 +142,39 @@ describe("EditRecipePage", () => {
     });
   });
 
+  it("links ingredients to a step by hand and shows what no step uses", async () => {
+    const calls = mockFetch({ slug: "gemberlimonade" }, 200);
+    renderApp("/recept/gemberlimonade/bewerken", undefined, { editor: "editor" });
+
+    await userEvent.click(screen.getByRole("button", { name: "Ingrediënten bij stap 1" }));
+    await userEvent.click(screen.getByRole("button", { name: "Ingrediënten bij stap 2" }));
+    const stepGroup = (n: number) =>
+      screen.getByRole("group", { name: `Ingrediënten bij stap ${n}` });
+    expect(
+      within(stepGroup(1))
+        .getByRole("button", { name: /limoenen/ })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(screen.queryByText(/Nog bij geen stap/)).toBeNull();
+
+    await userEvent.clear(screen.getByLabelText("Stap 1"));
+    await userEvent.type(screen.getByLabelText("Stap 1"), "Rasp de gember.");
+    expect(screen.getByText(/Nog bij geen stap/).textContent).toContain("limoenen");
+
+    const lime = within(stepGroup(2)).getByRole("button", { name: "limoenen" });
+    expect(lime.getAttribute("aria-pressed")).toBe("false");
+    await userEvent.click(lime);
+    expect(lime.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByText(/Nog bij geen stap/)).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: "Bewaar" }));
+    const saves = () => calls.filter((call) => call.method !== "GET");
+    await waitFor(() => expect(saves()).toHaveLength(1));
+    expect((saves()[0]?.body as { stepLinks: unknown } | undefined)?.stepLinks).toEqual([
+      { step: 1, ingredient: 1, source: "manual" },
+    ]);
+  });
+
   it("explains what to fix before sending anything", async () => {
     const calls = mockFetch();
     renderApp("/nieuw", undefined, { editor: "editor" });

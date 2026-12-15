@@ -178,7 +178,7 @@ export async function restoreVersion(env: Env, slug: string, id: number, editor:
     photoKey: ___,
     ...content
   } = JSON.parse(version.snapshot) as RecipeInput;
-  const parsed = recipeBody.safeParse(content);
+  const parsed = recipeBody.safeParse({ ...content, stepLinks: content.stepLinks ?? [] });
   if (!parsed.success) {
     throw new InputError("Deze versie past niet meer bij het receptenboek en kan niet terug.");
   }

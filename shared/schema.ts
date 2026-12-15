@@ -81,9 +81,19 @@ const slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const name = z.string().trim().min(1, "Vul een naam in.").max(80);
 
 /** What the editor sends. The server picks the slug and the number within the chapter. */
+// The editor always sends its links. An app from before the links would send none and so drop
+// them on every save; it is asked to reload instead. Restore and import keep the default.
 export const recipeBody = recipeFields
   .omit({ slug: true, number: true, photoKey: true })
-  .extend({ title: z.string().trim().min(1, "Geef het recept een naam.").max(120) })
+  .extend({
+    title: z.string().trim().min(1, "Geef het recept een naam.").max(120),
+    stepLinks: z.array(stepLink, {
+      error: (issue) =>
+        issue.input === undefined
+          ? "Ververs de app en bewaar opnieuw: deze versie kent de koppelingen nog niet."
+          : undefined,
+    }),
+  })
   .superRefine(checkLinks);
 
 export type RecipeBody = z.infer<typeof recipeBody>;

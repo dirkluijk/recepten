@@ -173,6 +173,14 @@ describe("recipes", () => {
     ).toBe(1);
   });
 
+  it("ask an app that sends no links to reload, so it cannot drop them", async () => {
+    const { stepLinks: _, ...old } = draft;
+    const response = await call("PUT", "/api/edit/recipes/appeltaartje", old);
+
+    expect(response.status).toBe(400);
+    expect(((await response.json()) as { error: string }).error).toContain("Ververs de app");
+  });
+
   it("read without links as an empty list", async () => {
     expect((await getRecipe("appeltaartje")).stepLinks).toEqual([]);
     expect((await call("PUT", "/api/edit/recipes/appeltaartje", draft)).status).toBe(200);

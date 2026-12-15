@@ -312,6 +312,20 @@ describe("restoring a version", () => {
     expect(recipe.stepLinks).toEqual(stepLinks);
   });
 
+  it("puts back a version from before the links", async () => {
+    await call("PUT", "/api/edit/recipes/linzencurry", { ...draft, chapter: "hoofdgerechten" });
+    const id = (await listed("linzencurry"))[0]?.id;
+    await env.DB.prepare(
+      "UPDATE recipe_versions SET snapshot = json_remove(snapshot, '$.stepLinks') WHERE id = ?",
+    )
+      .bind(id)
+      .run();
+
+    expect(
+      (await call("POST", `/api/edit/recipes/linzencurry/versions/${id}/restore`)).status,
+    ).toBe(200);
+  });
+
   it("refuses a version of another recipe or one that does not exist", async () => {
     await call("PUT", "/api/edit/recipes/linzencurry", { ...draft, chapter: "hoofdgerechten" });
     const id = (await listed("linzencurry"))[0]?.id;

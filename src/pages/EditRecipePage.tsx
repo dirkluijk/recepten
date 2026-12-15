@@ -19,9 +19,12 @@ import {
   emptyIngredient,
   emptyStep,
   type LabelChoice,
+  type LinkKind,
   newDraft,
   newKey,
   recipeToDraft,
+  stepIngredients,
+  toggleLink,
 } from "../editor/draft.ts";
 import { PhotoEditor } from "../editor/PhotoEditor.tsx";
 import { formatAmountInput, parseIngredientLine } from "../editor/parse.ts";
@@ -112,6 +115,17 @@ function RecipeEditor({
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
+
+  const [openLinks, setOpenLinks] = useState<Set<string>>(new Set());
+  const links = stepIngredients(draft);
+  const namedRows = draft.groups.flatMap((group) =>
+    group.ingredients
+      .filter((row) => row.name.trim())
+      .map((row) => ({ key: row.key, name: row.name.trim() })),
+  );
+  const unusedNames = links.unused.flatMap(
+    (key) => namedRows.find((row) => row.key === key)?.name ?? [],
+  );
 
   const update = (change: Partial<Draft>) => {
     setDraft((current) => ({ ...current, ...change }));
@@ -300,6 +314,9 @@ function RecipeEditor({
 
         <section className="editor-section" aria-labelledby="edit-steps">
           <h2 id="edit-steps">Bereiding</h2>
+          {unusedNames.length > 0 && (
+            <p className="link-unused">Nog bij geen stap: {unusedNames.join(", ")}</p>
+          )}
           <ol className="step-editor">
             {draft.steps.map((step, index) => (
               <li key={step.key}>
@@ -324,6 +341,22 @@ function RecipeEditor({
                 >
                   <X {...iconProps} size={16} />
                 </button>
+                {step.text.trim() && (
+                  <StepLinks
+                    number={index + 1}
+                    rows={namedRows}
+                    linked={links.perStep.get(step.key) ?? new Map()}
+                    open={openLinks.has(step.key)}
+                    onOpen={() =>
+                      setOpenLinks((current) => {
+                        const next = new Set(current);
+                        if (!next.delete(step.key)) next.add(step.key);
+                        return next;
+                      })
+                    }
+                    onToggle={(row) => update({ links: toggleLink(draft, step.key, row) })}
+                  />
+                )}
               </li>
             ))}
           </ol>
@@ -610,5 +643,70 @@ function LabelEditor({
         />
       )}
     </li>
+  );
+}
+
+/**
+ * Which ingredients a step uses, as cook mode will show them. Closed it lists them; open, each
+ * ingredient is a toggle. AI links carry an "AI" mark; automatic ones come from the step text.
+ */
+function StepLinks({
+  number,
+  rows,
+  linked,
+  open,
+  onOpen,
+  onToggle,
+}: {
+  number: number;
+  rows: { key: string; name: string }[];
+  linked: Map<string, LinkKind>;
+  open: boolean;
+  onOpen: () => void;
+  onToggle: (row: string) => void;
+}) {
+  const id = useId();
+  const label = `Ingrediënten bij stap ${number}`;
+  const names = rows.filter((row) => linked.has(row.key)).map((row) => row.name);
+  return (
+    <div className="step-links">
+      <button
+        type="button"
+        className="link-button step-links-toggle"
+        aria-label={label}
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={onOpen}
+      >
+        {names.length > 0 ? names.join(", ") : "Geen ingrediënten"}
+      </button>
+      {open && (
+        <fieldset id={id} aria-label={label} className="chips step-links-chips">
+          {rows.map((row) => {
+            const kind = linked.get(row.key);
+            return (
+              <button
+                key={row.key}
+                type="button"
+                className="chip"
+                aria-pressed={kind !== undefined}
+                data-kind={kind}
+                title={
+                  kind === "ai"
+                    ? "Gekoppeld door AI"
+                    : kind === "auto"
+                      ? "Gevonden in de tekst van de stap"
+                      : undefined
+                }
+                onClick={() => onToggle(row.key)}
+              >
+                {row.name}
+                {kind === "ai" && <span className="ai-mark"> AI</span>}
+              </button>
+            );
+          })}
+        </fieldset>
+      )}
+    </div>
   );
 }

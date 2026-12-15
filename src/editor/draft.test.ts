@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { recipeBody } from "../../shared/schema.ts";
 import { labels, recipes, units } from "../test/render.tsx";
-import { draftToBody, newDraft, recipeToDraft } from "./draft.ts";
+import { draftToBody, newDraft, recipeToDraft, stepIngredients, toggleLink } from "./draft.ts";
+
+function must<T>(value: T | undefined): T {
+  if (value === undefined) throw new Error("missing");
+  return value;
+}
 
 describe("draft", () => {
   it("round-trips every fixture recipe", () => {
@@ -84,7 +89,7 @@ describe("draft", () => {
 
   it("keeps links with their rows and steps when rows move, go or stay empty", () => {
     const recipe = {
-      ...recipes[0]!,
+      ...must(recipes[0]),
       ingredientGroups: [
         {
           name: null,
@@ -103,9 +108,9 @@ describe("draft", () => {
       ],
     };
     const draft = recipeToDraft(recipe);
-    const [ui, kip, munt] = draft.groups[0]!.ingredients;
+    const [ui, kip, munt] = must(draft.groups[0]).ingredients;
     // The kip row goes, the munt row moves to the top, and an empty step comes first.
-    draft.groups[0]!.ingredients = [munt!, ui!];
+    must(draft.groups[0]).ingredients = [must(munt), must(ui)];
     draft.steps = [{ key: "empty", text: "" }, ...draft.steps];
     void kip;
 
@@ -113,5 +118,69 @@ describe("draft", () => {
       { step: 0, ingredient: 1, source: "manual" },
       { step: 2, ingredient: 0, source: "manual" },
     ]);
+  });
+
+  describe("links in the editor", () => {
+    const linked = () =>
+      recipeToDraft({
+        ...must(recipes[0]),
+        ingredientGroups: [
+          {
+            name: null,
+            ingredients: [
+              { amount: null, unit: null, name: "ui", note: null },
+              { amount: null, unit: null, name: "kip", note: null },
+              { amount: null, unit: null, name: "munt", note: null },
+            ],
+          },
+        ],
+        steps: ["Fruit de ui.", "Bak de kip.", "Garneer."],
+        stepLinks: [{ step: 2, ingredient: 2, source: "ai" }],
+      });
+
+    it("shows per step what is linked by hand, by AI or automatically, and what no step uses", () => {
+      const draft = linked();
+      const { perStep, unused } = stepIngredients(draft);
+      const [s1, s2, s3] = draft.steps;
+      const [ui, kip, munt] = must(draft.groups[0]).ingredients;
+      expect(perStep.get(must(s1).key)).toEqual(new Map([[must(ui).key, "auto"]]));
+      expect(perStep.get(must(s2).key)).toEqual(new Map([[must(kip).key, "auto"]]));
+      expect(perStep.get(must(s3).key)).toEqual(new Map([[must(munt).key, "ai"]]));
+      expect(unused).toEqual([]);
+
+      draft.links = [];
+      expect(stepIngredients(draft).unused).toEqual([must(munt).key]);
+    });
+
+    it("turns an automatic ingredient into links by hand when it is changed", () => {
+      const draft = linked();
+      const [s1, s2] = draft.steps;
+      const [ui] = must(draft.groups[0]).ingredients;
+
+      const added = toggleLink(draft, must(s2).key, must(ui).key);
+      expect(added.filter((link) => link.ingredient === must(ui).key)).toEqual([
+        { step: must(s1).key, ingredient: must(ui).key, source: "manual" },
+        { step: must(s2).key, ingredient: must(ui).key, source: "manual" },
+      ]);
+
+      const removed = toggleLink({ ...draft, links: added }, must(s1).key, must(ui).key);
+      expect(removed.filter((link) => link.ingredient === must(ui).key)).toEqual([
+        { step: must(s2).key, ingredient: must(ui).key, source: "manual" },
+      ]);
+    });
+
+    it("lets an AI link go, and makes it a link by hand when it comes back", () => {
+      const draft = linked();
+      const s3 = must(draft.steps[2]);
+      const munt = must(must(draft.groups[0]).ingredients[2]);
+
+      const off = toggleLink(draft, s3.key, munt.key);
+      expect(off.some((link) => link.ingredient === munt.key)).toBe(false);
+      expect(toggleLink({ ...draft, links: off }, s3.key, munt.key)).toContainEqual({
+        step: s3.key,
+        ingredient: munt.key,
+        source: "manual",
+      });
+    });
   });
 });

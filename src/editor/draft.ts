@@ -1,5 +1,6 @@
 import type { RecipeBody } from "../../shared/schema.ts";
 import type { Label, Recipe, StepLink, Unit } from "../../shared/types.ts";
+import { type IngredientRef, ingredientsForSteps } from "../cook/match.ts";
 import { resolveUnit } from "../lib/units.ts";
 import { formatAmountInput, formatServingsInput, parseAmount, parseServings } from "./parse.ts";
 
@@ -179,4 +180,86 @@ export function draftToBody(draft: Draft, labels: Label[], units: Unit[]): Recip
       .sort((a, b) => a.step - b.step || a.ingredient - b.ingredient),
     note: orNull(draft.note),
   };
+}
+
+/** How a row is in a step: linked by hand, by AI, or automatically by the cook mode matcher. */
+export type LinkKind = StepLink["source"] | "auto";
+
+/** The named rows of the draft, as the cook mode matcher takes them. */
+function draftRefs(draft: Draft): IngredientRef[] {
+  return draft.groups.flatMap((group) =>
+    group.ingredients
+      .filter((row) => row.name.trim())
+      .map((row) => ({
+        key: row.key,
+        ingredient: { amount: null, unit: null, name: row.name.trim(), note: null },
+        group: group.name.trim() || null,
+      })),
+  );
+}
+
+/**
+ * What cook mode will show per step, as the draft stands: by step key, the row keys with how they
+ * are linked. Also the named rows that no step uses.
+ */
+export function stepIngredients(draft: Draft): {
+  perStep: Map<string, Map<string, LinkKind>>;
+  unused: string[];
+} {
+  const refs = draftRefs(draft);
+  const steps = draft.steps.filter((step) => step.text.trim());
+  const stepIndex = new Map(steps.map((step, index) => [step.key, index]));
+  const refIndex = new Map(refs.map((ref, index) => [ref.key, index]));
+  const sources = new Map(
+    draft.links.map((link) => [`${link.step} ${link.ingredient}`, link.source]),
+  );
+  const links = draft.links.flatMap((link) => {
+    const step = stepIndex.get(link.step);
+    const ingredient = refIndex.get(link.ingredient);
+    return step === undefined || ingredient === undefined
+      ? []
+      : [{ step, ingredient, source: link.source }];
+  });
+  const linked = ingredientsForSteps(
+    steps.map((step) => step.text),
+    refs,
+    links,
+  );
+  const perStep = new Map<string, Map<string, LinkKind>>();
+  const used = new Set<string>();
+  steps.forEach((step, index) => {
+    const rows = new Map<string, LinkKind>();
+    for (const ref of linked[index] ?? []) {
+      rows.set(ref.key, sources.get(`${step.key} ${ref.key}`) ?? "auto");
+      used.add(ref.key);
+    }
+    perStep.set(step.key, rows);
+  });
+  return { perStep, unused: refs.filter((ref) => !used.has(ref.key)).map((ref) => ref.key) };
+}
+
+/**
+ * Turns a row on or off in a step. A row that only had automatic links first gets those as links
+ * by hand, so what the editor sees stays the same apart from this change. A link that is turned
+ * on again is a link by hand, also when it came from AI before. A row without links left goes back
+ * to the matcher.
+ */
+export function toggleLink(draft: Draft, stepKey: string, rowKey: string): DraftLink[] {
+  const others = draft.links.filter((link) => link.ingredient !== rowKey);
+  let own = draft.links.filter((link) => link.ingredient === rowKey);
+  if (own.length === 0) {
+    const { perStep } = stepIngredients(draft);
+    own = draft.steps.flatMap((step) =>
+      perStep.get(step.key)?.has(rowKey)
+        ? [{ step: step.key, ingredient: rowKey, source: "manual" as const }]
+        : [],
+    );
+  }
+  const on = own.some((link) => link.step === stepKey);
+  const next = on
+    ? own.filter((link) => link.step !== stepKey)
+    : [...own, { step: stepKey, ingredient: rowKey, source: "manual" as const }];
+  const order = new Map(draft.steps.map((step, index) => [step.key, index]));
+  next.sort((a, b) => (order.get(a.step) ?? 0) - (order.get(b.step) ?? 0));
+  return [...others, ...next];
 }

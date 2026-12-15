@@ -4661,3 +4661,44 @@ body:not(:has(.tabbar)) .install-card {
   font-size: 13.5px;
   color: var(--color-text-muted);
 }
+
+/* Ingredients per step in the recipe editor (TASK-60). */
+.step-links {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.step-links-toggle {
+  align-self: flex-start;
+  font-size: 13px;
+  text-align: left;
+}
+
+.step-links-chips {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.step-links-chips .chip {
+  font-size: 13px;
+}
+
+.step-links-chips .chip[data-kind="auto"] {
+  border-style: dashed;
+}
+
+.ai-mark {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.link-unused {
+  margin: 0 0 var(--space-2);
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
