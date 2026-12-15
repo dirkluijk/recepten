@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-15",
     items: [
       {
+        time: "09:34",
+        text: "Bij het bewerken van een recept zie je onder elke stap welke ingrediënten erbij horen in de kookmodus. Tik erop om ze zelf aan of uit te zetten, en bovenaan staat wat nog bij geen stap hoort.",
+      },
+      {
         time: "09:13",
         text: "De app opent nu op het weekmenu als je bent ingelogd. Liever het receptenboek? Kies het bij Mijn onder Weergave, bij Openen op. Een gedeelde receptlink opent gewoon op het recept.",
       },
