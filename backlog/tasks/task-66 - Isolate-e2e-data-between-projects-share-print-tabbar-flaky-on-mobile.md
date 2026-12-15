@@ -4,7 +4,7 @@ title: Isolate e2e data between projects (share-print/tabbar flaky on mobile)
 status: To Do
 assignee: []
 created_date: '2026-12-15T09:43:39Z'
-updated_date: '2026-12-15T10:03:17Z'
+updated_date: '2026-12-15T16:27:51Z'
 labels:
   - test
 dependencies: []
@@ -30,4 +30,6 @@ CI run 49506479555 on c2718ea failed in the mobile project only, and passed loca
 
 <!-- SECTION:NOTES:BEGIN -->
 Also flaky (Jules, 2026-12-15, local only): e2e/auth.spec.ts 'the session survives a reload of the offline-ready app' failed once in a full local run, both tries, at about line 127: <html data-offline> stayed 'preparing' for 15 s instead of 'ready'. It passed on its own right after, in the next full run and in CI. Likely timing of the offline preparation (service worker and caches) under load in a full parallel run; Nora saw the same wait hang earlier in a checkout with old local state. Worth checking with the isolation: a fresh state per project and a longer or event-based wait for the offline preparation.
+
+Dirk takes this along in the next iteration.
 <!-- SECTION:NOTES:END -->
