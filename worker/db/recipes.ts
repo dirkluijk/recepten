@@ -367,23 +367,33 @@ export function childStatements(
       );
     });
   });
+  const links = stepLinkStatement(db, slug, input);
+  if (links) statements.push(links);
+  return statements;
+}
+
+/**
+ * Inserts the links of the recipe with this slug, in one statement so a recipe with many of them
+ * stays within D1's query limit. Null when there are none.
+ */
+export function stepLinkStatement(
+  db: D1Database,
+  slug: string,
+  input: Pick<RecipeInput, "ingredientGroups" | "stepLinks">,
+): D1PreparedStatement | null {
+  const recipeId = recipeIdBySlug;
   const links = stepLinkRows(input);
-  if (links.length > 0) {
-    // One statement for all links, so a recipe with many of them stays within the query limit.
-    statements.push(
-      db
-        .prepare(
-          `INSERT INTO step_ingredients (step_id, ingredient_id, source)
+  if (links.length === 0) return null;
+  return db
+    .prepare(
+      `INSERT INTO step_ingredients (step_id, ingredient_id, source)
            SELECT s.id, i.id, j.value ->> 'source'
            FROM json_each(?) j
            JOIN steps s ON s.recipe_id = ${recipeId} AND s.position = j.value ->> 'step'
            JOIN ingredient_groups g ON g.recipe_id = ${recipeId} AND g.position = j.value ->> 'group'
            JOIN ingredients i ON i.group_id = g.id AND i.position = j.value ->> 'row'`,
-        )
-        .bind(JSON.stringify(links), slug, slug),
-    );
-  }
-  return statements;
+    )
+    .bind(JSON.stringify(links), slug, slug);
 }
 
 /** The links with the ingredient as group and row position, as the tables store it. */

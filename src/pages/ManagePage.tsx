@@ -6,6 +6,7 @@ import {
   CircleUserRound,
   FileDown,
   ImagePlus,
+  Link2,
   Plus,
   Scale,
   Tags,
@@ -32,6 +33,7 @@ import { useHoldUpdate } from "../offline/hold.ts";
 import { OfflineBanner } from "../offline/OfflineStatus.tsx";
 import { VersionLine } from "../offline/VersionLine.tsx";
 import { WhatsNewRow } from "../whatsnew/WhatsNew.tsx";
+import { ManageLinks, recipesWithLoose } from "./ManageLinks.tsx";
 import { ManagePhotos } from "./ManagePhotos.tsx";
 import { ManageReminders } from "./ManageReminders.tsx";
 import { ManageThemes } from "./ManageThemes.tsx";
@@ -49,7 +51,8 @@ const colorNames: Record<(typeof chapterColors)[number], string> = {
   blue: "Blauw",
 };
 
-async function send(method: string, path: string, body?: unknown) {
+/** An edit call; resolves with the answer's JSON, or null for an empty answer. */
+async function request(method: string, path: string, body?: unknown): Promise<unknown> {
   const response = await fetch(path, {
     method,
     headers: { "content-type": "application/json" },
@@ -59,6 +62,11 @@ async function send(method: string, path: string, body?: unknown) {
     const data = (await response.json().catch(() => null)) as { error?: string } | null;
     throw new Error(data?.error ?? "Opslaan lukt niet.");
   }
+  return response.status === 204 ? null : response.json().catch(() => null);
+}
+
+async function send(method: string, path: string, body?: unknown): Promise<void> {
+  await request(method, path, body);
 }
 
 type Run = (action: () => Promise<void>, done: string) => Promise<void>;
@@ -153,6 +161,7 @@ export function ManagePage() {
     <ManageFrame title={firstName ?? "Mijn"} back={false}>
       {({ book }) => {
         const withoutPhoto = book.recipes.filter((recipe) => !recipe.photoKey).length;
+        const loose = recipesWithLoose(book.recipes).length;
         return (
           <>
             <MenuGroup title="Account">
@@ -208,6 +217,16 @@ export function ManagePage() {
                 }
               />
               <MenuRow
+                to="/beheer/koppelingen"
+                icon={Link2}
+                title="Koppelingen"
+                sub={
+                  loose === 0
+                    ? "Alle ingrediënten horen bij een stap"
+                    : `Nog ${count(loose, "recept", "recepten")} met losse ingrediënten`
+                }
+              />
+              <MenuRow
                 to="/boek"
                 icon={FileDown}
                 title="Receptenboek als PDF"
@@ -255,6 +274,12 @@ const sections: Record<string, { title: string; render: (context: ManageContext)
   fotos: {
     title: "Foto's",
     render: ({ book, online }) => <ManagePhotos recipes={book.recipes} online={online} />,
+  },
+  koppelingen: {
+    title: "Koppelingen",
+    render: ({ book, online, run }) => (
+      <ManageLinks recipes={book.recipes} online={online} send={request} run={run} />
+    ),
   },
 };
 

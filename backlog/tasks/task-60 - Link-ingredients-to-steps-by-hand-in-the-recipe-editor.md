@@ -4,7 +4,7 @@ title: Link ingredients to steps by hand in the recipe editor
 status: In Progress
 assignee: []
 created_date: '2026-12-14T12:25:20Z'
-updated_date: '2026-12-15T09:00:14Z'
+updated_date: '2026-12-15T09:09:18Z'
 labels:
   - app
 dependencies: []
@@ -20,7 +20,7 @@ After TASK-55 cook mode links about 90% of ingredient rows to a step automatical
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 In the recipe editor each step can be given ingredients by hand
-- [ ] #2 Links set by hand are stored with the recipe and win over the automatic ones in cook mode
+- [x] #2 Links set by hand are stored with the recipe and win over the automatic ones in cook mode
 - [x] #3 The editor shows which ingredients no step uses yet
 - [x] #4 Optional: AI suggestions for the unlinked rows, approved by an editor
 <!-- AC:END -->
@@ -43,4 +43,6 @@ Slice 3 (2026-12-15): POST /api/edit/links/suggest (editors only, under /edit) t
 Review slice 3 (Nora): both important points fixed. Suggestions are added to the draft as it is when the answer comes, so toggles made while waiting stay; the button only shows when there is a step with text. Also done: a row whose only link points at a removed or empty step counts as free for a suggestion. Suggestions not done, kept here: mark the day's budget as spent when the model reports its daily limit (the photo path does); a call that finishes after the 20 s timeout uses neurons that are not counted; the request limits (80 rows, 40 steps, 2,000 characters a step) are not in the recipe schema, so a very long recipe would get an English error.
 
 Nit from the follow-up review (not done): addSuggestions does not check that the suggested step and row still exist in the draft or that the pair is new; a step removed while waiting gives an invisible dead link that counts in 'N voorstellen' and is dropped on save, and a very unlikely order can give a duplicate pair that the server refuses.
+
+Slice 4 (2026-12-15), the backfill: POST /api/edit/recipes/:slug/links/ai { loose } (editors only) loads the stored recipe, asks the same suggestLinks as the editor button and saves the suggestions at once as source 'ai', only for rows without a link of their own, in one batch with a baseline (when the recipe has none) and an 'edit' version with reason 'AI-koppelingen toegevoegd (N)'; nothing to add changes nothing. DELETE /api/edit/links/ai removes every AI link and gives each recipe that had one a version 'AI-koppelingen verwijderd'; links by hand stay. Mijn has a row 'Koppelingen' in Receptenboek (/beheer/koppelingen): 'AI-koppelingen voor N recepten' asks first (with the estimated AI points), then calls the endpoint recipe by recipe with the loose rows the cook mode matcher leaves, shows progress, stops at the first error and says how many it added; 'Alle AI-koppelingen verwijderen' asks first. The report per recipe for the mission home is made from D1 after Dirk runs it.
 <!-- SECTION:NOTES:END -->

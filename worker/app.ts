@@ -69,7 +69,7 @@ import { getRecipe, listChapters, listLabels, listRecipes } from "./db/recipes.t
 import { createUnit, deleteUnit, listUnits, reorderUnits, updateUnit } from "./db/units.ts";
 import { listVersions, restoreVersion } from "./db/versions.ts";
 import { isAllowedHost } from "./host.ts";
-import { suggestBody, suggestLinks } from "./links.ts";
+import { addAiLinks, removeAiLinks, suggestBody, suggestLinks } from "./links.ts";
 import { bookPdf, recipePdf } from "./pdf.ts";
 import { removePhoto, servePhoto, storePhoto } from "./photos.ts";
 import { pushConfigured, sendPush } from "./push.ts";
@@ -427,6 +427,22 @@ app.get("/edit/ai/usage", async (c) => c.json(await aiUsage(c.env.DB)));
 
 app.post("/edit/links/suggest", async (c) =>
   c.json(await suggestLinks(c.env, await parse(c.req.raw, suggestBody))),
+);
+
+// The backfill in Mijn: suggestions for one stored recipe, saved at once as AI links.
+app.post("/edit/recipes/:slug/links/ai", async (c) =>
+  c.json(
+    await addAiLinks(
+      c.env,
+      c.req.param("slug"),
+      await c.req.json().catch(() => null),
+      c.get("editor").email,
+    ),
+  ),
+);
+
+app.delete("/edit/links/ai", async (c) =>
+  c.json(await removeAiLinks(c.env, c.get("editor").email)),
 );
 
 app.post("/edit/recipes/:slug/photo/generate", async (c) => {

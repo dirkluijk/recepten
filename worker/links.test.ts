@@ -1,7 +1,9 @@
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import type { RecipeInput } from "../shared/types.ts";
 import { app } from "./app.ts";
 import { hashInviteCode } from "./auth/invite-code.ts";
+import { insertRecipe } from "./db/recipes.ts";
 import { setSuggestTimeout } from "./links.ts";
 
 const base = "http://localhost:5173";
@@ -186,5 +188,105 @@ describe("link suggestions", () => {
     expect((await call("POST", "/api/edit/links/suggest", { ...recipe, loose: [4] })).status).toBe(
       400,
     );
+  });
+});
+
+const stored: RecipeInput = {
+  slug: "kruidenstoof",
+  title: "Kruidenstoof",
+  chapter: "hoofdgerechten",
+  number: 9,
+  countryCode: null,
+  servings: null,
+  labels: [],
+  ingredientGroups: [
+    {
+      name: null,
+      ingredients: [
+        { amount: null, unit: null, name: "ui", note: null },
+        { amount: null, unit: null, name: "rozemarijn", note: null },
+        { amount: null, unit: null, name: "tijm", note: null },
+        { amount: null, unit: null, name: "feta", note: null },
+      ],
+    },
+  ],
+  steps: ["Fruit de ui.", "Stoof met de kruiden.", "Serveer met feta."],
+  stepLinks: [{ step: 2, ingredient: 2, source: "manual" }],
+  note: null,
+  photoKey: null,
+};
+
+const getStored = async () =>
+  (await (await call("GET", "/api/recipes/kruidenstoof")).json()) as RecipeInput;
+
+const versions = async () =>
+  (await (await call("GET", "/api/edit/recipes/kruidenstoof/versions")).json()) as {
+    kind: string;
+    reason: string | null;
+    recipe: RecipeInput;
+  }[];
+
+describe("AI links for a stored recipe", () => {
+  beforeEach(async () => {
+    await env.DB.exec("DELETE FROM recipe_versions");
+    await env.DB.exec("DELETE FROM recipes");
+    await insertRecipe(env.DB, stored);
+  });
+
+  it("add the suggestions for loose rows at once, as AI links, with a version", async () => {
+    answer = async () => toolCall([{ step: 2, ingredients: ["i2", "i3"] }]);
+
+    const response = await call("POST", "/api/edit/recipes/kruidenstoof/links/ai", {
+      loose: [1, 2],
+    });
+    expect(response.status).toBe(200);
+    expect(((await response.json()) as { added: number }).added).toBe(1);
+
+    // tijm already has a link by hand, so only rozemarijn gets one.
+    expect((await getStored()).stepLinks).toEqual([
+      { step: 1, ingredient: 1, source: "ai" },
+      { step: 2, ingredient: 2, source: "manual" },
+    ]);
+    const list = await versions();
+    expect(list.map((version) => [version.kind, version.reason])).toEqual([
+      ["edit", "AI-koppelingen toegevoegd (1)"],
+      ["baseline", null],
+    ]);
+    expect(list[0]?.recipe.stepLinks).toContainEqual({ step: 1, ingredient: 1, source: "ai" });
+    expect(JSON.stringify(runs[0]?.input)).toContain("i2: rozemarijn");
+  });
+
+  it("change nothing when there is nothing to suggest", async () => {
+    answer = async () => toolCall([]);
+
+    const response = await call("POST", "/api/edit/recipes/kruidenstoof/links/ai", { loose: [1] });
+    expect(((await response.json()) as { added: number }).added).toBe(0);
+    expect(await versions()).toEqual([]);
+  });
+
+  it("refuse an unknown recipe or a loose row it does not have", async () => {
+    expect(
+      (await call("POST", "/api/edit/recipes/bestaat-niet/links/ai", { loose: [0] })).status,
+    ).toBe(404);
+    expect(
+      (await call("POST", "/api/edit/recipes/kruidenstoof/links/ai", { loose: [4] })).status,
+    ).toBe(400);
+  });
+
+  it("are all removed at once, keeping links by hand, with a version per recipe", async () => {
+    answer = async () => toolCall([{ step: 2, ingredients: ["i2"] }]);
+    await call("POST", "/api/edit/recipes/kruidenstoof/links/ai", { loose: [1] });
+
+    const response = await call("DELETE", "/api/edit/links/ai");
+    expect(await response.json()).toEqual({ recipes: 1, links: 1 });
+    expect((await getStored()).stepLinks).toEqual([{ step: 2, ingredient: 2, source: "manual" }]);
+    expect((await versions())[0]?.reason).toBe("AI-koppelingen verwijderd");
+  });
+
+  it("are for editors only", async () => {
+    expect(
+      (await call("POST", "/api/edit/recipes/kruidenstoof/links/ai", { loose: [1] }, false)).status,
+    ).toBe(401);
+    expect((await call("DELETE", "/api/edit/links/ai", undefined, false)).status).toBe(401);
   });
 });

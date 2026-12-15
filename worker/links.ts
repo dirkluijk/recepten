@@ -1,6 +1,9 @@
 import { z } from "zod";
+import type { RecipeInput } from "../shared/types.ts";
 import { addUsage, aiUsage, looksLikeDailyLimit } from "./ai.ts";
 import { InputError } from "./db/editing.ts";
+import { getRecipe, stepLinkStatement } from "./db/recipes.ts";
+import { beheerStatements } from "./db/versions.ts";
 
 // AI suggestions for ingredients that cook mode links to no step (TASK-60). Measured in the
 // TASK-62 trial: GLM-4.7-flash without thinking gets the first step right for nearly every loose
@@ -185,4 +188,80 @@ export async function suggestLinks(env: Env, input: SuggestInput) {
   const neurons = (result as { usage?: { neurons?: number } }).usage?.neurons;
   await addUsage(env.DB, Math.ceil(typeof neurons === "number" ? neurons : reserveNeurons / 2));
   return { links: validLinks(toolArguments(result), input), usage: await aiUsage(env.DB) };
+}
+
+const applyBody = z.strictObject({ loose: z.array(z.number().int().nonnegative()).max(80) });
+
+/**
+ * The backfill: asks for links for the loose rows of a stored recipe and saves them at once as AI
+ * links, for rows that have no link of their own. The recipe gets a version, as a Beheer change.
+ */
+export async function addAiLinks(env: Env, slug: string, body: unknown, editor: string) {
+  const { loose } = parseInput(applyBody, body);
+  const recipe = await getRecipe(env.DB, slug);
+  if (!recipe) throw new InputError("Dit recept bestaat niet (meer).", 404);
+  const ingredients = recipe.ingredientGroups.flatMap((group) =>
+    group.ingredients.map((row) => ({ name: row.name, group: group.name })),
+  );
+  const input = parseInput(suggestBody, { ingredients, steps: recipe.steps, loose });
+  const { links, usage } = await suggestLinks(env, input);
+  const own = new Set(recipe.stepLinks.map((link) => link.ingredient));
+  const added = links
+    .filter((link) => !own.has(link.ingredient))
+    .map((link) => ({ ...link, source: "ai" as const }));
+  if (added.length === 0) return { added: 0, usage };
+
+  const withLinks = (current: RecipeInput): RecipeInput => ({
+    ...current,
+    stepLinks: [...(current.stepLinks ?? []), ...added].sort(
+      (a, b) => a.step - b.step || a.ingredient - b.ingredient,
+    ),
+  });
+  const versions = await beheerStatements(
+    env.DB,
+    [slug],
+    withLinks,
+    `AI-koppelingen toegevoegd (${added.length})`,
+    editor,
+  );
+  const insert = stepLinkStatement(env.DB, slug, { ...recipe, stepLinks: added });
+  await env.DB.batch([...versions.before, ...(insert ? [insert] : []), ...versions.after]);
+  return { added: added.length, usage };
+}
+
+/** Takes every AI link out of the book; each recipe that had one gets a version. */
+export async function removeAiLinks(env: Env, editor: string) {
+  const { results } = await env.DB.prepare(
+    `SELECT r.slug, count(*) AS links FROM step_ingredients si
+     JOIN steps s ON s.id = si.step_id JOIN recipes r ON r.id = s.recipe_id
+     WHERE si.source = 'ai' GROUP BY r.slug`,
+  ).all<{ slug: string; links: number }>();
+  if (results.length === 0) return { recipes: 0, links: 0 };
+  const versions = await beheerStatements(
+    env.DB,
+    results.map((row) => row.slug),
+    (recipe) => ({
+      ...recipe,
+      stepLinks: (recipe.stepLinks ?? []).filter((link) => link.source !== "ai"),
+    }),
+    "AI-koppelingen verwijderd",
+    editor,
+  );
+  await env.DB.batch([
+    ...versions.before,
+    env.DB.prepare("DELETE FROM step_ingredients WHERE source = 'ai'"),
+    ...versions.after,
+  ]);
+  return {
+    recipes: results.length,
+    links: results.reduce((total, row) => total + row.links, 0),
+  };
+}
+
+function parseInput<T>(schema: z.ZodType<T>, body: unknown): T {
+  const result = schema.safeParse(body);
+  if (!result.success) {
+    throw new InputError(result.error.issues[0]?.message ?? "Ongeldige invoer");
+  }
+  return result.data;
 }
