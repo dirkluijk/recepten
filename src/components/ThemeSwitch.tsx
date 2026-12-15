@@ -23,41 +23,49 @@ export function ThemeSwitch() {
   return (
     <section className="theme-switch" aria-labelledby="theme-switch">
       <h2 id="theme-switch">Weergave</h2>
-      <fieldset className="segmented">
-        <legend className="visually-hidden">Weergave</legend>
-        {choices.map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            className="segment"
-            aria-pressed={choice === option.value}
-            onClick={() => {
-              saveTheme(option.value);
-              setChoice(option.value);
-            }}
-          >
-            {option.name}
-          </button>
-        ))}
-      </fieldset>
-      {status === "editor" && (
-        <fieldset className="segmented start-page">
-          <legend className="start-page-label">Openen op</legend>
-          {starts.map((option) => (
+      <div className="setting-row">
+        <span className="setting-label" id="theme-choice">
+          Thema
+        </span>
+        <fieldset className="segmented" aria-labelledby="theme-choice">
+          {choices.map((option) => (
             <button
               key={option.value}
               type="button"
               className="segment"
-              aria-pressed={start === option.value}
+              aria-pressed={choice === option.value}
               onClick={() => {
-                saveStartPage(option.value);
-                setStart(option.value);
+                saveTheme(option.value);
+                setChoice(option.value);
               }}
             >
               {option.name}
             </button>
           ))}
         </fieldset>
+      </div>
+      {status === "editor" && (
+        <div className="setting-row">
+          <span className="setting-label" id="start-choice">
+            Openen op
+          </span>
+          <fieldset className="segmented" aria-labelledby="start-choice">
+            {starts.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                className="segment"
+                aria-pressed={start === option.value}
+                onClick={() => {
+                  saveStartPage(option.value);
+                  setStart(option.value);
+                }}
+              >
+                {option.name}
+              </button>
+            ))}
+          </fieldset>
+        </div>
       )}
     </section>
   );

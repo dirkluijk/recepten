@@ -840,3 +840,63 @@ test("editors open on the week menu unless they chose the book; shared links ope
     await expect(page).toHaveURL(/\/$/);
   }
 });
+
+test("Weergave shows Thema and Openen op as two whole rows", async ({ page, context, baseURL }) => {
+  sql('DELETE FROM "user";');
+  await addAuthenticator(context, page);
+  await page.goto(createInvite("editor@example.test", baseURL ?? ""));
+  await page.getByRole("button", { name: "Maak passkey" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+
+  for (const width of [390, 1280]) {
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.emulateMedia({ colorScheme });
+      await page.goto("/beheer");
+      const section = page.locator(".theme-switch");
+      const rows = section.locator(".setting-row");
+      await expect(rows).toHaveCount(2);
+      await expect(rows.nth(0).getByText("Thema", { exact: true })).toBeVisible();
+      await expect(rows.nth(1).getByText("Openen op", { exact: true })).toBeVisible();
+
+      // Every option shows its whole text, and no two options overlap.
+      const boxes = await section.locator(".segment").evaluateAll((buttons) =>
+        buttons.map((button) => {
+          const box = button.getBoundingClientRect();
+          return {
+            text: button.textContent,
+            left: box.left,
+            right: box.right,
+            top: box.top,
+            bottom: box.bottom,
+            clipped: button.scrollWidth > button.clientWidth + 1,
+          };
+        }),
+      );
+      expect(boxes.map((box) => box.text)).toEqual([
+        "Licht",
+        "Donker",
+        "Systeem",
+        "Weekmenu",
+        "Receptenboek",
+      ]);
+      expect(
+        boxes.filter((box) => box.clipped),
+        `${width} ${colorScheme}`,
+      ).toEqual([]);
+      for (const [i, a] of boxes.entries()) {
+        for (const b of boxes.slice(i + 1)) {
+          const overlap =
+            a.left < b.right - 1 &&
+            b.left < a.right - 1 &&
+            a.top < b.bottom - 1 &&
+            b.top < a.bottom - 1;
+          expect(overlap, `${a.text} overlaps ${b.text} at ${width} ${colorScheme}`).toBe(false);
+        }
+      }
+      // The two controls sit below each other, each under its own label.
+      const [first, second] = [await rows.nth(0).boundingBox(), await rows.nth(1).boundingBox()];
+      expect((second?.y ?? 0) >= (first?.y ?? 0) + (first?.height ?? 0)).toBe(true);
+    }
+  }
+});
