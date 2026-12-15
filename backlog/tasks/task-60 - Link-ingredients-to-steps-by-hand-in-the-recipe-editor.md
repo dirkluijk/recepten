@@ -4,7 +4,7 @@ title: Link ingredients to steps by hand in the recipe editor
 status: In Progress
 assignee: []
 created_date: '2026-12-14T12:25:20Z'
-updated_date: '2026-12-15T08:19:18Z'
+updated_date: '2026-12-15T08:25:56Z'
 labels:
   - app
 dependencies: []
@@ -31,4 +31,6 @@ After TASK-55 cook mode links about 90% of ingredient rows to a step automatical
 Slice 1 (data and cook mode): migration 0020 adds step_ingredients (step_id, ingredient_id, source manual|ai), both cascading with the rows that a save recreates. RecipeBody and Recipe get stepLinks [{ step, ingredient, source }], with ingredient as the row number across all groups in order; the schema checks that each link points at an existing step and row and that a pair occurs once (400 otherwise); older snapshots and import files default to no links. The save writes all links in one statement through json_each, so a recipe with many links stays within the D1 query limit. Reads return them sorted. Versions keep them in the snapshot and a restore brings them back; the history names links that came and went ('Koppeling erbij: stap 2 gebruikt boter (AI)'). The editor keeps links on its row and step keys, so they move with reordered rows and go with removed or empty ones; there is no UI for them yet (slice 2). Cook mode: an ingredient with any explicit link is in exactly those steps, before the dry, wet and 'other ingredients' steps; the matcher does the rest.
 
 Review slice 1 (Nora): important point fixed: the history matches links across inserted, removed and changed steps through the same LCS as the step lines, and rows by name and group, so a moved link is not reported as gone and new. Suggestion, to decide before slice 2 or the backfill: a PUT without stepLinks (an older app version that has not reloaded yet) saves no links and so drops them; make stepLinks required in recipeBody and keep the default only for restoring older versions. Nit fixed: one doc comment per function.
+
+A re-import (db:import) recreates the recipes it imports, and with them their steps and ingredients, so their links go too; cook mode then falls back to the matcher. Plan (agreed with Vera): slice 2 editor UI (AI links marked 'AI', ticking by hand makes 'manual', turning an AI link off and on may become 'manual'); slice 3 'Stel koppelingen voor' button, suggestions with source 'ai'; slice 4 backfill of the recipes with unlinked rows through a protected endpoint that shares the suggest code and saves at once as 'ai', with a version per recipe (reason 'AI-koppelingen toegevoegd'), reviewed by Nora before it runs on production.
 <!-- SECTION:NOTES:END -->
