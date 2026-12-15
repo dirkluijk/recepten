@@ -4,7 +4,7 @@ title: Link ingredients to steps by hand in the recipe editor
 status: In Progress
 assignee: []
 created_date: '2026-12-14T12:25:20Z'
-updated_date: '2026-12-15T09:27:55Z'
+updated_date: '2026-12-15T09:29:17Z'
 labels:
   - app
 dependencies: []
@@ -53,4 +53,6 @@ Follow-up of Nora's slice 2 suggestion (Vera): a chip whose last link cannot be 
 Review of the chip hint (Nora, light): ready. Suggestion not done: a locked chip has no style of its own and a title does not show on touch, so on a phone a tap still visibly does nothing; a muted style or a visible hint would help.
 
 Slice 4 polish (Nora's suggestions 1 and 2, Vera): after an error the backfill reloads the book, so the page shows what did get saved and a new run only asks for the rows still loose; the success message counts the links added and the recipes that got one ('12 AI-koppelingen toegevoegd in 9 recepten'), or says 'AI vond geen koppelingen.'
+
+Slice 3 follow-up (Vera): when the model reports the account's daily limit, the suggest path marks the day's budget as spent, as the photo path does, so the app stops asking today; the request limits answer in Dutch ('Dit recept is te lang om koppelingen voor te laten voorstellen.', 'Er zijn nog geen stappen.'). Still only noted: neurons of a call that finishes after the 20 s timeout are not counted.
 <!-- SECTION:NOTES:END -->

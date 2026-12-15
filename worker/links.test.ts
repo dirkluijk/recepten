@@ -171,6 +171,25 @@ describe("link suggestions", () => {
     expect(usage).toBeNull();
   });
 
+  it("mark the day's budget as spent when the model says its daily limit is reached", async () => {
+    answer = async () => {
+      throw new Error("4006: you have used up your daily free allocation of 10,000 neurons");
+    };
+
+    expect((await call("POST", "/api/edit/links/suggest", recipe)).status).toBe(429);
+    const usage = await env.DB.prepare("SELECT neurons FROM ai_usage").first<{ neurons: number }>();
+    expect(usage?.neurons).toBe(10_000);
+  });
+
+  it("explain a request that is too big in Dutch", async () => {
+    const response = await call("POST", "/api/edit/links/suggest", {
+      ...recipe,
+      steps: Array.from({ length: 41 }, (_, index) => `Stap ${index}.`),
+    });
+    expect(response.status).toBe(400);
+    expect(((await response.json()) as { error: string }).error).toContain("te lang");
+  });
+
   it("refuse when the day's AI budget is spent", async () => {
     await env.DB.prepare("INSERT INTO ai_usage (day, neurons) VALUES (?, 10000)")
       .bind(new Date().toISOString().slice(0, 10))

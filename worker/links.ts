@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { RecipeInput } from "../shared/types.ts";
-import { addUsage, aiUsage, looksLikeDailyLimit } from "./ai.ts";
+import { addUsage, aiUsage, dailyNeurons, looksLikeDailyLimit } from "./ai.ts";
 import { InputError } from "./db/editing.ts";
 import { getRecipe, stepLinkStatement } from "./db/recipes.ts";
 import { beheerStatements } from "./db/versions.ts";
@@ -22,16 +22,24 @@ export function setSuggestTimeout(ms: number) {
   timeoutMs = ms;
 }
 
+const tooLong = "Dit recept is te lang om koppelingen voor te laten voorstellen.";
+
 export const suggestBody = z
   .strictObject({
     ingredients: z
       .array(
-        z.strictObject({ name: z.string().min(1).max(200), group: z.string().max(200).nullable() }),
+        z.strictObject({
+          name: z.string().min(1).max(200, tooLong),
+          group: z.string().max(200, tooLong).nullable(),
+        }),
       )
-      .min(1)
-      .max(80),
-    steps: z.array(z.string().min(1).max(2000)).min(1).max(40),
-    loose: z.array(z.number().int().nonnegative()).max(80),
+      .min(1, "Er zijn nog geen ingrediënten.")
+      .max(80, tooLong),
+    steps: z
+      .array(z.string().min(1).max(2000, tooLong))
+      .min(1, "Er zijn nog geen stappen.")
+      .max(40, tooLong),
+    loose: z.array(z.number().int().nonnegative()).max(80, tooLong),
   })
   .refine((body) => body.loose.every((index) => index < body.ingredients.length), {
     error: "Een los ingrediënt bestaat niet.",
@@ -175,6 +183,8 @@ export async function suggestLinks(env: Env, input: SuggestInput) {
   } catch (error) {
     if (error instanceof InputError) throw error;
     if (looksLikeDailyLimit(error)) {
+      // As for the photos: the account's allocation is gone, so the app stops asking today.
+      await addUsage(env.DB, dailyNeurons);
       throw new InputError(
         "Het gratis dagbudget voor AI is op. Morgen (na 01:00 Nederlandse tijd) kan het weer.",
         429,
