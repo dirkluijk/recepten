@@ -44,6 +44,7 @@ export async function snapshotOfBody(
     ),
     ingredientGroups: body.ingredientGroups,
     steps: body.steps,
+    stepLinks: body.stepLinks,
     note: body.note,
     photoKey: null,
   };

@@ -42,6 +42,7 @@ async function versions(slug: string) {
 }
 
 const draft: RecipeBody = {
+  stepLinks: [],
   title: "Linzensoep",
   chapter: "soepen",
   countryCode: null,
@@ -290,6 +291,25 @@ describe("restoring a version", () => {
     expect(list.map((version) => version.kind)).toEqual(["restore", "edit", "baseline"]);
     expect(list[0]?.by).not.toBeNull();
     expect(list[0]?.recipe.title).toBe(before?.title);
+  });
+
+  it("keeps the links from steps to ingredients in a version and brings them back", async () => {
+    const stepLinks = [{ step: 0, ingredient: 0, source: "ai" as const }];
+    await call("PUT", "/api/edit/recipes/linzencurry", {
+      ...draft,
+      chapter: "hoofdgerechten",
+      stepLinks,
+    });
+    await call("PUT", "/api/edit/recipes/linzencurry", { ...draft, chapter: "hoofdgerechten" });
+    const [latest, linked] = await listed("linzencurry");
+    expect(latest?.recipe.stepLinks).toEqual([]);
+    expect(linked?.recipe.stepLinks).toEqual(stepLinks);
+
+    await call("POST", `/api/edit/recipes/linzencurry/versions/${linked?.id}/restore`);
+    const recipe = (await (
+      await exports.default.fetch(`${base}/api/recipes/linzencurry`)
+    ).json()) as RecipeInput;
+    expect(recipe.stepLinks).toEqual(stepLinks);
   });
 
   it("refuses a version of another recipe or one that does not exist", async () => {

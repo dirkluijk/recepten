@@ -23,6 +23,7 @@ const recipe = async (slug: string) =>
   (await (await call("GET", `/api/recipes/${slug}`)).json()) as Recipe;
 
 const draft = (unit: string | null): RecipeBody => ({
+  stepLinks: [],
   title: "Knoflookbrood",
   chapter: "hoofdgerechten",
   countryCode: null,

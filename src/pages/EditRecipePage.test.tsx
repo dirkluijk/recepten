@@ -93,6 +93,7 @@ describe("EditRecipePage", () => {
           },
         ],
         steps: ["Kook alles."],
+        stepLinks: [],
         note: null,
       },
     });

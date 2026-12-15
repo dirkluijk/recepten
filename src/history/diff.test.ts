@@ -113,4 +113,25 @@ describe("describeChanges", () => {
       "Foto erbij",
     ]);
   });
+
+  it("names links between steps and ingredients that came and went, also from AI", () => {
+    const before = {
+      ...recipe,
+      stepLinks: [{ step: 0, ingredient: 1, source: "manual" as const }],
+    };
+    const after = {
+      ...recipe,
+      stepLinks: [
+        { step: 1, ingredient: 0, source: "ai" as const },
+        { step: 1, ingredient: 1, source: "manual" as const },
+      ],
+    };
+
+    expect(describeChanges(before, after, names)).toEqual([
+      "Koppeling erbij: stap 2 gebruikt linzen (AI)",
+      "Koppeling erbij: stap 2 gebruikt ui",
+      "Koppeling weg: stap 1 gebruikt ui",
+    ]);
+    expect(describeChanges(recipe, { ...recipe, stepLinks: [] }, names)).toEqual([]);
+  });
 });

@@ -6,6 +6,7 @@ import type {
   Label,
   Recipe,
   RecipeInput,
+  StepLink,
 } from "../../shared/types.ts";
 
 interface ChapterRow {
@@ -46,6 +47,7 @@ interface GroupRow {
 }
 
 interface IngredientRow {
+  id: number;
   group_id: number;
   amount_min: number | null;
   amount_max: number | null;
@@ -58,6 +60,16 @@ interface StepRow {
   recipe_id: number;
   text: string;
 }
+
+interface LinkRow {
+  recipe_id: number;
+  step: number;
+  ingredient_id: number;
+  source: StepLink["source"];
+}
+
+const linkQuery = `SELECT s.recipe_id, s.position AS step, si.ingredient_id, si.source
+  FROM step_ingredients si JOIN steps s ON s.id = si.step_id`;
 
 export async function listChapters(db: D1Database): Promise<Chapter[]> {
   const { results } = await db
@@ -101,7 +113,7 @@ const recipeColumns = `r.id, r.slug, r.title, c.slug AS chapter, r.number, r.cou
   r.servings_min, r.servings_max, r.note, r.photo_key, r.photo_source, r.updated_at`;
 
 export async function listRecipes(db: D1Database): Promise<Recipe[]> {
-  const [recipes, labels, groups, ingredients, steps] = await db.batch<unknown>([
+  const [recipes, labels, groups, ingredients, steps, links] = await db.batch<unknown>([
     db.prepare(
       `SELECT ${recipeColumns} FROM recipes r JOIN chapters c ON c.id = r.chapter_id
        ORDER BY c.position, r.number, r.title`,
@@ -112,9 +124,10 @@ export async function listRecipes(db: D1Database): Promise<Recipe[]> {
     ),
     db.prepare("SELECT id, recipe_id, name FROM ingredient_groups ORDER BY position"),
     db.prepare(
-      "SELECT group_id, amount_min, amount_max, unit, name, note FROM ingredients ORDER BY position",
+      "SELECT id, group_id, amount_min, amount_max, unit, name, note FROM ingredients ORDER BY position",
     ),
     db.prepare("SELECT recipe_id, text FROM steps ORDER BY position"),
+    db.prepare(`${linkQuery} ORDER BY s.position`),
   ]);
   return assemble(
     rows<RecipeRow>(recipes),
@@ -122,6 +135,7 @@ export async function listRecipes(db: D1Database): Promise<Recipe[]> {
     rows<GroupRow>(groups),
     rows<IngredientRow>(ingredients),
     rows<StepRow>(steps),
+    rows<LinkRow>(links),
   );
 }
 
@@ -136,7 +150,7 @@ export async function getRecipe(db: D1Database, slug: string): Promise<Recipe | 
   if (!recipe) {
     return null;
   }
-  const [labels, groups, ingredients, steps] = await db.batch<unknown>([
+  const [labels, groups, ingredients, steps, links] = await db.batch<unknown>([
     db
       .prepare(
         `SELECT rl.recipe_id, l.slug, rl.possible FROM recipe_labels rl
@@ -150,13 +164,14 @@ export async function getRecipe(db: D1Database, slug: string): Promise<Recipe | 
       .bind(recipe.id),
     db
       .prepare(
-        `SELECT i.group_id, i.amount_min, i.amount_max, i.unit, i.name, i.note FROM ingredients i
+        `SELECT i.id, i.group_id, i.amount_min, i.amount_max, i.unit, i.name, i.note FROM ingredients i
          JOIN ingredient_groups g ON g.id = i.group_id WHERE g.recipe_id = ? ORDER BY i.position`,
       )
       .bind(recipe.id),
     db
       .prepare("SELECT recipe_id, text FROM steps WHERE recipe_id = ? ORDER BY position")
       .bind(recipe.id),
+    db.prepare(`${linkQuery} WHERE s.recipe_id = ? ORDER BY s.position`).bind(recipe.id),
   ]);
   const [assembled] = assemble(
     [recipe],
@@ -164,6 +179,7 @@ export async function getRecipe(db: D1Database, slug: string): Promise<Recipe | 
     rows<GroupRow>(groups),
     rows<IngredientRow>(ingredients),
     rows<StepRow>(steps),
+    rows<LinkRow>(links),
   );
   return assembled ?? null;
 }
@@ -192,11 +208,31 @@ function assemble(
   groups: GroupRow[],
   ingredients: IngredientRow[],
   steps: StepRow[],
+  links: LinkRow[],
 ): Recipe[] {
   const labelsByRecipe = groupBy(labels, (row) => row.recipe_id);
   const groupsByRecipe = groupBy(groups, (row) => row.recipe_id);
   const ingredientsByGroup = groupBy(ingredients, (row) => row.group_id);
   const stepsByRecipe = groupBy(steps, (row) => row.recipe_id);
+  const linksByRecipe = groupBy(links, (row) => row.recipe_id);
+
+  /** Links with the ingredient as its row number across the recipe's groups, in order. */
+  const stepLinks = (recipeId: number): StepLink[] => {
+    const rowOf = new Map<number, number>();
+    for (const group of groupsByRecipe.get(recipeId) ?? []) {
+      for (const ingredient of ingredientsByGroup.get(group.id) ?? []) {
+        rowOf.set(ingredient.id, rowOf.size);
+      }
+    }
+    return (linksByRecipe.get(recipeId) ?? [])
+      .flatMap((link) => {
+        const ingredient = rowOf.get(link.ingredient_id);
+        return ingredient === undefined
+          ? []
+          : [{ step: link.step, ingredient, source: link.source }];
+      })
+      .sort((a, b) => a.step - b.step || a.ingredient - b.ingredient);
+  };
 
   return recipes.map((row) => ({
     id: row.id,
@@ -217,6 +253,7 @@ function assemble(
       }),
     ),
     steps: (stepsByRecipe.get(row.id) ?? []).map((step) => step.text),
+    stepLinks: stepLinks(row.id),
     note: row.note,
     photoKey: row.photo_key,
     photoSource: row.photo_source,
@@ -280,7 +317,7 @@ const recipeIdBySlug = "(SELECT id FROM recipes WHERE slug = ?)";
 export function childStatements(
   db: D1Database,
   slug: string,
-  input: Pick<RecipeInput, "labels" | "steps" | "ingredientGroups">,
+  input: Pick<RecipeInput, "labels" | "steps" | "ingredientGroups" | "stepLinks">,
 ): D1PreparedStatement[] {
   const recipeId = recipeIdBySlug;
   const statements: D1PreparedStatement[] = [];
@@ -330,5 +367,32 @@ export function childStatements(
       );
     });
   });
+  const links = stepLinkRows(input);
+  if (links.length > 0) {
+    // One statement for all links, so a recipe with many of them stays within the query limit.
+    statements.push(
+      db
+        .prepare(
+          `INSERT INTO step_ingredients (step_id, ingredient_id, source)
+           SELECT s.id, i.id, j.value ->> 'source'
+           FROM json_each(?) j
+           JOIN steps s ON s.recipe_id = ${recipeId} AND s.position = j.value ->> 'step'
+           JOIN ingredient_groups g ON g.recipe_id = ${recipeId} AND g.position = j.value ->> 'group'
+           JOIN ingredients i ON i.group_id = g.id AND i.position = j.value ->> 'row'`,
+        )
+        .bind(JSON.stringify(links), slug, slug),
+    );
+  }
   return statements;
+}
+
+/** The links with the ingredient as group and row position, as the tables store it. */
+function stepLinkRows(input: Pick<RecipeInput, "ingredientGroups" | "stepLinks">) {
+  const positions = input.ingredientGroups.flatMap((group, groupIndex) =>
+    group.ingredients.map((_, row) => ({ group: groupIndex, row })),
+  );
+  return (input.stepLinks ?? []).flatMap((link) => {
+    const position = positions[link.ingredient];
+    return position ? [{ step: link.step, ...position, source: link.source }] : [];
+  });
 }

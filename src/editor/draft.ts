@@ -1,5 +1,5 @@
 import type { RecipeBody } from "../../shared/schema.ts";
-import type { Label, Recipe, Unit } from "../../shared/types.ts";
+import type { Label, Recipe, StepLink, Unit } from "../../shared/types.ts";
 import { resolveUnit } from "../lib/units.ts";
 import { formatAmountInput, formatServingsInput, parseAmount, parseServings } from "./parse.ts";
 
@@ -24,6 +24,13 @@ export interface DraftStep {
   text: string;
 }
 
+/** A link between a step and an ingredient row, by their keys, so it moves along with them. */
+export interface DraftLink {
+  step: string;
+  ingredient: string;
+  source: StepLink["source"];
+}
+
 /** The editor's form state: everything as typed, converted to a RecipeBody on save. */
 export interface Draft {
   title: string;
@@ -32,6 +39,7 @@ export interface Draft {
   servings: string;
   groups: DraftGroup[];
   steps: DraftStep[];
+  links: DraftLink[];
   note: string;
   labels: Record<string, LabelChoice>;
 }
@@ -63,29 +71,38 @@ export function newDraft(chapter: string): Draft {
     servings: "",
     groups: [emptyGroup()],
     steps: [emptyStep()],
+    links: [],
     note: "",
     labels: {},
   };
 }
 
 export function recipeToDraft(recipe: Recipe): Draft {
+  const groups = recipe.ingredientGroups.map((group) => ({
+    key: newKey(),
+    name: group.name ?? "",
+    ingredients: group.ingredients.map((ingredient) => ({
+      key: newKey(),
+      amount: formatAmountInput(ingredient.amount),
+      unit: ingredient.unit ?? "",
+      name: ingredient.name,
+      note: ingredient.note ?? "",
+    })),
+  }));
+  const steps = recipe.steps.map((text) => ({ key: newKey(), text }));
+  const rows = groups.flatMap((group) => group.ingredients);
   return {
     title: recipe.title,
     chapter: recipe.chapter,
     countryCode: recipe.countryCode ?? "",
     servings: formatServingsInput(recipe.servings),
-    groups: recipe.ingredientGroups.map((group) => ({
-      key: newKey(),
-      name: group.name ?? "",
-      ingredients: group.ingredients.map((ingredient) => ({
-        key: newKey(),
-        amount: formatAmountInput(ingredient.amount),
-        unit: ingredient.unit ?? "",
-        name: ingredient.name,
-        note: ingredient.note ?? "",
-      })),
-    })),
-    steps: recipe.steps.map((text) => ({ key: newKey(), text })),
+    groups,
+    steps,
+    links: recipe.stepLinks.flatMap((link) => {
+      const step = steps[link.step];
+      const row = rows[link.ingredient];
+      return step && row ? [{ step: step.key, ingredient: row.key, source: link.source }] : [];
+    }),
     note: recipe.note ?? "",
     labels: Object.fromEntries(
       recipe.labels.map((label) => [label.slug, label.possible ? "possible" : "yes"]),
@@ -103,6 +120,7 @@ export function draftToBody(draft: Draft, labels: Label[], units: Unit[]): Recip
   const title = draft.title.trim();
   if (!title) throw new Error("Geef het recept een naam.");
 
+  const keptRows: string[] = [];
   const ingredientGroups = draft.groups
     .map((group) => ({
       name: orNull(group.name),
@@ -120,6 +138,7 @@ export function draftToBody(draft: Draft, labels: Label[], units: Unit[]): Recip
             );
           }
           return {
+            key: row.key,
             amount,
             unit,
             name: row.name.trim(),
@@ -127,7 +146,15 @@ export function draftToBody(draft: Draft, labels: Label[], units: Unit[]): Recip
           };
         }),
     }))
-    .filter((group) => group.ingredients.length > 0);
+    .filter((group) => group.ingredients.length > 0)
+    .map((group) => ({
+      name: group.name,
+      ingredients: group.ingredients.map(({ key, ...ingredient }) => {
+        keptRows.push(key);
+        return ingredient;
+      }),
+    }));
+  const keptSteps = draft.steps.filter((step) => step.text.trim());
 
   return {
     title,
@@ -141,7 +168,15 @@ export function draftToBody(draft: Draft, labels: Label[], units: Unit[]): Recip
     }),
     ingredientGroups:
       ingredientGroups.length > 0 ? ingredientGroups : [{ name: null, ingredients: [] }],
-    steps: draft.steps.map((step) => step.text.trim()).filter(Boolean),
+    steps: keptSteps.map((step) => step.text.trim()),
+    // Links to a row or step that is gone or empty go with it.
+    stepLinks: draft.links
+      .flatMap((link) => {
+        const step = keptSteps.findIndex((candidate) => candidate.key === link.step);
+        const ingredient = keptRows.indexOf(link.ingredient);
+        return step >= 0 && ingredient >= 0 ? [{ step, ingredient, source: link.source }] : [];
+      })
+      .sort((a, b) => a.step - b.step || a.ingredient - b.ingredient),
     note: orNull(draft.note),
   };
 }

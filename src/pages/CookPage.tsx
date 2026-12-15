@@ -128,7 +128,8 @@ function Cook({ recipe, mode }: { recipe: Recipe; mode: ChapterMode }) {
       { replace: true },
     );
 
-  const needed = step === null ? [] : (ingredientsForSteps(recipe.steps, refs)[step] ?? []);
+  const needed =
+    step === null ? [] : (ingredientsForSteps(recipe.steps, refs, recipe.stepLinks)[step] ?? []);
 
   return (
     <div className="cook" onPointerDown={onPointerDown} onPointerUp={onPointerUp}>

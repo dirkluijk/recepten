@@ -50,7 +50,7 @@ async function slugs() {
 
 describe("parseRecipeInputs", () => {
   it("accepts an array of RecipeInput", () => {
-    expect(parseRecipeInputs([recipe])).toEqual([recipe]);
+    expect(parseRecipeInputs([recipe])).toEqual([{ ...recipe, stepLinks: [] }]);
   });
 
   it("rejects keys that are not part of RecipeInput", () => {
@@ -98,7 +98,7 @@ describe("importStatements", () => {
       updatedAt: "",
       photoSource: null,
     };
-    expect(stored).toEqual(recipe);
+    expect(stored).toEqual({ ...recipe, stepLinks: [] });
   });
 
   it("replaces the listed slugs and keeps recipes made in the app", async () => {

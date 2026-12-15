@@ -72,6 +72,7 @@ export interface Recipe {
   labels: RecipeLabel[];
   ingredientGroups: IngredientGroup[];
   steps: string[];
+  stepLinks: StepLink[];
   note: string | null;
   photoKey: string | null;
   /** "upload", or the id of the Workers AI model that made the image. */
@@ -79,7 +80,21 @@ export interface Recipe {
   updatedAt: string;
 }
 
-export type RecipeInput = Omit<Recipe, "id" | "updatedAt" | "photoSource">;
+/**
+ * An ingredient linked to a step by hand or by an AI suggestion. `ingredient` counts the rows of all
+ * groups in order, from 0; `step` counts the steps from 0. Cook mode uses these links for an
+ * ingredient that has any, and its matcher for the others.
+ */
+export interface StepLink {
+  step: number;
+  ingredient: number;
+  source: "manual" | "ai";
+}
+
+/** A recipe as it is stored and imported; older snapshots and import files have no links. */
+export type RecipeInput = Omit<Recipe, "id" | "updatedAt" | "photoSource" | "stepLinks"> & {
+  stepLinks?: StepLink[];
+};
 
 /** An editor who eats at home by default. `id` is the editor's e-mail address. */
 export interface HouseholdMember {

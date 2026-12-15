@@ -258,3 +258,50 @@ describe("ingredientsForSteps and exceptions", () => {
     expect(steps(["Meng alle ingrediënten behalve de kaas."], ["kaas", "ei"])).toEqual([["ei"]]);
   });
 });
+
+describe("explicit links", () => {
+  const steps = (
+    list: string[],
+    ingredients: string[],
+    links: { step: number; ingredient: number; source: "manual" | "ai" }[],
+  ) =>
+    ingredientsForSteps(list, refs(ingredients), links).map((step) =>
+      step.map((ref) => ref.ingredient.name),
+    );
+
+  it("put an ingredient only where it is linked, and leave the others to the matcher", () => {
+    expect(
+      steps(
+        ["Fruit de ui.", "Bak de kip met de ui.", "Garneer."],
+        ["ui", "kip", "koriander"],
+        [
+          { step: 0, ingredient: 0, source: "manual" },
+          { step: 2, ingredient: 2, source: "ai" },
+        ],
+      ),
+    ).toEqual([["ui"], ["kip"], ["koriander"]]);
+  });
+
+  it("go before a step about the other ingredients", () => {
+    expect(
+      steps(
+        ["Fruit de ui.", "Voeg de andere ingrediënten toe.", "Strooi de munt erover."],
+        ["ui", "bonen", "munt", "zout"],
+        [{ step: 2, ingredient: 3, source: "manual" }],
+      ),
+    ).toEqual([["ui"], ["bonen"], ["munt", "zout"]]);
+  });
+
+  it("ignore a link to a step or ingredient that is not there", () => {
+    expect(
+      steps(
+        ["Fruit de ui."],
+        ["ui"],
+        [
+          { step: 4, ingredient: 0, source: "manual" },
+          { step: 0, ingredient: 7, source: "manual" },
+        ],
+      ),
+    ).toEqual([["ui"]]);
+  });
+});

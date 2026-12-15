@@ -18,6 +18,7 @@ function call(method: string, path: string, body?: unknown) {
 }
 
 const draft: RecipeBody = {
+  stepLinks: [],
   title: "Crème brûlée",
   chapter: "desserts",
   countryCode: "FR",
@@ -143,6 +144,80 @@ describe("recipes", () => {
 
     expect(response.status).toBe(400);
     expect(((await response.json()) as { error: string }).error).toContain(message);
+  });
+
+  it("keep links from steps to ingredients, with where they came from", async () => {
+    const linked = {
+      ...draft,
+      stepLinks: [
+        { step: 0, ingredient: 0, source: "manual" },
+        { step: 1, ingredient: 1, source: "ai" },
+        { step: 1, ingredient: 2, source: "manual" },
+      ],
+    };
+    const created = (await (await call("POST", "/api/edit/recipes", linked)).json()) as {
+      slug: string;
+    };
+    expect((await getRecipe(created.slug)).stepLinks).toEqual(linked.stepLinks);
+
+    await call("PUT", `/api/edit/recipes/${created.slug}`, {
+      ...linked,
+      stepLinks: [{ step: 0, ingredient: 2, source: "manual" }],
+    });
+    expect((await getRecipe(created.slug)).stepLinks).toEqual([
+      { step: 0, ingredient: 2, source: "manual" },
+    ]);
+    expect(
+      (await env.DB.prepare("SELECT count(*) AS n FROM step_ingredients").first<{ n: number }>())
+        ?.n,
+    ).toBe(1);
+  });
+
+  it("read without links as an empty list", async () => {
+    expect((await getRecipe("appeltaartje")).stepLinks).toEqual([]);
+    expect((await call("PUT", "/api/edit/recipes/appeltaartje", draft)).status).toBe(200);
+    expect((await getRecipe("appeltaartje")).stepLinks).toEqual([]);
+  });
+
+  it("keep links across groups in the order of the ingredients", async () => {
+    const grouped = {
+      ...draft,
+      ingredientGroups: [
+        {
+          name: "Voor de saus",
+          ingredients: [{ amount: null, unit: null, name: "room", note: null }],
+        },
+        {
+          name: "Voor de rest",
+          ingredients: [
+            { amount: null, unit: null, name: "suiker", note: null },
+            { amount: null, unit: null, name: "ei", note: null },
+          ],
+        },
+      ],
+      stepLinks: [{ step: 1, ingredient: 2, source: "manual" }],
+    };
+    const created = (await (await call("POST", "/api/edit/recipes", grouped)).json()) as {
+      slug: string;
+    };
+    expect((await getRecipe(created.slug)).stepLinks).toEqual(grouped.stepLinks);
+  });
+
+  it.each([
+    ["a step that does not exist", [{ step: 2, ingredient: 0, source: "manual" }]],
+    ["an ingredient that does not exist", [{ step: 0, ingredient: 3, source: "manual" }]],
+    ["an unknown source", [{ step: 0, ingredient: 0, source: "gok" }]],
+    [
+      "the same link twice",
+      [
+        { step: 0, ingredient: 0, source: "manual" },
+        { step: 0, ingredient: 0, source: "ai" },
+      ],
+    ],
+  ])("refuse a link to %s", async (_, stepLinks) => {
+    const response = await call("POST", "/api/edit/recipes", { ...draft, stepLinks });
+
+    expect(response.status).toBe(400);
   });
 
   it("answer 404 when updating one that does not exist", async () => {

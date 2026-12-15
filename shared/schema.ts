@@ -7,7 +7,40 @@ const amount = z
   .strictObject({ min: z.number().nonnegative(), max: z.number().nullable() })
   .refine((a) => a.max === null || a.max >= a.min, { error: "max is below min" });
 
-export const recipeInput = z.strictObject({
+const stepLink = z.strictObject({
+  step: z.number().int().nonnegative(),
+  ingredient: z.number().int().nonnegative(),
+  source: z.enum(["manual", "ai"]),
+});
+
+/** Links must point at a step and an ingredient row of the recipe, each pair once. */
+function checkLinks(
+  recipe: {
+    steps: string[];
+    ingredientGroups: { ingredients: unknown[] }[];
+    stepLinks: z.infer<typeof stepLink>[];
+  },
+  context: z.RefinementCtx,
+) {
+  const rows = recipe.ingredientGroups.reduce(
+    (count, group) => count + group.ingredients.length,
+    0,
+  );
+  const seen = new Set<string>();
+  for (const link of recipe.stepLinks) {
+    const pair = `${link.step}-${link.ingredient}`;
+    if (link.step >= recipe.steps.length || link.ingredient >= rows || seen.has(pair)) {
+      context.addIssue({
+        code: "custom",
+        message: "Een koppeling past niet bij de stappen en ingrediënten.",
+        path: ["stepLinks"],
+      });
+    }
+    seen.add(pair);
+  }
+}
+
+const recipeFields = z.strictObject({
   slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
   title: z.string().min(1),
   chapter: z.string().min(1),
@@ -37,17 +70,21 @@ export const recipeInput = z.strictObject({
     )
     .min(1),
   steps: z.array(z.string().min(1)),
+  stepLinks: z.array(stepLink).default([]),
   note: z.string().min(1).nullable(),
   photoKey: z.string().min(1).nullable(),
-}) satisfies z.ZodType<RecipeInput>;
+});
+
+export const recipeInput = recipeFields.superRefine(checkLinks) satisfies z.ZodType<RecipeInput>;
 
 const slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const name = z.string().trim().min(1, "Vul een naam in.").max(80);
 
 /** What the editor sends. The server picks the slug and the number within the chapter. */
-export const recipeBody = recipeInput
+export const recipeBody = recipeFields
   .omit({ slug: true, number: true, photoKey: true })
-  .extend({ title: z.string().trim().min(1, "Geef het recept een naam.").max(120) });
+  .extend({ title: z.string().trim().min(1, "Geef het recept een naam.").max(120) })
+  .superRefine(checkLinks);
 
 export type RecipeBody = z.infer<typeof recipeBody>;
 

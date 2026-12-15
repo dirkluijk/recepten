@@ -105,6 +105,29 @@ function labelLines(before: RecipeInput, after: RecipeInput, names: Names): stri
 }
 
 /** What changed between two versions of a recipe, one line per change, in plain Dutch. */
+/** Links from steps to ingredients, by step number and ingredient name, so moved rows match. */
+function linkLines(before: RecipeInput, after: RecipeInput): string[] {
+  const described = (recipe: RecipeInput) => {
+    const names = recipe.ingredientGroups.flatMap((group) =>
+      group.ingredients.map((row) => row.name),
+    );
+    return new Map(
+      (recipe.stepLinks ?? []).map((link) => [
+        `stap ${link.step + 1} gebruikt ${names[link.ingredient] ?? "?"}`,
+        link.source,
+      ]),
+    );
+  };
+  const was = described(before);
+  const now = described(after);
+  return [
+    ...[...now]
+      .filter(([text]) => !was.has(text))
+      .map(([text, source]) => `Koppeling erbij: ${text}${source === "ai" ? " (AI)" : ""}`),
+    ...[...was].filter(([text]) => !now.has(text)).map(([text]) => `Koppeling weg: ${text}`),
+  ];
+}
+
 export function describeChanges(before: RecipeInput, after: RecipeInput, names: Names): string[] {
   const lines: string[] = [];
   if (before.title !== after.title) {
@@ -140,6 +163,8 @@ export function describeChanges(before: RecipeInput, after: RecipeInput, names: 
   lines.push(...remaining.map((line) => `Ingrediënt weg: ${line}`));
 
   lines.push(...stepLines(before.steps, after.steps));
+
+  lines.push(...linkLines(before, after));
 
   if (before.note !== after.note) {
     lines.push(

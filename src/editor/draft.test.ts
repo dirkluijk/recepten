@@ -17,6 +17,7 @@ describe("draft", () => {
         ingredientGroups: recipe.ingredientGroups,
         steps: recipe.steps,
         note: recipe.note,
+        stepLinks: [],
       });
     }
   });
@@ -79,5 +80,38 @@ describe("draft", () => {
 
     row.unit = "emmer";
     expect(() => draftToBody(draft, labels, units)).toThrow('Onbekende eenheid "emmer"');
+  });
+
+  it("keeps links with their rows and steps when rows move, go or stay empty", () => {
+    const recipe = {
+      ...recipes[0]!,
+      ingredientGroups: [
+        {
+          name: null,
+          ingredients: [
+            { amount: null, unit: null, name: "ui", note: null },
+            { amount: null, unit: null, name: "kip", note: null },
+            { amount: null, unit: null, name: "munt", note: null },
+          ],
+        },
+      ],
+      steps: ["Fruit de ui.", "Bak de kip.", "Strooi de munt erover."],
+      stepLinks: [
+        { step: 0, ingredient: 0, source: "manual" as const },
+        { step: 1, ingredient: 1, source: "ai" as const },
+        { step: 2, ingredient: 2, source: "manual" as const },
+      ],
+    };
+    const draft = recipeToDraft(recipe);
+    const [ui, kip, munt] = draft.groups[0]!.ingredients;
+    // The kip row goes, the munt row moves to the top, and an empty step comes first.
+    draft.groups[0]!.ingredients = [munt!, ui!];
+    draft.steps = [{ key: "empty", text: "" }, ...draft.steps];
+    void kip;
+
+    expect(draftToBody(draft, labels, units).stepLinks).toEqual([
+      { step: 0, ingredient: 1, source: "manual" },
+      { step: 2, ingredient: 0, source: "manual" },
+    ]);
   });
 });

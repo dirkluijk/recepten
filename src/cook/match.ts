@@ -1,4 +1,4 @@
-import type { Ingredient, Recipe } from "../../shared/types.ts";
+import type { Ingredient, Recipe, StepLink } from "../../shared/types.ts";
 import { normalize } from "../lib/filter.ts";
 
 export interface IngredientRef {
@@ -254,8 +254,29 @@ function onlyStep(steps: string[], pattern: RegExp): number | undefined {
  * these only works when exactly one step says it: with more, it is unclear which gets what, so
  * none of them gets more.
  */
-export function ingredientsForSteps(steps: string[], refs: IngredientRef[]): IngredientRef[][] {
+export function ingredientsForSteps(
+  steps: string[],
+  refs: IngredientRef[],
+  links: StepLink[] = [],
+): IngredientRef[][] {
   const perStep = steps.map((step) => ingredientsForStep(step, refs));
+  // Links set by hand or by an AI suggestion go first: an ingredient with any of them is in
+  // exactly those steps, and the steps about the other ingredients leave it alone.
+  const explicit = new Map<string, Set<number>>();
+  for (const link of links) {
+    const ref = refs[link.ingredient];
+    if (!ref || link.step >= steps.length) continue;
+    explicit.set(ref.key, (explicit.get(ref.key) ?? new Set()).add(link.step));
+  }
+  if (explicit.size > 0) {
+    steps.forEach((_, index) => {
+      const own = new Set((perStep[index] ?? []).map((ref) => ref.key));
+      perStep[index] = refs.filter((ref) => {
+        const linked = explicit.get(ref.key);
+        return linked ? linked.has(index) : own.has(ref.key);
+      });
+    });
+  }
   const give = (index: number | undefined, wanted: (ref: IngredientRef) => boolean) => {
     if (index === undefined) return;
     const named = new Set(perStep.flat().map((ref) => ref.key));
