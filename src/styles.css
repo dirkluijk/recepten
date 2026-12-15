@@ -4648,3 +4648,16 @@ body:not(:has(.tabbar)) .install-card {
     min-height: var(--tap-min);
   }
 }
+
+.theme-switch .start-page {
+  margin-top: var(--space-3);
+}
+
+.start-page-label {
+  float: left;
+  width: 100%;
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  font-size: 13.5px;
+  color: var(--color-text-muted);
+}

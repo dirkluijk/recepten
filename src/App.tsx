@@ -1,5 +1,6 @@
 import { Route, Routes } from "react-router";
 import { InstallPrompt } from "./components/InstallPrompt.tsx";
+import { useStartPage } from "./lib/startPage.ts";
 import { useRouteTransition } from "./lib/useRouteTransition.ts";
 import { UpdatePrompt } from "./offline/UpdatePrompt.tsx";
 import { AccountPage } from "./pages/AccountPage.tsx";
@@ -21,6 +22,7 @@ import { WelcomePage } from "./pages/WelcomePage.tsx";
 import { WhatsNewPage } from "./whatsnew/WhatsNew.tsx";
 
 export function App() {
+  useStartPage();
   const location = useRouteTransition();
   return (
     <>

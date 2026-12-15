@@ -30,6 +30,14 @@ function sql(command: string) {
 // Both tests use the two allowlisted test editors, so they run once, in order, on a clean slate.
 test.describe.configure({ mode: "serial" });
 
+// Editors open on the week menu by default (TASK-64). These tests start on the recipe book unless
+// a test chooses otherwise.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("recepten.start")) localStorage.setItem("recepten.start", "book");
+  });
+});
+
 test.beforeAll(() => {
   sql('DELETE FROM invites; DELETE FROM "user";');
 });
@@ -788,4 +796,47 @@ test("the day sheet folds up on a phone while you search for a dish", async ({
   await sheet.getByRole("combobox").first().click();
   await expect(sheet.getByRole("heading", { level: 2 })).toBeVisible();
   await expect(sheet.locator(".search-head")).toHaveCount(0);
+});
+
+test("editors open on the week menu unless they chose the book; shared links open as they are", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  sql('DELETE FROM "user"; DELETE FROM menu_days;');
+  await addAuthenticator(context, page);
+  await page.goto(createInvite("editor@example.test", baseURL ?? ""));
+  await page.getByRole("button", { name: "Maak passkey" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+
+  for (const size of [
+    { width: 390, height: 844 },
+    { width: 1280, height: 800 },
+  ]) {
+    await page.setViewportSize(size);
+    await page.evaluate("localStorage.setItem('recepten.start', 'menu')");
+
+    // A bare start opens the week menu, and Back does not bounce back to the book.
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/weekmenu$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Weekmenu" })).toBeVisible();
+
+    // Recepten later in the session stays on the book.
+    await page.getByRole("link", { name: "Recepten" }).first().click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("heading", { level: 1, name: /eten we vandaag/ })).toBeAttached();
+
+    // A shared recipe link and a search open as they are.
+    await page.goto("/recept/appeltaartje");
+    await expect(page).toHaveURL(/\/recept\/appeltaartje$/);
+    await page.goto("/?q=appel");
+    await expect(page).toHaveURL(/\/\?q=appel$/);
+
+    // Mijn > Weergave: Openen op Receptenboek keeps the start on the book.
+    await page.goto("/beheer");
+    await page.getByRole("button", { name: "Receptenboek" }).click();
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1, name: /eten we vandaag/ })).toBeAttached();
+    await expect(page).toHaveURL(/\/$/);
+  }
 });

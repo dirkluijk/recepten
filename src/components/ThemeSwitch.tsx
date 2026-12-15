@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useEditor } from "../auth/editor.tsx";
+import { readStartPage, type StartPage, saveStartPage } from "../lib/startPage.ts";
 import { readTheme, saveTheme, type ThemeChoice } from "../lib/theme.ts";
 
 const choices: { value: ThemeChoice; name: string }[] = [
@@ -7,9 +9,16 @@ const choices: { value: ThemeChoice; name: string }[] = [
   { value: "system", name: "Systeem" },
 ];
 
-/** Light, dark or follow the device; remembered on this device. */
+const starts: { value: StartPage; name: string }[] = [
+  { value: "menu", name: "Weekmenu" },
+  { value: "book", name: "Receptenboek" },
+];
+
+/** Light, dark or follow the device, and for editors where the app opens; both on this device. */
 export function ThemeSwitch() {
   const [choice, setChoice] = useState(readTheme);
+  const [start, setStart] = useState(readStartPage);
+  const { status } = useEditor();
 
   return (
     <section className="theme-switch" aria-labelledby="theme-switch">
@@ -31,6 +40,25 @@ export function ThemeSwitch() {
           </button>
         ))}
       </fieldset>
+      {status === "editor" && (
+        <fieldset className="segmented start-page">
+          <legend className="start-page-label">Openen op</legend>
+          {starts.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              className="segment"
+              aria-pressed={start === option.value}
+              onClick={() => {
+                saveStartPage(option.value);
+                setStart(option.value);
+              }}
+            >
+              {option.name}
+            </button>
+          ))}
+        </fieldset>
+      )}
     </section>
   );
 }

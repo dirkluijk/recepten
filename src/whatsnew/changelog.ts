@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-15",
     items: [
       {
+        time: "09:13",
+        text: "De app opent nu op het weekmenu als je bent ingelogd. Liever het receptenboek? Kies het bij Mijn onder Weergave, bij Openen op. Een gedeelde receptlink opent gewoon op het recept.",
+      },
+      {
         time: "08:50",
         text: "Zegt een stap in de kookmodus 'alles behalve de bacon' of 'zonder olie', dan hoort de bacon of de olie daar ook niet meer bij.",
       },
