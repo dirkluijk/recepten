@@ -265,3 +265,36 @@ export function toggleLink(draft: Draft, stepKey: string, rowKey: string): Draft
   next.sort((a, b) => (order.get(a.step) ?? 0) - (order.get(b.step) ?? 0));
   return [...others, ...next];
 }
+
+/** What the suggest endpoint takes: named rows and steps with text, and the loose rows. */
+export function suggestRequest(draft: Draft) {
+  const refs = draftRefs(draft);
+  const steps = draft.steps.filter((step) => step.text.trim());
+  const { unused } = stepIngredients(draft);
+  return {
+    body: {
+      ingredients: refs.map((ref) => ({ name: ref.ingredient.name, group: ref.group })),
+      steps: steps.map((step) => step.text.trim()),
+      loose: unused.map((key) => refs.findIndex((ref) => ref.key === key)),
+    },
+    rowKeys: refs.map((ref) => ref.key),
+    stepKeys: steps.map((step) => step.key),
+  };
+}
+
+/** Adds the suggested links as AI links, for rows that still have no link of their own. */
+export function addSuggestions(
+  draft: Draft,
+  request: ReturnType<typeof suggestRequest>,
+  links: { step: number; ingredient: number }[],
+): DraftLink[] {
+  const taken = new Set(draft.links.map((link) => link.ingredient));
+  const added = links.flatMap((link) => {
+    const step = request.stepKeys[link.step];
+    const ingredient = request.rowKeys[link.ingredient];
+    return step && ingredient && !taken.has(ingredient)
+      ? [{ step, ingredient, source: "ai" as const }]
+      : [];
+  });
+  return [...draft.links, ...added];
+}

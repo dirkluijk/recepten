@@ -69,6 +69,7 @@ import { getRecipe, listChapters, listLabels, listRecipes } from "./db/recipes.t
 import { createUnit, deleteUnit, listUnits, reorderUnits, updateUnit } from "./db/units.ts";
 import { listVersions, restoreVersion } from "./db/versions.ts";
 import { isAllowedHost } from "./host.ts";
+import { suggestBody, suggestLinks } from "./links.ts";
 import { bookPdf, recipePdf } from "./pdf.ts";
 import { removePhoto, servePhoto, storePhoto } from "./photos.ts";
 import { pushConfigured, sendPush } from "./push.ts";
@@ -423,6 +424,10 @@ app.post("/edit/recipes/:slug/versions/:id{[0-9]+}/restore", async (c) => {
 });
 
 app.get("/edit/ai/usage", async (c) => c.json(await aiUsage(c.env.DB)));
+
+app.post("/edit/links/suggest", async (c) =>
+  c.json(await suggestLinks(c.env, await parse(c.req.raw, suggestBody))),
+);
 
 app.post("/edit/recipes/:slug/photo/generate", async (c) => {
   const { model, hint } = await parse(c.req.raw, generateBody);

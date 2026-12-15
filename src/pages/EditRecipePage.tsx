@@ -1,4 +1,4 @@
-import { ClipboardPaste, Plus, X } from "lucide-react";
+import { ClipboardPaste, Plus, Sparkles, X } from "lucide-react";
 import { type ReactNode, useEffect, useId, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import type { Label, Unit } from "../../shared/types.ts";
@@ -11,6 +11,7 @@ import { ErrorBanner, RecipeSkeleton } from "../components/States.tsx";
 import { Switch } from "../components/Switch.tsx";
 import { type Book, useBook, useReloadBook } from "../data/book.tsx";
 import {
+  addSuggestions,
   type Draft,
   type DraftGroup,
   type DraftIngredient,
@@ -24,6 +25,7 @@ import {
   newKey,
   recipeToDraft,
   stepIngredients,
+  suggestRequest,
   toggleLink,
 } from "../editor/draft.ts";
 import { PhotoEditor } from "../editor/PhotoEditor.tsx";
@@ -117,6 +119,28 @@ function RecipeEditor({
   }, [dirty]);
 
   const [openLinks, setOpenLinks] = useState<Set<string>>(new Set());
+  const [suggesting, setSuggesting] = useState(false);
+  const [suggested, setSuggested] = useState<number | null>(null);
+
+  // AI suggestions for the rows no step uses; they land in the draft and are kept on save.
+  const suggest = async () => {
+    setError(null);
+    setSuggested(null);
+    setSuggesting(true);
+    const request = suggestRequest(draft);
+    try {
+      const result = (await send("POST", "/api/edit/links/suggest", request.body)) as {
+        links: { step: number; ingredient: number }[];
+      };
+      const next = addSuggestions(draft, request, result.links);
+      if (next.length !== draft.links.length) update({ links: next });
+      setSuggested(next.length - draft.links.length);
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : String(problem));
+    } finally {
+      setSuggesting(false);
+    }
+  };
   const links = stepIngredients(draft);
   const namedRows = draft.groups.flatMap((group) =>
     group.ingredients
@@ -315,7 +339,25 @@ function RecipeEditor({
         <section className="editor-section" aria-labelledby="edit-steps">
           <h2 id="edit-steps">Bereiding</h2>
           {unusedNames.length > 0 && (
-            <p className="link-unused">Nog bij geen stap: {unusedNames.join(", ")}</p>
+            <div className="link-unused">
+              <p>Nog bij geen stap: {unusedNames.join(", ")}</p>
+              <button
+                type="button"
+                className="link-button"
+                disabled={!online || suggesting}
+                onClick={suggest}
+              >
+                <Sparkles {...iconProps} size={14} />
+                {suggesting ? "Even denken…" : "Stel koppelingen voor"}
+              </button>
+            </div>
+          )}
+          {suggested !== null && (
+            <p className="link-suggested" role="status">
+              {suggested === 0
+                ? "Geen voorstellen: deze ingrediënten staan in geen stap."
+                : `${suggested} ${suggested === 1 ? "voorstel" : "voorstellen"} met AI erbij gezet. Kijk ze na en bewaar om ze te houden.`}
+            </p>
           )}
           <ol className="step-editor">
             {draft.steps.map((step, index) => (
@@ -690,6 +732,7 @@ function StepLinks({
                 type="button"
                 className="chip"
                 aria-pressed={kind !== undefined}
+                aria-label={kind === "ai" ? `${row.name} (AI)` : row.name}
                 data-kind={kind}
                 title={
                   kind === "ai"

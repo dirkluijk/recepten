@@ -4711,12 +4711,34 @@ body:not(:has(.tabbar)) .install-card {
 }
 
 .ai-mark {
+  margin-left: 4px;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.04em;
 }
 
 .link-unused {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0 0 var(--space-2);
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.link-unused p {
+  margin: 0;
+}
+
+.link-unused .link-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.link-suggested {
   margin: 0 0 var(--space-2);
   font-size: 13px;
   color: var(--color-text-muted);

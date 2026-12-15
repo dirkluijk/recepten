@@ -61,7 +61,7 @@ export async function aiUsage(db: D1Database) {
   };
 }
 
-async function addUsage(db: D1Database, neurons: number) {
+export async function addUsage(db: D1Database, neurons: number) {
   await db
     .prepare(
       `INSERT INTO ai_usage (day, neurons) VALUES (?, ?)
@@ -77,7 +77,7 @@ const outOfBudget = () =>
     429,
   );
 
-function looksLikeDailyLimit(error: unknown): boolean {
+export function looksLikeDailyLimit(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error);
   return /4006|daily free allocation|neurons/i.test(message);
 }

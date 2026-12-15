@@ -175,6 +175,67 @@ describe("EditRecipePage", () => {
     ]);
   });
 
+  it("asks AI where the loose ingredients go, and keeps the suggestions as AI links", async () => {
+    const calls: { url: string; body: unknown }[] = [];
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
+      calls.push({ url, body: init.body ? JSON.parse(String(init.body)) : undefined });
+      if (url === "/api/edit/links/suggest") {
+        return Response.json({ links: [{ step: 1, ingredient: 1 }], usage: { remaining: 9990 } });
+      }
+      return Response.json({ slug: "gemberlimonade" });
+    });
+    renderApp("/recept/gemberlimonade/bewerken", undefined, { editor: "editor" });
+
+    expect(screen.queryByRole("button", { name: "Stel koppelingen voor" })).toBeNull();
+    await userEvent.clear(screen.getByLabelText("Stap 1"));
+    await userEvent.type(screen.getByLabelText("Stap 1"), "Rasp de gember.");
+    await userEvent.click(screen.getByRole("button", { name: "Stel koppelingen voor" }));
+
+    expect(await screen.findByText(/1 voorstel/)).toBeDefined();
+    expect(calls.find((call) => call.url === "/api/edit/links/suggest")?.body).toEqual({
+      ingredients: [
+        { name: "gember", group: null },
+        { name: "limoenen", group: null },
+        { name: "bruiswater", group: null },
+        { name: "honing", group: null },
+      ],
+      steps: ["Rasp de gember.", "Meng met honing en vul aan met bruiswater."],
+      loose: [1],
+    });
+    expect(screen.queryByText(/Nog bij geen stap/)).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Ingrediënten bij stap 2" }));
+    const lime = within(screen.getByRole("group", { name: "Ingrediënten bij stap 2" })).getByRole(
+      "button",
+      { name: "limoenen (AI)" },
+    );
+    expect(lime.getAttribute("aria-pressed")).toBe("true");
+
+    await userEvent.click(screen.getByRole("button", { name: "Bewaar" }));
+    await waitFor(() =>
+      expect(calls.some((call) => call.url.endsWith("/gemberlimonade"))).toBe(true),
+    );
+    const saved = calls.find((call) => call.url === "/api/edit/recipes/gemberlimonade");
+    expect((saved?.body as { stepLinks: unknown } | undefined)?.stepLinks).toEqual([
+      { step: 1, ingredient: 1, source: "ai" },
+    ]);
+  });
+
+  it("shows why a suggestion did not work and keeps the form", async () => {
+    vi.stubGlobal("fetch", async () =>
+      Response.json(
+        { error: "Het voorstel duurt te lang. Probeer het zo nog eens." },
+        { status: 504 },
+      ),
+    );
+    renderApp("/recept/gemberlimonade/bewerken", undefined, { editor: "editor" });
+    await userEvent.clear(screen.getByLabelText("Stap 1"));
+    await userEvent.type(screen.getByLabelText("Stap 1"), "Rasp de gember.");
+    await userEvent.click(screen.getByRole("button", { name: "Stel koppelingen voor" }));
+
+    expect((await screen.findByRole("alert")).textContent).toContain("duurt te lang");
+    expect(screen.getByLabelText("Stap 1")).toHaveProperty("value", "Rasp de gember.");
+  });
+
   it("explains what to fix before sending anything", async () => {
     const calls = mockFetch();
     renderApp("/nieuw", undefined, { editor: "editor" });
