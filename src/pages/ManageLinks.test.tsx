@@ -37,11 +37,11 @@ function serve() {
   return calls;
 }
 
-const render = () =>
+const render = (reload = async () => {}) =>
   renderApp(
     "/beheer/koppelingen",
     { status: "ready", chapters, labels, units, recipes: book },
-    { editor: "editor" },
+    { editor: "editor", reload },
   );
 
 describe("Koppelingen in Mijn", () => {
@@ -68,7 +68,7 @@ describe("Koppelingen in Mijn", () => {
     const first = calls.find((call) => call.url === `/api/edit/recipes/${book[0]?.slug}/links/ai`);
     expect(first?.body).toEqual({ loose: looseRows(book[0] as Recipe) });
     expect(
-      await screen.findByText(`AI-koppelingen toegevoegd voor ${count} recepten.`),
+      await screen.findByText(`${count * 2} AI-koppelingen toegevoegd in ${count} recepten.`),
     ).toBeDefined();
   });
 
@@ -81,7 +81,8 @@ describe("Koppelingen in Mijn", () => {
       }
       return Response.json({ added: 1 });
     });
-    render();
+    const reload = vi.fn(async () => {});
+    render(reload);
     await userEvent.click(screen.getByRole("button", { name: /^AI-koppelingen voor/ }));
     await userEvent.click(
       within(screen.getByRole("alertdialog")).getByRole("button", { name: "Koppel" }),
@@ -90,6 +91,19 @@ describe("Koppelingen in Mijn", () => {
     expect((await screen.findByRole("alert")).textContent).toBe(
       "Het gratis dagbudget voor AI is op. Tot dan toegevoegd: 1.",
     );
+    // The counts on the page follow what did get saved.
+    expect(reload).toHaveBeenCalled();
+  });
+
+  it("says so when AI found nothing to link", async () => {
+    vi.stubGlobal("fetch", async () => Response.json({ added: 0 }));
+    render();
+    await userEvent.click(screen.getByRole("button", { name: /^AI-koppelingen voor/ }));
+    await userEvent.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Koppel" }),
+    );
+
+    expect(await screen.findByText("AI vond geen koppelingen.")).toBeDefined();
   });
 
   it("removes all AI links after asking", async () => {

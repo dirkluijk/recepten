@@ -4,6 +4,7 @@ import type { Recipe } from "../../shared/types.ts";
 import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
 import { iconProps } from "../components/icons.ts";
 import { ingredientRefs, ingredientsForSteps } from "../cook/match.ts";
+import { useReloadBook } from "../data/book.tsx";
 
 /** Rows of a recipe that cook mode links to no step, as indexes across its groups. */
 export function looseRows(recipe: Recipe): number[] {
@@ -26,7 +27,7 @@ const aiLinkCount = (recipes: Recipe[]) =>
   );
 
 type Send = (method: string, path: string, body?: unknown) => Promise<unknown>;
-type Run = (action: () => Promise<void>, done: string) => Promise<void>;
+type Run = (action: () => Promise<void>, done: string | (() => string)) => Promise<void>;
 
 /**
  * Koppelingen in Mijn: let AI link the loose ingredients of every recipe at once (saved straight
@@ -48,10 +49,12 @@ export function ManageLinks({
   const [confirm, setConfirm] = useState<"add" | "remove" | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
 
-  const addAll = () =>
-    run(
+  const reload = useReloadBook();
+  const addAll = () => {
+    let added = 0;
+    let recipesWithLinks = 0;
+    return run(
       async () => {
-        let added = 0;
         setProgress({ done: 0, total: loose.length });
         try {
           for (const [index, recipe] of loose.entries()) {
@@ -59,17 +62,24 @@ export function ManageLinks({
               loose: looseRows(recipe),
             })) as { added: number };
             added += result.added;
+            if (result.added > 0) recipesWithLinks++;
             setProgress({ done: index + 1, total: loose.length });
           }
         } catch (problem) {
           const message = problem instanceof Error ? problem.message : String(problem);
+          // What did get saved shows on the page, so a new run only asks for what is still loose.
+          await reload().catch(() => {});
           throw new Error(`${message} Tot dan toegevoegd: ${added}.`);
         } finally {
           setProgress(null);
         }
       },
-      `AI-koppelingen toegevoegd voor ${loose.length} ${loose.length === 1 ? "recept" : "recepten"}.`,
+      () =>
+        added === 0
+          ? "AI vond geen koppelingen."
+          : `${added} ${added === 1 ? "AI-koppeling" : "AI-koppelingen"} toegevoegd in ${recipesWithLinks} ${recipesWithLinks === 1 ? "recept" : "recepten"}.`,
     );
+  };
 
   return (
     <section aria-label="Koppelingen" className="manage-links">

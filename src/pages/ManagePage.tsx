@@ -69,7 +69,7 @@ async function send(method: string, path: string, body?: unknown): Promise<void>
   await request(method, path, body);
 }
 
-type Run = (action: () => Promise<void>, done: string) => Promise<void>;
+type Run = (action: () => Promise<void>, done: string | (() => string)) => Promise<void>;
 
 interface ManageContext {
   book: Book;
@@ -115,7 +115,7 @@ function ManageFrame({
     try {
       await action();
       await reload();
-      setMessage({ text: done, error: false });
+      setMessage({ text: typeof done === "string" ? done : done(), error: false });
     } catch (problem) {
       setMessage({
         text: problem instanceof Error ? problem.message : String(problem),
