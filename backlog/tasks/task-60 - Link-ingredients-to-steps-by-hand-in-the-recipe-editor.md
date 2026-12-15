@@ -1,10 +1,10 @@
 ---
 id: TASK-60
 title: Link ingredients to steps by hand in the recipe editor
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-14T12:25:20Z'
-updated_date: '2026-12-15T09:43:06Z'
+updated_date: '2026-12-15T14:04:27Z'
 labels:
   - app
 dependencies: []
@@ -63,4 +63,6 @@ Nora's slice 3 nit, done (client only, Vera: no new review): addSuggestions skip
 Backfill stop (Vera): at an error, also the model's daily limit (which marks the day's budget as spent since 3993fab), the backfill stops and says how many recipes are done and how many links were added; it reloads the book, so starting again goes on with the recipes that are still loose.
 
 Chip hint on touch (Nora's suggestion, Vera): when an open step has a locked chip, a line under the chips says 'Gedimd: de stap noemt dit ingrediënt, dus het hoort er altijd bij.', linked to those chips with aria-describedby, so the explanation also shows on a phone. The muted .chip:disabled style was already live (fdded70).
+
+Backfill run by Dirk on 2026-12-15 at 12:26 (11:26 UTC): 63 AI links in 26 recipes, one version per recipe (Ramen got a second round). Unlinked rows went from 79 in 28 recipes to 16 in 8. Checked by hand: all right except one doubtful link (vanille-extract on the dry ingredients step of the hot chocolate). Report in the mission home.
 <!-- SECTION:NOTES:END -->
