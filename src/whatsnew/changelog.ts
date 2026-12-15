@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-15",
     items: [
       {
+        time: "10:11",
+        text: "In Mijn staat bij Receptenboek nu Koppelingen. Daar laat je AI in één keer de losse ingrediënten van alle recepten aan een stap koppelen, en met één knop haal je alle AI-koppelingen weer weg.",
+      },
+      {
         time: "10:00",
         text: "Staat een ingrediënt nog bij geen stap, tik dan op 'Stel koppelingen voor'. AI kiest de stap, jij kijkt het na, en bij Bewaar blijft het staan. Zo'n koppeling heeft een klein AI-labeltje.",
       },
