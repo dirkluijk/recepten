@@ -5,6 +5,7 @@ import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { menuCache } from "./src/menu/cache.ts";
 import { apiCache, photoCache } from "./src/offline/caches.ts";
+import { openPage } from "./src/offline/navigation.ts";
 
 // The version line on the Mijn page (src/offline/VersionLine.tsx).
 function gitSha(): string {
@@ -73,15 +74,14 @@ export default defineConfig({
         importScripts: ["/push-sw.js"],
         runtimeCaching: [
           {
-            // Pages come from the network while online, so they always point at the hashed files
-            // of the live deploy. The precached index.html is only the offline fallback: served
-            // online, it outlives the deploy it belongs to and loads files that are gone.
+            // Pages come from the network, so they point at the hashed files of the live deploy.
+            // The precached index.html only opens offline or after 3 s (src/offline/navigation.ts):
+            // served first, it outlives the deploy it belongs to and loads files that are gone.
             // The cast only satisfies the Workers Request type in this config's types.
             urlPattern: ({ request, url }) =>
               (request as { mode?: string }).mode === "navigate" &&
               !url.pathname.startsWith("/api/"),
-            handler: "NetworkOnly",
-            options: { precacheFallback: { fallbackURL: "index.html" } },
+            handler: openPage,
           },
           {
             // The private week menu, for reading this and next week, Inspiratie and Vriezer
