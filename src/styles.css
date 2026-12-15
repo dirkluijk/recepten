@@ -4710,6 +4710,12 @@ body:not(:has(.tabbar)) .install-card {
   border-style: dashed;
 }
 
+/* Kept on because the step text names the row: muted, so a tap that does nothing is expected. */
+.step-links-chips .chip:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
 .ai-mark {
   margin-left: 4px;
   font-size: 11px;
