@@ -4,7 +4,7 @@ title: Link ingredients to steps by hand in the recipe editor
 status: In Progress
 assignee: []
 created_date: '2026-12-14T12:25:20Z'
-updated_date: '2026-12-15T09:35:58Z'
+updated_date: '2026-12-15T09:36:49Z'
 labels:
   - app
 dependencies: []
@@ -59,4 +59,6 @@ Slice 3 follow-up (Vera): when the model reports the account's daily limit, the 
 The locked chip now has a muted style (opacity 0.6), so on a phone a tap that does nothing is expected (Nora's suggestion on the chip hint).
 
 Nora's slice 3 nit, done (client only, Vera: no new review): addSuggestions skips suggestions for steps that are gone or empty and rows that are gone or unnamed in the draft as it is when the answer comes, and pairs that exist already, so the count in the editor only counts links that were really added.
+
+Backfill stop (Vera): at an error, also the model's daily limit (which marks the day's budget as spent since 3993fab), the backfill stops and says how many recipes are done and how many links were added; it reloads the book, so starting again goes on with the recipes that are still loose.
 <!-- SECTION:NOTES:END -->

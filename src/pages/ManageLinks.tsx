@@ -53,6 +53,7 @@ export function ManageLinks({
   const addAll = () => {
     let added = 0;
     let recipesWithLinks = 0;
+    let done = 0;
     return run(
       async () => {
         setProgress({ done: 0, total: loose.length });
@@ -63,13 +64,16 @@ export function ManageLinks({
             })) as { added: number };
             added += result.added;
             if (result.added > 0) recipesWithLinks++;
+            done++;
             setProgress({ done: index + 1, total: loose.length });
           }
         } catch (problem) {
           const message = problem instanceof Error ? problem.message : String(problem);
           // What did get saved shows on the page, so a new run only asks for what is still loose.
           await reload().catch(() => {});
-          throw new Error(`${message} Tot dan toegevoegd: ${added}.`);
+          throw new Error(
+            `${message} Klaar: ${done} van ${loose.length} recepten, ${added} ${added === 1 ? "koppeling" : "koppelingen"} toegevoegd. Opnieuw starten gaat verder met de rest.`,
+          );
         } finally {
           setProgress(null);
         }

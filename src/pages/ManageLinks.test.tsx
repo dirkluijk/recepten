@@ -89,7 +89,7 @@ describe("Koppelingen in Mijn", () => {
     );
 
     expect((await screen.findByRole("alert")).textContent).toBe(
-      "Het gratis dagbudget voor AI is op. Tot dan toegevoegd: 1.",
+      `Het gratis dagbudget voor AI is op. Klaar: 1 van ${recipesWithLoose(book).length} recepten, 1 koppeling toegevoegd. Opnieuw starten gaat verder met de rest.`,
     );
     // The counts on the page follow what did get saved.
     expect(reload).toHaveBeenCalled();
