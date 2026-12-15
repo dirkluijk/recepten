@@ -133,5 +133,13 @@ describe("describeChanges", () => {
       "Koppeling weg: stap 1 gebruikt ui",
     ]);
     expect(describeChanges(recipe, { ...recipe, stepLinks: [] }, names)).toEqual([]);
+
+    // A step put in front moves the linked step; the link itself did not change.
+    const inserted = {
+      ...before,
+      steps: ["Was de linzen.", ...recipe.steps],
+      stepLinks: [{ step: 1, ingredient: 1, source: "manual" as const }],
+    };
+    expect(describeChanges(before, inserted, names)).toEqual(["Stap 1 erbij: Was de linzen."]);
   });
 });

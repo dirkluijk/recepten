@@ -104,30 +104,69 @@ function labelLines(before: RecipeInput, after: RecipeInput, names: Names): stri
   ];
 }
 
-/** What changed between two versions of a recipe, one line per change, in plain Dutch. */
-/** Links from steps to ingredients, by step number and ingredient name, so moved rows match. */
+/** Where each old step went: kept steps, and a changed step at the place of its new text. */
+function stepMoves(before: string[], after: string[]): Map<number, number> {
+  const moves = new Map<number, number>();
+  const edits = sequence(before, after);
+  let index = 0;
+  while (index < edits.length) {
+    const edit = edits[index] as Edit;
+    if (edit.type === "same") {
+      moves.set(edit.old, edit.now);
+      index++;
+      continue;
+    }
+    const removed: Edit[] = [];
+    const added: Edit[] = [];
+    while (index < edits.length && edits[index]?.type !== "same") {
+      const next = edits[index++] as Edit;
+      (next.type === "removed" ? removed : added).push(next);
+    }
+    for (let k = 0; k < Math.min(removed.length, added.length); k++) {
+      moves.set((removed[k] as Edit).old, (added[k] as Edit).now);
+    }
+  }
+  return moves;
+}
+
+/**
+ * Links from steps to ingredients that came and went. A link of a step that moved because another
+ * step came or went is the same link; rows are matched by name and group.
+ */
 function linkLines(before: RecipeInput, after: RecipeInput): string[] {
-  const described = (recipe: RecipeInput) => {
-    const names = recipe.ingredientGroups.flatMap((group) =>
-      group.ingredients.map((row) => row.name),
+  const rows = (recipe: RecipeInput) =>
+    recipe.ingredientGroups.flatMap((group) =>
+      group.ingredients.map((row) => (group.name ? `${row.name} (${group.name})` : row.name)),
     );
+  const moves = stepMoves(before.steps, after.steps);
+  const keyed = (recipe: RecipeInput, step: (index: number) => string) => {
+    const names = rows(recipe);
     return new Map(
       (recipe.stepLinks ?? []).map((link) => [
-        `stap ${link.step + 1} gebruikt ${names[link.ingredient] ?? "?"}`,
-        link.source,
+        `${step(link.step)} ${names[link.ingredient] ?? "?"}`,
+        { link, name: names[link.ingredient] ?? "?" },
       ]),
     );
   };
-  const was = described(before);
-  const now = described(after);
+  const was = keyed(before, (index) => {
+    const now = moves.get(index);
+    return now === undefined ? `gone-${index}` : String(now);
+  });
+  const now = keyed(after, String);
   return [
     ...[...now]
-      .filter(([text]) => !was.has(text))
-      .map(([text, source]) => `Koppeling erbij: ${text}${source === "ai" ? " (AI)" : ""}`),
-    ...[...was].filter(([text]) => !now.has(text)).map(([text]) => `Koppeling weg: ${text}`),
+      .filter(([key]) => !was.has(key))
+      .map(
+        ([, { link, name }]) =>
+          `Koppeling erbij: stap ${link.step + 1} gebruikt ${name}${link.source === "ai" ? " (AI)" : ""}`,
+      ),
+    ...[...was]
+      .filter(([key]) => !now.has(key))
+      .map(([, { link, name }]) => `Koppeling weg: stap ${link.step + 1} gebruikt ${name}`),
   ];
 }
 
+/** What changed between two versions of a recipe, one line per change, in plain Dutch. */
 export function describeChanges(before: RecipeInput, after: RecipeInput, names: Names): string[] {
   const lines: string[] = [];
   if (before.title !== after.title) {

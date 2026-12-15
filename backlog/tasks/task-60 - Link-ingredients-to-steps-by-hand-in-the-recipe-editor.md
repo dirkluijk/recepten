@@ -4,7 +4,7 @@ title: Link ingredients to steps by hand in the recipe editor
 status: In Progress
 assignee: []
 created_date: '2026-12-14T12:25:20Z'
-updated_date: '2026-12-15T08:15:26Z'
+updated_date: '2026-12-15T08:19:18Z'
 labels:
   - app
 dependencies: []
@@ -29,4 +29,6 @@ After TASK-55 cook mode links about 90% of ingredient rows to a step automatical
 
 <!-- SECTION:NOTES:BEGIN -->
 Slice 1 (data and cook mode): migration 0020 adds step_ingredients (step_id, ingredient_id, source manual|ai), both cascading with the rows that a save recreates. RecipeBody and Recipe get stepLinks [{ step, ingredient, source }], with ingredient as the row number across all groups in order; the schema checks that each link points at an existing step and row and that a pair occurs once (400 otherwise); older snapshots and import files default to no links. The save writes all links in one statement through json_each, so a recipe with many links stays within the D1 query limit. Reads return them sorted. Versions keep them in the snapshot and a restore brings them back; the history names links that came and went ('Koppeling erbij: stap 2 gebruikt boter (AI)'). The editor keeps links on its row and step keys, so they move with reordered rows and go with removed or empty ones; there is no UI for them yet (slice 2). Cook mode: an ingredient with any explicit link is in exactly those steps, before the dry, wet and 'other ingredients' steps; the matcher does the rest.
+
+Review slice 1 (Nora): important point fixed: the history matches links across inserted, removed and changed steps through the same LCS as the step lines, and rows by name and group, so a moved link is not reported as gone and new. Suggestion, to decide before slice 2 or the backfill: a PUT without stepLinks (an older app version that has not reloaded yet) saves no links and so drops them; make stepLinks required in recipeBody and keep the default only for restoring older versions. Nit fixed: one doc comment per function.
 <!-- SECTION:NOTES:END -->
