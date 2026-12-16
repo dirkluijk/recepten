@@ -3,7 +3,7 @@ import type { ChapterMoment } from "../../shared/schema.ts";
 export interface MomentText {
   /** After "Hoi …" in the book: "wat eten we vandaag?". */
   question: string;
-  /** "laatst gegeten", "nog nooit gedronken". A dessert is still eaten. */
+  /** "laatst gegeten", "al een tijd niet gedronken". A dessert is still eaten. */
   had: string;
   /** Under Verras me. */
   notLately: string;

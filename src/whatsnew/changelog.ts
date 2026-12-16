@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-16",
     items: [
       {
+        time: "22:11",
+        text: "De dobbelsteen zegt niet meer dat jullie iets nog nooit aten. Weten we het niet, dan staat er: al een tijd niet gegeten.",
+      },
+      {
         time: "21:37",
         text: "Een drankje drink je: bij Dranken vraagt de begroeting wat we drinken, en de dobbelsteen en de receptpagina zeggen gedronken. Bij Desserts vragen we wat we snoepen.",
       },

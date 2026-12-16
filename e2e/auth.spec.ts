@@ -1325,6 +1325,8 @@ test("Verras me rolls per moment and never a sauce", async ({ page, context, bas
     await card.getByRole("button", { name: "Toetje" }).click();
     await card.getByRole("button", { name: "Rol" }).click();
     await expect(heading).toHaveText("Appeltaartje");
+    await expect(sheet.getByText("al een tijd niet gegeten", { exact: false })).toBeVisible();
+    await expect(sheet.getByText(/nog nooit/)).toHaveCount(0);
     await expect(sheet.getByText("Uit 1 toetje ·", { exact: false })).toBeVisible();
     await page.keyboard.press("Escape");
 
@@ -1333,7 +1335,7 @@ test("Verras me rolls per moment and never a sauce", async ({ page, context, bas
     await expect(heading).toHaveText(/^(Gemberlimonade|Winterpunch)$/);
     await expect(sheet.getByText("Uit 2 drankjes", { exact: false })).toBeVisible();
     // TASK-80: a drink is drunk, not eaten.
-    await expect(sheet.getByText("nog nooit gedronken", { exact: false })).toBeVisible();
+    await expect(sheet.getByText("al een tijd niet gedronken", { exact: false })).toBeVisible();
     await expect(
       sheet.getByText("niet gedronken in de laatste 3 weken", { exact: false }),
     ).toBeVisible();

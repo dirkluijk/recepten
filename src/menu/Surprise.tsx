@@ -291,7 +291,7 @@ function SurpriseSheet({
                         : null,
                       item.lastEaten
                         ? `laatst ${had} ${eatenAgo(item.lastEaten, today())}`
-                        : `nog nooit ${had}`,
+                        : `al een tijd niet ${had}`,
                     ]
                       .filter(Boolean)
                       .join(" · ")
