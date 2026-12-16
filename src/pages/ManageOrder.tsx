@@ -138,8 +138,10 @@ function ChapterOrder({
               type="button"
               className="icon-button order-handle"
               aria-label={`Sleep ${recipe.title}`}
-              // Pointer only: the buttons next to it move the recipe from the keyboard.
+              // Pointer only: the buttons next to it move the recipe from the keyboard and screen
+              // readers, so the handle is hidden from both.
               tabIndex={-1}
+              aria-hidden="true"
               onPointerDown={drag.down(index)}
               onPointerMove={drag.move}
               onPointerUp={drag.up}

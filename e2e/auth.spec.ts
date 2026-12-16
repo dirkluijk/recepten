@@ -1189,7 +1189,7 @@ test("an editor reorders a chapter by dragging and with the buttons", async ({
   await expect(list.locator(".order-title")).toHaveText(["Gemberlimonade", "Winterpunch"]);
 
   // Drag Winterpunch by its handle above Gemberlimonade.
-  const handle = page.getByRole("button", { name: "Sleep Winterpunch" });
+  const handle = page.locator('[aria-label="Sleep Winterpunch"]');
   const target = await list.locator("li").first().boundingBox();
   await handle.hover();
   await page.mouse.down();
@@ -1204,6 +1204,23 @@ test("an editor reorders a chapter by dragging and with the buttons", async ({
     "Winterpunch",
     "Gemberlimonade",
   ]);
+
+  // Dragging down: Tomatenpasta past the middle of Kip lands between Kip and Linzencurry.
+  await page.goto("/beheer/volgorde?hoofdstuk=hoofdgerechten");
+  const main = page.getByRole("list", { name: "Recepten in Hoofdgerechten" });
+  const kip = await main.locator("li").nth(1).boundingBox();
+  await page.locator('[aria-label="Sleep Tomatenpasta met basilicum"]').hover();
+  await page.mouse.down();
+  await page.mouse.move((kip?.x ?? 0) + 20, (kip?.y ?? 0) + (kip?.height ?? 0) * 0.75, {
+    steps: 8,
+  });
+  await page.mouse.up();
+  await expect(main.locator(".order-title")).toHaveText([
+    "Kip uit de oven",
+    "Tomatenpasta met basilicum",
+    "Linzencurry",
+  ]);
+  await page.getByRole("button", { name: "Herstel" }).click();
 
   // Back to the book's order with the keyboard, so other tests see the fixtures as they were.
   await page.goto("/beheer/volgorde?hoofdstuk=dranken");

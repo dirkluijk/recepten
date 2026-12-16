@@ -4,7 +4,7 @@ title: Order the recipes within a chapter
 status: Done
 assignee: []
 created_date: '2026-12-16T19:10:28Z'
-updated_date: '2026-12-16T19:22:26Z'
+updated_date: '2026-12-16T19:30:04Z'
 labels:
   - app
 dependencies: []
@@ -35,4 +35,6 @@ Migration 0021 adds recipes.position (NOT NULL, default 0) and fills it per chap
 Review (Nora): important point fixed: a drag down now places the recipe by the middles of the other rows, leaving the dragged row out, so it no longer lands one place too low (unit test drags within its own row and just past the next). Nit done: the drag handle is pointer only (tabIndex -1); the up and down buttons are the keyboard way.
 
 Follow-up review (Nora): ready. Left as a note: a screen reader still announces the drag handle as a button ('Sleep <titel>'); aria-hidden on it would quiet that.
+
+Follow-up (Vera): the drag handle is aria-hidden as well as out of the tab order, so screen readers skip it; the e2e now also drags a recipe down past the middle of the next row.
 <!-- SECTION:NOTES:END -->

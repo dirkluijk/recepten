@@ -71,7 +71,7 @@ describe("Volgorde in Mijn", () => {
       item.getBoundingClientRect = () =>
         DOMRect.fromRect({ x: 0, y: index * 50, width: 300, height: 50 });
     });
-    const handle = screen.getByRole("button", { name: "Sleep Kip uit de oven" });
+    const handle = document.querySelector('[aria-label="Sleep Kip uit de oven"]') as HTMLElement;
 
     fireEvent.pointerDown(handle, { pointerId: 1, clientY: 75 });
     fireEvent.pointerMove(handle, { pointerId: 1, clientY: 140 });
@@ -90,7 +90,7 @@ describe("Volgorde in Mijn", () => {
       item.getBoundingClientRect = () =>
         DOMRect.fromRect({ x: 0, y: index * 50, width: 300, height: 50 });
     });
-    const handle = screen.getByRole("button", { name: "Sleep Kip uit de oven" });
+    const handle = document.querySelector('[aria-label="Sleep Kip uit de oven"]') as HTMLElement;
 
     // Down into the bottom half of its own row, then just past the middle of the next one.
     fireEvent.pointerDown(handle, { pointerId: 1, clientY: 60 });
