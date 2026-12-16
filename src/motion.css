@@ -175,3 +175,27 @@
     animation: pin-lift var(--motion-duration) var(--motion-ease-out);
   }
 }
+
+@keyframes dice-roll {
+  25% {
+    transform: rotate(200deg) translateY(-12px);
+  }
+
+  50% {
+    transform: rotate(380deg);
+  }
+
+  70% {
+    transform: rotate(520deg) translateY(-4px);
+  }
+
+  100% {
+    transform: rotate(720deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dice[data-rolling] {
+    animation: dice-roll 700ms var(--motion-ease-out);
+  }
+}

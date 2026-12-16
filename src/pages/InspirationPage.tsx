@@ -16,6 +16,7 @@ import {
   QuickAdd,
 } from "../menu/ListParts.tsx";
 import { parseIdeaLines } from "../menu/lists.ts";
+import { Surprise } from "../menu/Surprise.tsx";
 import { useOffline } from "../offline/context.ts";
 import { MenuLogin, MenuPage } from "./MenuPage.tsx";
 
@@ -78,6 +79,7 @@ function Inspiration() {
 
   return (
     <ListPage>
+      {Array.isArray(ideas) && <Surprise ideas={ideas} />}
       {ideas === "loading" && <ListSkeleton label="Inspiratie laden" />}
       {ideas === "error" && <LoadFailed />}
       {error && (

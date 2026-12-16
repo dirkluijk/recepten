@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-16",
     items: [
       {
+        time: "20:25",
+        text: "Nieuw in Inspiratie: Verras me. Rol de dobbelsteen en hij kiest iets dat jullie al even niet aten, een recept, ideetje of makkelijk gerecht. Zet het meteen op het weekmenu of rol nog eens.",
+      },
+      {
         time: "20:22",
         text: "Je kunt de recepten in een hoofdstuk zelf op volgorde zetten: Mijn, Receptenboek, Volgorde. Sleep een recept of gebruik de pijltjes. Het overzicht, het boek en de PDF volgen jouw volgorde.",
       },

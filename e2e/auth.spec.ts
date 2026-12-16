@@ -1213,3 +1213,59 @@ test("an editor reorders a chapter by dragging and with the buttons", async ({
   await page.getByRole("button", { name: "Bewaar volgorde" }).click();
   await expect(page.getByText("Volgorde bewaard.")).toBeVisible();
 });
+
+// TASK-78: "Verras me" in Inspiratie rolls a recipe, idea or easy dish and puts it on the menu.
+test("Verras me rolls something to put on the menu", async ({ page, context, baseURL }) => {
+  sql(
+    "DELETE FROM \"user\"; DELETE FROM menu_days; DELETE FROM menu_ideas; INSERT INTO menu_ideas (kind, text) VALUES ('easy', 'Hamburgers');",
+  );
+  await addAuthenticator(context, page);
+  await page.goto(createInvite("editor@example.test", baseURL ?? ""));
+  await page.getByRole("button", { name: "Maak passkey" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+
+  for (const [width, colorScheme, reducedMotion] of [
+    [390, "light", "no-preference"],
+    [390, "dark", "reduce"],
+    [1280, "dark", "no-preference"],
+  ] as const) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ colorScheme, reducedMotion });
+    await page.goto("/weekmenu/inspiratie");
+    const card = page.getByRole("region", { name: "Verras me" });
+    await expect(card).toBeVisible();
+    await card.getByRole("button", { name: "Rol" }).click();
+
+    const sheet = page.getByRole("dialog");
+    await expect(sheet.getByRole("button", { name: "Zet op het weekmenu" })).toBeVisible({
+      timeout: reducedMotion === "reduce" ? 500 : 3000,
+    });
+    await expect(sheet.getByText(/^Uit \d+ gerechten?/)).toBeVisible();
+    const name = (await sheet.getByRole("heading", { level: 2 }).textContent()) ?? "";
+    // Bekijk recept only for a recipe.
+    const isRecipe = (await sheet.getByRole("link", { name: "Bekijk recept" }).count()) === 1;
+    expect(isRecipe || name === "Hamburgers").toBe(true);
+
+    // Nog eens rolls again in the same sheet.
+    await sheet.getByRole("button", { name: "Nog eens" }).click();
+    await expect(sheet.getByRole("heading", { level: 2 })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+  }
+
+  // Putting the result on the menu adds it to the chosen day.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/weekmenu/inspiratie");
+  await page
+    .getByRole("region", { name: "Verras me" })
+    .getByRole("button", { name: "Rol" })
+    .click();
+  const sheet = page.getByRole("dialog");
+  const name = (await sheet.getByRole("heading", { level: 2 }).textContent()) ?? "";
+  await sheet.getByRole("button", { name: "Zet op het weekmenu" }).click();
+  const plan = page.getByRole("dialog");
+  await plan.locator(".add-menu-day:not([disabled])").first().click();
+  await plan.getByRole("button", { name: /^Zet op / }).click();
+  await expect(page).toHaveURL(/\/weekmenu\?week=/);
+  await expect(page.locator(".menu-days").getByText(name, { exact: true }).first()).toBeVisible();
+});

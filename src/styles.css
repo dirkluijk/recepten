@@ -5009,3 +5009,141 @@ body:not(:has(.tabbar)) .install-card {
   display: flex;
   gap: var(--space-2);
 }
+
+/* "Verras me" in Inspiratie (TASK-78). */
+
+.surprise {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.surprise-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.surprise-title {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.surprise-sub {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.dice {
+  --dice: 40px;
+  flex: none;
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  width: var(--dice);
+  height: var(--dice);
+  padding: calc(var(--dice) * 0.14);
+  border: 2px solid var(--color-accent);
+  border-radius: calc(var(--dice) * 0.24);
+  background: var(--color-surface);
+}
+
+.dice i {
+  place-self: center;
+  width: calc(var(--dice) * 0.17);
+  height: calc(var(--dice) * 0.17);
+  border-radius: 50%;
+  background: var(--color-accent);
+  opacity: 0;
+}
+
+.dice[data-face="1"] i:nth-child(5),
+.dice[data-face="2"] i:is(:nth-child(1), :nth-child(9)),
+.dice[data-face="3"] i:is(:nth-child(1), :nth-child(5), :nth-child(9)),
+.dice[data-face="4"] i:is(:nth-child(1), :nth-child(3), :nth-child(7), :nth-child(9)),
+.dice[data-face="5"]
+  i:is(:nth-child(1), :nth-child(3), :nth-child(5), :nth-child(7), :nth-child(9)),
+.dice[data-face="6"]
+  i:is(:nth-child(1), :nth-child(3), :nth-child(4), :nth-child(6), :nth-child(7), :nth-child(9)) {
+  opacity: 1;
+}
+
+.button.again .dice {
+  border-width: 1.5px;
+  border-color: currentColor;
+}
+
+.button.again .dice i {
+  background: currentColor;
+}
+
+.surprise-result {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.surprise-thumb {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--zone-note, var(--color-surface-sunken));
+  color: var(--color-text-muted);
+}
+
+.surprise-thumb .photo {
+  width: 100%;
+  height: 100%;
+}
+
+.surprise-kind {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.surprise-sheet h2 {
+  margin: 2px 0 4px;
+  font-size: 24px;
+}
+
+.surprise-meta {
+  font-size: 13.5px;
+  color: var(--color-text-muted);
+}
+
+.surprise-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.surprise-actions .button {
+  justify-content: center;
+}
+
+.surprise-actions .button.primary,
+.surprise-actions .button.primary + .button.again {
+  grid-column: 1 / -1;
+}
+
+.surprise-from {
+  margin: var(--space-3) 0 var(--space-4);
+  font-size: 12.5px;
+  text-align: center;
+  color: var(--color-text-subtle);
+}
