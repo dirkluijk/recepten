@@ -1,10 +1,10 @@
 ---
 id: TASK-81
 title: Comments on recipes for editors
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-16T21:18:10Z'
-updated_date: '2026-12-16T21:27:40Z'
+updated_date: '2026-12-16T21:30:14Z'
 labels:
   - app
 dependencies: []
@@ -34,4 +34,6 @@ Built 2026-12-16 evening. Migration 0023 adds recipe_comments (recipe_id cascadi
 Review (Nora): important point fixed: the form keeps the text and reaction when saving fails (400, 401 or network), with a unit test. Suggestion, to check with Dirk: comments cascade with their recipe, so deleting a recipe or a db:import (which recreates the imported recipes) removes them, unlike the version history, which keeps its rows (SET NULL plus slug) and relinks them after an import.
 
 Comments outlive their recipe row (Vera, pattern of TASK-46): recipe_id is nullable with ON DELETE SET NULL and each comment keeps the recipe's slug; deleting a recipe leaves its comments unlinked and out of sight, and an import that brings the recipe back links them again by slug (in the same statements that relink the versions). Tests: a deleted recipe's comment stays with recipe_id null, and a re-imported recipe gets its comment back.
+
+Light review of the relink (Nora): ready; nit noted: one JSDoc line in import.ts got long.
 <!-- SECTION:NOTES:END -->
