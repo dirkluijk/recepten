@@ -62,6 +62,10 @@ export const changelog: ChangelogDay[] = [
     items: [
       {
         time: "20:08",
+        text: "Vul je de laatste lege dag van deze of volgende week, dan krijg je een klein feestje met confetti. Eén keer per week, en niet als je telefoon minder beweging wil.",
+      },
+      {
+        time: "20:08",
         text: "Typ je bij een dag in het weekmenu een gerecht op je telefoon, dan schuift het venster helemaal omhoog. Je ziet dan veel meer suggesties boven het toetsenbord, met bovenin nog de dag en wie er eet.",
       },
       {
