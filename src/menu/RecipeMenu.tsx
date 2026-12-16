@@ -4,6 +4,9 @@ import { Link } from "react-router";
 import type { Recipe } from "../../shared/types.ts";
 import { iconProps } from "../components/icons.ts";
 import { Toast } from "../components/Toast.tsx";
+import { useBook } from "../data/book.tsx";
+import { momentOf } from "../lib/chapterMoment.ts";
+import { momentText } from "../lib/momentText.ts";
 import { useOffline } from "../offline/context.ts";
 import { useMenuAccess } from "./access.ts";
 import { addToMenu, fetchRecipeInfo, MenuError, type RecipeMenuInfo } from "./api.ts";
@@ -26,6 +29,11 @@ function RecipeMenuBlock({ recipe }: { recipe: Recipe }) {
   const [added, setAdded] = useState(0);
   const [denied, setDenied] = useState(false);
   const { online } = useOffline();
+  const book = useBook();
+  const moment =
+    book.status === "ready"
+      ? momentOf(book.chapters.find((chapter) => chapter.slug === recipe.chapter))
+      : "maaltijd";
 
   const load = useCallback(async () => {
     try {
@@ -50,8 +58,11 @@ function RecipeMenuBlock({ recipe }: { recipe: Recipe }) {
             <p>
               <History {...iconProps} size={16} />
               <span>
-                Laatst gegeten {shortDate(info.lastEaten)} · dit jaar {info.timesThisYear} keer{" "}
-                <Link to={`/weekmenu/geschiedenis?datum=${info.lastEaten}`}>Wat aten we?</Link>
+                Laatst {momentText[moment].had} {shortDate(info.lastEaten)} · dit jaar{" "}
+                {info.timesThisYear} keer{" "}
+                <Link to={`/weekmenu/geschiedenis?datum=${info.lastEaten}`}>
+                  {moment === "drankje" ? "Bekijk die dag" : "Wat aten we?"}
+                </Link>
               </span>
             </p>
           )}

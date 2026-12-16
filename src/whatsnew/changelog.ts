@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-16",
     items: [
       {
+        time: "21:37",
+        text: "Een drankje drink je: bij Dranken vraagt de begroeting wat we drinken, en de dobbelsteen en de receptpagina zeggen gedronken. Bij Desserts vragen we wat we snoepen.",
+      },
+      {
         time: "21:20",
         text: "Verras me kiest nu tussen Maaltijd, Toetje en Drankje. Hij begint altijd bij Maaltijd, en sauzen komen nooit voorbij. In Mijn zet je per hoofdstuk bij welk moment het hoort.",
       },

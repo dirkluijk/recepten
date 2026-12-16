@@ -20,6 +20,30 @@ describe("warm touches", () => {
     expect(line?.getAttribute("aria-hidden")).toBe("true");
   });
 
+  it("follows the moment of the chosen chapter", () => {
+    renderApp("/?hoofdstuk=desserts", undefined, { editor: "editor", firstName: "Sam" });
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Hoi Sam 💛 wat snoepen we vandaag?" }),
+    ).toBeDefined();
+    expect(document.querySelector(".wide-greeting")?.textContent).toBe(
+      "Hoi Sam 💛 wat snoepen we vandaag?",
+    );
+  });
+
+  it("asks what we drink in a drinks chapter, also when signed out", () => {
+    renderApp("/?hoofdstuk=dranken");
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Wat drinken we vandaag?" }),
+    ).toBeDefined();
+  });
+
+  it("keeps the meal question for a sauce chapter", () => {
+    renderApp("/?hoofdstuk=sauzen", undefined, { editor: "editor", firstName: "Sam" });
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Hoi Sam 💛 wat eten we vandaag?" }),
+    ).toBeDefined();
+  });
+
   it("has no greeting when signed out", () => {
     renderApp("/", undefined, { firstName: "Sam" });
 

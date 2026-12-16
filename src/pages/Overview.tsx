@@ -12,6 +12,7 @@ import { EmptyState, LoadFailed, OverviewSkeleton } from "../components/States.t
 import { TabBar } from "../components/TabBar.tsx";
 import { TopBar } from "../components/TopBar.tsx";
 import { type Book, useBook } from "../data/book.tsx";
+import { momentOf } from "../lib/chapterMoment.ts";
 import { countryFlag, countryName } from "../lib/country.ts";
 import {
   countActiveFilters,
@@ -22,6 +23,7 @@ import {
   filtersToParams,
 } from "../lib/filter.ts";
 import { focusAndRelease } from "../lib/keyboardProxy.ts";
+import { momentText } from "../lib/momentText.ts";
 import { useSheetExit } from "../lib/motion.ts";
 import { OfflineIndicator } from "../offline/OfflineStatus.tsx";
 import { WhatsNewLink } from "../whatsnew/WhatsNew.tsx";
@@ -75,6 +77,7 @@ function OverviewContent({ book }: { book: Book }) {
     }))
     .filter((section) => section.recipes.length > 0);
   const selectedChapter = book.chapters.find((chapter) => chapter.slug === filters.chapter);
+  const question = momentText[selectedChapter ? momentOf(selectedChapter) : "maaltijd"].question;
 
   const panel = (variant: "sheet" | "sidebar") => (
     <FilterPanel
@@ -94,7 +97,7 @@ function OverviewContent({ book }: { book: Book }) {
         <p className="mark">
           Ons receptenboek <span aria-hidden="true">♡</span>
         </p>
-        <Greeting />
+        <Greeting question={question} />
         <div className="topbar-search">
           <SearchField
             inputRef={searchRef}
@@ -141,7 +144,7 @@ function OverviewContent({ book }: { book: Book }) {
           ))}
         </nav>
 
-        <WideGreeting />
+        <WideGreeting question={question} />
         <div className="results-head" data-searching={searching || undefined}>
           <h2>{selectedChapter?.name ?? "Alle recepten"}</h2>
           <p className="results-count" aria-live="polite">
@@ -357,25 +360,27 @@ function EditorLinks() {
   );
 }
 
-function Greeting() {
+const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+function Greeting({ question }: { question: string }) {
   const { status, firstName } = useEditor();
   if (status !== "editor" || !firstName) {
-    return <h1 className="hello">Wat eten we vandaag?</h1>;
+    return <h1 className="hello">{capitalized(question)}</h1>;
   }
   return (
     <h1 className="hello">
-      <span className="hello-name">Hoi {firstName} 💛</span> wat eten we vandaag?
+      <span className="hello-name">Hoi {firstName} 💛</span> {question}
     </h1>
   );
 }
 
 /** The h1 is hidden from tablet width up, so the greeting gets a small line above the results there. */
-function WideGreeting() {
+function WideGreeting({ question }: { question: string }) {
   const { status, firstName } = useEditor();
   if (status !== "editor" || !firstName) return null;
   return (
     <p className="wide-greeting" aria-hidden="true">
-      Hoi {firstName} 💛 wat eten we vandaag?
+      Hoi {firstName} 💛 {question}
     </p>
   );
 }

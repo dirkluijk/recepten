@@ -76,6 +76,17 @@ describe("recipe page and the week menu", () => {
     expect(calls[0]?.url).toBe("/api/menu/recipes/linzencurry?today=2026-12-16");
   });
 
+  it("says a drink was drunk and links to that day", async () => {
+    serve();
+    renderApp("/recept/gemberlimonade", undefined, { editor: "editor" });
+
+    const block = await screen.findByRole("region", { name: "Weekmenu" });
+    expect(block.textContent).toContain("Laatst gedronken zo 29 nov · dit jaar 4 keer");
+    expect(within(block).getByRole("link", { name: "Bekijk die dag" }).getAttribute("href")).toBe(
+      "/weekmenu/geschiedenis?datum=2026-11-29",
+    );
+  });
+
   it("shows nothing and asks nothing for visitors", () => {
     const calls = serve();
     renderApp("/recept/linzencurry");

@@ -1332,6 +1332,12 @@ test("Verras me rolls per moment and never a sauce", async ({ page, context, bas
     await card.getByRole("button", { name: "Rol" }).click();
     await expect(heading).toHaveText(/^(Gemberlimonade|Winterpunch)$/);
     await expect(sheet.getByText("Uit 2 drankjes", { exact: false })).toBeVisible();
+    // TASK-80: a drink is drunk, not eaten.
+    await expect(sheet.getByText("nog nooit gedronken", { exact: false })).toBeVisible();
+    await expect(
+      sheet.getByText("niet gedronken in de laatste 3 weken", { exact: false }),
+    ).toBeVisible();
+    await expect(card.getByText("Al even niet gedronken")).toBeVisible();
     await page.keyboard.press("Escape");
 
     // The choice is not remembered: a new visit starts at Maaltijd.
@@ -1370,5 +1376,19 @@ test("Verras me rolls per moment and never a sauce", async ({ page, context, bas
     await expect(sheet).toBeHidden();
   } finally {
     sql("UPDATE chapters SET moment = 'toetje' WHERE slug = 'desserts';");
+  }
+});
+
+// TASK-80: the greeting in the book follows the moment of the chosen chapter.
+test("the book greeting asks what we drink in Dranken", async ({ page }) => {
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/?hoofdstuk=dranken");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(/wat drinken we vandaag\?$/i);
+    await page.goto("/?hoofdstuk=desserts");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(/wat snoepen we vandaag\?$/i);
+    await page.goto("/?hoofdstuk=sauzen");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(/wat eten we vandaag\?$/i);
   }
 });

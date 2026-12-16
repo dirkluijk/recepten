@@ -9,6 +9,7 @@ import { Photo } from "../components/Photo.tsx";
 import { useBook } from "../data/book.tsx";
 import { momentOf } from "../lib/chapterMoment.ts";
 import { countryFlag, countryName } from "../lib/country.ts";
+import { momentText } from "../lib/momentText.ts";
 import { prefersReducedMotion } from "../lib/motion.ts";
 import { useOffline } from "../offline/context.ts";
 import { fetchLastEaten, fetchWeek, saveDay } from "./api.ts";
@@ -132,7 +133,7 @@ export function Surprise({ ideas }: { ideas: MenuIdea[] }) {
           <span className="surprise-title" id="surprise-title">
             Verras me
           </span>
-          <span className="surprise-sub">Al even niet gegeten</span>
+          <span className="surprise-sub">{momentText[moment].notLately}</span>
         </span>
         <button
           type="button"
@@ -194,6 +195,7 @@ function SurpriseSheet({
   const navigate = useNavigate();
   const [planning, setPlanning] = useState(false);
   const { item } = result;
+  const had = momentText[result.moment].had;
   const dialog = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -288,8 +290,8 @@ function SurpriseSheet({
                         ? `${countryFlag(recipe.countryCode)} ${countryName(recipe.countryCode)}`
                         : null,
                       item.lastEaten
-                        ? `laatst gegeten ${eatenAgo(item.lastEaten, today())}`
-                        : "nog nooit gegeten",
+                        ? `laatst ${had} ${eatenAgo(item.lastEaten, today())}`
+                        : `nog nooit ${had}`,
                     ]
                       .filter(Boolean)
                       .join(" · ")
@@ -342,7 +344,7 @@ function SurpriseSheet({
         {item && (
           <p className="surprise-from">
             Uit {result.total} {plural[result.moment][result.total === 1 ? 0 : 1]} · niet gepland en
-            niet gegeten in de laatste 3 weken
+            niet {had} in de laatste 3 weken
           </p>
         )}
       </div>
@@ -355,5 +357,5 @@ function emptyText({ moment, inBook }: Result): string {
   if (inBook === 0) return `Nog geen ${many} in het boek`;
   return moment === "maaltijd"
     ? "Alles is al gepland of net gegeten"
-    : `Alle ${many} zijn gepland of net gegeten`;
+    : `Alle ${many} zijn gepland of net ${momentText[moment].had}`;
 }
