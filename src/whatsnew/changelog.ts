@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-16",
     items: [
       {
+        time: "20:09",
+        text: "Vul je de laatste lege dag van deze of volgende week, dan krijg je een klein feestje met confetti. Eén keer per week, en niet als je telefoon minder beweging wil.",
+      },
+      {
         time: "08:59",
         text: "In de vriezer op een smalle telefoon blijft de naam nu goed leesbaar: de hoeveelheid en Plan staan er dan op een eigen regel onder.",
       },
@@ -60,10 +64,6 @@ export const changelog: ChangelogDay[] = [
   {
     date: "2026-12-14",
     items: [
-      {
-        time: "20:08",
-        text: "Vul je de laatste lege dag van deze of volgende week, dan krijg je een klein feestje met confetti. Eén keer per week, en niet als je telefoon minder beweging wil.",
-      },
       {
         time: "20:08",
         text: "Typ je bij een dag in het weekmenu een gerecht op je telefoon, dan schuift het venster helemaal omhoog. Je ziet dan veel meer suggesties boven het toetsenbord, met bovenin nog de dag en wie er eet.",
