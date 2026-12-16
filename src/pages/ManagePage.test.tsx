@@ -146,7 +146,7 @@ describe("ManagePage", () => {
     expect(calls[0]).toEqual({
       method: "POST",
       url: "/api/edit/chapters",
-      body: { name: "Bijgerechten", color: "indigo", mode: "bereiden" },
+      body: { name: "Bijgerechten", color: "indigo", mode: "bereiden", moment: "maaltijd" },
     });
     expect((await screen.findByRole("status")).textContent).toBe("Hoofdstuk toegevoegd.");
 
@@ -163,6 +163,25 @@ describe("ManagePage", () => {
       url: "/api/edit/labels/mager",
       body: { name: "Licht", icon: "feather", allowsPossible: false },
     });
+  });
+
+  it("sets the moment of a chapter, for the dice in Inspiratie", async () => {
+    const calls: { method: string; body: unknown }[] = [];
+    vi.stubGlobal("fetch", async (_url: string, init: RequestInit = {}) => {
+      calls.push({ method: init.method ?? "GET", body: JSON.parse(String(init.body ?? "null")) });
+      return new Response(JSON.stringify({ slug: "x" }), { status: 200 });
+    });
+    renderApp("/beheer/hoofdstukken", undefined, { editor: "editor" });
+
+    const moment = screen.getByLabelText("Moment van Sauzen");
+    expect((moment as HTMLSelectElement).value).toBe("erbij");
+    await userEvent.selectOptions(moment, "maaltijd");
+    await userEvent.click(
+      (moment.closest("li") as HTMLElement).querySelector("button.button") as HTMLElement,
+    );
+
+    await waitFor(() => expect(calls.filter((c) => c.method === "PUT")).toHaveLength(1));
+    expect(calls.find((c) => c.method === "PUT")?.body).toMatchObject({ moment: "maaltijd" });
   });
 
   it("sets the mode of a chapter", async () => {
@@ -187,7 +206,7 @@ describe("ManagePage", () => {
     expect(calls.find((c) => c.method === "PUT")).toEqual({
       method: "PUT",
       url: "/api/edit/chapters/desserts",
-      body: { name: "Desserts", color: "plum", mode: "bakken" },
+      body: { name: "Desserts", color: "plum", mode: "bakken", moment: "toetje" },
     });
   });
 

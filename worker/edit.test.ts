@@ -246,24 +246,29 @@ describe("chapters", () => {
         name: string;
         color: string;
         mode: string;
+        moment: string;
       }[];
     expect((await list()).at(-1)?.mode).toBe("bereiden");
+    expect((await list()).at(-1)?.moment).toBe("maaltijd");
 
     await call("PUT", "/api/edit/chapters/bijgerechten", {
       name: "Bijgerechtjes",
       color: "indigo",
       mode: "bakken",
+      moment: "erbij",
     });
     expect((await list()).at(-1)).toMatchObject({
       slug: "bijgerechten",
       name: "Bijgerechtjes",
       color: "indigo",
       mode: "bakken",
+      moment: "erbij",
     });
 
     // An older app without the mode field keeps the mode.
     await call("PUT", "/api/edit/chapters/bijgerechten", { name: "Bijgerechten", color: "indigo" });
     expect((await list()).at(-1)?.mode).toBe("bakken");
+    expect((await list()).at(-1)?.moment).toBe("erbij");
 
     expect((await call("DELETE", "/api/edit/chapters/bijgerechten")).status).toBe(204);
   });
@@ -279,6 +284,15 @@ describe("chapters", () => {
       name: "X",
       color: "olive",
       mode: "frituren",
+    });
+    expect(response.status).toBe(400);
+  });
+
+  it("only take a known moment", async () => {
+    const response = await call("POST", "/api/edit/chapters", {
+      name: "X",
+      color: "olive",
+      moment: "ontbijt",
     });
     expect(response.status).toBe(400);
   });

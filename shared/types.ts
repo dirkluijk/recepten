@@ -1,4 +1,4 @@
-import type { ChapterMode } from "./schema.ts";
+import type { ChapterMode, ChapterMoment } from "./schema.ts";
 
 export interface Chapter {
   id: number;
@@ -8,6 +8,8 @@ export interface Chapter {
   position: number;
   recipeCount: number;
   mode: ChapterMode;
+  /** For the dice in Inspiratie; ideas and easy dishes from the lists count as maaltijd. */
+  moment: ChapterMoment;
 }
 
 export interface Label {

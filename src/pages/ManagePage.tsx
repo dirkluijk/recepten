@@ -14,7 +14,13 @@ import {
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
-import { type ChapterMode, chapterColors, chapterModes } from "../../shared/schema.ts";
+import {
+  type ChapterMode,
+  type ChapterMoment,
+  chapterColors,
+  chapterModes,
+  chapterMoments,
+} from "../../shared/schema.ts";
 import type { Chapter, Label } from "../../shared/types.ts";
 import { authClient } from "../auth/client.ts";
 import { useEditor } from "../auth/editor.tsx";
@@ -375,7 +381,12 @@ function Labels({ labels, online, run }: { labels: Label[]; online: boolean; run
   );
 }
 
-type ChapterInput = { name: string; color: (typeof chapterColors)[number]; mode: ChapterMode };
+type ChapterInput = {
+  name: string;
+  color: (typeof chapterColors)[number];
+  mode: ChapterMode;
+  moment: ChapterMoment;
+};
 
 function ModeSelect({
   value,
@@ -397,6 +408,45 @@ function ModeSelect({
       {chapterModes.map((mode) => (
         <option key={mode} value={mode}>
           {modeTexts[mode].name} ({modeTexts[mode].start})
+        </option>
+      ))}
+    </select>
+  );
+}
+
+const momentNames: Record<ChapterMoment, string> = {
+  maaltijd: "Maaltijd",
+  toetje: "Toetje",
+  drankje: "Drankje",
+  erbij: "Erbij",
+};
+
+/** A chapter that has no moment yet, from an older offline copy, counts as a meal. */
+const momentOf = (chapter: { moment?: string }): ChapterMoment =>
+  (chapterMoments as readonly string[]).includes(chapter.moment ?? "")
+    ? (chapter.moment as ChapterMoment)
+    : "maaltijd";
+
+function MomentSelect({
+  value,
+  onChange,
+  label,
+}: {
+  value: ChapterMoment;
+  onChange: (moment: ChapterMoment) => void;
+  label: string;
+}) {
+  return (
+    <select
+      className="input"
+      aria-label={label}
+      title="Voor de dobbelsteen in Inspiratie"
+      value={value}
+      onChange={(event) => onChange(event.target.value as ChapterMoment)}
+    >
+      {chapterMoments.map((moment) => (
+        <option key={moment} value={moment}>
+          {momentNames[moment]}
         </option>
       ))}
     </select>
@@ -447,8 +497,13 @@ function ChapterRow({
       : "terracotta",
   );
   const [mode, setMode] = useState(modeOf(chapter));
+  const [moment, setMoment] = useState(momentOf(chapter));
   const [confirm, setConfirm] = useState(false);
-  const changed = name !== chapter.name || color !== chapter.color || mode !== modeOf(chapter);
+  const changed =
+    name !== chapter.name ||
+    color !== chapter.color ||
+    mode !== modeOf(chapter) ||
+    moment !== momentOf(chapter);
   useHoldUpdate(changed);
 
   return (
@@ -462,11 +517,12 @@ function ChapterRow({
       />
       <ColorSelect value={color} onChange={setColor} label={`Kleur van ${chapter.name}`} />
       <ModeSelect value={mode} onChange={setMode} label={`Modus van ${chapter.name}`} />
+      <MomentSelect value={moment} onChange={setMoment} label={`Moment van ${chapter.name}`} />
       <button
         type="button"
         className="button small"
         disabled={!online || !changed}
-        onClick={() => onSave({ name, color, mode })}
+        onClick={() => onSave({ name, color, mode, moment })}
       >
         Bewaar
       </button>
@@ -500,6 +556,7 @@ function NewChapter({ online, onAdd }: { online: boolean; onAdd: (body: ChapterI
   const [name, setName] = useState("");
   const [color, setColor] = useState<ChapterInput["color"]>("indigo");
   const [mode, setMode] = useState<ChapterMode>("bereiden");
+  const [moment, setMoment] = useState<ChapterMoment>("maaltijd");
   useHoldUpdate(name.trim() !== "");
   return (
     <form
@@ -507,7 +564,7 @@ function NewChapter({ online, onAdd }: { online: boolean; onAdd: (body: ChapterI
       onSubmit={(event) => {
         event.preventDefault();
         if (!name.trim()) return;
-        onAdd({ name: name.trim(), color, mode });
+        onAdd({ name: name.trim(), color, mode, moment });
         setName("");
       }}
     >
@@ -520,6 +577,7 @@ function NewChapter({ online, onAdd }: { online: boolean; onAdd: (body: ChapterI
       />
       <ColorSelect value={color} onChange={setColor} label="Kleur van het nieuwe hoofdstuk" />
       <ModeSelect value={mode} onChange={setMode} label="Modus van het nieuwe hoofdstuk" />
+      <MomentSelect value={moment} onChange={setMoment} label="Moment van het nieuwe hoofdstuk" />
       <button type="submit" className="button small" disabled={!online || !name.trim()}>
         <Plus {...iconProps} size={16} />
         Hoofdstuk

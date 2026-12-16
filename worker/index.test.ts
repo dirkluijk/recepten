@@ -30,12 +30,12 @@ describe("API worker", () => {
   it("GET /api/chapters lists the chapters in order with recipe counts", async () => {
     const chapters = (await (await get("/api/chapters")).json()) as Chapter[];
 
-    expect(chapters.map((c) => [c.slug, c.recipeCount, c.mode])).toEqual([
-      ["hoofdgerechten", 3, "koken"],
-      ["soepen", 1, "koken"],
-      ["sauzen", 1, "koken"],
-      ["desserts", 1, "bereiden"],
-      ["dranken", 2, "mixen"],
+    expect(chapters.map((c) => [c.slug, c.recipeCount, c.mode, c.moment])).toEqual([
+      ["hoofdgerechten", 3, "koken", "maaltijd"],
+      ["soepen", 1, "koken", "maaltijd"],
+      ["sauzen", 1, "koken", "erbij"],
+      ["desserts", 1, "bereiden", "toetje"],
+      ["dranken", 2, "mixen", "drankje"],
     ]);
   });
 

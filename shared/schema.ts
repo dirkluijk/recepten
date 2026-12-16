@@ -112,11 +112,16 @@ export const chapterColors = [
 export const chapterModes = ["koken", "bakken", "bereiden", "mixen"] as const;
 export type ChapterMode = (typeof chapterModes)[number];
 
+/** The moment of the day a chapter's recipes are for, for the dice in Inspiratie (TASK-79). */
+export const chapterMoments = ["maaltijd", "toetje", "drankje", "erbij"] as const;
+export type ChapterMoment = (typeof chapterMoments)[number];
+
 // mode is optional so an app from before the modes can still save a chapter without resetting it.
 export const chapterBody = z.strictObject({
   name,
   color: z.enum(chapterColors),
   mode: z.enum(chapterModes).optional(),
+  moment: z.enum(chapterMoments).optional(),
 });
 export type ChapterBody = z.infer<typeof chapterBody>;
 
