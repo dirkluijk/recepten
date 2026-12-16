@@ -23,6 +23,7 @@ import { TopBar } from "../components/TopBar.tsx";
 import { useBook } from "../data/book.tsx";
 import { useMenuAccess } from "../menu/access.ts";
 import { fetchWeek, MenuError, rememberedThemes, rememberThemes, saveDay } from "../menu/api.ts";
+import { celebrateFilledWeek, withSavedDay } from "../menu/celebrate.ts";
 import { DayEditor, type DraftDay, dayToDraft, draftToBody } from "../menu/DayEditor.tsx";
 import {
   dayMonth,
@@ -459,7 +460,9 @@ function DaySheet({
     setSaving(true);
     setError(null);
     try {
-      await saveDay(day.date, draftToBody(draft, menu.household));
+      const body = draftToBody(draft, menu.household);
+      await saveDay(day.date, body);
+      celebrateFilledWeek(menu, withSavedDay(menu, day.date, body));
       onSaved(thawsOf([{ date: day.date, dishes: draft.dishes }], [day], pantry, today()));
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : "Opslaan lukt niet.");

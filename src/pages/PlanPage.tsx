@@ -7,6 +7,7 @@ import { LoadFailed, RecipeSkeleton } from "../components/States.tsx";
 import { useBook } from "../data/book.tsx";
 import { useMenuAccess } from "../menu/access.ts";
 import { fetchWeek, saveWeek } from "../menu/api.ts";
+import { celebrateFilledWeek, withSavedWeek } from "../menu/celebrate.ts";
 import { DayEditor, type DraftDay, dayToDraft, draftToBody } from "../menu/DayEditor.tsx";
 import { dayMonth, fullDate, isEasyDay, themeLabel, today, weekRange } from "../menu/format.ts";
 import { freezerChangeOfDays, useLastEaten, usePantry } from "../menu/pantry.ts";
@@ -90,10 +91,9 @@ function PlanWeek() {
     setSaving(true);
     setError(null);
     try {
-      await saveWeek(
-        week,
-        days.map((day) => draftToBody(day, menu.household)),
-      );
+      const bodies = days.map((day) => draftToBody(day, menu.household));
+      await saveWeek(week, bodies);
+      celebrateFilledWeek(menu, withSavedWeek(menu, bodies));
       localStorage.removeItem(draftKey(week));
       rememberThaws(
         thawsOf(

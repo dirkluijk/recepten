@@ -14,6 +14,7 @@ import {
   saveDay,
   saveFreezerItem,
 } from "../menu/api.ts";
+import { celebrateFilledWeek, withSavedDay } from "../menu/celebrate.ts";
 import { dayToDraft, draftToBody } from "../menu/DayEditor.tsx";
 import { today } from "../menu/format.ts";
 import {
@@ -361,7 +362,9 @@ function FreezerPlanSheet({ item, onClose }: { item: FreezerItem; onClose: () =>
             },
           },
         ];
-        await saveDay(date, draftToBody({ ...draft, dishes }, menu.household));
+        const body = draftToBody({ ...draft, dishes }, menu.household);
+        await saveDay(date, body);
+        celebrateFilledWeek(menu, withSavedDay(menu, date, body));
         rememberThaws(
           thawsOf(
             [{ date, dishes }],

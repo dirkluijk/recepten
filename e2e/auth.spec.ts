@@ -1111,3 +1111,63 @@ test("freezer rows keep their names readable on a narrow phone", async ({
     }
   }
 });
+
+// TASK-76: filling the last open day of a week plays confetti once, never on a reload.
+test("filling the last open day of next week plays confetti once", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  sql('DELETE FROM "user"; DELETE FROM menu_days;');
+  await addAuthenticator(context, page);
+  await page.goto(createInvite("editor@example.test", baseURL ?? ""));
+  await page.getByRole("button", { name: "Maak passkey" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+
+  await page.goto("/weekmenu");
+  await page.getByRole("button", { name: "Volgende week" }).click();
+  await expect(page).toHaveURL(/week=/);
+  const week = new URL(page.url()).searchParams.get("week") ?? "";
+  const planned = {
+    away: [],
+    guests: 0,
+    dishes: [{ recipe: null, text: "Soep", url: null, source: null }],
+  };
+  const open = { away: [], guests: 0, dishes: [] };
+  // From the page itself, because the API only takes writes from its own origin.
+  const status = await page.evaluate(
+    async ({ week, days }) =>
+      (
+        await fetch(`/api/menu/weeks/${week}`, {
+          method: "PUT",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ days }),
+        })
+      ).status,
+    { week, days: [planned, planned, planned, planned, planned, planned, open] },
+  );
+  expect(status).toBe(200);
+
+  const confetti = page.locator("canvas.confetti");
+  await page.reload();
+  const days = page.locator(".menu-day");
+  await expect(days).toHaveCount(7);
+  await expect(confetti).toHaveCount(0);
+
+  await days
+    .nth(6)
+    .getByRole("button", { name: /aanpassen$/ })
+    .click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByRole("combobox", { name: "Recept of eigen tekst" }).fill("Restjes");
+  await sheet.getByRole("option", { name: /Restjes.*eigen gerecht/ }).click();
+  await sheet.getByRole("button", { name: "Bewaar" }).click();
+  await expect(confetti).toHaveCount(1);
+  await expect(confetti).toHaveCount(0, { timeout: 5_000 });
+
+  // A full week that loads again stays quiet.
+  await page.reload();
+  await expect(days).toHaveCount(7);
+  await page.waitForTimeout(1_000);
+  await expect(confetti).toHaveCount(0);
+});

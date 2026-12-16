@@ -7,6 +7,7 @@ import { Toast } from "../components/Toast.tsx";
 import { useOffline } from "../offline/context.ts";
 import { useMenuAccess } from "./access.ts";
 import { addToMenu, fetchRecipeInfo, MenuError, type RecipeMenuInfo } from "./api.ts";
+import { celebrateFilledWeek, withAddedDish } from "./celebrate.ts";
 import { dayMonth, shortDay, today } from "./format.ts";
 import { PlanSheet } from "./PlanSheet.tsx";
 
@@ -100,8 +101,9 @@ function AddToMenuSheet({
     <PlanSheet
       title={`${recipe.title} op het menu`}
       onClose={onClose}
-      onConfirm={async (date) => {
+      onConfirm={async (date, menu) => {
         await addToMenu(date, recipe.slug);
+        celebrateFilledWeek(menu, withAddedDish(menu, date));
         onAdded();
       }}
     />

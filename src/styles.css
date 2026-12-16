@@ -4936,3 +4936,20 @@ body:not(:has(.tabbar)) .install-card {
     margin-left: auto;
   }
 }
+
+/* Confetti when a week menu is full */
+
+.confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  width: 100vw;
+  height: 100dvh;
+  pointer-events: none;
+}
+
+@media print {
+  .confetti {
+    display: none;
+  }
+}
