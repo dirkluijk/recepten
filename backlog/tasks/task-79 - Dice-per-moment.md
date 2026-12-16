@@ -4,7 +4,7 @@ title: Dice per moment
 status: In Progress
 assignee: []
 created_date: '2026-12-16T20:05:31Z'
-updated_date: '2026-12-16T20:08:09Z'
+updated_date: '2026-12-16T20:09:41Z'
 labels:
   - app
 dependencies: []
@@ -30,4 +30,6 @@ Each chapter gets a moment (maaltijd, toetje, drankje, erbij) so that the dice i
 
 <!-- SECTION:NOTES:BEGIN -->
 Dave's part (2026-12-16): migration 0022 adds chapters.moment TEXT NOT NULL DEFAULT 'maaltijd' with a CHECK on the four moments, and sets Desserts to toetje, Dranken to drankje and Sauzen to erbij by slug (Hoofdgerechten and Soepen keep maaltijd); the live slugs are exactly these five. GET /api/chapters and the Chapter type carry moment. The chapter body takes an optional moment from the four (400 otherwise): a create without it gets maaltijd, an update without it keeps the current one (coalesce), as with the mode. In Mijn > Hoofdstukken each chapter row and the new chapter form have a 'Moment van ...' select next to the mode; a chapter from an older offline copy without moment counts as maaltijd. Tests: chapter list with moments, create default, update, keep on update without moment, refusal of an unknown moment, and the select in Mijn. A full local e2e run had two known flaky tests (tab bar chin, new recipe button), both green on their own (TASK-66).
+
+Review (Nora): ready. Her suggestion is done: momentOf (a chapter without moment counts as maaltijd) moved to src/lib/chapterMoment.ts for the dice card too. Nit noted: the new chapter form only tests the default moment.
 <!-- SECTION:NOTES:END -->

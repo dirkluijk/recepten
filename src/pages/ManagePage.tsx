@@ -35,6 +35,7 @@ import { ThemeSwitch } from "../components/ThemeSwitch.tsx";
 import { TopBar } from "../components/TopBar.tsx";
 import { type Book, useBook, useReloadBook } from "../data/book.tsx";
 import { modeOf, modeTexts } from "../lib/chapterMode.ts";
+import { momentOf } from "../lib/chapterMoment.ts";
 import { useOffline } from "../offline/context.ts";
 import { useHoldUpdate } from "../offline/hold.ts";
 import { OfflineBanner } from "../offline/OfflineStatus.tsx";
@@ -420,12 +421,6 @@ const momentNames: Record<ChapterMoment, string> = {
   drankje: "Drankje",
   erbij: "Erbij",
 };
-
-/** A chapter that has no moment yet, from an older offline copy, counts as a meal. */
-const momentOf = (chapter: { moment?: string }): ChapterMoment =>
-  (chapterMoments as readonly string[]).includes(chapter.moment ?? "")
-    ? (chapter.moment as ChapterMoment)
-    : "maaltijd";
 
 function MomentSelect({
   value,
