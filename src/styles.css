@@ -5179,3 +5179,81 @@ body:not(:has(.tabbar)) .install-card {
   text-align: center;
   color: var(--color-text-subtle);
 }
+
+/* Comments on a recipe, for editors (TASK-81). */
+.comments {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-8);
+}
+
+.comments h2 {
+  margin: 0;
+}
+
+.comment-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.comment-list li {
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.comment-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-text-subtle);
+}
+
+.comment-meta .icon-button {
+  margin-left: auto;
+}
+
+.comment-reaction {
+  font-size: 16px;
+}
+
+.comment-text {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+}
+
+.comment-form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.comment-form textarea {
+  width: 100%;
+}
+
+.comment-form-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 14px;
+}
+
+.comment-form-row .input {
+  width: auto;
+}
+
+.comment-reactions {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}

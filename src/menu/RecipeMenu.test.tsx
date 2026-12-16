@@ -104,11 +104,15 @@ describe("recipe page and the week menu", () => {
     });
     renderApp("/recept/linzencurry", undefined, { editor: "editor" });
 
-    await waitFor(() => expect(calls).toHaveLength(1));
+    await waitFor(() =>
+      expect(calls.filter((call) => call.url.startsWith("/api/menu/"))).toHaveLength(1),
+    );
     await waitFor(() =>
       expect(screen.queryByRole("button", { name: "Zet op het weekmenu" })).toBeNull(),
     );
     expect(screen.queryByRole("region", { name: "Weekmenu" })).toBeNull();
+    // The comments hide themselves too.
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Opmerkingen" })).toBeNull());
   });
 
   it("opens the sheet on next week, with this week one tap away", async () => {

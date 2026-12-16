@@ -5,9 +5,9 @@ import { baselineFor, beheerStatements, snapshotOfBody, versionStatement } from 
 
 /** A problem with the input that the editor can show next to the form. */
 export class InputError extends Error {
-  status: 400 | 404 | 409 | 429 | 502 | 504;
+  status: 400 | 403 | 404 | 409 | 429 | 502 | 504;
 
-  constructor(message: string, status: 400 | 404 | 409 | 429 | 502 | 504 = 400) {
+  constructor(message: string, status: 400 | 403 | 404 | 409 | 429 | 502 | 504 = 400) {
     super(message);
     this.status = status;
   }

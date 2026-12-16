@@ -1394,3 +1394,39 @@ test("the book greeting asks what we drink in Dranken", async ({ page }) => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(/wat eten we vandaag\?$/i);
   }
 });
+
+// TASK-81: editors keep a log of comments on a recipe; visitors never see it.
+test("an editor writes a comment on a recipe that only editors see", async ({
+  page,
+  context,
+  baseURL,
+  browser,
+}) => {
+  sql('DELETE FROM "user";');
+  await addAuthenticator(context, page);
+  await page.goto(createInvite("editor@example.test", baseURL ?? ""));
+  await page.getByRole("button", { name: "Maak passkey" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+
+  await page.goto("/recept/linzencurry");
+  const comments = page.getByRole("region", { name: "Opmerkingen" });
+  await comments.getByRole("button", { name: "😋" }).click();
+  await comments.getByLabel("Opmerking").fill("Lekker met extra limoen.");
+  await comments.getByRole("button", { name: "Voeg toe" }).click();
+  await expect(comments.getByRole("listitem")).toHaveCount(1);
+  await expect(comments.getByRole("listitem")).toContainText("Lekker met extra limoen.");
+  await expect(comments.getByRole("listitem")).toContainText("😋");
+
+  const visitor = await browser.newPage();
+  await visitor.goto(`${baseURL}/recept/linzencurry`);
+  await expect(visitor.getByRole("heading", { level: 1, name: "Linzencurry" })).toBeVisible();
+  await expect(visitor.getByRole("region", { name: "Opmerkingen" })).toHaveCount(0);
+  expect(
+    await (await visitor.request.get(`${baseURL}/api/recipes/linzencurry`)).text(),
+  ).not.toContain("extra limoen");
+  await visitor.close();
+
+  await comments.getByRole("button", { name: "Verwijder opmerking" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Verwijder" }).click();
+  await expect(comments.getByRole("listitem")).toHaveCount(0);
+});

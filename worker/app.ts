@@ -31,6 +31,13 @@ import {
 import { createAuth } from "./auth/auth.ts";
 import { isEditor } from "./auth/editors.ts";
 import {
+  addComment,
+  commentBody,
+  deleteComment,
+  listComments,
+  updateComment,
+} from "./db/comments.ts";
+import {
   createChapter,
   createLabel,
   createRecipe,
@@ -429,6 +436,29 @@ app.post("/edit/recipes/:slug/versions/:id{[0-9]+}/restore", async (c) => {
   const slug = c.req.param("slug");
   await restoreVersion(c.env, slug, Number(c.req.param("id")), c.get("editor").email);
   return c.json({ slug });
+});
+
+// Comments on recipes: a log for editors only; the public recipe API never includes them.
+app.get("/edit/recipes/:slug/comments", async (c) => {
+  c.header("cache-control", "private, no-store");
+  return c.json(await listComments(c.env, c.req.param("slug"), c.get("editor").id));
+});
+
+app.post("/edit/recipes/:slug/comments", async (c) => {
+  const body = await parse(c.req.raw, commentBody);
+  const id = await addComment(c.env.DB, c.req.param("slug"), c.get("editor").id, body);
+  return c.json({ id }, 201);
+});
+
+app.put("/edit/comments/:id{[0-9]+}", async (c) => {
+  const body = await parse(c.req.raw, commentBody);
+  await updateComment(c.env.DB, Number(c.req.param("id")), c.get("editor").id, body);
+  return c.json({ ok: true });
+});
+
+app.delete("/edit/comments/:id{[0-9]+}", async (c) => {
+  await deleteComment(c.env.DB, Number(c.req.param("id")), c.get("editor").id);
+  return c.body(null, 204);
 });
 
 app.get("/edit/ai/usage", async (c) => c.json(await aiUsage(c.env.DB)));
