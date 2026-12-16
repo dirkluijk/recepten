@@ -995,6 +995,10 @@ test("the initial opens a small menu with Weergave on top", async ({ page, conte
       for (const name of ["Account", "Meldingen", "Beheer"]) {
         await expect(menu.getByRole("link", { name })).toBeVisible();
       }
+      await expect(menu.getByRole("link", { name: /^Wat is er nieuw/ })).toHaveAttribute(
+        "href",
+        "/wat-is-er-nieuw",
+      );
       // Fully on screen and nothing cut off.
       const box = await menu.boundingBox();
       expect((box?.x ?? -1) >= 0 && (box?.x ?? 0) + (box?.width ?? 0) <= width).toBe(true);

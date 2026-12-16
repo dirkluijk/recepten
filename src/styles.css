@@ -4904,6 +4904,10 @@ body:not(:has(.tabbar)) .install-card {
   background: var(--color-surface-sunken);
 }
 
+.user-menu-links .news-dot {
+  margin-left: 8px;
+}
+
 .user-menu-links .user-menu-out {
   color: var(--color-accent);
 }

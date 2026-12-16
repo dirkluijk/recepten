@@ -32,7 +32,7 @@ describe("personal place", () => {
 });
 
 describe("menu behind the initial", () => {
-  it("opens with Weergave on top and the way to Account, Meldingen, Beheer and Log uit", async () => {
+  it("opens with Weergave on top and the way to Account, Meldingen, Beheer, Wat is er nieuw and Log uit", async () => {
     renderApp("/", undefined, { editor: "editor", firstName: "Mira" });
     const button = screen.getByRole("button", { name: "Mijn menu" });
     expect(button.getAttribute("aria-expanded")).toBe("false");
@@ -45,6 +45,14 @@ describe("menu behind the initial", () => {
       expect(within(menu).getByRole("link", { name })).toBeDefined();
     }
     expect(within(menu).getByRole("button", { name: "Log uit" })).toBeDefined();
+    // Wat is er nieuw goes to the same page as on Mijn, after Beheer and before Log uit.
+    const news = within(menu).getByRole("link", { name: /^Wat is er nieuw/ });
+    expect(news.getAttribute("href")).toBe("/wat-is-er-nieuw");
+    expect(
+      within(menu)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Account", "Meldingen", "Beheer", news.textContent, "Log uit"]);
     // The first control has the focus; Escape closes and the focus goes back to the initial.
     expect(menu.contains(document.activeElement)).toBe(true);
     await userEvent.keyboard("{Escape}");

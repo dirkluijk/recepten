@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-16",
     items: [
       {
+        time: "22:42",
+        text: "Op de computer vind je Wat is er nieuw nu ook in het menu achter je initiaal.",
+      },
+      {
         time: "22:30",
         text: "Onder een recept staat nu Opmerkingen, alleen voor jullie twee: wanneer je het at, een snelle reactie en wat je de volgende keer anders doet.",
       },

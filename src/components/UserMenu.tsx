@@ -6,6 +6,7 @@ import { readTheme, saveTheme, type ThemeChoice } from "../lib/theme.ts";
 import { forgetMenu } from "../menu/api.ts";
 import { useOffline } from "../offline/context.ts";
 import { forgetReminder } from "../push/device.ts";
+import { NewsDot } from "../whatsnew/WhatsNew.tsx";
 import { Initial, UserButton } from "./AccountLink.tsx";
 
 const themes: { value: ThemeChoice; name: string }[] = [
@@ -15,9 +16,9 @@ const themes: { value: ThemeChoice; name: string }[] = [
 ];
 
 /**
- * The initial in the navigation bar opens a small menu: who you are, Weergave on top, and the way
- * to Account, Meldingen and Beheer, and to log out. Escape or a click elsewhere closes it, and the
- * focus goes back to the initial.
+ * The initial in the navigation bar opens a small menu: who you are, Weergave on top, the way to
+ * Account, Meldingen, Beheer and Wat is er nieuw, and Log uit. Escape or a click elsewhere closes
+ * it, and the focus goes back to the initial.
  */
 export function UserMenu() {
   const { status, firstName } = useEditor();
@@ -120,6 +121,12 @@ export function UserMenu() {
             <li>
               <Link to="/beheer" onClick={() => close(false)}>
                 Beheer
+              </Link>
+            </li>
+            <li>
+              <Link to="/wat-is-er-nieuw" onClick={() => close(false)}>
+                Wat is er nieuw
+                <NewsDot />
               </Link>
             </li>
             <li>
