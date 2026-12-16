@@ -100,14 +100,17 @@ function ChapterOrder({
     if (recipe) setSaid(`${recipe.title} staat nu op plek ${to + 1} van ${next.length}.`);
   };
 
-  /** The row under the pointer, by the middle of each row. */
-  const rowAt = (y: number) => {
-    const rows = [...(list.current?.children ?? [])];
-    const index = rows.findIndex((row) => {
+  /**
+   * Where the dragged row goes: its place among the other rows, by their middles. Leaving the
+   * dragged row itself out keeps a drag down from landing one place too low.
+   */
+  const placeAt = (y: number, dragged: number) => {
+    const others = [...(list.current?.children ?? [])].filter((_, index) => index !== dragged);
+    const index = others.findIndex((row) => {
       const rect = row.getBoundingClientRect();
       return y < rect.top + rect.height / 2;
     });
-    return index === -1 ? rows.length - 1 : index;
+    return index === -1 ? others.length : index;
   };
 
   const drag = {
@@ -117,7 +120,7 @@ function ChapterOrder({
     },
     move: (event: PointerEvent<HTMLButtonElement>) => {
       if (dragging === null) return;
-      const target = rowAt(event.clientY);
+      const target = placeAt(event.clientY, dragging);
       if (target !== dragging) {
         move(dragging, target);
         setDragging(target);
@@ -135,6 +138,8 @@ function ChapterOrder({
               type="button"
               className="icon-button order-handle"
               aria-label={`Sleep ${recipe.title}`}
+              // Pointer only: the buttons next to it move the recipe from the keyboard.
+              tabIndex={-1}
               onPointerDown={drag.down(index)}
               onPointerMove={drag.move}
               onPointerUp={drag.up}

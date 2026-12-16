@@ -80,6 +80,27 @@ describe("Volgorde in Mijn", () => {
     expect(titles()).toEqual(["Tomatenpasta met basilicum", "Linzencurry", "Kip uit de oven"]);
   });
 
+  it("keeps a recipe in place while it is dragged within its own row", () => {
+    serve();
+    renderApp("/beheer/volgorde?hoofdstuk=hoofdgerechten", undefined, { editor: "editor" });
+    const items = within(
+      screen.getByRole("list", { name: "Recepten in Hoofdgerechten" }),
+    ).getAllByRole("listitem");
+    items.forEach((item, index) => {
+      item.getBoundingClientRect = () =>
+        DOMRect.fromRect({ x: 0, y: index * 50, width: 300, height: 50 });
+    });
+    const handle = screen.getByRole("button", { name: "Sleep Kip uit de oven" });
+
+    // Down into the bottom half of its own row, then just past the middle of the next one.
+    fireEvent.pointerDown(handle, { pointerId: 1, clientY: 60 });
+    fireEvent.pointerMove(handle, { pointerId: 1, clientY: 90 });
+    expect(titles()).toEqual(["Tomatenpasta met basilicum", "Kip uit de oven", "Linzencurry"]);
+    fireEvent.pointerMove(handle, { pointerId: 1, clientY: 130 });
+    fireEvent.pointerUp(handle, { pointerId: 1, clientY: 130 });
+    expect(titles()).toEqual(["Tomatenpasta met basilicum", "Linzencurry", "Kip uit de oven"]);
+  });
+
   it("shows another chapter and leaves it unsaved until asked", async () => {
     const calls = serve();
     renderApp("/beheer/volgorde?hoofdstuk=dranken", undefined, { editor: "editor" });
