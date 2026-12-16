@@ -268,7 +268,7 @@ function FreezerRow({
   onPlan: () => void;
 }) {
   return (
-    <li className="list-row" data-planned={item.planned ? true : undefined}>
+    <li className="list-row freezer-row" data-planned={item.planned ? true : undefined}>
       <button
         type="button"
         className="list-row-main"

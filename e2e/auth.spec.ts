@@ -1048,3 +1048,66 @@ test("today keeps its outline on every side on the board", async ({ page, contex
     }
   }
 });
+
+// TASK-74: on a narrow phone a planned freezer row with a stepper keeps room for its name.
+test("freezer rows keep their names readable on a narrow phone", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  sql(
+    "DELETE FROM \"user\"; DELETE FROM menu_days; DELETE FROM freezer_items; INSERT INTO freezer_items (name, count, unit) VALUES ('Erwtensoep', 2, 'zakken'), ('Bladerdeeg', 3, 'plakjes'), ('Vega gehakt', 1, 'zak');",
+  );
+  await addAuthenticator(context, page);
+  await page.goto(createInvite("editor@example.test", baseURL ?? ""));
+  await page.getByRole("button", { name: "Maak passkey" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+
+  // Plan one of each so every row gets a chip or a "gepland" line next to its stepper.
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const name of ["Erwtensoep", "Bladerdeeg", "Vega gehakt"]) {
+    await page.goto("/weekmenu/vriezer");
+    await page.getByRole("button", { name: `Plan ${name}` }).click();
+    const sheet = page.getByRole("dialog");
+    await sheet.locator(".add-menu-day:not([disabled])").first().click();
+    await sheet.getByRole("button", { name: /^Zet op / }).click();
+    await expect(page).toHaveURL(/\/weekmenu\?week=/);
+  }
+
+  for (const width of [360, 390]) {
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.emulateMedia({ colorScheme });
+      await page.goto("/weekmenu/vriezer");
+      for (const name of ["Erwtensoep", "Bladerdeeg", "Vega gehakt"]) {
+        const label = page
+          .getByRole("button", { name: `Pas ${name} aan` })
+          .locator(".list-text > span")
+          .first();
+        await expect(label).toHaveText(name);
+        const fits = await label.evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          const line = Number.parseFloat(
+            el.ownerDocument.defaultView?.getComputedStyle(el).lineHeight ?? "24",
+          );
+          return {
+            whole: el.scrollWidth <= el.clientWidth + 1,
+            oneLine: box.height <= (Number.isNaN(line) ? 24 : line) + 2,
+            width: box.width,
+          };
+        });
+        expect(fits, `${name} at ${width} ${colorScheme}`).toEqual({
+          whole: true,
+          oneLine: true,
+          width: fits.width,
+        });
+        expect(fits.width, `${name} at ${width}`).toBeGreaterThan(60);
+      }
+      // The stepper and Plan stay inside the screen.
+      const right = await page
+        .locator(".freezer-count, .list-plan")
+        .evaluateAll((els) => Math.max(...els.map((el) => el.getBoundingClientRect().right)));
+      expect(right).toBeLessThanOrEqual(width);
+    }
+  }
+});

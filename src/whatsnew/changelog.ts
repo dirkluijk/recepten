@@ -12,6 +12,15 @@ export interface ChangelogDay {
 
 export const changelog: ChangelogDay[] = [
   {
+    date: "2026-12-16",
+    items: [
+      {
+        time: "08:59",
+        text: "In de vriezer op een smalle telefoon blijft de naam nu goed leesbaar: de hoeveelheid en Plan staan er dan op een eigen regel onder.",
+      },
+    ],
+  },
+  {
     date: "2026-12-15",
     items: [
       {
