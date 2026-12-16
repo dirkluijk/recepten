@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-16",
     items: [
       {
+        time: "20:22",
+        text: "Je kunt de recepten in een hoofdstuk zelf op volgorde zetten: Mijn, Receptenboek, Volgorde. Sleep een recept of gebruik de pijltjes. Het overzicht, het boek en de PDF volgen jouw volgorde.",
+      },
+      {
         time: "20:09",
         text: "Vul je de laatste lege dag van deze of volgende week, dan krijg je een klein feestje met confetti. Eén keer per week, en niet als je telefoon minder beweging wil.",
       },
