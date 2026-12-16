@@ -13,11 +13,9 @@ import { NotFound } from "./NotFound.tsx";
 
 const twoDigits = (value: number) => String(value).padStart(2, "0");
 
-function byNumber(a: Recipe, b: Recipe) {
-  return (
-    (a.number ?? Number.MAX_SAFE_INTEGER) - (b.number ?? Number.MAX_SAFE_INTEGER) ||
-    a.title.localeCompare(b.title, "nl")
-  );
+/** The order editors set within a chapter (TASK-77). */
+function byPosition(a: Recipe, b: Recipe) {
+  return a.position - b.position || a.title.localeCompare(b.title, "nl");
 }
 
 /**
@@ -54,7 +52,7 @@ export function BookPage() {
     .sort((a, b) => a.position - b.position)
     .map((chapter) => ({
       chapter,
-      recipes: state.recipes.filter((recipe) => recipe.chapter === chapter.slug).sort(byNumber),
+      recipes: state.recipes.filter((recipe) => recipe.chapter === chapter.slug).sort(byPosition),
     }))
     .filter(({ recipes }) => recipes.length > 0);
 

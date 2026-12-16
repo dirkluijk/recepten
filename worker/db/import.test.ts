@@ -92,11 +92,13 @@ describe("importStatements", () => {
       id: _id,
       updatedAt: _updatedAt,
       photoSource: _photoSource,
+      position: _position,
       ...stored
     } = (await getRecipe(env.DB, recipe.slug)) ?? {
       id: 0,
       updatedAt: "",
       photoSource: null,
+      position: 0,
     };
     expect(stored).toEqual({ ...recipe, stepLinks: [] });
   });

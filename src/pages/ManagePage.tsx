@@ -7,6 +7,7 @@ import {
   FileDown,
   ImagePlus,
   Link2,
+  ListOrdered,
   Plus,
   Scale,
   Tags,
@@ -34,6 +35,7 @@ import { OfflineBanner } from "../offline/OfflineStatus.tsx";
 import { VersionLine } from "../offline/VersionLine.tsx";
 import { WhatsNewRow } from "../whatsnew/WhatsNew.tsx";
 import { ManageLinks, recipesWithLoose } from "./ManageLinks.tsx";
+import { ManageOrder } from "./ManageOrder.tsx";
 import { ManagePhotos } from "./ManagePhotos.tsx";
 import { ManageReminders } from "./ManageReminders.tsx";
 import { ManageThemes } from "./ManageThemes.tsx";
@@ -189,6 +191,12 @@ export function ManagePage() {
                 sub={count(book.chapters.length, "hoofdstuk", "hoofdstukken")}
               />
               <MenuRow
+                to="/beheer/volgorde"
+                icon={ListOrdered}
+                title="Volgorde"
+                sub="Zet de recepten per hoofdstuk op hun plek"
+              />
+              <MenuRow
                 to="/beheer/labels"
                 icon={Tags}
                 title="Labels"
@@ -255,6 +263,18 @@ const sections: Record<string, { title: string; render: (context: ManageContext)
     title: "Hoofdstukken",
     render: ({ book, online, run }) => (
       <Chapters chapters={book.chapters} online={online} run={run} />
+    ),
+  },
+  volgorde: {
+    title: "Volgorde",
+    render: ({ book, online, run }) => (
+      <ManageOrder
+        chapters={book.chapters}
+        recipes={book.recipes}
+        online={online}
+        send={send}
+        run={run}
+      />
     ),
   },
   labels: {

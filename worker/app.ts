@@ -3,6 +3,7 @@ import { createMiddleware } from "hono/factory";
 import { z } from "zod";
 import {
   chapterBody,
+  chapterOrderBody,
   dayThemeBody,
   freezerItemBody,
   freezerItemsBody,
@@ -37,6 +38,7 @@ import {
   deleteLabel,
   deleteRecipe,
   InputError,
+  orderChapter,
   updateChapter,
   updateLabel,
   updateRecipe,
@@ -356,6 +358,12 @@ app.post("/edit/chapters", async (c) => {
 app.put("/edit/chapters/:slug", async (c) => {
   await updateChapter(c.env.DB, c.req.param("slug"), await parse(c.req.raw, chapterBody));
   return c.json({ slug: c.req.param("slug") });
+});
+
+app.put("/edit/chapters/:slug/order", async (c) => {
+  const { recipes } = await parse(c.req.raw, chapterOrderBody);
+  await orderChapter(c.env.DB, c.req.param("slug"), recipes);
+  return c.body(null, 204);
 });
 
 app.delete("/edit/chapters/:slug", async (c) => {

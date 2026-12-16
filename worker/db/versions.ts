@@ -14,6 +14,7 @@ export function toSnapshot({
   id: _,
   updatedAt: __,
   photoSource: ___,
+  position: ____,
   ...recipe
 }: Recipe): RecipeInput {
   return recipe;

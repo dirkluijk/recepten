@@ -4953,3 +4953,59 @@ body:not(:has(.tabbar)) .install-card {
     display: none;
   }
 }
+
+/* Volgorde in Mijn: the recipes of one chapter, dragged by a handle or moved with buttons. */
+.manage-order {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.order-chapters {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.order-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.order-list li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 52px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-bg);
+}
+
+.order-list li[data-dragging] {
+  background: var(--color-surface-tint);
+  border-radius: var(--radius-sm);
+}
+
+.order-handle {
+  cursor: grab;
+  touch-action: none;
+  color: var(--color-text-subtle);
+}
+
+.order-list li[data-dragging] .order-handle {
+  cursor: grabbing;
+}
+
+.order-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.order-actions {
+  display: flex;
+  gap: var(--space-2);
+}

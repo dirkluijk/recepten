@@ -25,6 +25,7 @@ interface RecipeRow {
   title: string;
   chapter: string;
   number: number | null;
+  position: number;
   country_code: string | null;
   servings_min: number | null;
   servings_max: number | null;
@@ -109,14 +110,14 @@ export async function listLabels(db: D1Database): Promise<Label[]> {
   }));
 }
 
-const recipeColumns = `r.id, r.slug, r.title, c.slug AS chapter, r.number, r.country_code,
+const recipeColumns = `r.id, r.slug, r.title, c.slug AS chapter, r.number, r.position, r.country_code,
   r.servings_min, r.servings_max, r.note, r.photo_key, r.photo_source, r.updated_at`;
 
 export async function listRecipes(db: D1Database): Promise<Recipe[]> {
   const [recipes, labels, groups, ingredients, steps, links] = await db.batch<unknown>([
     db.prepare(
       `SELECT ${recipeColumns} FROM recipes r JOIN chapters c ON c.id = r.chapter_id
-       ORDER BY c.position, r.number, r.title`,
+       ORDER BY c.position, r.position, r.title`,
     ),
     db.prepare(
       `SELECT rl.recipe_id, l.slug, rl.possible FROM recipe_labels rl
@@ -240,6 +241,7 @@ function assemble(
     title: row.title,
     chapter: row.chapter,
     number: row.number,
+    position: row.position,
     countryCode: row.country_code,
     servings: row.servings_min === null ? null : { min: row.servings_min, max: row.servings_max },
     labels: (labelsByRecipe.get(row.id) ?? []).map((label) => ({
@@ -284,14 +286,18 @@ export async function insertRecipe(
   const statements: D1PreparedStatement[] = [
     db
       .prepare(
-        `INSERT INTO recipes (slug, title, chapter_id, number, country_code, servings_min, servings_max, note, photo_key)
-         VALUES (?, ?, (SELECT id FROM chapters WHERE slug = ?), ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO recipes (slug, title, chapter_id, number, position, country_code, servings_min, servings_max, note, photo_key)
+         VALUES (?, ?, (SELECT id FROM chapters WHERE slug = ?), ?,
+           (SELECT coalesce(max(r.position), 0) + 1 FROM recipes r
+            JOIN chapters c ON c.id = r.chapter_id WHERE c.slug = ?),
+           ?, ?, ?, ?, ?)`,
       )
       .bind(
         input.slug,
         input.title,
         input.chapter,
         input.number,
+        input.chapter,
         input.countryCode,
         input.servings?.min ?? null,
         input.servings?.max ?? null,

@@ -1171,3 +1171,45 @@ test("filling the last open day of next week plays confetti once", async ({
   await page.waitForTimeout(1_000);
   await expect(confetti).toHaveCount(0);
 });
+
+// TASK-77: an editor puts the recipes of a chapter in their own order.
+test("an editor reorders a chapter by dragging and with the buttons", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  sql('DELETE FROM "user";');
+  await addAuthenticator(context, page);
+  await page.goto(createInvite("editor@example.test", baseURL ?? ""));
+  await page.getByRole("button", { name: "Maak passkey" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+
+  await page.goto("/beheer/volgorde?hoofdstuk=dranken");
+  const list = page.getByRole("list", { name: "Recepten in Dranken" });
+  await expect(list.locator(".order-title")).toHaveText(["Gemberlimonade", "Winterpunch"]);
+
+  // Drag Winterpunch by its handle above Gemberlimonade.
+  const handle = page.getByRole("button", { name: "Sleep Winterpunch" });
+  const target = await list.locator("li").first().boundingBox();
+  await handle.hover();
+  await page.mouse.down();
+  await page.mouse.move((target?.x ?? 0) + 20, (target?.y ?? 0) + 5, { steps: 8 });
+  await page.mouse.up();
+  await expect(list.locator(".order-title")).toHaveText(["Winterpunch", "Gemberlimonade"]);
+  await page.getByRole("button", { name: "Bewaar volgorde" }).click();
+  await expect(page.getByText("Volgorde bewaard.")).toBeVisible();
+
+  await page.goto("/");
+  await expect(page.getByRole("list", { name: "Dranken" }).locator(".card-title")).toHaveText([
+    "Winterpunch",
+    "Gemberlimonade",
+  ]);
+
+  // Back to the book's order with the keyboard, so other tests see the fixtures as they were.
+  await page.goto("/beheer/volgorde?hoofdstuk=dranken");
+  await page.getByRole("button", { name: "Gemberlimonade omhoog" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(list.locator(".order-title")).toHaveText(["Gemberlimonade", "Winterpunch"]);
+  await page.getByRole("button", { name: "Bewaar volgorde" }).click();
+  await expect(page.getByText("Volgorde bewaard.")).toBeVisible();
+});

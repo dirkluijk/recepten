@@ -277,3 +277,8 @@ export type PushDeviceBody = z.infer<typeof pushDeviceBody>;
 export const pushEndpointBody = z.strictObject({ endpoint: pushEndpoint });
 
 export { slug as slugSchema };
+
+/** The order of one chapter's recipes, by id, first to last. */
+export const chapterOrderBody = z.strictObject({
+  recipes: z.array(z.number().int().positive()).max(500),
+});

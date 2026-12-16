@@ -184,8 +184,9 @@ describe("recipe versions", () => {
       id: number;
       updatedAt: string;
       photoSource: string | null;
+      position: number;
     };
-    const { id: _, updatedAt: __, photoSource: ___, ...expected } = recipe;
+    const { id: _, updatedAt: __, photoSource: ___, position: ____, ...expected } = recipe;
     const list = await versions("linzencurry");
     expect(list.at(-1)?.recipe).toEqual(expected);
   });

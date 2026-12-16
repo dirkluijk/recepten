@@ -74,6 +74,7 @@ async function checkReferences(db: D1Database, body: RecipeBody) {
 }
 
 const nextNumber = "(SELECT coalesce(max(number), 0) + 1 FROM recipes WHERE chapter_id = ?)";
+const nextPosition = "(SELECT coalesce(max(position), 0) + 1 FROM recipes WHERE chapter_id = ?)";
 
 export async function createRecipe(
   db: D1Database,
@@ -120,6 +121,7 @@ export async function updateRecipe(
     db
       .prepare(
         `UPDATE recipes SET title = ?, chapter_id = ?, number = ${moved ? nextNumber : "number"},
+           position = ${moved ? nextPosition : "position"},
            country_code = ?, servings_min = ?, servings_max = ?, note = ?,
            updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
          WHERE id = ?`,
@@ -127,7 +129,7 @@ export async function updateRecipe(
       .bind(
         body.title,
         chapterId,
-        ...(moved ? [chapterId] : []),
+        ...(moved ? [chapterId, chapterId] : []),
         body.countryCode,
         body.servings?.min ?? null,
         body.servings?.max ?? null,
@@ -253,4 +255,38 @@ export async function deleteLabel(db: D1Database, slug: string, editor: string) 
     db.prepare("DELETE FROM labels WHERE slug = ?").bind(slug),
     ...versions.after,
   ]);
+}
+
+/**
+ * Sets the order of one chapter's recipes: the ids must be exactly the chapter's recipes, each
+ * once. All positions change in one batch.
+ */
+export async function orderChapter(db: D1Database, slug: string, ids: number[]) {
+  const chapter = await db
+    .prepare("SELECT id FROM chapters WHERE slug = ?")
+    .bind(slug)
+    .first<{ id: number }>();
+  if (!chapter) throw new InputError("Dit hoofdstuk bestaat niet (meer).", 404);
+  const { results } = await db
+    .prepare("SELECT id FROM recipes WHERE chapter_id = ?")
+    .bind(chapter.id)
+    .all<{ id: number }>();
+  const current = new Set(results.map((row) => row.id));
+  if (
+    ids.length !== current.size ||
+    new Set(ids).size !== ids.length ||
+    ids.some((id) => !current.has(id))
+  ) {
+    throw new InputError(
+      "De volgorde past niet meer bij de recepten in dit hoofdstuk. Herlaad de pagina.",
+    );
+  }
+  if (ids.length === 0) return;
+  await db.batch(
+    ids.map((id, index) =>
+      db
+        .prepare("UPDATE recipes SET position = ? WHERE id = ? AND chapter_id = ?")
+        .bind(index + 1, id, chapter.id),
+    ),
+  );
 }

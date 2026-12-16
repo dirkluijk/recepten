@@ -67,6 +67,8 @@ export interface Recipe {
   title: string;
   chapter: string;
   number: number | null;
+  /** Order within the chapter, from 1; editors set it. */
+  position: number;
   countryCode: string | null;
   servings: Servings | null;
   labels: RecipeLabel[];
@@ -92,7 +94,10 @@ export interface StepLink {
 }
 
 /** A recipe as it is stored and imported; older snapshots and import files have no links. */
-export type RecipeInput = Omit<Recipe, "id" | "updatedAt" | "photoSource" | "stepLinks"> & {
+export type RecipeInput = Omit<
+  Recipe,
+  "id" | "updatedAt" | "photoSource" | "stepLinks" | "position"
+> & {
   stepLinks?: StepLink[];
 };
 
