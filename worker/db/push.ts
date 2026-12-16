@@ -19,6 +19,7 @@ export interface DeviceSettings {
   planOn: boolean;
   planWeekday: number;
   planHour: number;
+  commentsOn: boolean;
 }
 
 interface SettingsRow {
@@ -28,9 +29,10 @@ interface SettingsRow {
   plan_on: number;
   plan_weekday: number;
   plan_hour: number;
+  comments_on: number;
 }
 
-const settingsColumns = "mode, hour, freezer_on, plan_on, plan_weekday, plan_hour";
+const settingsColumns = "mode, hour, freezer_on, plan_on, plan_weekday, plan_hour, comments_on";
 
 function toSettings(row: SettingsRow): DeviceSettings {
   return {
@@ -40,6 +42,7 @@ function toSettings(row: SettingsRow): DeviceSettings {
     planOn: row.plan_on === 1,
     planWeekday: row.plan_weekday,
     planHour: row.plan_hour,
+    commentsOn: row.comments_on === 1,
   };
 }
 
@@ -56,13 +59,16 @@ export async function saveDevice(
     db
       .prepare(
         `INSERT INTO push_subscriptions
-           (user_id, endpoint, p256dh, auth, mode, hour, freezer_on, plan_on, plan_weekday, plan_hour)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, COALESCE(?7, 1), COALESCE(?8, 1), COALESCE(?9, 3), COALESCE(?10, 9))
+           (user_id, endpoint, p256dh, auth, mode, hour, freezer_on, plan_on, plan_weekday, plan_hour,
+            comments_on)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, COALESCE(?7, 1), COALESCE(?8, 1), COALESCE(?9, 3), COALESCE(?10, 9),
+           COALESCE(?11, 1))
          ON CONFLICT (endpoint) DO UPDATE SET user_id = excluded.user_id,
            p256dh = excluded.p256dh, auth = excluded.auth,
            mode = excluded.mode, hour = excluded.hour,
            freezer_on = COALESCE(?7, freezer_on), plan_on = COALESCE(?8, plan_on),
-           plan_weekday = COALESCE(?9, plan_weekday), plan_hour = COALESCE(?10, plan_hour)
+           plan_weekday = COALESCE(?9, plan_weekday), plan_hour = COALESCE(?10, plan_hour),
+           comments_on = COALESCE(?11, comments_on)
          RETURNING ${settingsColumns}`,
       )
       .bind(
@@ -76,6 +82,7 @@ export async function saveDevice(
         flag(body.planOn),
         body.planWeekday ?? null,
         body.planHour ?? null,
+        flag(body.commentsOn),
       ),
     db
       .prepare(

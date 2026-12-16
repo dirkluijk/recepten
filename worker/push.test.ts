@@ -144,11 +144,18 @@ describe("push devices", () => {
       planOn: true,
       planWeekday: 3,
       planHour: 9,
+      commentsOn: true,
     });
   });
 
   it("stores the freezer and plan settings and keeps them when an older app saves", async () => {
-    const settings = { freezerOn: false, planOn: true, planWeekday: 7, planHour: 19 };
+    const settings = {
+      freezerOn: false,
+      planOn: true,
+      planWeekday: 7,
+      planHour: 19,
+      commentsOn: false,
+    };
     const saved = await call("editor", "PUT", "/api/push/devices", device(settings));
     expect(await saved.json()).toEqual({ mode: "evening", hour: 20, ...settings });
 

@@ -30,6 +30,7 @@ import {
 } from "./ai.ts";
 import { createAuth } from "./auth/auth.ts";
 import { isEditor } from "./auth/editors.ts";
+import { notifyNewComment } from "./comment-push.ts";
 import {
   addComment,
   commentBody,
@@ -446,7 +447,10 @@ app.get("/edit/recipes/:slug/comments", async (c) => {
 
 app.post("/edit/recipes/:slug/comments", async (c) => {
   const body = await parse(c.req.raw, commentBody);
-  const id = await addComment(c.env.DB, c.req.param("slug"), c.get("editor").id, body);
+  const editor = c.get("editor");
+  const id = await addComment(c.env.DB, c.req.param("slug"), editor.id, body);
+  // The other editors hear of it after the response; a push problem never touches the comment.
+  c.executionCtx.waitUntil(notifyNewComment(c.env, c.req.param("slug"), editor.id, body));
   return c.json({ id }, 201);
 });
 

@@ -276,6 +276,7 @@ export const pushDeviceBody = z.strictObject({
   planOn: z.boolean().optional(),
   planWeekday: z.number().int().min(1).max(7).optional(),
   planHour: z.number().int().min(0).max(23).optional(),
+  commentsOn: z.boolean().optional(),
 });
 export type PushDeviceBody = z.infer<typeof pushDeviceBody>;
 

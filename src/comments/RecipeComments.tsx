@@ -83,7 +83,7 @@ function CommentLog({ slug }: { slug: string }) {
   if (denied) return null;
 
   return (
-    <section className="comments" aria-labelledby={titleId}>
+    <section id="opmerkingen" className="comments" aria-labelledby={titleId}>
       <h2 id={titleId}>Opmerkingen</h2>
       {comments && comments.length > 0 && (
         <ul className="comment-list">
