@@ -67,13 +67,16 @@ function CommentLog({ slug }: { slug: string }) {
     void load();
   }, [load]);
 
-  const act = async (action: () => Promise<unknown>) => {
+  /** Runs an action and reloads the log; false when it failed, so a form keeps what was typed. */
+  const act = async (action: () => Promise<unknown>): Promise<boolean> => {
     setError(null);
     try {
       await action();
       await load();
+      return true;
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : String(problem));
+      return false;
     }
   };
 
@@ -140,7 +143,7 @@ function CommentForm({
   onAdd,
 }: {
   online: boolean;
-  onAdd: (body: { eatenOn: string; reaction: Reaction | null; text: string }) => Promise<void>;
+  onAdd: (body: { eatenOn: string; reaction: Reaction | null; text: string }) => Promise<boolean>;
 }) {
   const [eatenOn, setEatenOn] = useState(today);
   const [reaction, setReaction] = useState<Reaction | null>(null);
@@ -156,8 +159,9 @@ function CommentForm({
         event.preventDefault();
         if (!text.trim()) return;
         setBusy(true);
-        await onAdd({ eatenOn, reaction, text: text.trim() });
+        const saved = await onAdd({ eatenOn, reaction, text: text.trim() });
         setBusy(false);
+        if (!saved) return;
         setText("");
         setReaction(null);
       }}

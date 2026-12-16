@@ -92,6 +92,27 @@ describe("comments on a recipe", () => {
     });
   });
 
+  it("keep what was typed when saving fails", async () => {
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
+      if (init.method === "POST") {
+        return Response.json({ error: "Schrijf iets op." }, { status: 400 });
+      }
+      return url.includes("/comments") ? Response.json([]) : Response.json({});
+    });
+    renderApp("/recept/linzencurry", undefined, { editor: "editor" });
+
+    const section = await screen.findByRole("region", { name: "Opmerkingen" });
+    await userEvent.click(within(section).getByRole("button", { name: "👍" }));
+    await userEvent.type(within(section).getByLabelText("Opmerking"), "Niet kwijtraken.");
+    await userEvent.click(within(section).getByRole("button", { name: "Voeg toe" }));
+
+    expect((await within(section).findByRole("alert")).textContent).toBe("Schrijf iets op.");
+    expect(within(section).getByLabelText("Opmerking")).toHaveProperty("value", "Niet kwijtraken.");
+    expect(within(section).getByRole("button", { name: "👍" }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+  });
+
   it("are not shown or asked for anonymous visitors", () => {
     const calls = serve();
     renderApp("/recept/linzencurry");
