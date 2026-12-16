@@ -88,9 +88,9 @@ export async function importStatements(
 
 /**
  * The history survives an import: versions and comments of a replaced recipe were kept with
- * recipe_id null and their slug, so they are linked to the new row again. A recipe that has a history then gets the
- * imported state as a 'baseline' version, so the next edit does not seem to make the import's changes.
- * Running the same import twice adds that baseline once.
+ * recipe_id null and their slug, so they are linked to the new row again. A recipe that has a
+ * history then gets the imported state as a 'baseline' version, so the next edit does not seem to
+ * make the import's changes. Running the same import twice adds that baseline once.
  */
 function historyStatements(recipes: RecipeInput[]): string[] {
   if (recipes.length === 0) return [];
