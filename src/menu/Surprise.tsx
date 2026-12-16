@@ -1,11 +1,13 @@
 import { ExternalLink, Lightbulb, Smile } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
+import type { ChapterMoment } from "../../shared/schema.ts";
 import type { MenuIdea } from "../../shared/types.ts";
 import { addWeeks, isoWeekOf } from "../../shared/week.ts";
 import { iconProps } from "../components/icons.ts";
 import { Photo } from "../components/Photo.tsx";
 import { useBook } from "../data/book.tsx";
+import { momentOf } from "../lib/chapterMoment.ts";
 import { countryFlag, countryName } from "../lib/country.ts";
 import { prefersReducedMotion } from "../lib/motion.ts";
 import { useOffline } from "../offline/context.ts";
@@ -14,7 +16,14 @@ import { celebrateFilledWeek, withSavedDay } from "./celebrate.ts";
 import { type DraftDish, dayToDraft, draftToBody } from "./DayEditor.tsx";
 import { domain, eatenAgo, today } from "./format.ts";
 import { PlanSheet } from "./PlanSheet.tsx";
-import { candidatesFor, pickOne, plannedRecipes, type SurpriseItem } from "./surprise.ts";
+import {
+  candidatesFor,
+  pickOne,
+  plannedRecipes,
+  type RollMoment,
+  rollMoments,
+  type SurpriseItem,
+} from "./surprise.ts";
 
 const rollMs = 700;
 
@@ -35,6 +44,14 @@ function Dice({ face, rolling, size = 40 }: { face: number; rolling: boolean; si
   );
 }
 
+const plural: Record<RollMoment, [string, string]> = {
+  maaltijd: ["gerecht", "gerechten"],
+  toetje: ["toetje", "toetjes"],
+  drankje: ["drankje", "drankjes"],
+};
+
+type Result = { item: SurpriseItem | null; total: number; inBook: number; moment: RollMoment };
+
 const title = (item: SurpriseItem) => (item.kind === "recipe" ? item.recipe.title : item.idea.text);
 
 /** "Verras me" at the top of Inspiratie: rolls a recipe, idea or easy dish to put on the menu. */
@@ -43,8 +60,10 @@ export function Surprise({ ideas }: { ideas: MenuIdea[] }) {
   const { online } = useOffline();
   const [face, setFace] = useState(5);
   const [rolling, setRolling] = useState(false);
-  const [result, setResult] = useState<{ item: SurpriseItem | null; total: number } | null>(null);
+  const [moment, setMoment] = useState<RollMoment>("maaltijd");
+  const [result, setResult] = useState<Result | null>(null);
   const recent = useRef<string[]>([]);
+  const rollId = useRef(0);
   const data = useRef<{ lastEaten: Record<string, string>; planned: Set<string> } | null>(null);
 
   const load = async () => {
@@ -64,6 +83,7 @@ export function Surprise({ ideas }: { ideas: MenuIdea[] }) {
 
   const roll = async () => {
     if (rolling) return;
+    const id = ++rollId.current;
     setRolling(true);
     const still = prefersReducedMotion();
     const ticker = still ? null : setInterval(() => setFace(1 + Math.floor(Math.random() * 6)), 90);
@@ -72,13 +92,36 @@ export function Surprise({ ideas }: { ideas: MenuIdea[] }) {
       new Promise((done) => setTimeout(done, still ? 0 : rollMs)),
     ]);
     if (ticker) clearInterval(ticker);
+    setRolling(false);
+    // Closed while rolling: stay closed.
+    if (id !== rollId.current) return;
     const recipes = book.status === "ready" ? book.recipes : [];
-    const items = candidatesFor({ recipes, lastEaten, planned, ideas, now: today() });
+    const moments: Record<string, ChapterMoment> =
+      book.status === "ready"
+        ? Object.fromEntries(book.chapters.map((chapter) => [chapter.slug, momentOf(chapter)]))
+        : {};
+    const items = candidatesFor({
+      recipes,
+      lastEaten,
+      planned,
+      ideas,
+      now: today(),
+      moment,
+      moments,
+    });
+    const inBook = candidatesFor({
+      recipes,
+      lastEaten: {},
+      planned: new Set(),
+      ideas: ideas.map((idea) => ({ ...idea, planned: null })),
+      now: today(),
+      moment,
+      moments,
+    }).length;
     const item = pickOne(items, recent.current);
     if (item) recent.current = [item.key, ...recent.current].slice(0, 3);
     setFace(1 + Math.floor(Math.random() * 6));
-    setRolling(false);
-    setResult({ item, total: items.length });
+    setResult({ item, total: items.length, inBook, moment });
   };
 
   return (
@@ -99,6 +142,21 @@ export function Surprise({ ideas }: { ideas: MenuIdea[] }) {
         >
           Rol
         </button>
+        <fieldset className="segmented surprise-moment">
+          <legend className="visually-hidden">Wat rol je</legend>
+          {rollMoments.map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              className="segment"
+              aria-pressed={moment === value}
+              disabled={rolling}
+              onClick={() => setMoment(value)}
+            >
+              {label}
+            </button>
+          ))}
+        </fieldset>
       </section>
       {result && (
         <SurpriseSheet
@@ -107,7 +165,10 @@ export function Surprise({ ideas }: { ideas: MenuIdea[] }) {
           online={online}
           face={face}
           onAgain={() => void roll()}
-          onClose={() => setResult(null)}
+          onClose={() => {
+            rollId.current++;
+            setResult(null);
+          }}
         />
       )}
     </>
@@ -122,7 +183,7 @@ function SurpriseSheet({
   onAgain,
   onClose,
 }: {
-  result: { item: SurpriseItem | null; total: number };
+  result: Result;
   rolling: boolean;
   online: boolean;
   face: number;
@@ -241,7 +302,9 @@ function SurpriseSheet({
             </span>
           </div>
         ) : (
-          <h2 id="surprise-result">Alles is al gepland of net gegeten</h2>
+          <h2 id="surprise-result" aria-live="polite">
+            {emptyText(result)}
+          </h2>
         )}
         <div className="surprise-actions">
           {item && (
@@ -265,16 +328,32 @@ function SurpriseSheet({
               Open link
             </a>
           )}
-          <button type="button" className="button again" disabled={rolling} onClick={onAgain}>
-            <Dice face={face} rolling={rolling} size={22} />
-            Nog eens
-          </button>
+          {item ? (
+            <button type="button" className="button again" disabled={rolling} onClick={onAgain}>
+              <Dice face={face} rolling={rolling} size={22} />
+              Nog eens
+            </button>
+          ) : (
+            <button type="button" className="button again" onClick={onClose}>
+              Sluiten
+            </button>
+          )}
         </div>
-        <p className="surprise-from">
-          Uit {result.total} {result.total === 1 ? "gerecht" : "gerechten"} · niet gepland en niet
-          gegeten in de laatste 3 weken
-        </p>
+        {item && (
+          <p className="surprise-from">
+            Uit {result.total} {plural[result.moment][result.total === 1 ? 0 : 1]} · niet gepland en
+            niet gegeten in de laatste 3 weken
+          </p>
+        )}
       </div>
     </div>
   );
+}
+
+function emptyText({ moment, inBook }: Result): string {
+  const many = plural[moment][1];
+  if (inBook === 0) return `Nog geen ${many} in het boek`;
+  return moment === "maaltijd"
+    ? "Alles is al gepland of net gegeten"
+    : `Alle ${many} zijn gepland of net gegeten`;
 }

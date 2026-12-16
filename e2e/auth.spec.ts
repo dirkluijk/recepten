@@ -1286,3 +1286,89 @@ test("Verras me rolls something to put on the menu", async ({ page, context, bas
   await expect(page).toHaveURL(/\/weekmenu\?week=/);
   await expect(page.locator(".menu-days").getByText(name, { exact: true }).first()).toBeVisible();
 });
+
+// TASK-79: "Verras me" rolls a meal by default, or a dessert or a drink; sauces never come up.
+test("Verras me rolls per moment and never a sauce", async ({ page, context, baseURL }) => {
+  test.setTimeout(90_000);
+  sql(
+    "DELETE FROM \"user\"; DELETE FROM menu_days; DELETE FROM menu_ideas; INSERT INTO menu_ideas (kind, text) VALUES ('easy', 'Hamburgers');",
+  );
+  await addAuthenticator(context, page);
+  await page.goto(createInvite("editor@example.test", baseURL ?? ""));
+  await page.getByRole("button", { name: "Maak passkey" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+
+  const notMeals = ["Kruidenyoghurtsaus", "Appeltaartje", "Gemberlimonade", "Winterpunch"];
+  for (const [width, colorScheme] of [
+    [390, "light"],
+    [1280, "dark"],
+  ] as const) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    await page.goto("/weekmenu/inspiratie");
+    const card = page.getByRole("region", { name: "Verras me" });
+    const sheet = page.getByRole("dialog");
+    const heading = sheet.getByRole("heading", { level: 2 });
+    await expect(card.getByRole("button", { name: "Maaltijd" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    await card.getByRole("button", { name: "Rol" }).click();
+    await expect(sheet.getByText("Uit 5 gerechten", { exact: false })).toBeVisible();
+    for (let roll = 0; roll < 6; roll++) {
+      expect(notMeals).not.toContain(await heading.textContent());
+      await sheet.getByRole("button", { name: "Nog eens" }).click();
+    }
+    await page.keyboard.press("Escape");
+
+    await card.getByRole("button", { name: "Toetje" }).click();
+    await card.getByRole("button", { name: "Rol" }).click();
+    await expect(heading).toHaveText("Appeltaartje");
+    await expect(sheet.getByText("Uit 1 toetje ·", { exact: false })).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    await card.getByRole("button", { name: "Drankje" }).click();
+    await card.getByRole("button", { name: "Rol" }).click();
+    await expect(heading).toHaveText(/^(Gemberlimonade|Winterpunch)$/);
+    await expect(sheet.getByText("Uit 2 drankjes", { exact: false })).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    // The choice is not remembered: a new visit starts at Maaltijd.
+    await page.reload();
+    await expect(card.getByRole("button", { name: "Maaltijd" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  }
+
+  // Closing the sheet while it rolls again keeps it closed.
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/weekmenu/inspiratie");
+  await page
+    .getByRole("region", { name: "Verras me" })
+    .getByRole("button", { name: "Rol" })
+    .click();
+  await page.getByRole("dialog").getByRole("button", { name: "Nog eens" }).click();
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(1_000);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  // A moment without recipes says so and offers to close.
+  sql("UPDATE chapters SET moment = 'maaltijd' WHERE slug = 'desserts';");
+  try {
+    await page.goto("/weekmenu/inspiratie");
+    const card = page.getByRole("region", { name: "Verras me" });
+    await card.getByRole("button", { name: "Toetje" }).click();
+    await card.getByRole("button", { name: "Rol" }).click();
+    const sheet = page.getByRole("dialog");
+    await expect(
+      sheet.getByRole("heading", { name: "Nog geen toetjes in het boek" }),
+    ).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Zet op het weekmenu" })).toHaveCount(0);
+    await sheet.getByRole("button", { name: "Sluiten" }).click();
+    await expect(sheet).toBeHidden();
+  } finally {
+    sql("UPDATE chapters SET moment = 'toetje' WHERE slug = 'desserts';");
+  }
+});

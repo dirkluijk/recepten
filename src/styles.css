@@ -5014,6 +5014,7 @@ body:not(:has(.tabbar)) .install-card {
 
 .surprise {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
   margin-bottom: var(--space-5);
@@ -5022,6 +5023,31 @@ body:not(:has(.tabbar)) .install-card {
   border-radius: var(--radius-lg);
   background: var(--color-surface);
   box-shadow: var(--shadow-sm);
+}
+
+.surprise-moment {
+  flex-basis: 100%;
+  margin: 0;
+  background: var(--color-surface-sunken);
+}
+
+.surprise-moment .segment {
+  flex: 1;
+}
+
+@media (min-width: 600px) {
+  .surprise-moment {
+    flex-basis: auto;
+  }
+
+  .surprise-moment .segment {
+    flex: none;
+    padding: 0 14px;
+  }
+
+  .surprise > .button {
+    order: 1;
+  }
 }
 
 .surprise-text {
@@ -5137,12 +5163,18 @@ body:not(:has(.tabbar)) .install-card {
 }
 
 .surprise-actions .button.primary,
-.surprise-actions .button.primary + .button.again {
+.surprise-actions .button.primary + .button.again,
+.surprise-actions .button.again:only-child {
   grid-column: 1 / -1;
+}
+
+.surprise-actions:last-child {
+  margin-bottom: var(--space-4);
 }
 
 .surprise-from {
   margin: var(--space-3) 0 var(--space-4);
+  text-wrap: balance;
   font-size: 12.5px;
   text-align: center;
   color: var(--color-text-subtle);

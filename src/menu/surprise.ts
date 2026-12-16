@@ -1,5 +1,14 @@
+import type { ChapterMoment } from "../../shared/schema.ts";
 import type { MenuIdea, MenuWeek } from "../../shared/types.ts";
 import { addDays } from "../../shared/week.ts";
+
+export const rollMoments = [
+  ["maaltijd", "Maaltijd"],
+  ["toetje", "Toetje"],
+  ["drankje", "Drankje"],
+] as const;
+
+export type RollMoment = (typeof rollMoments)[number][0];
 
 /** How long a recipe sits out after it was eaten. */
 export const recentDays = 21;
@@ -28,7 +37,8 @@ export function plannedRecipes(weeks: MenuWeek[]): Set<string> {
 /**
  * Everything the dice can land on: recipes that are not planned this or next week and not eaten in
  * the last three weeks (never eaten ones count double), and ideas and easy dishes that are not
- * planned. Easy dishes have no eaten history, so only planning keeps them out.
+ * planned. Easy dishes have no eaten history, so only planning keeps them out. Only recipes from
+ * chapters of the chosen moment take part; ideas and easy dishes count as a meal.
  */
 export function candidatesFor({
   recipes,
@@ -36,15 +46,20 @@ export function candidatesFor({
   planned,
   ideas,
   now,
+  moment = "maaltijd",
+  moments = {},
 }: {
   recipes: { slug: string; title: string; chapter: string }[];
   lastEaten: Record<string, string>;
   planned: Set<string>;
   ideas: MenuIdea[];
   now: string;
+  moment?: RollMoment;
+  moments?: Record<string, ChapterMoment>;
 }): SurpriseItem[] {
   const cutoff = addDays(now, -recentDays);
   const fromBook: SurpriseItem[] = recipes
+    .filter((recipe) => (moments[recipe.chapter] ?? "maaltijd") === moment)
     .filter((recipe) => !planned.has(recipe.slug))
     .filter((recipe) => !lastEaten[recipe.slug] || (lastEaten[recipe.slug] ?? "") < cutoff)
     .map((recipe) => ({
@@ -55,7 +70,7 @@ export function candidatesFor({
       lastEaten: lastEaten[recipe.slug] ?? null,
     }));
   const fromLists: SurpriseItem[] = ideas
-    .filter((idea) => !idea.planned)
+    .filter((idea) => moment === "maaltijd" && !idea.planned)
     .map((idea) => ({ kind: idea.kind, key: `${idea.kind}:${idea.id}`, weight: 1, idea }));
   return [...fromBook, ...fromLists];
 }

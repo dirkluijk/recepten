@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { MenuIdea, MenuWeek } from "../../shared/types.ts";
+import { momentOf } from "../lib/chapterMoment.ts";
 import { candidatesFor, pickOne, plannedRecipes } from "./surprise.ts";
 
-const recipe = (slug: string) => ({ slug, title: slug, chapter: "hoofdgerechten" });
+const recipe = (slug: string, chapter = "hoofdgerechten") => ({ slug, title: slug, chapter });
 const idea = (id: number, kind: MenuIdea["kind"], planned: string | null = null): MenuIdea => ({
   id,
   kind,
@@ -93,5 +94,73 @@ describe("Verras me: picking", () => {
     expect(pickOne(list, ["a", "b"], () => 0)?.key).toBe("c");
     expect(pickOne(list, ["a", "b", "c"], () => 0)?.key).toBe("a");
     expect(pickOne([], [], () => 0)).toBeNull();
+  });
+});
+
+describe("Verras me: per moment", () => {
+  const now = "2026-12-16";
+  const moments = {
+    hoofdgerechten: "maaltijd",
+    soepen: "maaltijd",
+    desserts: "toetje",
+    dranken: "drankje",
+    sauzen: "erbij",
+  } as const;
+  const book = [
+    recipe("stoof"),
+    recipe("harira", "soepen"),
+    recipe("tiramisu", "desserts"),
+    recipe("punch", "dranken"),
+    recipe("pesto", "sauzen"),
+  ];
+
+  it("rolls a meal from meal chapters, ideas and easy dishes", () => {
+    const list = candidatesFor({
+      recipes: book,
+      lastEaten: {},
+      planned: new Set(),
+      ideas: [idea(1, "idea"), idea(2, "easy")],
+      now,
+      moment: "maaltijd",
+      moments,
+    });
+    expect(list.map((entry) => entry.key)).toEqual([
+      "recipe:stoof",
+      "recipe:harira",
+      "idea:1",
+      "easy:2",
+    ]);
+  });
+
+  it("rolls a dessert or a drink from their own chapters only", () => {
+    const base = { recipes: book, lastEaten: {}, planned: new Set<string>(), now, moments };
+    const ideas = [idea(1, "idea")];
+    expect(candidatesFor({ ...base, ideas, moment: "toetje" }).map((entry) => entry.key)).toEqual([
+      "recipe:tiramisu",
+    ]);
+    expect(candidatesFor({ ...base, ideas, moment: "drankje" }).map((entry) => entry.key)).toEqual([
+      "recipe:punch",
+    ]);
+  });
+
+  it("never rolls a sauce", () => {
+    for (const moment of ["maaltijd", "toetje", "drankje"] as const) {
+      const keys = candidatesFor({
+        recipes: book,
+        lastEaten: {},
+        planned: new Set(),
+        ideas: [],
+        now,
+        moment,
+        moments,
+      }).map((entry) => entry.key);
+      expect(keys).not.toContain("recipe:pesto");
+    }
+  });
+
+  it("reads the moment of a chapter, and counts an unknown one as a meal", () => {
+    expect(momentOf({ moment: "toetje" })).toBe("toetje");
+    expect(momentOf({})).toBe("maaltijd");
+    expect(momentOf({ moment: "iets" })).toBe("maaltijd");
   });
 });
