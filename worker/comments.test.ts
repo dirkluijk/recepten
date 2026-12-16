@@ -125,6 +125,21 @@ describe("recipe comments", () => {
     expect((await call("POST", "/api/edit/recipes/linzencurry/comments", body)).status).toBe(400);
   });
 
+  it("stay when their recipe is deleted, without showing up anywhere", async () => {
+    await call("POST", "/api/edit/recipes/linzencurry/comments", {
+      eatenOn: "2026-12-10",
+      reaction: null,
+      text: "Bewaard.",
+    });
+    await call("DELETE", "/api/edit/recipes/linzencurry");
+
+    const row = await env.DB.prepare(
+      "SELECT recipe_id, slug FROM recipe_comments WHERE text = 'Bewaard.'",
+    ).first<{ recipe_id: number | null; slug: string }>();
+    expect(row).toEqual({ recipe_id: null, slug: "linzencurry" });
+    expect((await call("GET", "/api/edit/recipes/linzencurry/comments")).status).toBe(404);
+  });
+
   it("answer 404 for a recipe that does not exist", async () => {
     expect((await call("GET", "/api/edit/recipes/bestaat-niet/comments")).status).toBe(404);
   });

@@ -28,6 +28,7 @@ export interface RecipeComment {
 }
 
 async function recipeId(db: D1Database, slug: string): Promise<number> {
+  // The slug in a comment is the stored recipe's own, so an import can link it back.
   const row = await db
     .prepare("SELECT id FROM recipes WHERE slug = ?")
     .bind(slug)
@@ -84,10 +85,10 @@ export async function addComment(
   const id = await recipeId(db, slug);
   const row = await db
     .prepare(
-      `INSERT INTO recipe_comments (recipe_id, author, eaten_on, reaction, text, visibility)
-       VALUES (?, ?, ?, ?, ?, ?) RETURNING id`,
+      `INSERT INTO recipe_comments (recipe_id, slug, author, eaten_on, reaction, text, visibility)
+       VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id`,
     )
-    .bind(id, userId, body.eatenOn, body.reaction, body.text, body.visibility)
+    .bind(id, slug, userId, body.eatenOn, body.reaction, body.text, body.visibility)
     .first<{ id: number }>();
   return row?.id ?? 0;
 }

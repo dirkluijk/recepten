@@ -126,6 +126,33 @@ describe("importStatements", () => {
     expect(results[0]?.n).toBe(4);
   });
 
+  it("keeps the comments of a recipe that is imported again", async () => {
+    await env.DB.exec("DELETE FROM recipe_comments");
+    await env.DB.prepare(
+      `INSERT INTO "user" (id, name, email, emailVerified, createdAt, updatedAt)
+       VALUES ('comment-author', 'Editor', 'editor@example.test', 1, 0, 0) ON CONFLICT DO NOTHING`,
+    ).run();
+    const author = (
+      await env.DB.prepare("SELECT id FROM \"user\" WHERE email = 'editor@example.test'").first<{
+        id: string;
+      }>()
+    )?.id;
+    await env.DB.prepare(
+      `INSERT INTO recipe_comments (recipe_id, slug, author, eaten_on, text)
+       SELECT id, slug, ?, '2026-12-10', 'Blijft staan.' FROM recipes WHERE slug = 'made-in-the-app'`,
+    )
+      .bind(author)
+      .run();
+
+    await run(await importStatements([{ ...recipe, slug: "made-in-the-app" }], { replace: [] }));
+
+    const row = await env.DB.prepare(
+      `SELECT c.text, c.recipe_id = r.id AS linked FROM recipe_comments c
+       JOIN recipes r ON r.slug = c.slug WHERE c.slug = 'made-in-the-app'`,
+    ).first<{ text: string; linked: number }>();
+    expect(row).toEqual({ text: "Blijft staan.", linked: 1 });
+  });
+
   it("links the history of a recipe that is imported again, and notes the imported state", async () => {
     const id = (
       await env.DB.prepare("SELECT id FROM recipes WHERE slug = 'made-in-the-app'").first<{
