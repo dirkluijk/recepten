@@ -1496,3 +1496,32 @@ test("an idea is planned from its row in Inspiratie", async ({ page, context, ba
   await expect(page.getByRole("button", { name: "Plan Pho" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Plan Hamburgers" })).toBeVisible();
 });
+
+test("an editor puts a recipe on Ideetjes for later and opens it from there", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  sql('DELETE FROM "user";');
+  sql("DELETE FROM menu_ideas;");
+  await addAuthenticator(context, page);
+  await page.goto(createInvite("editor@example.test", baseURL ?? ""));
+  await page.getByRole("button", { name: "Maak passkey" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+
+  await page.goto("/recept/linzencurry");
+  await page.getByRole("button", { name: "Voor later" }).click();
+  await expect(page.getByRole("button", { name: "In ideetjes" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+
+  await page.goto("/weekmenu/inspiratie");
+  const ideas = page.getByRole("region", { name: "Ideetjes" });
+  await expect(ideas.getByRole("listitem")).toContainText(["LinzencurryRecept · Hoofdgerechten"]);
+  await ideas.getByRole("link", { name: "Linzencurry" }).click();
+  await expect(page).toHaveURL(/\/recept\/linzencurry$/);
+
+  await page.getByRole("button", { name: "In ideetjes" }).click();
+  await expect(page.getByRole("button", { name: "Voor later" })).toBeVisible();
+});

@@ -3824,6 +3824,10 @@ body:not(:has(.tabbar)) .install-card {
   cursor: default;
 }
 
+a.list-row-main {
+  text-decoration: none;
+}
+
 /* "Plan" on a Vriezer row: opens the day sheet, like "Zet op het weekmenu". */
 .list-plan {
   flex: none;

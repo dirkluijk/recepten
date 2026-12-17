@@ -1,5 +1,6 @@
-import { CalendarPlus, ExternalLink, Lightbulb, Link2, Pin, Smile } from "lucide-react";
+import { BookOpen, CalendarPlus, ExternalLink, Lightbulb, Link2, Pin, Smile } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router";
 import type { MenuIdea } from "../../shared/types.ts";
 import { iconProps } from "../components/icons.ts";
 import { ListSkeleton, LoadFailed } from "../components/States.tsx";
@@ -187,7 +188,7 @@ function IdeaRow({
   onPin: () => void;
   onPlan: () => void;
 }) {
-  const Icon = idea.kind === "easy" ? Smile : idea.url ? Link2 : Lightbulb;
+  const Icon = idea.recipe ? BookOpen : idea.kind === "easy" ? Smile : idea.url ? Link2 : Lightbulb;
   return (
     <li
       className="list-row"
@@ -196,18 +197,29 @@ function IdeaRow({
       data-lifted={lifted || undefined}
     >
       <div className="list-row-body">
-        <button
-          type="button"
-          className="list-row-main"
-          aria-label={`Pas ${idea.text} aan`}
-          disabled={disabled}
-          onClick={onEdit}
-        >
-          <span className="list-icon">
-            <Icon {...iconProps} size={16} />
-          </span>
-          <span className="list-text">{idea.text}</span>
-        </button>
+        {idea.recipe ? (
+          // A recipe for later opens the recipe; it comes off the list from there or once eaten.
+          <Link className="list-row-main" to={`/recept/${idea.recipe.slug}`}>
+            <span className="list-icon">
+              <Icon {...iconProps} size={16} />
+            </span>
+            <span className="list-text">{idea.text}</span>
+          </Link>
+        ) : (
+          <button
+            type="button"
+            className="list-row-main"
+            aria-label={`Pas ${idea.text} aan`}
+            disabled={disabled}
+            onClick={onEdit}
+          >
+            <span className="list-icon">
+              <Icon {...iconProps} size={16} />
+            </span>
+            <span className="list-text">{idea.text}</span>
+          </button>
+        )}
+        {idea.recipe && <span className="list-domain">Recept · {idea.recipe.chapter}</span>}
         {idea.url && (
           <a className="list-domain" href={idea.url} target="_blank" rel="noreferrer">
             <ExternalLink {...iconProps} size={12} />

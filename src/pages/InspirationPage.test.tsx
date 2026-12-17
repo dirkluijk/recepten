@@ -112,6 +112,7 @@ describe("InspirationPage", () => {
         url: null,
         planned: "2026-12-18",
         pinned: false,
+        recipe: null,
       },
     ]);
     renderApp("/weekmenu/inspiratie", undefined, { editor: "editor" });
@@ -213,6 +214,35 @@ describe("InspirationPage", () => {
     await waitFor(() =>
       expect(calls.find((call) => call.method === "DELETE")?.url).toBe("/api/menu/ideas/3"),
     );
+  });
+
+  it("shows a recipe for later with its chapter and opens the recipe", async () => {
+    serve([
+      ...ideas(),
+      {
+        id: 4,
+        kind: "idea",
+        text: "Linzencurry",
+        url: null,
+        planned: null,
+        pinned: false,
+        recipe: {
+          slug: "linzencurry",
+          title: "Linzencurry",
+          chapter: "Hoofdgerechten",
+          moment: "maaltijd",
+          photoKey: null,
+        },
+      },
+    ]);
+    renderApp("/weekmenu/inspiratie", undefined, { editor: "editor" });
+
+    const section = await screen.findByRole("region", { name: "Ideetjes" });
+    const row = (await within(section).findAllByRole("listitem")).at(-1) as HTMLElement;
+    expect(row.textContent).toBe("LinzencurryRecept · HoofdgerechtenPlan");
+    const link = within(row).getByRole("link", { name: "Linzencurry" });
+    expect(link.getAttribute("href")).toBe("/recept/linzencurry");
+    expect(within(row).queryByRole("button", { name: /Pas .* aan/ })).toBeNull();
   });
 
   it("asks visitors to log in and brings them back here", async () => {

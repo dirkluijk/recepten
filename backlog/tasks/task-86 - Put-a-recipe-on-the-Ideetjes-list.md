@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dave'
 created_date: '2026-12-17T08:23:02Z'
-updated_date: '2026-12-17T09:30:35Z'
+updated_date: '2026-12-17T09:35:02Z'
 labels:
   - weekmenu
 dependencies: []
@@ -20,9 +20,15 @@ A recipe that looks nice for soon can go on the Ideetjes list from the recipe pa
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The recipe page offers 'Op ideetjes' (or similar) next to 'Zet op het weekmenu' for editors; a recipe already on the list says so
-- [ ] #2 The idea links to the recipe and shows its title (and photo where ideas show one) in Ideetjes and in Blader
-- [ ] #3 Planning the idea puts the recipe itself on the day, with its link
-- [ ] #4 What happens after planning (removed or ticked) is decided with Dirk in the concept and then built
-- [ ] #5 Editor-only, behind the same origin check as the other /api/menu writes, with tests
+- [x] #1 The recipe page offers 'Op ideetjes' (or similar) next to 'Zet op het weekmenu' for editors; a recipe already on the list says so
+- [x] #2 The idea links to the recipe and shows its title (and photo where ideas show one) in Ideetjes and in Blader
+- [x] #3 Planning the idea puts the recipe itself on the day, with its link
+- [x] #4 What happens after planning (removed or ticked) is decided with Dirk in the concept and then built
+- [x] #5 Editor-only, behind the same origin check as the other /api/menu writes, with tests
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Built (Dave, design C in blader-design.md, all first options). Migration 0025 adds menu_ideas.recipe_id (ON DELETE SET NULL) and recipe_slug: a deleted recipe's idea waits out of sight and the import relinks it by slug, next to versions and comments (TASK-46/81 pattern). POST /api/menu/recipes/:slug/idea adds the recipe as an idea (201), or returns the idea already on the list (200); the insert checks that itself, so two taps make one idea. DELETE on the same path takes it off. GET /api/menu/recipes/:slug gives idea (id or null) for the button state. Both writes sit behind the /api/menu editor and origin checks. GET /api/menu/ideas gives each idea a recipe (slug, title, chapter name, moment, photoKey) or null; a recipe idea's text is the recipe's current title. 'On the list' is the same rule as everywhere: an easy dish always, an idea until a day before today had it (decision 2: stays with its planned chip until eaten, then leaves). Recipe page: 'Voor later' next to 'Zet op het weekmenu', a toggle that reads 'In ideetjes' (filled star, aria-pressed) and offers Ongedaan maken in the toast; a failed save shows the error and leaves the button as it was. Ideetjes: a recipe idea shows a book icon and 'Recept · <hoofdstuk>' and opens the recipe; it has no edit sheet, so it comes off the list from the recipe page or once eaten. src/menu/ideaDish.ts makes the dish for a day: a recipe idea goes on as the recipe itself with its idea as source (AC3); Verras me and the day sheet's picker use it, Jules uses it in Plan (TASK-85). Verras me rolls a recipe idea for the moment of its chapter and the book does not offer that recipe a second time; the picker does the same. Tests: worker (add, twice, remove, moment, plan and eat, delete and reimport, 404, origin, 401), RecipeMenu, InspirationPage, DishPicker, surprise, ideaDish, and an e2e from the recipe page to Ideetjes and back.
+<!-- SECTION:NOTES:END -->
