@@ -1455,3 +1455,44 @@ test("an editor writes a comment on a recipe that only editors see", async ({
   await page.getByRole("alertdialog").getByRole("button", { name: "Verwijder" }).click();
   await expect(comments.getByRole("listitem")).toHaveCount(0);
 });
+
+// TASK-85 (B): an idea or easy dish goes on a day straight from its row.
+test("an idea is planned from its row in Inspiratie", async ({ page, context, baseURL }) => {
+  sql(
+    "DELETE FROM \"user\"; DELETE FROM menu_days; DELETE FROM menu_ideas; INSERT INTO menu_ideas (kind, text) VALUES ('idea', 'Pho'), ('easy', 'Hamburgers');",
+  );
+  await addAuthenticator(context, page);
+  await page.goto(createInvite("editor@example.test", baseURL ?? ""));
+  await page.getByRole("button", { name: "Maak passkey" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+
+  for (const [width, colorScheme] of [
+    [390, "light"],
+    [1280, "dark"],
+  ] as const) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/weekmenu/inspiratie");
+    const plan = page.getByRole("button", { name: "Plan Hamburgers" });
+    await expect(plan).toBeVisible();
+    const box = await plan.boundingBox();
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width);
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/weekmenu/inspiratie");
+  await page.getByRole("button", { name: "Plan Pho" }).click();
+  const sheet = page.getByRole("dialog", { name: "Pho op het menu" });
+  await sheet.locator(".add-menu-day:not([disabled])").first().click();
+  await sheet.getByRole("button", { name: /^Zet op / }).click();
+  await expect(page).toHaveURL(/\/weekmenu\?week=/);
+  await expect(page.locator(".menu-days").getByText("Pho", { exact: true })).toBeVisible();
+
+  // Back in Inspiratie the idea shows its day instead of Plan; the easy dish keeps Plan.
+  await page.goto("/weekmenu/inspiratie");
+  await expect(
+    page.locator(".list-row", { hasText: "Pho" }).locator(".planned-chip"),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Plan Pho" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Plan Hamburgers" })).toBeVisible();
+});

@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MenuIdea } from "../../shared/types.ts";
+import { weekDates } from "../../shared/week.ts";
 import { renderApp } from "../test/render.tsx";
 
 interface Call {
@@ -31,6 +32,15 @@ function serve(ideas: MenuIdea[]) {
     }
     if (url === "/api/menu/ideas") return Response.json(ideas);
     if (url === "/api/menu/freezer") return Response.json([]);
+    const week = /\/api\/menu\/weeks\/(.+)$/.exec(url)?.[1];
+    if (week) {
+      return Response.json({
+        week,
+        themes: [null, null, null, null, null, null, null],
+        household: [],
+        days: weekDates(week).map((date) => ({ date, away: [], guests: 0, dishes: [] })),
+      });
+    }
     return Response.json({ id: 1 });
   });
   return calls;
@@ -68,7 +78,7 @@ describe("InspirationPage", () => {
       within(idea)
         .getAllByRole("listitem")
         .map((item) => item.textContent),
-    ).toEqual(["Pho", "Shakshukaexample.testwo 16"]);
+    ).toEqual(["PhoPlan", "Shakshukaexample.testwo 16"]);
     expect(
       within(idea).getByRole("img", { name: "Gepland op woensdag 16 december" }),
     ).toBeDefined();
@@ -80,7 +90,37 @@ describe("InspirationPage", () => {
       within(easy)
         .getAllByRole("listitem")
         .map((item) => item.textContent),
-    ).toEqual(["Hamburgers"]);
+    ).toEqual(["HamburgersPlan"]);
+  });
+
+  it("offers Plan on every row, except an idea that is already planned", async () => {
+    serve([
+      ...ideas(),
+      {
+        id: 4,
+        kind: "easy",
+        text: "Pannenkoeken",
+        url: null,
+        planned: "2026-12-18",
+        pinned: false,
+      },
+    ]);
+    renderApp("/weekmenu/inspiratie", undefined, { editor: "editor" });
+
+    expect(await screen.findByRole("button", { name: "Plan Pho" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Plan Hamburgers" })).toBeDefined();
+    // An easy dish stays on its list, so it can be planned again.
+    expect(screen.getByRole("button", { name: "Plan Pannenkoeken" })).toBeDefined();
+    // An idea is tried once: planned, it only shows its day.
+    expect(screen.queryByRole("button", { name: "Plan Shakshuka" })).toBeNull();
+  });
+
+  it("opens the day sheet from Plan", async () => {
+    serve(ideas());
+    renderApp("/weekmenu/inspiratie", undefined, { editor: "editor" });
+
+    await userEvent.click(await screen.findByRole("button", { name: "Plan Pho" }));
+    expect(screen.getByRole("dialog", { name: "Pho op het menu" })).toBeDefined();
   });
 
   it("adds an idea with Enter and keeps the field ready for the next", async () => {

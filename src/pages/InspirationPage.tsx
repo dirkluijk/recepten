@@ -1,4 +1,4 @@
-import { ExternalLink, Lightbulb, Link2, Pin, Smile } from "lucide-react";
+import { CalendarPlus, ExternalLink, Lightbulb, Link2, Pin, Smile } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import type { MenuIdea } from "../../shared/types.ts";
 import { iconProps } from "../components/icons.ts";
@@ -6,6 +6,7 @@ import { ListSkeleton, LoadFailed } from "../components/States.tsx";
 import { useMenuAccess } from "../menu/access.ts";
 import { addIdeas, fetchIdeas, MenuError, pinIdea, removeIdea, saveIdea } from "../menu/api.ts";
 import { domain } from "../menu/format.ts";
+import { IdeaPlanSheet } from "../menu/IdeaPlanSheet.tsx";
 import {
   EditSheet,
   ListPage,
@@ -32,6 +33,7 @@ function Inspiration() {
   const [ideas, setIdeas] = useState<Load>("loading");
   const [pasting, setPasting] = useState<PasteTarget | null>(null);
   const [editing, setEditing] = useState<MenuIdea | null>(null);
+  const [planning, setPlanning] = useState<MenuIdea | null>(null);
   const [lifted, setLifted] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { online } = useOffline();
@@ -120,6 +122,7 @@ function Inspiration() {
                     lifted={lifted === idea.id}
                     onEdit={() => setEditing(idea)}
                     onPin={() => void pin(idea)}
+                    onPlan={() => setPlanning(idea)}
                   />
                 ))}
               </ul>
@@ -138,6 +141,7 @@ function Inspiration() {
           }}
         />
       )}
+      {planning && <IdeaPlanSheet idea={planning} onClose={() => setPlanning(null)} />}
       {editing && (
         <IdeaSheet
           idea={editing}
@@ -174,12 +178,14 @@ function IdeaRow({
   lifted,
   onEdit,
   onPin,
+  onPlan,
 }: {
   idea: MenuIdea;
   disabled: boolean;
   lifted: boolean;
   onEdit: () => void;
   onPin: () => void;
+  onPlan: () => void;
 }) {
   const Icon = idea.kind === "easy" ? Smile : idea.url ? Link2 : Lightbulb;
   return (
@@ -210,6 +216,19 @@ function IdeaRow({
         )}
       </div>
       <PlannedChip date={idea.planned} />
+      {/* An idea is tried once, so a planned one only shows its day; an easy dish can come back. */}
+      {(idea.kind === "easy" || !idea.planned) && (
+        <button
+          type="button"
+          className="text-button accent list-plan"
+          aria-label={`Plan ${idea.text}`}
+          disabled={disabled}
+          onClick={onPlan}
+        >
+          <CalendarPlus {...iconProps} size={16} />
+          Plan
+        </button>
+      )}
       <button
         type="button"
         className="pin-button"
