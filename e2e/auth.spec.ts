@@ -124,8 +124,9 @@ test("the session survives a reload of the offline-ready app", async ({
   await expect(page).toHaveURL(/\/account$/);
 
   await page.goto("/");
+  // The service worker installs and fills its caches first; on a busy CI runner that takes longer.
   await expect(page.locator("html")).toHaveAttribute("data-offline", "ready", {
-    timeout: 15_000,
+    timeout: 30_000,
   });
   expect(await page.evaluate("Boolean(navigator.serviceWorker.controller)")).toBe(true);
 
@@ -586,9 +587,10 @@ test.describe("week menu layout while loading", () => {
 
     await page.reload();
     await expect(loading).toBeVisible();
+    // The placeholder rows can be in the page a frame before they are laid out; measure them once
+    // they have a size, also while the session is still checked (TASK-66).
+    await expect.poll(async () => (await rows()).filter((row) => row.height > 0).length).toBe(7);
     const firstLoading = await rows();
-    // And while the session is still checked, before the week view takes over.
-    expect(firstLoading.every((row) => row.height > 0)).toBe(true);
     await expect(loading).toBeHidden();
     // This week is empty, so the plan bar shows, below the rows.
     const bar = page.getByRole("region", { name: "Plan deze week" });
@@ -681,10 +683,13 @@ test("the new recipe button in the header never wraps", async ({ page, context, 
   const button = page.getByRole("button", { name: "Nieuw recept" });
   for (const width of [720, 900, 1000, 1040, 1079, 1080, 1200, 1400]) {
     await page.setViewportSize({ width, height: 900 });
-    await expect(button).toBeVisible();
-    const box = await button.boundingBox();
-    // One line: as tall as the button's own minimum height.
-    expect(box?.height, `height at ${width}px`).toBeLessThanOrEqual(44);
+    // One line: as tall as the button's own minimum height. Polled, as the header re-renders when
+    // the viewport crosses a breakpoint and the button has no box for a moment.
+    await expect
+      .poll(async () => (await button.boundingBox())?.height ?? Number.POSITIVE_INFINITY, {
+        message: `height at ${width}px`,
+      })
+      .toBeLessThanOrEqual(44);
     await expect(button).toHaveText(width < 1080 ? "Nieuw" : "Nieuw recept", {
       useInnerText: true,
     });

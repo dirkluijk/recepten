@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 
 // Chrome on Android draws edge to edge: its bottom "chin" slides away on scroll and the
 // navigation bar then covers the bottom of the viewport. The safe-area insets are emulated here.
@@ -8,7 +8,14 @@ async function setInsets(page: Page, bottom: number, bottomMax: number) {
 }
 
 async function measure(page: Page) {
-  const bar = await page.locator(".tabbar").boundingBox();
+  // The bar can be re-rendered right after a change of insets; wait until it has a box again.
+  let bar: Awaited<ReturnType<Locator["boundingBox"]>> = null;
+  await expect
+    .poll(async () => {
+      bar = await page.locator(".tabbar").boundingBox();
+      return bar !== null;
+    })
+    .toBe(true);
   const items = await page.locator(".tabbar a, .tabbar button").all();
   expect(items.length).toBeGreaterThan(0);
   const bottoms = await Promise.all(
@@ -17,8 +24,9 @@ async function measure(page: Page) {
       return box ? box.y + box.height : 0;
     }),
   );
+  const box = bar as Awaited<ReturnType<Locator["boundingBox"]>>;
   return {
-    bar: bar && { bottom: bar.y + bar.height, height: bar.height },
+    bar: box && { bottom: box.y + box.height, height: box.height },
     lowestLabel: Math.max(...bottoms),
     viewport: page.viewportSize()?.height ?? 0,
   };

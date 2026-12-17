@@ -15,11 +15,19 @@ export default defineConfig({
     trace: "on-first-retry",
   },
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
-    // WebAuthn tests share the two test editors, so they run on one project only.
+    // The browsing tests only read the seeded book, so they run in parallel.
+    { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: /auth\.spec\.ts/ },
     { name: "mobile", use: { ...devices["Pixel 7"] }, testIgnore: /auth\.spec\.ts/ },
     // Scroll position on navigation differs in Safari, so that check also runs in WebKit.
     { name: "iphone", use: { ...devices["iPhone 13"] }, testMatch: /scroll\.spec\.ts/ },
+    // The editor tests share the test editors and change recipes, users and the week menu in the
+    // one e2e database. They run after the others, so no browsing test sees their changes (TASK-66).
+    {
+      name: "editors",
+      use: { ...devices["Desktop Chrome"] },
+      testMatch: /auth\.spec\.ts/,
+      dependencies: ["chromium", "mobile", "iphone"],
+    },
   ],
   webServer: {
     command: `npm run db:seed && npm run build && npm run db:migrate && vite preview --host 127.0.0.1 --port ${port} --strictPort`,
