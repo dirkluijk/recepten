@@ -74,6 +74,7 @@ function RecipeMenuBlock({ recipe }: { recipe: Recipe }) {
         const idea = await addRecipeIdea(recipe.slug);
         setInfo((current) => current && { ...current, idea: idea.id });
         if (undoable) show("Bij ideetjes gezet", () => void later(false, false));
+        else setToast((previous) => ({ ...previous, text: "" }));
       } else {
         await removeRecipeIdea(recipe.slug);
         setInfo((current) => current && { ...current, idea: null });

@@ -121,6 +121,28 @@ describe("DishPicker with Inspiratie and Vriezer", () => {
       source: { kind: "idea", id: 5, amount: null },
     });
   });
+
+  it("finds a recipe from Ideetjes by an ingredient too, as the idea", async () => {
+    const later: PantryItem = {
+      kind: "idea",
+      id: 5,
+      text: "Linzencurry",
+      url: null,
+      detail: null,
+      recipe: { slug: "linzencurry", title: "Linzencurry" },
+    };
+    render(
+      <DishPicker
+        recipes={recipes}
+        pantry={[...pantry, later]}
+        label="Gerecht"
+        onPick={() => {}}
+      />,
+    );
+
+    await userEvent.type(screen.getByRole("combobox", { name: "Gerecht" }), "kokosmelk");
+    expect(names()).toEqual(["LinzencurryIdeetje · Recept", "“kokosmelk” als eigen gerecht"]);
+  });
 });
 
 describe("placeOptions", () => {

@@ -122,12 +122,23 @@ function matches(
   };
   const order = kindOrder(easyFirst);
   const scored: { option: Option; quality: number; rank: number }[] = [];
-  // A recipe on Ideetjes shows up once, as the idea, so picking it marks the idea as planned.
-  const onList = new Set(pantry.flatMap((item) => (item.recipe ? [item.recipe.slug] : [])));
-  matchRecipes(
-    recipes.filter((recipe) => !onList.has(recipe.slug)),
-    query,
-  ).forEach((recipe) => {
+  // A recipe on Ideetjes is found like any recipe, also by an ingredient, but shows up once, as
+  // the idea, so picking it marks the idea as planned.
+  const onList = new Map(
+    pantry.flatMap((item) => (item.recipe ? [[item.recipe.slug, item] as const] : [])),
+  );
+  const found = new Set<string>();
+  matchRecipes(recipes, query).forEach((recipe) => {
+    found.add(recipe.slug);
+    const idea = onList.get(recipe.slug);
+    if (idea) {
+      scored.push({
+        option: pantryOption(idea, null),
+        quality: quality(recipe.title) ?? 2,
+        rank: 0,
+      });
+      return;
+    }
     scored.push({
       option: {
         key: `recipe-${recipe.slug}`,
@@ -149,6 +160,7 @@ function matches(
     });
   });
   for (const item of pantry) {
+    if (item.recipe && found.has(item.recipe.slug)) continue;
     const score = quality(item.text);
     if (score === null) continue;
     scored.push({

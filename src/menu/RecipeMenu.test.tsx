@@ -158,6 +158,20 @@ describe("recipe page and the week menu", () => {
     expect(await screen.findByRole("button", { name: "Voor later" })).toBeDefined();
   });
 
+  it("closes the toast once taking it off is undone", async () => {
+    const calls = serve({ lastEaten: null, timesThisYear: 0, nextPlanned: null, idea: 5 });
+    renderApp("/recept/linzencurry", undefined, { editor: "editor" });
+
+    await userEvent.click(await screen.findByRole("button", { name: "In ideetjes" }));
+    expect(await screen.findByText("Van ideetjes gehaald")).toBeDefined();
+    await userEvent.click(screen.getByRole("button", { name: "Ongedaan maken" }));
+
+    expect(calls.at(-1)).toMatchObject({ method: "POST" });
+    expect(await screen.findByRole("button", { name: "In ideetjes" })).toBeDefined();
+    expect(screen.queryByText("Van ideetjes gehaald")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Ongedaan maken" })).toBeNull();
+  });
+
   it("keeps the button as it was when saving fails", async () => {
     serve();
     const served = globalThis.fetch;
