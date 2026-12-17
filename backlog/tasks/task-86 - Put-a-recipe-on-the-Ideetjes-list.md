@@ -1,11 +1,11 @@
 ---
 id: TASK-86
 title: Put a recipe on the Ideetjes list
-status: In Progress
+status: Done
 assignee:
   - '@dave'
 created_date: '2026-12-17T08:23:02Z'
-updated_date: '2026-12-17T09:38:11Z'
+updated_date: '2026-12-17T09:46:07Z'
 labels:
   - weekmenu
 dependencies: []
