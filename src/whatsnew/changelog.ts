@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-17",
     items: [
       {
+        time: "09:47",
+        text: "Je eigen opmerkingen bij een recept kun je nu ook bewerken, met het potloodje ernaast. De opmerkingen en het formulier zien er rustiger uit.",
+      },
+      {
         time: "09:30",
         text: "Schrijft de ander een opmerking bij een recept, dan krijg je een melding. Tik erop en je staat bij de opmerkingen. Uitzetten kan per apparaat in Mijn > Meldingen.",
       },
