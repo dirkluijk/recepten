@@ -1,10 +1,10 @@
 ---
 id: TASK-82
 title: Push the other editors a new comment
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-16T21:58:21Z'
-updated_date: '2026-12-17T08:28:57Z'
+updated_date: '2026-12-17T08:34:51Z'
 labels:
   - app
 dependencies: []
