@@ -10,6 +10,8 @@ export interface ReminderSettings {
   /** ISO weekday, 1 = Monday to 7 = Sunday. */
   planWeekday: number;
   planHour: number;
+  /** A push when another editor writes a comment on a recipe; on unless turned off. */
+  commentsOn: boolean;
 }
 
 export const defaultHour: Record<ReminderMode, number> = { evening: 20, morning: 7 };
@@ -21,6 +23,7 @@ export const defaultSettings: ReminderSettings = {
   planOn: true,
   planWeekday: 3,
   planHour: 9,
+  commentsOn: true,
 };
 
 /** What this device can do: iOS only delivers push to the app on the Home Screen. */

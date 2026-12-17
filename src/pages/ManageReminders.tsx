@@ -122,7 +122,7 @@ export function ManageReminders({ online }: { online: boolean }) {
     }, "Bewaard.");
   };
 
-  const toggle = (kind: "freezerOn" | "planOn", on: boolean, done: string) => {
+  const toggle = (kind: "freezerOn" | "planOn" | "commentsOn", on: boolean, done: string) => {
     if (!settings) {
       // The first reminder on this device: ask for permission and subscribe, straight from the tap.
       if (!on || !publicKey) return;
@@ -133,8 +133,8 @@ export function ManageReminders({ online }: { online: boolean }) {
       }, done);
       return;
     }
-    const next = { ...settings, [kind]: on };
-    if (!next.freezerOn && !next.planOn) {
+    const next = { ...settings, commentsOn: settings.commentsOn !== false, [kind]: on };
+    if (!next.freezerOn && !next.planOn && !next.commentsOn) {
       void act(async () => {
         await disableReminder();
         setSettings(null);
@@ -278,6 +278,27 @@ export function ManageReminders({ online }: { online: boolean }) {
               </>
             )}
           </>
+        )}
+      </section>
+
+      <section aria-labelledby="manage-comment-push" className="reminders">
+        <h2 id="manage-comment-push">Nieuwe opmerkingen</h2>
+        <p className="hint">Een melding als iemand anders iets schrijft bij een recept.</p>
+        {ready && (
+          <Switch
+            label="Nieuwe opmerkingen"
+            checked={settings ? settings.commentsOn !== false : false}
+            disabled={locked || cannotStart}
+            onChange={(on) =>
+              toggle(
+                "commentsOn",
+                on,
+                on
+                  ? "Meldingen bij nieuwe opmerkingen staan aan."
+                  : "Meldingen bij nieuwe opmerkingen staan uit.",
+              )
+            }
+          />
         )}
       </section>
 

@@ -1421,6 +1421,12 @@ test("an editor writes a comment on a recipe that only editors see", async ({
   await expect(comments.getByRole("listitem")).toContainText("Lekker met extra limoen.");
   await expect(comments.getByRole("listitem")).toContainText("😋");
 
+  // Where a tap on the comment notification lands; low enough that the comments start below it.
+  await page.setViewportSize({ width: 390, height: 400 });
+  await page.goto("/recept/linzencurry#opmerkingen");
+  await expect(comments.getByRole("listitem")).toHaveCount(1);
+  await expect(comments).toBeInViewport();
+
   const visitor = await browser.newPage();
   await visitor.goto(`${baseURL}/recept/linzencurry`);
   await expect(visitor.getByRole("heading", { level: 1, name: "Linzencurry" })).toBeVisible();

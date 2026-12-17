@@ -12,6 +12,15 @@ export interface ChangelogDay {
 
 export const changelog: ChangelogDay[] = [
   {
+    date: "2026-12-17",
+    items: [
+      {
+        time: "09:30",
+        text: "Schrijft de ander een opmerking bij een recept, dan krijg je een melding. Tik erop en je staat bij de opmerkingen. Uitzetten kan per apparaat in Mijn > Meldingen.",
+      },
+    ],
+  },
+  {
     date: "2026-12-16",
     items: [
       {

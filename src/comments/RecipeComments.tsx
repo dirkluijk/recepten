@@ -1,5 +1,6 @@
 import { Trash2 } from "lucide-react";
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useLocation } from "react-router";
 import { useEditor } from "../auth/editor.tsx";
 import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
 import { iconProps } from "../components/icons.ts";
@@ -52,6 +53,9 @@ function CommentLog({ slug }: { slug: string }) {
   const [removing, setRemoving] = useState<RecipeComment | null>(null);
   const [denied, setDenied] = useState(false);
   const titleId = useId();
+  const { hash } = useLocation();
+  const section = useRef<HTMLElement>(null);
+  const scrolled = useRef(false);
 
   const load = useCallback(async () => {
     try {
@@ -66,6 +70,14 @@ function CommentLog({ slug }: { slug: string }) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // A tap on a comment notification opens /recept/<slug>#opmerkingen. The section only appears
+  // after the recipe and the log have loaded, too late for the browser's own jump to the hash.
+  useEffect(() => {
+    if (comments === null || scrolled.current || hash !== "#opmerkingen") return;
+    scrolled.current = true;
+    section.current?.scrollIntoView({ block: "start" });
+  }, [comments, hash]);
 
   /** Runs an action and reloads the log; false when it failed, so a form keeps what was typed. */
   const act = async (action: () => Promise<unknown>): Promise<boolean> => {
@@ -83,7 +95,7 @@ function CommentLog({ slug }: { slug: string }) {
   if (denied) return null;
 
   return (
-    <section id="opmerkingen" className="comments" aria-labelledby={titleId}>
+    <section ref={section} id="opmerkingen" className="comments" aria-labelledby={titleId}>
       <h2 id={titleId}>Opmerkingen</h2>
       {comments && comments.length > 0 && (
         <ul className="comment-list">

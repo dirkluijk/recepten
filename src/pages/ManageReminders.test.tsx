@@ -22,6 +22,7 @@ const both: device.ReminderSettings = {
   planOn: true,
   planWeekday: 3,
   planHour: 9,
+  commentsOn: true,
 };
 
 beforeEach(() => {
@@ -32,6 +33,7 @@ beforeEach(() => {
 
 const freezer = () => screen.findByRole("switch", { name: "Vriezerherinnering" });
 const plan = () => screen.findByRole("switch", { name: "Plan volgende week" });
+const comments = () => screen.findByRole("switch", { name: "Nieuwe opmerkingen" });
 
 describe("ManageReminders", () => {
   it("explains that an iPhone needs the app on the Home Screen", async () => {
@@ -140,7 +142,11 @@ describe("ManageReminders", () => {
   });
 
   it("removes the device when the last reminder goes off", async () => {
-    vi.mocked(device.loadReminder).mockResolvedValue({ ...both, freezerOn: false });
+    vi.mocked(device.loadReminder).mockResolvedValue({
+      ...both,
+      freezerOn: false,
+      commentsOn: false,
+    });
     render(<ManageReminders online />);
 
     await userEvent.click(await plan());
@@ -148,6 +154,38 @@ describe("ManageReminders", () => {
     expect(device.updateReminder).not.toHaveBeenCalled();
     await waitFor(() => expect(screen.queryByLabelText("Dag")).toBeNull());
     expect((await freezer()).getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("has new comments on by default and turns them off on this device only", async () => {
+    vi.mocked(device.loadReminder).mockResolvedValue(both);
+    render(<ManageReminders online />);
+
+    const on = await comments();
+    expect(on.getAttribute("aria-checked")).toBe("true");
+    await userEvent.click(on);
+    expect(device.updateReminder).toHaveBeenLastCalledWith({ ...both, commentsOn: false });
+    expect(device.disableReminder).not.toHaveBeenCalled();
+    expect((await screen.findByRole("status")).textContent).toBe(
+      "Meldingen bij nieuwe opmerkingen staan uit.",
+    );
+  });
+
+  it("counts a device saved before the comment switch as on", async () => {
+    const { commentsOn: _, ...older } = both;
+    vi.mocked(device.loadReminder).mockResolvedValue(older as device.ReminderSettings);
+    render(<ManageReminders online />);
+    expect((await comments()).getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("turns comments on alone on a device without reminders", async () => {
+    render(<ManageReminders online />);
+    await userEvent.click(await comments());
+
+    expect(device.enableReminder).toHaveBeenCalledWith("public-key", {
+      ...both,
+      freezerOn: false,
+      planOn: false,
+    });
   });
 
   it("turns the second reminder on without asking for permission again", async () => {

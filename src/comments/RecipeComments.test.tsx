@@ -74,6 +74,30 @@ describe("comments on a recipe", () => {
     ).toBeDefined();
   });
 
+  it("scroll into view once they are loaded, when a notification opened them", async () => {
+    serve();
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    renderApp("/recept/linzencurry#opmerkingen", undefined, { editor: "editor" });
+
+    const section = await screen.findByRole("region", { name: "Opmerkingen" });
+    await within(section).findAllByRole("listitem");
+    await waitFor(() => expect(scroll).toHaveBeenCalledTimes(1));
+    expect(scroll.mock.contexts[0]).toBe(section);
+  });
+
+  it("leave the scroll position alone without the hash", async () => {
+    serve();
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    renderApp("/recept/linzencurry", undefined, { editor: "editor" });
+
+    await within(await screen.findByRole("region", { name: "Opmerkingen" })).findAllByRole(
+      "listitem",
+    );
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
   it("add a comment with today's date and an optional reaction", async () => {
     const calls = serve();
     renderApp("/recept/linzencurry", undefined, { editor: "editor" });
