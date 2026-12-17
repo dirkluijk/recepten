@@ -67,10 +67,24 @@ describe("push for a new comment", () => {
     await device("second", "https://push.example/tablet");
     await device("second", "https://push.example/muted", 0);
 
-    const recipients = await commentRecipients(env.DB, users.first ?? "");
+    const recipients = await commentRecipients(env, users.first ?? "");
     expect(recipients.map((item) => item.endpoint).sort()).toEqual([
       "https://push.example/phone",
       "https://push.example/tablet",
+    ]);
+  });
+
+  it("skips the devices of someone who is no longer an editor", async () => {
+    await env.DB.prepare(
+      `INSERT INTO "user" (id, name, email, emailVerified, createdAt, updatedAt)
+       VALUES ('former-editor', 'Former', 'former@example.test', 1, 0, 0) ON CONFLICT DO NOTHING`,
+    ).run();
+    users.former = "former-editor";
+    await device("former", "https://push.example/former");
+    await device("second", "https://push.example/phone");
+
+    expect((await commentRecipients(env, users.first ?? "")).map((item) => item.endpoint)).toEqual([
+      "https://push.example/phone",
     ]);
   });
 
@@ -82,9 +96,9 @@ describe("push for a new comment", () => {
       .bind(users.second)
       .run();
 
-    expect(
-      (await commentRecipients(env.DB, users.first ?? "")).map((item) => item.endpoint),
-    ).toEqual(["https://push.example/old"]);
+    expect((await commentRecipients(env, users.first ?? "")).map((item) => item.endpoint)).toEqual([
+      "https://push.example/old",
+    ]);
   });
 
   it("says who wrote at which recipe, with the reaction and the start of the text", () => {

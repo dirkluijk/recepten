@@ -1,17 +1,26 @@
+import { isEditor } from "./auth/editors.ts";
 import { household } from "./db/menu.ts";
 import type { PushDevice } from "./db/push.ts";
 import { type PushNotice, pushConfigured, sendPush } from "./push.ts";
 
-/** The devices of every editor but the writer whose switch for comments is on. */
-export async function commentRecipients(db: D1Database, authorId: string): Promise<PushDevice[]> {
-  const { results } = await db
-    .prepare(
-      `SELECT id, endpoint, p256dh, auth, mode, hour FROM push_subscriptions
-       WHERE user_id != ? AND comments_on = 1`,
-    )
+/**
+ * The devices of every editor but the writer whose switch for comments is on. Someone taken off
+ * EDITOR_EMAILS keeps a stored device until it is removed, but no longer hears of comments.
+ */
+export async function commentRecipients(
+  env: Pick<Env, "DB" | "EDITOR_EMAILS">,
+  authorId: string,
+): Promise<PushDevice[]> {
+  const { results } = await env.DB.prepare(
+    `SELECT s.id, s.endpoint, s.p256dh, s.auth, s.mode, s.hour, u.email
+     FROM push_subscriptions s JOIN "user" u ON u.id = s.user_id
+     WHERE s.user_id != ? AND s.comments_on = 1`,
+  )
     .bind(authorId)
-    .all<PushDevice>();
-  return results;
+    .all<PushDevice & { email: string }>();
+  return results
+    .filter((device) => isEditor(env, device.email))
+    .map(({ email: _, ...device }) => device);
 }
 
 const bodyLength = 80;
@@ -42,7 +51,7 @@ export function commentNotice(comment: {
 export async function pushComment(env: Env, authorId: string, notice: PushNotice): Promise<void> {
   if (!pushConfigured(env)) return;
   try {
-    const devices = await commentRecipients(env.DB, authorId);
+    const devices = await commentRecipients(env, authorId);
     const results = await Promise.all(
       devices.map((device) => sendPush(env, device, notice).catch(() => "failed" as const)),
     );
