@@ -46,6 +46,22 @@ function serve(ideas: MenuIdea[]) {
   return calls;
 }
 
+const laterIdea = (): MenuIdea => ({
+  id: 4,
+  kind: "idea",
+  text: "Linzencurry",
+  url: null,
+  planned: null,
+  pinned: false,
+  recipe: {
+    slug: "linzencurry",
+    title: "Linzencurry",
+    chapter: "Hoofdgerechten",
+    moment: "maaltijd",
+    photoKey: null,
+  },
+});
+
 const ideas = (): MenuIdea[] => [
   { id: 1, kind: "idea", text: "Pho", url: null, planned: null, pinned: false, recipe: null },
   {
@@ -243,6 +259,46 @@ describe("InspirationPage", () => {
     const link = within(row).getByRole("link", { name: "Linzencurry" });
     expect(link.getAttribute("href")).toBe("/recept/linzencurry");
     expect(within(row).queryByRole("button", { name: /Pas .* aan/ })).toBeNull();
+  });
+
+  it("takes a recipe for later off the list, with a way back", async () => {
+    const calls = serve([...ideas(), laterIdea()]);
+    renderApp("/weekmenu/inspiratie", undefined, { editor: "editor" });
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Haal Linzencurry van de lijst" }),
+    );
+    const section = screen.getByRole("region", { name: "Ideetjes" });
+    expect(within(section).queryByText("Linzencurry")).toBeNull();
+    expect(screen.getByRole("status").textContent).toContain("Van de lijst gehaald");
+
+    await userEvent.click(screen.getByRole("button", { name: "Ongedaan maken" }));
+    expect(within(section).getByText("Linzencurry")).toBeDefined();
+    expect(calls.some((call) => call.method === "DELETE")).toBe(false);
+  });
+
+  it("only removes a recipe for later once the way back is gone", async () => {
+    const calls = serve([...ideas(), laterIdea()]);
+    const view = renderApp("/weekmenu/inspiratie", undefined, { editor: "editor" });
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Haal Linzencurry van de lijst" }),
+    );
+    expect(calls.some((call) => call.method === "DELETE")).toBe(false);
+    // Leaving the page lets it go through at once.
+    view.unmount();
+    await waitFor(() =>
+      expect(calls.find((call) => call.method === "DELETE")?.url).toBe(
+        "/api/menu/recipes/linzencurry/idea",
+      ),
+    );
+  });
+
+  it("has no remove button on a plain idea, which is removed in its sheet", async () => {
+    serve(ideas());
+    renderApp("/weekmenu/inspiratie", undefined, { editor: "editor" });
+    await screen.findByRole("button", { name: "Plan Pho" });
+    expect(screen.queryByRole("button", { name: /van de lijst$/ })).toBeNull();
   });
 
   it("asks visitors to log in and brings them back here", async () => {

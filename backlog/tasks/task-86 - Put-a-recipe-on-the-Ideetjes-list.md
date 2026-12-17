@@ -37,4 +37,6 @@ Full review (Nora) on 13f6c53..315ec1e: not ready, one belangrijk: 'Zet op het w
 Follow-up (Vera, after live): AC2 is open again, it depends on TASK-85: Ideetjes shows the recipe's title and links to it, but Blader is TASK-85's (MenuIdea.recipe and ideaDish are ready for it). The dish picker finds a recipe on Ideetjes by an ingredient again, still once and as the idea. Undoing 'Van ideetjes gehaald' closes the toast, as undoing an add already did.
 
 AC2 done: Blader (TASK-85, 8c39c4b) shows recipe ideas with the recipe, the book icon and 'Ideetje · Recept', so the dependency on TASK-85 is gone (Vera).
+
+Follow-up (Jules): a recipe for later has no sheet, so its row in Ideetjes gets a remove button (X) after the pin. The row leaves at once with a toast "Van de lijst gehaald · Ongedaan maken"; the DELETE goes out after 4 s or when the page closes, as with an emptied freezer item. Below 480 px the buttons of such a row sit on a second line so the recipe name keeps the first. Unit tests for undo and the delayed removal, e2e at 360 light and 1280 dark.
 <!-- SECTION:NOTES:END -->

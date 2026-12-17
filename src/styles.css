@@ -5557,3 +5557,21 @@ a.list-row-main {
     column-gap: var(--space-5);
   }
 }
+
+/* A recipe for later has Plan, pin and remove; on a narrow phone they go on a second line, so the
+   recipe name keeps the first. */
+@media (max-width: 479px) {
+  .later-row {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding-bottom: 6px;
+  }
+
+  .later-row > .list-row-body {
+    flex-basis: 100%;
+  }
+
+  .later-row > .list-row-body + * {
+    margin-left: auto;
+  }
+}

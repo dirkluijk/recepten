@@ -1,11 +1,29 @@
-import { BookOpen, CalendarPlus, ExternalLink, Lightbulb, Link2, Pin, Smile } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import {
+  BookOpen,
+  CalendarPlus,
+  ExternalLink,
+  Lightbulb,
+  Link2,
+  Pin,
+  Smile,
+  X,
+} from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import type { MenuIdea } from "../../shared/types.ts";
 import { iconProps } from "../components/icons.ts";
 import { ListSkeleton, LoadFailed } from "../components/States.tsx";
+import { Toast } from "../components/Toast.tsx";
 import { useMenuAccess } from "../menu/access.ts";
-import { addIdeas, fetchIdeas, MenuError, pinIdea, removeIdea, saveIdea } from "../menu/api.ts";
+import {
+  addIdeas,
+  fetchIdeas,
+  MenuError,
+  pinIdea,
+  removeIdea,
+  removeRecipeIdea,
+  saveIdea,
+} from "../menu/api.ts";
 import { domain } from "../menu/format.ts";
 import { IdeaPlanSheet } from "../menu/IdeaPlanSheet.tsx";
 import {
@@ -39,9 +57,14 @@ function Inspiration() {
   const [error, setError] = useState<string | null>(null);
   const { online } = useOffline();
 
+  // A recipe for later leaves the list at once and only goes on the server after the toast.
+  const removal = useRef<{ idea: MenuIdea; timer: number } | null>(null);
+  const [removed, setRemoved] = useState<{ idea: MenuIdea; id: number } | null>(null);
+
   const reload = useCallback(async () => {
     try {
-      setIdeas(await fetchIdeas());
+      const loaded = await fetchIdeas();
+      setIdeas(loaded.filter((idea) => idea.id !== removal.current?.idea.id));
     } catch (problem) {
       setIdeas(problem instanceof MenuError && problem.unauthorized ? "unauthorized" : "error");
     }
@@ -50,6 +73,32 @@ function Inspiration() {
   useEffect(() => {
     void reload();
   }, [reload]);
+
+  const sendRemoval = useCallback(
+    (idea: MenuIdea) => {
+      if (!idea.recipe) return;
+      removeRecipeIdea(idea.recipe.slug)
+        .catch((problem: unknown) =>
+          setError(problem instanceof Error ? problem.message : "Van ideetjes halen lukt niet."),
+        )
+        .finally(() => {
+          if (!removal.current) void reload();
+        });
+    },
+    [reload],
+  );
+
+  // A pending removal still happens when the page closes.
+  useEffect(
+    () => () => {
+      const pending = removal.current;
+      if (!pending) return;
+      window.clearTimeout(pending.timer);
+      removal.current = null;
+      if (pending.idea.recipe) void removeRecipeIdea(pending.idea.recipe.slug).catch(() => {});
+    },
+    [],
+  );
 
   if (ideas === "unauthorized") return <MenuLogin />;
 
@@ -64,6 +113,33 @@ function Inspiration() {
       setError(problem instanceof Error ? problem.message : "Toevoegen lukt niet.");
       throw problem;
     }
+  };
+
+  const removeLater = (idea: MenuIdea) => {
+    const previous = removal.current;
+    if (previous) {
+      window.clearTimeout(previous.timer);
+      sendRemoval(previous.idea);
+    }
+    setError(null);
+    const timer = window.setTimeout(() => {
+      removal.current = null;
+      sendRemoval(idea);
+    }, 4000);
+    removal.current = { idea, timer };
+    setIdeas((current) =>
+      Array.isArray(current) ? current.filter((item) => item.id !== idea.id) : current,
+    );
+    setRemoved({ idea, id: Date.now() });
+  };
+
+  const undo = () => {
+    const pending = removal.current;
+    if (!pending) return;
+    window.clearTimeout(pending.timer);
+    removal.current = null;
+    setRemoved(null);
+    void reload();
   };
 
   const pin = async (idea: MenuIdea) => {
@@ -124,6 +200,7 @@ function Inspiration() {
                     onEdit={() => setEditing(idea)}
                     onPin={() => void pin(idea)}
                     onPlan={() => setPlanning(idea)}
+                    onRemove={() => removeLater(idea)}
                   />
                 ))}
               </ul>
@@ -153,6 +230,12 @@ function Inspiration() {
           }}
         />
       )}
+      <Toast
+        message={removed ? "Van de lijst gehaald" : null}
+        id={removed?.id ?? 0}
+        duration={4000}
+        action={{ label: "Ongedaan maken", onClick: undo }}
+      />
     </ListPage>
   );
 }
@@ -180,6 +263,7 @@ function IdeaRow({
   onEdit,
   onPin,
   onPlan,
+  onRemove,
 }: {
   idea: MenuIdea;
   disabled: boolean;
@@ -187,11 +271,13 @@ function IdeaRow({
   onEdit: () => void;
   onPin: () => void;
   onPlan: () => void;
+  /** Only for a recipe for later, which has no sheet of its own. */
+  onRemove: () => void;
 }) {
   const Icon = idea.recipe ? BookOpen : idea.kind === "easy" ? Smile : idea.url ? Link2 : Lightbulb;
   return (
     <li
-      className="list-row"
+      className={idea.recipe ? "list-row later-row" : "list-row"}
       data-planned={idea.planned ? true : undefined}
       data-pinned={idea.pinned || undefined}
       data-lifted={lifted || undefined}
@@ -252,6 +338,18 @@ function IdeaRow({
       >
         <Pin {...iconProps} size={17} />
       </button>
+      {idea.recipe && (
+        <button
+          type="button"
+          className="pin-button"
+          aria-label={`Haal ${idea.text} van de lijst`}
+          title="Van de lijst"
+          disabled={disabled}
+          onClick={onRemove}
+        >
+          <X {...iconProps} size={17} />
+        </button>
+      )}
     </li>
   );
 }

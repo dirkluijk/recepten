@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-17",
     items: [
       {
+        time: "11:07",
+        text: "Een recept voor later haal je nu ook in Ideetjes van de lijst, met het kruisje op de rij. Even spijt? Tik op Ongedaan maken.",
+      },
+      {
         time: "10:49",
         text: "Nieuw in het dagblad: Blader. Kies voor een dag uit recepten, de vriezer en ideetjes, of laat Verras me iets kiezen. Klaar zet alles in de dag.",
       },

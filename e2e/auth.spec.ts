@@ -1575,3 +1575,44 @@ test("Blader puts recipes, freezer and dice picks on a day", async ({ page, cont
     await expect(row).toContainText(/Gemberlimonade|Winterpunch/);
   }
 });
+
+// A recipe for later comes off Ideetjes from its row, with a way back.
+test("a recipe for later is taken off Ideetjes from its row", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  sql(
+    "DELETE FROM \"user\"; DELETE FROM menu_days; DELETE FROM menu_ideas; INSERT INTO menu_ideas (kind, text, recipe_id, recipe_slug) SELECT 'idea', title, id, slug FROM recipes WHERE slug = 'linzencurry';",
+  );
+  await addAuthenticator(context, page);
+  await page.goto(createInvite("editor@example.test", baseURL ?? ""));
+  await page.getByRole("button", { name: "Maak passkey" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+
+  for (const [width, colorScheme] of [
+    [360, "light"],
+    [1280, "dark"],
+  ] as const) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/weekmenu/inspiratie");
+    const remove = page.getByRole("button", { name: "Haal Linzencurry van de lijst" });
+    await expect(remove).toBeVisible();
+    const box = await remove.boundingBox();
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width);
+
+    // Undo keeps it.
+    await remove.click();
+    await expect(page.getByRole("link", { name: "Linzencurry" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Ongedaan maken" }).click();
+    await expect(page.getByRole("link", { name: "Linzencurry" })).toBeVisible();
+  }
+
+  // Without undo it is gone, also after a reload.
+  await page.getByRole("button", { name: "Haal Linzencurry van de lijst" }).click();
+  await expect(page.getByRole("status")).toBeHidden({ timeout: 6_000 });
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Ideetjes" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Linzencurry" })).toHaveCount(0);
+});
