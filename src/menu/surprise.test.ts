@@ -11,6 +11,7 @@ const idea = (id: number, kind: MenuIdea["kind"], planned: string | null = null)
   url: null,
   planned,
   pinned: false,
+  recipe: null,
 });
 
 describe("Verras me: who takes part", () => {

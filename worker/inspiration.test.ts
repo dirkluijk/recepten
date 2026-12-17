@@ -1,8 +1,11 @@
 import { env, exports } from "cloudflare:workers";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { fixtureRecipes } from "../fixtures/recipes.ts";
 import type { FreezerItem, MenuIdea } from "../shared/types.ts";
 import { addDays, isoWeekOf } from "../shared/week.ts";
 import { hashInviteCode } from "./auth/invite-code.ts";
+import { importStatements } from "./db/import.ts";
+import { insertRecipe } from "./db/recipes.ts";
 
 const base = "http://localhost:5173";
 let cookie = "";
@@ -52,6 +55,8 @@ describe("inspiration and freezer access", () => {
     ["POST", "/api/menu/freezer"],
     ["PUT", "/api/menu/freezer/1"],
     ["DELETE", "/api/menu/freezer/1"],
+    ["POST", "/api/menu/recipes/linzencurry/idea"],
+    ["DELETE", "/api/menu/recipes/linzencurry/idea"],
   ])("answers %s %s with 401 without a session", async (method, path) => {
     const response = await exports.default.fetch(`${base}${path}`, {
       method,
@@ -100,7 +105,15 @@ describe("ideas and easy dishes", () => {
     expect(added.map((idea) => idea.text)).toEqual(["Pho", "Iets met pepersaus?"]);
 
     expect(await ideas()).toEqual([
-      { id: added[0]?.id, kind: "idea", text: "Pho", url: null, planned: null, pinned: false },
+      {
+        id: added[0]?.id,
+        kind: "idea",
+        text: "Pho",
+        url: null,
+        planned: null,
+        pinned: false,
+        recipe: null,
+      },
       {
         id: added[1]?.id,
         kind: "idea",
@@ -108,6 +121,7 @@ describe("ideas and easy dishes", () => {
         url: "https://example.test/pepersaus",
         planned: null,
         pinned: false,
+        recipe: null,
       },
     ]);
   });
@@ -142,6 +156,7 @@ describe("ideas and easy dishes", () => {
         url: "https://example.test/pho",
         planned: null,
         pinned: false,
+        recipe: null,
       },
     ]);
 
@@ -670,5 +685,138 @@ describe("pinning an idea", () => {
       { origin: "https://evil.example.test" },
     );
     expect(response.status).toBe(403);
+  });
+});
+
+describe("a recipe for later", () => {
+  const serverDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam" }).format(
+    new Date(),
+  );
+  const today = { "x-today": serverDate };
+  const later = (slug: string, headers: Record<string, string> = {}) =>
+    call("POST", `/api/menu/recipes/${slug}/idea`, undefined, { ...today, ...headers });
+  const listed = async () =>
+    (await (await call("GET", "/api/menu/ideas", undefined, today)).json()) as MenuIdea[];
+  const info = async (slug: string) =>
+    (await (await call("GET", `/api/menu/recipes/${slug}?today=${serverDate}`)).json()) as {
+      idea: number | null;
+    };
+
+  beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(`${serverDate}T11:00:00Z`));
+    await env.DB.exec("DELETE FROM menu_days");
+    await env.DB.exec("DELETE FROM recipes");
+    for (const recipe of fixtureRecipes) await insertRecipe(env.DB, recipe);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("puts a recipe on the list as an idea that links to it, between the other ideas", async () => {
+    await call("POST", "/api/menu/ideas", { kind: "idea", items: [{ text: "Pho" }] });
+    const response = await later("linzencurry");
+    expect(response.status).toBe(201);
+    const idea = (await response.json()) as MenuIdea;
+    expect(idea).toMatchObject({
+      kind: "idea",
+      text: "Linzencurry",
+      recipe: {
+        slug: "linzencurry",
+        title: "Linzencurry",
+        chapter: "Hoofdgerechten",
+        moment: "maaltijd",
+      },
+    });
+
+    expect((await listed()).map((item) => [item.text, item.recipe?.slug ?? null])).toEqual([
+      ["Pho", null],
+      ["Linzencurry", "linzencurry"],
+    ]);
+    expect(await info("linzencurry")).toMatchObject({ idea: idea.id });
+    expect(await info("kip-uit-de-oven")).toMatchObject({ idea: null });
+  });
+
+  it("gives the moment of the recipe's chapter", async () => {
+    const dessert = fixtureRecipes.find((recipe) => recipe.chapter === "desserts");
+    const idea = (await (await later(dessert?.slug ?? "")).json()) as MenuIdea;
+    expect(idea.recipe?.moment).toBe("toetje");
+  });
+
+  it("never puts the same recipe on the list twice", async () => {
+    const first = (await (await later("linzencurry")).json()) as MenuIdea;
+    const again = await later("linzencurry");
+    expect(again.status).toBe(200);
+    expect(((await again.json()) as MenuIdea).id).toBe(first.id);
+    expect(await listed()).toHaveLength(1);
+  });
+
+  it("takes the idea off again from the recipe", async () => {
+    await later("linzencurry");
+    const response = await call("DELETE", "/api/menu/recipes/linzencurry/idea", undefined, today);
+    expect(response.status).toBe(200);
+    expect(await listed()).toEqual([]);
+    expect(await info("linzencurry")).toMatchObject({ idea: null });
+  });
+
+  it("plans the recipe itself and leaves the list once it is eaten, so it can go on again", async () => {
+    const idea = (await (await later("linzencurry")).json()) as MenuIdea;
+    const yesterday = addDays(serverDate, -1);
+    const saved = await call(
+      "PUT",
+      `/api/menu/days/${yesterday}`,
+      {
+        away: [],
+        guests: 0,
+        dishes: [
+          { recipe: "linzencurry", text: "", url: null, source: { kind: "idea", id: idea.id } },
+        ],
+      },
+      today,
+    );
+    expect(saved.status).toBe(200);
+    const menu = (await (
+      await call("GET", `/api/menu/weeks/${isoWeekOf(yesterday)}`, undefined, today)
+    ).json()) as {
+      days: { date: string; dishes: { recipe: { slug: string } | null; source: unknown }[] }[];
+    };
+    expect(menu.days.find((menuDay) => menuDay.date === yesterday)?.dishes).toEqual([
+      expect.objectContaining({
+        recipe: expect.objectContaining({ slug: "linzencurry" }),
+        source: { kind: "idea", id: idea.id, amount: null },
+      }),
+    ]);
+
+    expect(await listed()).toEqual([]);
+    expect(await info("linzencurry")).toMatchObject({ idea: null });
+    expect((await later("linzencurry")).status).toBe(201);
+  });
+
+  it("hides the idea while its recipe is deleted and brings it back with an import", async () => {
+    await later("linzencurry");
+    await env.DB.exec("DELETE FROM recipes WHERE slug = 'linzencurry'");
+    expect(await listed()).toEqual([]);
+
+    const recipe = fixtureRecipes.find((item) => item.slug === "linzencurry");
+    const statements = await importStatements(recipe ? [recipe] : [], { replace: [] });
+    await env.DB.batch(statements.map((sql) => env.DB.prepare(sql)));
+    expect((await listed()).map((item) => item.recipe?.slug)).toEqual(["linzencurry"]);
+  });
+
+  it("answers 404 for a recipe that does not exist", async () => {
+    expect((await later("bestaat-niet")).status).toBe(404);
+  });
+
+  it("refuses it from another origin", async () => {
+    expect((await later("linzencurry", { origin: "https://evil.example.test" })).status).toBe(403);
+    expect(
+      (
+        await call("DELETE", "/api/menu/recipes/linzencurry/idea", undefined, {
+          origin: "https://evil.example.test",
+        })
+      ).status,
+    ).toBe(403);
+    expect(await listed()).toEqual([]);
   });
 });

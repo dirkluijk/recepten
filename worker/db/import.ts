@@ -87,7 +87,7 @@ export async function importStatements(
 }
 
 /**
- * The history survives an import: versions and comments of a replaced recipe were kept with
+ * The history survives an import: versions, comments and ideas of a replaced recipe were kept with
  * recipe_id null and their slug, so they are linked to the new row again. A recipe that has a
  * history then gets the imported state as a 'baseline' version, so the next edit does not seem to
  * make the import's changes. Running the same import twice adds that baseline once.
@@ -100,6 +100,8 @@ function historyStatements(recipes: RecipeInput[]): string[] {
      WHERE recipe_id IS NULL AND slug IN (${slugs})`,
     `UPDATE recipe_comments SET recipe_id = (SELECT id FROM recipes WHERE recipes.slug = recipe_comments.slug)
      WHERE recipe_id IS NULL AND slug IN (${slugs})`,
+    `UPDATE menu_ideas SET recipe_id = (SELECT id FROM recipes WHERE recipes.slug = menu_ideas.recipe_slug)
+     WHERE recipe_id IS NULL AND recipe_slug IN (${slugs})`,
     ...recipes.map((recipe) => {
       const snapshot = literal(JSON.stringify(recipe));
       return `INSERT INTO recipe_versions (recipe_id, slug, kind, snapshot, created_by)

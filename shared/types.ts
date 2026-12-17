@@ -155,6 +155,15 @@ export interface MenuIdea {
   planned: string | null;
   /** Pinned ideas come first in Inspiratie and in the planner. */
   pinned: boolean;
+  /** A recipe from the book put on the list for later; its title is the idea's text. */
+  recipe: {
+    slug: string;
+    title: string;
+    /** The chapter's name, for "Recept · Soepen". */
+    chapter: string;
+    moment: ChapterMoment;
+    photoKey: string | null;
+  } | null;
 }
 
 export interface FreezerItem {

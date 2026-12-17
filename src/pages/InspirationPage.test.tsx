@@ -47,7 +47,7 @@ function serve(ideas: MenuIdea[]) {
 }
 
 const ideas = (): MenuIdea[] => [
-  { id: 1, kind: "idea", text: "Pho", url: null, planned: null, pinned: false },
+  { id: 1, kind: "idea", text: "Pho", url: null, planned: null, pinned: false, recipe: null },
   {
     id: 2,
     kind: "idea",
@@ -55,8 +55,17 @@ const ideas = (): MenuIdea[] => [
     url: "https://www.example.test/shakshuka",
     planned: "2026-12-16",
     pinned: false,
+    recipe: null,
   },
-  { id: 3, kind: "easy", text: "Hamburgers", url: null, planned: null, pinned: false },
+  {
+    id: 3,
+    kind: "easy",
+    text: "Hamburgers",
+    url: null,
+    planned: null,
+    pinned: false,
+    recipe: null,
+  },
 ];
 
 afterEach(() => {
@@ -255,6 +264,7 @@ describe("repin", () => {
       url: null,
       planned: null,
       pinned: id === 3,
+      recipe: null,
     }));
 
   it("puts a newly pinned idea first and an unpinned one back in its place", async () => {

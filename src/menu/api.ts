@@ -69,6 +69,8 @@ export interface RecipeMenuInfo {
   lastEaten: string | null;
   timesThisYear: number;
   nextPlanned: string | null;
+  /** The recipe's idea on Ideetjes, while it is on the list. */
+  idea: number | null;
 }
 
 async function getJson<T>(path: string, headers: Record<string, string> = {}): Promise<T> {

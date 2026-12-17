@@ -168,6 +168,8 @@ export interface RecipeMenuInfo {
   lastEaten: string | null;
   timesThisYear: number;
   nextPlanned: string | null;
+  /** The recipe's idea on Ideetjes, while it is on the list. */
+  idea: number | null;
 }
 
 /** When a recipe was last eaten and when it is planned, as seen from `today` on the device. */
@@ -183,15 +185,29 @@ export async function getRecipeInfo(
     `SELECT
        (SELECT max(d.date) FROM menu_dishes d WHERE d.recipe_id = r.id AND d.date < ?) AS last_eaten,
        (SELECT count(*) FROM menu_dishes d WHERE d.recipe_id = r.id AND d.date < ? AND d.date >= ?) AS times,
-       (SELECT min(d.date) FROM menu_dishes d WHERE d.recipe_id = r.id AND d.date >= ?) AS next_planned
+       (SELECT min(d.date) FROM menu_dishes d WHERE d.recipe_id = r.id AND d.date >= ?) AS next_planned,
+       (SELECT i.id FROM menu_ideas i WHERE i.recipe_id = r.id
+          AND (i.kind = 'easy'
+            OR NOT EXISTS (SELECT 1 FROM menu_dishes d WHERE d.idea_id = i.id AND d.date < ?))
+        LIMIT 1) AS idea
      FROM recipes r WHERE r.slug = ?`,
   )
-    .bind(today, today, `${today.slice(0, 4)}-01-01`, today, slug)
-    .first<{ last_eaten: string | null; times: number; next_planned: string | null }>();
+    .bind(today, today, `${today.slice(0, 4)}-01-01`, today, today, slug)
+    .first<{
+      last_eaten: string | null;
+      times: number;
+      next_planned: string | null;
+      idea: number | null;
+    }>();
   if (!row) {
     throw new InputError("Dit recept bestaat niet (meer).", 404);
   }
-  return { lastEaten: row.last_eaten, timesThisYear: row.times, nextPlanned: row.next_planned };
+  return {
+    lastEaten: row.last_eaten,
+    timesThisYear: row.times,
+    nextPlanned: row.next_planned,
+    idea: row.idea,
+  };
 }
 
 /** The last day before today each recipe was on the menu, by slug. */

@@ -54,11 +54,13 @@ import {
 import {
   addFreezerItems,
   addIdeas,
+  addRecipeIdea,
   deleteFreezerItem,
   deleteIdea,
   listFreezer,
   listIdeas,
   pinIdea,
+  removeRecipeIdea,
   updateFreezerItem,
   updateIdea,
 } from "./db/lists.ts";
@@ -167,6 +169,25 @@ app.get("/menu/eaten", async (c) => c.json(await getLastEaten(c.env, c.req.query
 app.get("/menu/recipes/:slug", async (c) =>
   c.json(await getRecipeInfo(c.env, c.req.param("slug"), c.req.query("today") ?? "")),
 );
+
+app.post("/menu/recipes/:slug/idea", async (c) => {
+  const { idea, created } = await addRecipeIdea(
+    c.env,
+    c.req.param("slug"),
+    menuToday(c.req.header("x-today")),
+    c.get("editor").email,
+  );
+  return c.json(idea, created ? 201 : 200);
+});
+
+app.delete("/menu/recipes/:slug/idea", async (c) => {
+  const removed = await removeRecipeIdea(
+    c.env,
+    c.req.param("slug"),
+    menuToday(c.req.header("x-today")),
+  );
+  return c.json({ removed });
+});
 
 app.post("/menu/days/:date/recipes", async (c) => {
   const { recipe } = await parse(c.req.raw, menuAddBody);
