@@ -144,6 +144,23 @@ describe("Verras me: per moment", () => {
     ]);
   });
 
+  it("rolls a recipe on Ideetjes for the moment of its chapter, once", () => {
+    const later = (id: number, slug: string, moment: "maaltijd" | "toetje"): MenuIdea => ({
+      ...idea(id, "idea"),
+      text: slug,
+      recipe: { slug, title: slug, chapter: "", moment, photoKey: null },
+    });
+    const base = { recipes: book, lastEaten: {}, planned: new Set<string>(), now, moments };
+    const ideas = [idea(1, "idea"), later(2, "tiramisu", "toetje"), later(3, "stoof", "maaltijd")];
+
+    expect(candidatesFor({ ...base, ideas, moment: "toetje" }).map((entry) => entry.key)).toEqual([
+      "idea:2",
+    ]);
+    expect(candidatesFor({ ...base, ideas, moment: "maaltijd" }).map((entry) => entry.key)).toEqual(
+      ["recipe:harira", "idea:1", "idea:3"],
+    );
+  });
+
   it("never rolls a sauce", () => {
     for (const moment of ["maaltijd", "toetje", "drankje"] as const) {
       const keys = candidatesFor({

@@ -1,4 +1,4 @@
-import { CalendarDays, History, Plus } from "lucide-react";
+import { CalendarDays, History, Plus, Star } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import type { Recipe } from "../../shared/types.ts";
@@ -9,7 +9,14 @@ import { momentOf } from "../lib/chapterMoment.ts";
 import { momentText } from "../lib/momentText.ts";
 import { useOffline } from "../offline/context.ts";
 import { useMenuAccess } from "./access.ts";
-import { addToMenu, fetchRecipeInfo, MenuError, type RecipeMenuInfo } from "./api.ts";
+import {
+  addRecipeIdea,
+  addToMenu,
+  fetchRecipeInfo,
+  MenuError,
+  type RecipeMenuInfo,
+  removeRecipeIdea,
+} from "./api.ts";
 import { celebrateFilledWeek, withAddedDish } from "./celebrate.ts";
 import { dayMonth, shortDay, today } from "./format.ts";
 import { PlanSheet } from "./PlanSheet.tsx";
@@ -26,8 +33,15 @@ export function RecipeMenu({ recipe }: { recipe: Recipe }) {
 function RecipeMenuBlock({ recipe }: { recipe: Recipe }) {
   const [info, setInfo] = useState<RecipeMenuInfo | null>(null);
   const [adding, setAdding] = useState(false);
-  const [added, setAdded] = useState(0);
+  const [toast, setToast] = useState<{ text: string; id: number; undo?: (() => void) | undefined }>(
+    {
+      text: "",
+      id: 0,
+    },
+  );
   const [denied, setDenied] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const { online } = useOffline();
   const book = useBook();
   const moment =
@@ -48,7 +62,34 @@ function RecipeMenuBlock({ recipe }: { recipe: Recipe }) {
     void load();
   }, [load]);
 
+  const show = (text: string, undo?: () => void) =>
+    setToast((previous) => ({ text, id: previous.id + 1, undo }));
+
+  /** Puts the recipe on Ideetjes or takes it off; the button follows only what the server did. */
+  const later = async (on: boolean, undoable: boolean) => {
+    setBusy(true);
+    setError(null);
+    try {
+      if (on) {
+        const idea = await addRecipeIdea(recipe.slug);
+        setInfo((current) => current && { ...current, idea: idea.id });
+        if (undoable) show("Bij ideetjes gezet", () => void later(false, false));
+      } else {
+        await removeRecipeIdea(recipe.slug);
+        setInfo((current) => current && { ...current, idea: null });
+        if (undoable) show("Van ideetjes gehaald", () => void later(true, false));
+        else setToast((previous) => ({ ...previous, text: "" }));
+      }
+    } catch (problem) {
+      if (problem instanceof MenuError && problem.unauthorized) setDenied(true);
+      setError(problem instanceof Error ? problem.message : String(problem));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   if (denied) return null;
+  const onList = info?.idea != null;
 
   return (
     <>
@@ -74,27 +115,50 @@ function RecipeMenuBlock({ recipe }: { recipe: Recipe }) {
           )}
         </section>
       )}
-      <button
-        type="button"
-        className="text-button accent add-to-menu"
-        disabled={!online}
-        onClick={() => setAdding(true)}
-      >
-        <Plus {...iconProps} size={16} />
-        Zet op het weekmenu
-      </button>
+      <div className="recipe-menu-actions">
+        <button
+          type="button"
+          className="text-button accent add-to-menu"
+          disabled={!online}
+          onClick={() => setAdding(true)}
+        >
+          <Plus {...iconProps} size={16} />
+          Zet op het weekmenu
+        </button>
+        <button
+          type="button"
+          className="text-button add-to-menu later"
+          aria-pressed={onList}
+          disabled={!online || !info || busy}
+          onClick={() => void later(!onList, true)}
+        >
+          <Star {...iconProps} size={16} fill={onList ? "currentColor" : "none"} />
+          {onList ? "In ideetjes" : "Voor later"}
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className="error-banner">
+          {error}
+        </p>
+      )}
       {adding && (
         <AddToMenuSheet
           recipe={recipe}
           onClose={() => setAdding(false)}
           onAdded={() => {
             setAdding(false);
-            setAdded((count) => count + 1);
+            show("Op het menu gezet");
             void load();
           }}
         />
       )}
-      <Toast message="Op het menu gezet" id={added} />
+      <Toast
+        message={toast.text || null}
+        id={toast.id}
+        {...(toast.undo
+          ? { duration: 4000, action: { label: "Ongedaan maken", onClick: toast.undo } }
+          : {})}
+      />
     </>
   );
 }

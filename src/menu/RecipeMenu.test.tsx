@@ -11,7 +11,12 @@ const household = [
 ];
 
 function serve(
-  info: { lastEaten: string | null; timesThisYear: number; nextPlanned: string | null } = {
+  info: {
+    lastEaten: string | null;
+    timesThisYear: number;
+    nextPlanned: string | null;
+    idea?: number | null;
+  } = {
     lastEaten: "2026-11-29",
     timesThisYear: 4,
     nextPlanned: "2026-12-20",
@@ -24,7 +29,10 @@ function serve(
       url,
       body: init.body ? JSON.parse(String(init.body)) : undefined,
     });
-    if (url.startsWith("/api/menu/recipes/")) return Response.json(info);
+    if (url.endsWith("/idea") && init.method === "POST")
+      return Response.json({ id: 7, kind: "idea", text: "Linzencurry" }, { status: 201 });
+    if (url.endsWith("/idea") && init.method === "DELETE") return Response.json({ removed: 1 });
+    if (url.startsWith("/api/menu/recipes/")) return Response.json({ idea: null, ...info });
     const week = /\/api\/menu\/weeks\/(.+)$/.exec(url)?.[1];
     if (week) {
       const menu: MenuWeek = {
@@ -113,6 +121,58 @@ describe("recipe page and the week menu", () => {
     expect(screen.queryByRole("region", { name: "Weekmenu" })).toBeNull();
     // The comments hide themselves too.
     await waitFor(() => expect(screen.queryByRole("region", { name: "Opmerkingen" })).toBeNull());
+  });
+
+  it("puts the recipe on Ideetjes for later, with a way back", async () => {
+    const calls = serve();
+    renderApp("/recept/linzencurry", undefined, { editor: "editor" });
+
+    await userEvent.click(await screen.findByRole("button", { name: "Voor later" }));
+    expect(calls.at(-1)).toMatchObject({
+      method: "POST",
+      url: "/api/menu/recipes/linzencurry/idea",
+    });
+    const onList = await screen.findByRole("button", { name: "In ideetjes" });
+    expect(onList.getAttribute("aria-pressed")).toBe("true");
+    expect(await screen.findByText("Bij ideetjes gezet")).toBeDefined();
+
+    await userEvent.click(screen.getByRole("button", { name: "Ongedaan maken" }));
+    expect(calls.at(-1)).toMatchObject({
+      method: "DELETE",
+      url: "/api/menu/recipes/linzencurry/idea",
+    });
+    expect(
+      (await screen.findByRole("button", { name: "Voor later" })).getAttribute("aria-pressed"),
+    ).toBe("false");
+  });
+
+  it("says a recipe is on Ideetjes already and takes it off with another tap", async () => {
+    const calls = serve({ lastEaten: null, timesThisYear: 0, nextPlanned: null, idea: 5 });
+    renderApp("/recept/linzencurry", undefined, { editor: "editor" });
+
+    await userEvent.click(await screen.findByRole("button", { name: "In ideetjes" }));
+    expect(calls.at(-1)).toMatchObject({
+      method: "DELETE",
+      url: "/api/menu/recipes/linzencurry/idea",
+    });
+    expect(await screen.findByRole("button", { name: "Voor later" })).toBeDefined();
+  });
+
+  it("keeps the button as it was when saving fails", async () => {
+    serve();
+    const served = globalThis.fetch;
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) =>
+      url.endsWith("/idea")
+        ? Response.json({ error: "Dit recept bestaat niet (meer)." }, { status: 404 })
+        : served(url, init),
+    );
+    renderApp("/recept/linzencurry", undefined, { editor: "editor" });
+
+    await userEvent.click(await screen.findByRole("button", { name: "Voor later" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Dit recept bestaat niet (meer).");
+    expect(screen.getByRole("button", { name: "Voor later" }).getAttribute("aria-pressed")).toBe(
+      "false",
+    );
   });
 
   it("opens the sheet on next week, with this week one tap away", async () => {

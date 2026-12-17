@@ -3602,6 +3602,16 @@ body:not(:has(.tabbar)) .install-card {
   font-size: 14.5px;
 }
 
+.recipe-menu-actions {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 18px;
+}
+
+.add-to-menu.later[aria-pressed="true"] {
+  color: var(--accent);
+}
+
 .add-menu-days {
   display: grid;
   gap: 6px;

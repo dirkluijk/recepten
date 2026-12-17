@@ -16,6 +16,7 @@ import { fetchLastEaten, fetchWeek, saveDay } from "./api.ts";
 import { celebrateFilledWeek, withSavedDay } from "./celebrate.ts";
 import { type DraftDish, dayToDraft, draftToBody } from "./DayEditor.tsx";
 import { domain, eatenAgo, today } from "./format.ts";
+import { ideaDish } from "./ideaDish.ts";
 import { PlanSheet } from "./PlanSheet.tsx";
 import {
   candidatesFor,
@@ -214,12 +215,7 @@ function SurpriseSheet({
             url: null,
             source: null,
           }
-        : {
-            recipe: null,
-            text: item.idea.text,
-            url: item.idea.url,
-            source: { kind: item.kind, id: item.idea.id, amount: null },
-          };
+        : ideaDish(item.idea);
     return (
       <PlanSheet
         title={`${title(item)} op het menu`}
@@ -266,6 +262,8 @@ function SurpriseSheet({
             <span className="surprise-thumb">
               {item.kind === "recipe" ? (
                 <Photo photoKey={recipe?.photoKey ?? null} decorative />
+              ) : item.idea.recipe ? (
+                <Photo photoKey={item.idea.recipe.photoKey} decorative />
               ) : item.kind === "easy" ? (
                 <Smile {...iconProps} size={30} />
               ) : (
@@ -295,11 +293,13 @@ function SurpriseSheet({
                     ]
                       .filter(Boolean)
                       .join(" · ")
-                  : item.idea.url
-                    ? domain(item.idea.url)
-                    : item.kind === "easy"
-                      ? "Zonder recept"
-                      : "Nog een keer proberen"}
+                  : item.idea.recipe
+                    ? `Recept · ${item.idea.recipe.chapter}`
+                    : item.idea.url
+                      ? domain(item.idea.url)
+                      : item.kind === "easy"
+                        ? "Zonder recept"
+                        : "Nog een keer proberen"}
               </span>
             </span>
           </div>
@@ -319,8 +319,11 @@ function SurpriseSheet({
               Zet op het weekmenu
             </button>
           )}
-          {item?.kind === "recipe" && (
-            <Link to={`/recept/${item.recipe.slug}`} className="button">
+          {item && (item.kind === "recipe" || item.idea.recipe) && (
+            <Link
+              to={`/recept/${item.kind === "recipe" ? item.recipe.slug : item.idea.recipe?.slug}`}
+              className="button"
+            >
               Bekijk recept
             </Link>
           )}

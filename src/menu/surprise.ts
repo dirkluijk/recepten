@@ -38,7 +38,8 @@ export function plannedRecipes(weeks: MenuWeek[]): Set<string> {
  * Everything the dice can land on: recipes that are not planned this or next week and not eaten in
  * the last three weeks (never eaten ones count double), and ideas and easy dishes that are not
  * planned. Easy dishes have no eaten history, so only planning keeps them out. Only recipes from
- * chapters of the chosen moment take part; ideas and easy dishes count as a meal.
+ * chapters of the chosen moment take part; ideas and easy dishes count as a meal, except a recipe
+ * on Ideetjes, which counts for the moment of its chapter.
  */
 export function candidatesFor({
   recipes,
@@ -58,8 +59,11 @@ export function candidatesFor({
   moments?: Record<string, ChapterMoment>;
 }): SurpriseItem[] {
   const cutoff = addDays(now, -recentDays);
+  // A recipe on Ideetjes takes part as that idea, not twice.
+  const onList = new Set(ideas.flatMap((idea) => (idea.recipe ? [idea.recipe.slug] : [])));
   const fromBook: SurpriseItem[] = recipes
     .filter((recipe) => (moments[recipe.chapter] ?? "maaltijd") === moment)
+    .filter((recipe) => !onList.has(recipe.slug))
     .filter((recipe) => !planned.has(recipe.slug))
     .filter((recipe) => !lastEaten[recipe.slug] || (lastEaten[recipe.slug] ?? "") < cutoff)
     .map((recipe) => ({
@@ -70,7 +74,7 @@ export function candidatesFor({
       lastEaten: lastEaten[recipe.slug] ?? null,
     }));
   const fromLists: SurpriseItem[] = ideas
-    .filter((idea) => moment === "maaltijd" && !idea.planned)
+    .filter((idea) => (idea.recipe?.moment ?? "maaltijd") === moment && !idea.planned)
     .map((idea) => ({ kind: idea.kind, key: `${idea.kind}:${idea.id}`, weight: 1, idea }));
   return [...fromBook, ...fromLists];
 }

@@ -91,6 +91,36 @@ describe("DishPicker with Inspiratie and Vriezer", () => {
       source: { kind: "idea", id: 3, amount: null },
     });
   });
+
+  it("puts a recipe from Ideetjes on the day as the recipe itself, and only once", async () => {
+    const onPick = vi.fn();
+    const later: PantryItem = {
+      kind: "idea",
+      id: 5,
+      text: "Linzencurry",
+      url: null,
+      detail: null,
+      recipe: { slug: "linzencurry", title: "Linzencurry" },
+    };
+    render(
+      <DishPicker recipes={recipes} pantry={[...pantry, later]} label="Gerecht" onPick={onPick} />,
+    );
+
+    await userEvent.type(screen.getByRole("combobox", { name: "Gerecht" }), "linzen");
+    expect(names()).toEqual([
+      "LinzencurryIdeetje · Recept",
+      "LinzensoepVriezer",
+      "“linzen” als eigen gerecht",
+    ]);
+    await userEvent.click(within(screen.getByRole("listbox")).getByText("Linzencurry"));
+
+    expect(onPick).toHaveBeenCalledWith({
+      recipe: { slug: "linzencurry", title: "Linzencurry" },
+      text: "Linzencurry",
+      url: null,
+      source: { kind: "idea", id: 5, amount: null },
+    });
+  });
 });
 
 describe("placeOptions", () => {

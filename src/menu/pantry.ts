@@ -34,6 +34,7 @@ export function usePantry(): PantryItem[] {
             text: idea.text,
             url: idea.url,
             detail: null,
+            recipe: idea.recipe && { slug: idea.recipe.slug, title: idea.recipe.title },
           })),
         ]);
       },

@@ -150,6 +150,23 @@ export const pinIdea = (id: number, pinned: boolean) =>
 export const removeIdea = (id: number) =>
   send<unknown>("DELETE", `/api/menu/ideas/${id}`, undefined, "Verwijderen lukt niet.");
 
+/** Puts a recipe on Ideetjes for later; a recipe already there comes back as it is. */
+export const addRecipeIdea = (slug: string) =>
+  send<MenuIdea>(
+    "POST",
+    `/api/menu/recipes/${encodeURIComponent(slug)}/idea`,
+    undefined,
+    "Bij ideetjes zetten lukt niet.",
+  );
+
+export const removeRecipeIdea = (slug: string) =>
+  send<unknown>(
+    "DELETE",
+    `/api/menu/recipes/${encodeURIComponent(slug)}/idea`,
+    undefined,
+    "Van ideetjes halen lukt niet.",
+  );
+
 export const fetchFreezer = () => readList<FreezerItem[]>("/api/menu/freezer");
 
 /** Adds pasted freezer lines in one request. */

@@ -1,4 +1,4 @@
-import { Lightbulb, Smile, Snowflake, Utensils } from "lucide-react";
+import { BookOpen, Lightbulb, Smile, Snowflake, Utensils } from "lucide-react";
 import { type ReactNode, useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 import type { Recipe } from "../../shared/types.ts";
 import { iconProps } from "../components/icons.ts";
@@ -17,6 +17,8 @@ export interface PantryItem extends DishSource {
   url: string | null;
   /** "2 porties" or "gepland 1 van 2" for a freezer item with a count. */
   detail: string | null;
+  /** A recipe put on Ideetjes for later: picking it puts the recipe itself on the day. */
+  recipe?: { slug: string; title: string } | null;
   /** Freezer items: the count and unit, and how many are on the menu from today on. */
   count?: number | null;
   unit?: string | null;
@@ -65,17 +67,18 @@ const groupNames = { freezer: "Uit de vriezer", idea: "Ideetjes", easy: "Makkeli
 
 function kindLabel(item: PantryItem): string {
   if (item.kind === "freezer") return item.detail ? `Vriezer · ${item.detail}` : "Vriezer";
+  if (item.recipe) return item.kind === "idea" ? "Ideetje · Recept" : "Makkelijk · Recept";
   return item.kind === "idea" ? "Ideetje" : "Makkelijk";
 }
 
 function pantryOption(item: PantryItem, group: string | null): Option {
-  const Icon = kindIcons[item.kind];
+  const Icon = item.recipe ? BookOpen : kindIcons[item.kind];
   return {
     key: `${item.kind}-${item.id}`,
     dish: {
-      recipe: null,
-      text: item.text,
-      url: item.url,
+      recipe: item.recipe ?? null,
+      text: item.recipe?.title ?? item.text,
+      url: item.recipe ? null : item.url,
       source: {
         kind: item.kind,
         id: item.id,
@@ -119,7 +122,12 @@ function matches(
   };
   const order = kindOrder(easyFirst);
   const scored: { option: Option; quality: number; rank: number }[] = [];
-  matchRecipes(recipes, query).forEach((recipe) => {
+  // A recipe on Ideetjes shows up once, as the idea, so picking it marks the idea as planned.
+  const onList = new Set(pantry.flatMap((item) => (item.recipe ? [item.recipe.slug] : [])));
+  matchRecipes(
+    recipes.filter((recipe) => !onList.has(recipe.slug)),
+    query,
+  ).forEach((recipe) => {
     scored.push({
       option: {
         key: `recipe-${recipe.slug}`,
@@ -146,7 +154,7 @@ function matches(
     scored.push({
       option: pantryOption(item, null),
       quality: score,
-      rank: order.indexOf(item.kind) + 1,
+      rank: item.recipe ? 0 : order.indexOf(item.kind) + 1,
     });
   }
   return scored
