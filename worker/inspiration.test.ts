@@ -793,6 +793,22 @@ describe("a recipe for later", () => {
     expect((await later("linzencurry")).status).toBe(201);
   });
 
+  it("counts 'Zet op het weekmenu' on the recipe page as planning the idea", async () => {
+    const idea = (await (await later("linzencurry")).json()) as MenuIdea;
+    const tomorrow = addDays(serverDate, 1);
+    await call("POST", `/api/menu/days/${tomorrow}/recipes`, { recipe: "linzencurry" }, today);
+    expect((await listed()).map((item) => [item.id, item.planned])).toEqual([[idea.id, tomorrow]]);
+
+    await call(
+      "POST",
+      `/api/menu/days/${addDays(serverDate, -1)}/recipes`,
+      { recipe: "linzencurry" },
+      today,
+    );
+    expect(await listed()).toEqual([]);
+    expect(await info("linzencurry")).toMatchObject({ idea: null });
+  });
+
   it("hides the idea while its recipe is deleted and brings it back with an import", async () => {
     await later("linzencurry");
     await env.DB.exec("DELETE FROM recipes WHERE slug = 'linzencurry'");

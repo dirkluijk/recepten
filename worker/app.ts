@@ -191,7 +191,13 @@ app.delete("/menu/recipes/:slug/idea", async (c) => {
 
 app.post("/menu/days/:date/recipes", async (c) => {
   const { recipe } = await parse(c.req.raw, menuAddBody);
-  await addRecipeToDay(c.env, c.req.param("date"), recipe, c.get("editor").email);
+  await addRecipeToDay(
+    c.env,
+    c.req.param("date"),
+    recipe,
+    c.get("editor").email,
+    menuToday(c.req.header("x-today")),
+  );
   return c.json({ date: c.req.param("date") }, 201);
 });
 

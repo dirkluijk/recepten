@@ -100,7 +100,7 @@ export const fetchRecipeInfo = (slug: string, today: string) =>
 export async function addToMenu(date: string, recipe: string): Promise<void> {
   const response = await fetch(`/api/menu/days/${date}/recipes`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", "x-today": today() },
     body: JSON.stringify({ recipe }),
   });
   if (!response.ok) {

@@ -224,8 +224,17 @@ export async function getLastEaten(env: Env, today: string): Promise<Record<stri
   return Object.fromEntries(results.map((row) => [row.slug, row.date]));
 }
 
-/** Adds a recipe as the last dish of a day ("Zet op het weekmenu"). */
-export async function addRecipeToDay(env: Env, date: string, slug: string, editor: string) {
+/**
+ * Adds a recipe as the last dish of a day ("Zet op het weekmenu"). A recipe that is on Ideetjes
+ * plans that idea, as picking the idea would, so it gets its planned day and leaves once eaten.
+ */
+export async function addRecipeToDay(
+  env: Env,
+  date: string,
+  slug: string,
+  editor: string,
+  today: string,
+) {
   if (!isDate(date)) {
     throw new InputError(`Onbekende datum: ${date}`);
   }
@@ -235,14 +244,22 @@ export async function addRecipeToDay(env: Env, date: string, slug: string, edito
   if (!recipe) {
     throw new InputError("Dit recept bestaat niet (meer).", 404);
   }
+  const idea = await env.DB.prepare(
+    `SELECT i.id, i.kind FROM menu_ideas i WHERE i.recipe_id = ?
+       AND (i.kind = 'easy'
+         OR NOT EXISTS (SELECT 1 FROM menu_dishes d WHERE d.idea_id = i.id AND d.date < ?))
+     LIMIT 1`,
+  )
+    .bind(recipe.id, today)
+    .first<{ id: number; kind: "idea" | "easy" }>();
   await env.DB.batch([
     env.DB.prepare(
       "INSERT INTO menu_days (date, updated_by) VALUES (?, ?) ON CONFLICT (date) DO UPDATE SET updated_by = excluded.updated_by, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')",
     ).bind(date, editor),
     env.DB.prepare(
-      `INSERT INTO menu_dishes (date, position, recipe_id, text)
-       VALUES (?, (SELECT coalesce(max(position), -1) + 1 FROM menu_dishes WHERE date = ?), ?, ?)`,
-    ).bind(date, date, recipe.id, recipe.title),
+      `INSERT INTO menu_dishes (date, position, recipe_id, text, source, idea_id)
+       VALUES (?, (SELECT coalesce(max(position), -1) + 1 FROM menu_dishes WHERE date = ?), ?, ?, ?, ?)`,
+    ).bind(date, date, recipe.id, recipe.title, idea?.kind ?? null, idea?.id ?? null),
   ]);
 }
 
