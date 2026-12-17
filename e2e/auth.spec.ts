@@ -1525,3 +1525,53 @@ test("an editor puts a recipe on Ideetjes for later and opens it from there", as
   await page.getByRole("button", { name: "In ideetjes" }).click();
   await expect(page.getByRole("button", { name: "Voor later" })).toBeVisible();
 });
+
+// TASK-85 (A): Blader in the day sheet picks from recipes, Vriezer and Ideetjes, dice included.
+test("Blader puts recipes, freezer and dice picks on a day", async ({ page, context, baseURL }) => {
+  test.setTimeout(90_000);
+  sql(
+    "DELETE FROM \"user\"; DELETE FROM menu_days; DELETE FROM menu_ideas; DELETE FROM freezer_items; INSERT INTO freezer_items (name, count, unit) VALUES ('Erwtensoep', 2, 'porties'); INSERT INTO menu_ideas (kind, text) VALUES ('easy', 'Hamburgers');",
+  );
+  await addAuthenticator(context, page);
+  await page.goto(createInvite("editor@example.test", baseURL ?? ""));
+  await page.getByRole("button", { name: "Maak passkey" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+
+  for (const [width, colorScheme, reducedMotion, day] of [
+    [390, "light", "reduce", 3],
+    [1280, "dark", "no-preference", 4],
+  ] as const) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ colorScheme, reducedMotion });
+    await page.goto("/weekmenu");
+    await page
+      .getByRole("button", { name: / aanpassen$/ })
+      .nth(day)
+      .click();
+    await page.getByRole("button", { name: "Blader" }).click();
+    const browse = page.getByRole("dialog", { name: "Blader" });
+    await expect(browse).toBeVisible();
+    // Fits the screen.
+    const box = await browse.boundingBox();
+    expect((box?.x ?? -1) >= 0 && (box?.x ?? 0) + (box?.width ?? 0) <= width).toBe(true);
+
+    await browse.getByRole("button", { name: "Voeg Linzencurry toe" }).click();
+    await browse.getByRole("button", { name: "Vriezer" }).click();
+    await browse.getByRole("button", { name: "Voeg Erwtensoep toe" }).click();
+    await browse.getByRole("button", { name: "Recepten" }).click();
+    await browse.getByRole("button", { name: "Drankje" }).click();
+    await browse.getByRole("button", { name: "Verras me" }).click();
+    await expect(browse.getByText(/^(Gemberlimonade|Winterpunch) erbij$/)).toBeVisible();
+    await browse.getByRole("button", { name: "Klaar · 3 erbij" }).click();
+
+    const sheet = page
+      .getByRole("dialog")
+      .filter({ has: page.getByRole("button", { name: "Bewaar" }) });
+    await sheet.getByRole("button", { name: "Bewaar" }).click();
+    await expect(sheet).toBeHidden();
+    const row = page.locator(".menu-day").nth(day);
+    await expect(row).toContainText("Linzencurry");
+    await expect(row).toContainText("Erwtensoep");
+    await expect(row).toContainText(/Gemberlimonade|Winterpunch/);
+  }
+});

@@ -29,7 +29,15 @@ import {
 
 const rollMs = 700;
 
-function Dice({ face, rolling, size = 40 }: { face: number; rolling: boolean; size?: number }) {
+export function Dice({
+  face,
+  rolling,
+  size = 40,
+}: {
+  face: number;
+  rolling: boolean;
+  size?: number;
+}) {
   return (
     <span
       className="dice"

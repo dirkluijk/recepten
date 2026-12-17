@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-17",
     items: [
       {
+        time: "10:49",
+        text: "Nieuw in het dagblad: Blader. Kies voor een dag uit recepten, de vriezer en ideetjes, of laat Verras me iets kiezen. Klaar zet alles in de dag.",
+      },
+      {
         time: "10:45",
         text: "Zin in een recept, maar nog niet deze week? Tik op Voor later en het staat bij Ideetjes. Van daaruit open je het recept, en na het eten verdwijnt het van de lijst.",
       },

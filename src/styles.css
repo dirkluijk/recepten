@@ -5367,3 +5367,193 @@ a.list-row-main {
   justify-content: flex-end;
   gap: var(--space-2);
 }
+
+/* Blader in the day sheet (TASK-85). */
+
+.dish-search {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+}
+
+.dish-search > .dish-picker {
+  flex: 1;
+  min-width: 0;
+}
+
+.browse-open {
+  flex: none;
+  gap: 6px;
+}
+
+.day-sheet[data-browsing] {
+  display: flex;
+  flex-direction: column;
+  height: 88dvh;
+  padding-top: 18px;
+}
+
+.browse {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.browse-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.browse-head h2 {
+  margin-bottom: 12px;
+}
+
+.browse-day {
+  margin-left: auto;
+  font-size: 13.5px;
+  color: var(--color-text-muted);
+}
+
+.browse-sources {
+  margin: 0;
+  background: var(--color-surface-sunken);
+}
+
+.browse-sources .segment {
+  flex: 1;
+}
+
+.browse-dice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-3) 0;
+}
+
+.browse-roll {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--tap-min);
+  padding: 6px 14px 6px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.browse-rolled {
+  min-width: 0;
+  font-size: 13.5px;
+  color: var(--color-text-muted);
+}
+
+.browse-search {
+  width: 100%;
+}
+
+.browse-filters {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--space-3);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.browse-divider {
+  flex: none;
+  width: 1px;
+  height: 22px;
+  margin: 0 4px;
+  background: var(--color-border);
+}
+
+.browse-list {
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.browse-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.browse-thumb {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--color-surface-sunken);
+  color: var(--color-text-muted);
+}
+
+.browse-thumb .photo {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+
+.browse-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.browse-text > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.browse-text small {
+  font-size: 12.5px;
+  color: var(--color-text-subtle);
+}
+
+.browse-add {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-accent);
+}
+
+.browse-add[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.browse > .sheet-actions {
+  margin-top: auto;
+}
+
+@media (min-width: 720px) {
+  .day-sheet[data-browsing] {
+    width: min(760px, 100%);
+    height: auto;
+    min-height: min(560px, 88dvh);
+  }
+
+  .browse-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: var(--space-5);
+  }
+}

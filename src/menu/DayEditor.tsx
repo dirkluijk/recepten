@@ -1,4 +1,4 @@
-import { Link2, Minus, Plus, X } from "lucide-react";
+import { LayoutGrid, Link2, Minus, Plus, X } from "lucide-react";
 import type { MenuDayBody } from "../../shared/schema.ts";
 import type { HouseholdMember, MenuDay, Recipe } from "../../shared/types.ts";
 import { iconProps } from "../components/icons.ts";
@@ -22,7 +22,7 @@ export interface DraftDay {
 }
 
 let counter = 0;
-const newKey = () => `d${++counter}`;
+export const newKey = () => `d${++counter}`;
 
 export function dayToDraft(day: MenuDay): DraftDay {
   return {
@@ -71,6 +71,7 @@ export function DayEditor({
   freezerChange = new Map(),
   blurOnPick,
   onSearchChange,
+  onBrowse,
   onChange,
 }: {
   draft: DraftDay;
@@ -85,6 +86,8 @@ export function DayEditor({
   /** For the folded day sheet on a phone: report focus on the dish field, let go after a pick. */
   blurOnPick?: boolean;
   onSearchChange?: (searching: boolean) => void;
+  /** Opens Blader next to the dish field. */
+  onBrowse?: () => void;
   onChange: (draft: DraftDay) => void;
 }) {
   const empty = nobodyHome(draft, household);
@@ -203,21 +206,29 @@ export function DayEditor({
               ))}
             </ul>
           )}
-          <DishPicker
-            recipes={recipes}
-            pantry={pickerPantry(pantry, freezerChange)}
-            lastEaten={lastEaten}
-            easyFirst={easyFirst}
-            label={draft.dishes.length === 0 ? "Recept of eigen tekst" : "Nog een gerecht"}
-            blurOnPick={blurOnPick}
-            onFocusChange={onSearchChange}
-            onPick={(picked) =>
-              onChange({
-                ...draft,
-                dishes: [...draft.dishes, { key: newKey(), ...picked }],
-              })
-            }
-          />
+          <div className="dish-search">
+            <DishPicker
+              recipes={recipes}
+              pantry={pickerPantry(pantry, freezerChange)}
+              lastEaten={lastEaten}
+              easyFirst={easyFirst}
+              label={draft.dishes.length === 0 ? "Recept of eigen tekst" : "Nog een gerecht"}
+              blurOnPick={blurOnPick}
+              onFocusChange={onSearchChange}
+              onPick={(picked) =>
+                onChange({
+                  ...draft,
+                  dishes: [...draft.dishes, { key: newKey(), ...picked }],
+                })
+              }
+            />
+            {onBrowse && (
+              <button type="button" className="button browse-open" onClick={onBrowse}>
+                <LayoutGrid {...iconProps} size={16} />
+                Blader
+              </button>
+            )}
+          </div>
         </>
       )}
     </div>

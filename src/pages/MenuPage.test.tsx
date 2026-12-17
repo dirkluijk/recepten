@@ -308,6 +308,62 @@ describe("MenuPage", () => {
     });
   });
 
+  it("browses for a day and adds the picked dishes", async () => {
+    const calls = serveMenu();
+    renderApp("/weekmenu", undefined, { editor: "editor" });
+    await screen.findByText("Week 51 · 14 t/m 20 december");
+
+    await userEvent.click(screen.getByRole("button", { name: "Donderdag 17 december aanpassen" }));
+    await userEvent.click(screen.getByRole("button", { name: "Blader" }));
+    const browse = screen.getByRole("dialog", { name: "Blader" });
+    expect(
+      within(browse).getByRole("button", { name: "Recepten" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    // Meals first; a drink shows under Drankje only.
+    expect(within(browse).queryByText("Gemberlimonade")).toBeNull();
+    await userEvent.click(within(browse).getByRole("button", { name: "Voeg Linzencurry toe" }));
+    expect(
+      within(browse)
+        .getByRole("button", { name: "Voeg Linzencurry toe" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+    await userEvent.click(within(browse).getByRole("button", { name: "Drankje" }));
+    await userEvent.click(within(browse).getByRole("button", { name: "Voeg Gemberlimonade toe" }));
+    await userEvent.click(within(browse).getByRole("button", { name: "Klaar · 2 erbij" }));
+
+    const sheet = screen.getByRole("dialog", { name: "Donderdag 17 december" });
+    await userEvent.click(within(sheet).getByRole("button", { name: "Bewaar" }));
+    await waitFor(() => expect(calls.some((call) => call.method === "PUT")).toBe(true));
+    expect(
+      (
+        (calls.find((call) => call.method === "PUT")?.body ?? { dishes: [] }) as {
+          dishes: { recipe: string }[];
+        }
+      ).dishes.map((dish) => dish.recipe),
+    ).toEqual(["linzencurry", "gemberlimonade"]);
+  });
+
+  it("rolls the dice in Blader and ticks what it lands on", async () => {
+    serveMenu();
+    renderApp("/weekmenu", undefined, { editor: "editor" });
+    await screen.findByText("Week 51 · 14 t/m 20 december");
+    await userEvent.click(screen.getByRole("button", { name: "Donderdag 17 december aanpassen" }));
+    await userEvent.click(screen.getByRole("button", { name: "Blader" }));
+    const browse = screen.getByRole("dialog", { name: "Blader" });
+
+    await userEvent.click(within(browse).getByRole("button", { name: "Verras me" }));
+    await waitFor(() =>
+      expect(within(browse).getByRole("button", { name: "Klaar · 1 erbij" })).toBeDefined(),
+    );
+    // Rolling again swaps the pick instead of adding one.
+    await userEvent.click(within(browse).getByRole("button", { name: "Verras me" }));
+    await waitFor(() =>
+      expect(within(browse).getByRole("button", { name: "Klaar · 1 erbij" })).toBeDefined(),
+    );
+    await userEvent.click(within(browse).getByRole("button", { name: "Klaar · 1 erbij" }));
+    expect(screen.getByRole("dialog", { name: "Donderdag 17 december" })).toBeDefined();
+  });
+
   it("puts Weekmenu in the tab bar for editors only", () => {
     serveMenu();
     renderApp("/", undefined, { editor: "editor" });

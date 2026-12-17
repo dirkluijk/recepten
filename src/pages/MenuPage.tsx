@@ -23,8 +23,9 @@ import { TopBar } from "../components/TopBar.tsx";
 import { useBook } from "../data/book.tsx";
 import { useMenuAccess } from "../menu/access.ts";
 import { fetchWeek, MenuError, rememberedThemes, rememberThemes, saveDay } from "../menu/api.ts";
+import { Browse } from "../menu/Browse.tsx";
 import { celebrateFilledWeek, withSavedDay } from "../menu/celebrate.ts";
-import { DayEditor, type DraftDay, dayToDraft, draftToBody } from "../menu/DayEditor.tsx";
+import { DayEditor, type DraftDay, dayToDraft, draftToBody, newKey } from "../menu/DayEditor.tsx";
 import {
   dayMonth,
   domain,
@@ -40,8 +41,9 @@ import {
   weekRange,
 } from "../menu/format.ts";
 import { MenuTabs } from "../menu/MenuTabs.tsx";
-import { freezerChangeOfDays, useLastEaten, usePantry } from "../menu/pantry.ts";
+import { freezerChangeOfDays, pickerPantry, useLastEaten, usePantry } from "../menu/pantry.ts";
 import { isNarrow, presenceLabels, useVisibleViewport } from "../menu/searchMode.ts";
+import { plannedRecipes } from "../menu/surprise.ts";
 import { type Thaw, takeThaws, thawsOf } from "../menu/thaw.ts";
 import { useOffline } from "../offline/context.ts";
 import { OfflineBanner } from "../offline/OfflineStatus.tsx";
@@ -446,15 +448,20 @@ function DaySheet({
   // On a phone the sheet folds up while you search for a dish, so the suggestions get the room
   // above the keyboard. On wider screens nothing changes.
   const [searching, setSearching] = useState(false);
-  const folded = searching && isNarrow();
+  const [browsing, setBrowsing] = useState(false);
+  const folded = searching && isNarrow() && !browsing;
   const visible = useVisibleViewport(folded);
   const [who, visitors] = presenceLabels(menu.household, draft.away, draft.guests);
 
   useEffect(() => {
-    const close = (event: KeyboardEvent) => event.key === "Escape" && onClose();
+    const close = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (browsing) setBrowsing(false);
+      else onClose();
+    };
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
-  }, [onClose]);
+  }, [onClose, browsing]);
 
   const save = async () => {
     setSaving(true);
@@ -477,59 +484,93 @@ function DaySheet({
         className="sheet day-sheet"
         role="dialog"
         aria-modal="true"
-        aria-labelledby="day-sheet-title"
+        aria-labelledby={browsing ? "day-sheet-browse" : "day-sheet-title"}
         data-searching={folded || undefined}
-        style={visible}
+        data-browsing={browsing || undefined}
+        style={browsing ? undefined : visible}
       >
-        {folded && (
-          <div className="search-head">
-            <b>
-              {shortDay(day.date)} {dayMonth(day.date)}
-            </b>
-            <span className="search-label">{who}</span>
-            <span className="search-label">{visitors}</span>
-            <button
-              type="button"
-              className="text-button accent"
-              onClick={() =>
-                document.activeElement instanceof HTMLElement && document.activeElement.blur()
+        {browsing ? (
+          <Browse
+            titleId="day-sheet-browse"
+            dayLabel={`${shortDay(day.date).toLowerCase()} ${dayMonth(day.date)}`}
+            recipes={recipes}
+            pantry={pickerPantry(
+              pantry,
+              freezerChangeOfDays([{ date: day.date, dishes: draft.dishes }], [day], today()),
+            )}
+            lastEaten={lastEaten}
+            planned={
+              new Set([
+                ...plannedRecipes([menu]),
+                ...draft.dishes.flatMap((dish) => (dish.recipe ? [dish.recipe.slug] : [])),
+              ])
+            }
+            onDone={(dishes) => {
+              setBrowsing(false);
+              if (dishes.length > 0) {
+                setDraft({
+                  ...draft,
+                  dishes: [...draft.dishes, ...dishes.map((dish) => ({ key: newKey(), ...dish }))],
+                });
               }
-            >
-              Klaar
-            </button>
-          </div>
+            }}
+          />
+        ) : (
+          <>
+            {folded && (
+              <div className="search-head">
+                <b>
+                  {shortDay(day.date)} {dayMonth(day.date)}
+                </b>
+                <span className="search-label">{who}</span>
+                <span className="search-label">{visitors}</span>
+                <button
+                  type="button"
+                  className="text-button accent"
+                  onClick={() =>
+                    document.activeElement instanceof HTMLElement && document.activeElement.blur()
+                  }
+                >
+                  Klaar
+                </button>
+              </div>
+            )}
+            <h2 id="day-sheet-title">{title}</h2>
+            {themeLabel(menu, day.date) && (
+              <p className="theme-hint">{themeLabel(menu, day.date)}</p>
+            )}
+            <DayEditor
+              draft={draft}
+              household={menu.household}
+              recipes={recipes}
+              pantry={pantry}
+              lastEaten={lastEaten}
+              easyFirst={isEasyDay(menu, day.date)}
+              freezerChange={freezerChangeOfDays(
+                [{ date: day.date, dishes: draft.dishes }],
+                [day],
+                today(),
+              )}
+              blurOnPick={isNarrow()}
+              onSearchChange={setSearching}
+              onBrowse={() => setBrowsing(true)}
+              onChange={setDraft}
+            />
+            {error && (
+              <p role="alert" className="error-banner">
+                {error}
+              </p>
+            )}
+            <div className="sheet-actions">
+              <button type="button" className="button" onClick={onClose}>
+                Annuleer
+              </button>
+              <button type="button" className="button primary" disabled={saving} onClick={save}>
+                Bewaar
+              </button>
+            </div>
+          </>
         )}
-        <h2 id="day-sheet-title">{title}</h2>
-        {themeLabel(menu, day.date) && <p className="theme-hint">{themeLabel(menu, day.date)}</p>}
-        <DayEditor
-          draft={draft}
-          household={menu.household}
-          recipes={recipes}
-          pantry={pantry}
-          lastEaten={lastEaten}
-          easyFirst={isEasyDay(menu, day.date)}
-          freezerChange={freezerChangeOfDays(
-            [{ date: day.date, dishes: draft.dishes }],
-            [day],
-            today(),
-          )}
-          blurOnPick={isNarrow()}
-          onSearchChange={setSearching}
-          onChange={setDraft}
-        />
-        {error && (
-          <p role="alert" className="error-banner">
-            {error}
-          </p>
-        )}
-        <div className="sheet-actions">
-          <button type="button" className="button" onClick={onClose}>
-            Annuleer
-          </button>
-          <button type="button" className="button primary" disabled={saving} onClick={save}>
-            Bewaar
-          </button>
-        </div>
       </div>
     </div>
   );
