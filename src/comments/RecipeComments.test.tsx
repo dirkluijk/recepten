@@ -51,7 +51,10 @@ beforeEach(() => {
   vi.setSystemTime(new Date("2026-12-16T19:00:00"));
 });
 
+const scrollIntoView = Element.prototype.scrollIntoView;
+
 afterEach(() => {
+  Element.prototype.scrollIntoView = scrollIntoView;
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });

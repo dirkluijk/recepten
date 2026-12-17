@@ -60,8 +60,8 @@ function HourSelect({
 type Message = { text: string; error: boolean };
 
 /**
- * Mijn > Meldingen: the freezer reminder and 'Plan volgende week', each on or off per device.
- * The device's push subscription exists while at least one of them is on.
+ * Mijn > Meldingen: the freezer reminder, 'Plan volgende week' and new comments on recipes, each
+ * on or off per device. The device's push subscription exists while at least one of them is on.
  */
 export function ManageReminders({ online }: { online: boolean }) {
   const [support] = useState(pushSupport);

@@ -1,7 +1,7 @@
 import type { ReminderMode } from "../../shared/schema.ts";
 import { isIos, isStandalone } from "../lib/install.ts";
 
-/** One device's reminders: the freezer one (mode and hour) and 'Plan volgende week'. */
+/** One device's reminders: the freezer one (mode and hour), 'Plan volgende week' and new comments. */
 export interface ReminderSettings {
   mode: ReminderMode;
   hour: number;

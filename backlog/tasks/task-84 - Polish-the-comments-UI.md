@@ -35,4 +35,5 @@ Look and feel of the 'Opmerkingen' log on the recipe page, by Jules, after TASK-
 - Anchor #opmerkingen: the section has scroll-margin and takes focus after the scroll, so a screen reader starts there too.
 - `AutoGrowTextarea` now passes a ref through (React 19 ref prop) next to its own.
 - Checked at 390 and 1280, light and dark, also editing and empty (design/comments in the mission home). Tests: component tests for edit with save and cancel and focus, no actions on another's comment, reaction names, the empty state; the e2e edits a comment by keyboard focus.
+- TASK-82 nits taken along: the comment tests restore `Element.prototype.scrollIntoView` after each test, and the doc comments in `ManageReminders.tsx` and `push/device.ts` name new comments next to the freezer and plan reminders.
 <!-- SECTION:NOTES:END -->
