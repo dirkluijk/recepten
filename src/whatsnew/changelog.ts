@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-17",
     items: [
       {
+        time: "10:45",
+        text: "Zin in een recept, maar nog niet deze week? Tik op Voor later en het staat bij Ideetjes. Van daaruit open je het recept, en na het eten verdwijnt het van de lijst.",
+      },
+      {
         time: "10:30",
         text: "Ideetjes en makkelijke gerechten hebben nu een knop Plan, net als de vriezer. Kies een dag en het staat op het weekmenu.",
       },
