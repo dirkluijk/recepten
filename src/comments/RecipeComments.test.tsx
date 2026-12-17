@@ -40,6 +40,7 @@ function serve() {
       return Response.json(stored);
     if (init.method === "POST") return Response.json({ id: 3 }, { status: 201 });
     if (init.method === "DELETE") return new Response(null, { status: 204 });
+    if (init.method === "PUT") return Response.json({ ok: true });
     return Response.json({});
   });
   return calls;
@@ -104,7 +105,7 @@ describe("comments on a recipe", () => {
 
     const section = await screen.findByRole("region", { name: "Opmerkingen" });
     expect(within(section).getByLabelText("Gegeten op")).toHaveProperty("value", "2026-12-16");
-    await userEvent.click(within(section).getByRole("button", { name: "👍" }));
+    await userEvent.click(within(section).getByRole("button", { name: "Goed" }));
     await userEvent.type(within(section).getByLabelText("Opmerking"), "Volgende keer dubbel.");
     await userEvent.click(within(section).getByRole("button", { name: "Voeg toe" }));
 
@@ -126,15 +127,89 @@ describe("comments on a recipe", () => {
     renderApp("/recept/linzencurry", undefined, { editor: "editor" });
 
     const section = await screen.findByRole("region", { name: "Opmerkingen" });
-    await userEvent.click(within(section).getByRole("button", { name: "👍" }));
+    await userEvent.click(within(section).getByRole("button", { name: "Goed" }));
     await userEvent.type(within(section).getByLabelText("Opmerking"), "Niet kwijtraken.");
     await userEvent.click(within(section).getByRole("button", { name: "Voeg toe" }));
 
     expect((await within(section).findByRole("alert")).textContent).toBe("Schrijf iets op.");
     expect(within(section).getByLabelText("Opmerking")).toHaveProperty("value", "Niet kwijtraken.");
-    expect(within(section).getByRole("button", { name: "👍" }).getAttribute("aria-pressed")).toBe(
+    expect(within(section).getByRole("button", { name: "Goed" }).getAttribute("aria-pressed")).toBe(
       "true",
     );
+  });
+
+  it("edit one's own comment in place, with save and cancel", async () => {
+    const calls = serve();
+    renderApp("/recept/linzencurry", undefined, { editor: "editor" });
+
+    const section = await screen.findByRole("region", { name: "Opmerkingen" });
+    await within(section).findAllByRole("listitem");
+    const mine = () => within(section).getAllByRole("listitem")[1] as HTMLElement;
+    expect(document.activeElement).toBe(document.body);
+    await userEvent.click(within(mine()).getByRole("button", { name: "Bewerk opmerking" }));
+    const text = within(mine()).getByLabelText("Opmerking");
+    expect(text).toHaveProperty("value", "Lekker met extra limoen.");
+    expect(document.activeElement).toBe(text);
+    expect(within(mine()).getByLabelText("Gegeten op")).toHaveProperty("value", "2026-12-10");
+    expect(
+      within(mine()).getByRole("button", { name: "Heerlijk" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+
+    await userEvent.keyboard("{Escape}");
+    expect(within(mine()).queryByLabelText("Opmerking")).toBeNull();
+    expect(mine().textContent).toContain("Lekker met extra limoen.");
+    expect(document.activeElement).toBe(
+      within(mine()).getByRole("button", { name: "Bewerk opmerking" }),
+    );
+
+    await userEvent.click(within(mine()).getByRole("button", { name: "Bewerk opmerking" }));
+    const again = within(mine()).getByLabelText("Opmerking");
+    await userEvent.clear(again);
+    await userEvent.type(again, "Met limoen en koriander.");
+    await userEvent.click(within(mine()).getByRole("button", { name: "Twijfel" }));
+    await userEvent.click(within(mine()).getByRole("button", { name: "Bewaar" }));
+
+    await waitFor(() => expect(calls.some((call) => call.method === "PUT")).toBe(true));
+    expect(calls.find((call) => call.method === "PUT")).toEqual({
+      method: "PUT",
+      url: "/api/edit/comments/1",
+      body: { eatenOn: "2026-12-10", reaction: "🤔", text: "Met limoen en koriander." },
+    });
+  });
+
+  it("offer no edit or delete on another editor's comment", async () => {
+    serve();
+    renderApp("/recept/linzencurry", undefined, { editor: "editor" });
+
+    const section = await screen.findByRole("region", { name: "Opmerkingen" });
+    const theirs = (await within(section).findAllByRole("listitem"))[0] as HTMLElement;
+    expect(within(theirs).queryByRole("button")).toBeNull();
+  });
+
+  it("name the reactions in words for screen readers", async () => {
+    serve();
+    renderApp("/recept/linzencurry", undefined, { editor: "editor" });
+
+    const section = await screen.findByRole("region", { name: "Opmerkingen" });
+    const mine = (await within(section).findAllByRole("listitem"))[1] as HTMLElement;
+    expect(within(mine).getByRole("img", { name: "Heerlijk" })).toBeDefined();
+    const form = within(section).getByRole("group", { name: "Reactie" });
+    expect(
+      within(form)
+        .getAllByRole("button")
+        .map((b) => b.getAttribute("aria-label")),
+    ).toEqual(["Heerlijk", "Goed", "Twijfel"]);
+  });
+
+  it("say so calmly when there are no comments yet", async () => {
+    vi.stubGlobal("fetch", async (url: string) =>
+      url.includes("/comments") ? Response.json([]) : Response.json({}),
+    );
+    renderApp("/recept/linzencurry", undefined, { editor: "editor" });
+
+    const section = await screen.findByRole("region", { name: "Opmerkingen" });
+    expect(await within(section).findByText(/Nog geen opmerkingen/)).toBeDefined();
+    expect(within(section).queryByRole("list")).toBeNull();
   });
 
   it("are not shown or asked for anonymous visitors", () => {

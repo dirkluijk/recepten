@@ -1,7 +1,8 @@
-import { Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import { useEditor } from "../auth/editor.tsx";
+import { AutoGrowTextarea } from "../components/AutoGrowTextarea.tsx";
 import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
 import { iconProps } from "../components/icons.ts";
 import { today } from "../menu/format.ts";
@@ -9,6 +10,9 @@ import { useOffline } from "../offline/context.ts";
 
 const reactions = ["😋", "👍", "🤔"] as const;
 type Reaction = (typeof reactions)[number];
+const reactionNames: Record<Reaction, string> = { "😋": "Heerlijk", "👍": "Goed", "🤔": "Twijfel" };
+
+type CommentBody = { eatenOn: string; reaction: Reaction | null; text: string };
 
 interface RecipeComment {
   id: number;
@@ -19,12 +23,17 @@ interface RecipeComment {
   mine: boolean;
 }
 
-const longDate = new Intl.DateTimeFormat("nl-NL", {
+const dayMonth = new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "long" });
+const withYear = new Intl.DateTimeFormat("nl-NL", {
   day: "numeric",
   month: "long",
   year: "numeric",
 });
-const dateText = (date: string) => longDate.format(new Date(`${date}T12:00:00`));
+/** "14 december", with the year only when it is not this year. */
+const dateText = (date: string) =>
+  (date.slice(0, 4) === today().slice(0, 4) ? dayMonth : withYear).format(
+    new Date(`${date}T12:00:00`),
+  );
 
 async function request(method: string, path: string, body?: unknown): Promise<unknown> {
   const response = await fetch(path, {
@@ -51,6 +60,12 @@ function CommentLog({ slug }: { slug: string }) {
   const [comments, setComments] = useState<RecipeComment[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [removing, setRemoving] = useState<RecipeComment | null>(null);
+  const [editing, setEditing] = useState<number | null>(null);
+  const [edited, setEdited] = useState<number | null>(null);
+  const stopEditing = () => {
+    setEdited(editing);
+    setEditing(null);
+  };
   const [denied, setDenied] = useState(false);
   const titleId = useId();
   const { hash } = useLocation();
@@ -77,6 +92,7 @@ function CommentLog({ slug }: { slug: string }) {
     if (comments === null || scrolled.current || hash !== "#opmerkingen") return;
     scrolled.current = true;
     section.current?.scrollIntoView({ block: "start" });
+    section.current?.focus({ preventScroll: true });
   }, [comments, hash]);
 
   /** Runs an action and reloads the log; false when it failed, so a form keeps what was typed. */
@@ -95,32 +111,47 @@ function CommentLog({ slug }: { slug: string }) {
   if (denied) return null;
 
   return (
-    <section ref={section} id="opmerkingen" className="comments" aria-labelledby={titleId}>
+    <section
+      ref={section}
+      id="opmerkingen"
+      className="comments"
+      aria-labelledby={titleId}
+      tabIndex={-1}
+    >
       <h2 id={titleId}>Opmerkingen</h2>
+      {comments && comments.length === 0 && (
+        <p className="comment-empty">Nog geen opmerkingen. Schrijf op wat opviel na het eten.</p>
+      )}
       {comments && comments.length > 0 && (
         <ul className="comment-list">
-          {comments.map((comment) => (
-            <li key={comment.id}>
-              <p className="comment-meta">
-                {comment.reaction && <span className="comment-reaction">{comment.reaction}</span>}
-                <span>
-                  {dateText(comment.eatenOn)} · {comment.author}
-                </span>
-                {comment.mine && (
-                  <button
-                    type="button"
-                    className="icon-button"
-                    aria-label="Verwijder opmerking"
-                    disabled={!online}
-                    onClick={() => setRemoving(comment)}
-                  >
-                    <Trash2 {...iconProps} size={14} />
-                  </button>
-                )}
-              </p>
-              <p className="comment-text">{comment.text}</p>
-            </li>
-          ))}
+          {comments.map((comment) =>
+            editing === comment.id ? (
+              <li key={comment.id} className="comment editing">
+                <CommentForm
+                  initial={comment}
+                  online={online}
+                  submit="Bewaar"
+                  onCancel={stopEditing}
+                  onSave={async (body) => {
+                    const saved = await act(() =>
+                      request("PUT", `/api/edit/comments/${comment.id}`, body),
+                    );
+                    if (saved) stopEditing();
+                    return saved;
+                  }}
+                />
+              </li>
+            ) : (
+              <CommentItem
+                key={comment.id}
+                comment={comment}
+                focus={edited === comment.id}
+                online={online}
+                onEdit={() => setEditing(comment.id)}
+                onRemove={() => setRemoving(comment)}
+              />
+            ),
+          )}
         </ul>
       )}
       {error && (
@@ -130,7 +161,8 @@ function CommentLog({ slug }: { slug: string }) {
       )}
       <CommentForm
         online={online}
-        onAdd={(body) => act(() => request("POST", `/api/edit/recipes/${slug}/comments`, body))}
+        submit="Voeg toe"
+        onSave={(body) => act(() => request("POST", `/api/edit/recipes/${slug}/comments`, body))}
       />
       {removing && (
         <ConfirmDialog
@@ -150,63 +182,122 @@ function CommentLog({ slug }: { slug: string }) {
   );
 }
 
-function CommentForm({
+function CommentItem({
+  comment,
+  focus,
   online,
-  onAdd,
+  onEdit,
+  onRemove,
 }: {
+  comment: RecipeComment;
   online: boolean;
-  onAdd: (body: { eatenOn: string; reaction: Reaction | null; text: string }) => Promise<boolean>;
+  onEdit: () => void;
+  onRemove: () => void;
+  /** Back from editing, saved or cancelled: the keyboard lands where it left. */
+  focus: boolean;
 }) {
-  const [eatenOn, setEatenOn] = useState(today);
-  const [reaction, setReaction] = useState<Reaction | null>(null);
-  const [text, setText] = useState("");
+  const edit = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (focus) edit.current?.focus();
+  }, [focus]);
+
+  return (
+    <li className="comment">
+      {comment.reaction ? (
+        <span className="comment-reaction" role="img" aria-label={reactionNames[comment.reaction]}>
+          {comment.reaction}
+        </span>
+      ) : (
+        <span className="comment-reaction" aria-hidden="true" />
+      )}
+      <div className="comment-body">
+        <p className="comment-meta">
+          <b>{comment.author}</b> · {dateText(comment.eatenOn)}
+        </p>
+        <p className="comment-text">{comment.text}</p>
+      </div>
+      {comment.mine && (
+        <div className="comment-actions">
+          <button
+            ref={edit}
+            type="button"
+            className="icon-button"
+            aria-label="Bewerk opmerking"
+            title="Bewerk"
+            disabled={!online}
+            onClick={onEdit}
+          >
+            <Pencil {...iconProps} size={16} />
+          </button>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Verwijder opmerking"
+            title="Verwijder"
+            disabled={!online}
+            onClick={onRemove}
+          >
+            <Trash2 {...iconProps} size={16} />
+          </button>
+        </div>
+      )}
+    </li>
+  );
+}
+
+function CommentForm({
+  initial,
+  online,
+  submit,
+  onSave,
+  onCancel,
+}: {
+  initial?: CommentBody;
+  online: boolean;
+  submit: string;
+  onSave: (body: CommentBody) => Promise<boolean>;
+  onCancel?: () => void;
+}) {
+  const [eatenOn, setEatenOn] = useState(initial?.eatenOn ?? today);
+  const [reaction, setReaction] = useState<Reaction | null>(initial?.reaction ?? null);
+  const [text, setText] = useState(initial?.text ?? "");
   const [busy, setBusy] = useState(false);
   const dateId = useId();
   const textId = useId();
+  const field = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (!onCancel) return;
+    const area = field.current;
+    area?.focus();
+    area?.setSelectionRange(area.value.length, area.value.length);
+  }, [onCancel]);
 
   return (
     <form
-      className="comment-form"
+      className={onCancel ? "comment-form editing" : "comment-form"}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && onCancel) {
+          event.stopPropagation();
+          onCancel();
+        }
+      }}
       onSubmit={async (event) => {
         event.preventDefault();
         if (!text.trim()) return;
         setBusy(true);
-        const saved = await onAdd({ eatenOn, reaction, text: text.trim() });
+        const saved = await onSave({ eatenOn, reaction, text: text.trim() });
         setBusy(false);
-        if (!saved) return;
+        if (!saved || onCancel) return;
         setText("");
         setReaction(null);
       }}
     >
-      <div className="comment-form-row">
-        <label htmlFor={dateId}>Gegeten op</label>
-        <input
-          id={dateId}
-          className="input"
-          type="date"
-          value={eatenOn}
-          max={today()}
-          onChange={(event) => setEatenOn(event.target.value)}
-        />
-        <fieldset className="chips comment-reactions">
-          <legend className="visually-hidden">Reactie</legend>
-          {reactions.map((item) => (
-            <button
-              key={item}
-              type="button"
-              className="chip"
-              aria-pressed={reaction === item}
-              onClick={() => setReaction(reaction === item ? null : item)}
-            >
-              {item}
-            </button>
-          ))}
-        </fieldset>
-      </div>
       <label htmlFor={textId} className="visually-hidden">
         Opmerking
       </label>
-      <textarea
+      <AutoGrowTextarea
+        ref={field}
         id={textId}
         className="input"
         rows={2}
@@ -215,9 +306,48 @@ function CommentForm({
         maxLength={2000}
         onChange={(event) => setText(event.target.value)}
       />
-      <button type="submit" className="button small" disabled={!online || busy || !text.trim()}>
-        Voeg toe
-      </button>
+      <div className="comment-form-row">
+        <label htmlFor={dateId}>Gegeten op</label>
+        <input
+          id={dateId}
+          className="input comment-date"
+          type="date"
+          value={eatenOn}
+          max={today()}
+          onChange={(event) => setEatenOn(event.target.value)}
+        />
+        <fieldset className="comment-reactions">
+          <legend className="visually-hidden">Reactie</legend>
+          {reactions.map((item) => (
+            <button
+              key={item}
+              type="button"
+              className="comment-reaction-choice"
+              aria-label={reactionNames[item]}
+              title={reactionNames[item]}
+              aria-pressed={reaction === item}
+              onClick={() => setReaction(reaction === item ? null : item)}
+            >
+              <span aria-hidden="true">{item}</span>
+            </button>
+          ))}
+        </fieldset>
+      </div>
+      {/* Room for the public/private switch of TASK-83, on the left of the buttons. */}
+      <div className="comment-form-foot">
+        {onCancel && (
+          <button type="button" className="button small" onClick={onCancel}>
+            Annuleer
+          </button>
+        )}
+        <button
+          type="submit"
+          className="button small primary"
+          disabled={!online || busy || !text.trim()}
+        >
+          {submit}
+        </button>
+      </div>
     </form>
   );
 }

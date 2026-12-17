@@ -1419,12 +1419,22 @@ test("an editor writes a comment on a recipe that only editors see", async ({
 
   await page.goto("/recept/linzencurry");
   const comments = page.getByRole("region", { name: "Opmerkingen" });
-  await comments.getByRole("button", { name: "😋" }).click();
+  await comments.getByRole("button", { name: "Heerlijk" }).click();
   await comments.getByLabel("Opmerking").fill("Lekker met extra limoen.");
   await comments.getByRole("button", { name: "Voeg toe" }).click();
   await expect(comments.getByRole("listitem")).toHaveCount(1);
   await expect(comments.getByRole("listitem")).toContainText("Lekker met extra limoen.");
   await expect(comments.getByRole("listitem")).toContainText("😋");
+
+  // TASK-84: one's own comment opens in place with the keyboard and saves.
+  await comments.getByRole("button", { name: "Bewerk opmerking" }).click();
+  const edit = comments.getByRole("listitem").getByLabel("Opmerking");
+  await expect(edit).toBeFocused();
+  await edit.fill("Lekker met extra limoen en koriander.");
+  await comments.getByRole("listitem").getByRole("button", { name: "Bewaar" }).click();
+  await expect(comments.getByRole("listitem")).toContainText(
+    "Lekker met extra limoen en koriander.",
+  );
 
   // Where a tap on the comment notification lands; low enough that the comments start below it.
   await page.setViewportSize({ width: 390, height: 400 });

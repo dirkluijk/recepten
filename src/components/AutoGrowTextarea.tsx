@@ -9,8 +9,18 @@ const fieldSizing = () =>
  * A textarea that grows with its text and never scrolls. CSS field-sizing does it where it is
  * supported; elsewhere (iOS Safari) the height follows scrollHeight after every change.
  */
-export function AutoGrowTextarea({ className, value, ...props }: ComponentProps<"textarea">) {
+export function AutoGrowTextarea({
+  className,
+  value,
+  ref: outer,
+  ...props
+}: ComponentProps<"textarea">) {
   const ref = useRef<HTMLTextAreaElement>(null);
+  const setRef = (element: HTMLTextAreaElement | null) => {
+    ref.current = element;
+    if (typeof outer === "function") outer(element);
+    else if (outer) outer.current = element;
+  };
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the height follows the value
   useLayoutEffect(() => {
@@ -23,7 +33,7 @@ export function AutoGrowTextarea({ className, value, ...props }: ComponentProps<
 
   return (
     <textarea
-      ref={ref}
+      ref={setRef}
       className={className ? `${className} auto-grow` : "auto-grow"}
       value={value}
       {...props}
