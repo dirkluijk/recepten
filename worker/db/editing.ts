@@ -101,18 +101,23 @@ export async function createRecipe(
 export async function updateRecipe(
   db: D1Database,
   slug: string,
-  body: RecipeBody,
+  sent: RecipeBody,
   editor: string,
   kind: "edit" | "restore" = "edit",
 ) {
-  const chapterId = await checkReferences(db, body);
+  const chapterId = await checkReferences(db, sent);
   const existing = await db
-    .prepare("SELECT id, chapter_id FROM recipes WHERE slug = ?")
+    .prepare("SELECT id, chapter_id, source_url FROM recipes WHERE slug = ?")
     .bind(slug)
-    .first<{ id: number; chapter_id: number }>();
+    .first<{ id: number; chapter_id: number; source_url: string | null }>();
   if (!existing) {
     throw new InputError("Dit recept bestaat niet (meer).", 404);
   }
+  // Without a source link in the body (an older app, an older version) the stored one stays.
+  const body = {
+    ...sent,
+    sourceUrl: sent.sourceUrl === undefined ? existing.source_url : sent.sourceUrl,
+  };
   const moved = existing.chapter_id !== chapterId;
   const baseline = await baselineFor(db, existing.id, slug);
   const snapshot = await snapshotOfBody(db, slug, body);
@@ -122,7 +127,7 @@ export async function updateRecipe(
       .prepare(
         `UPDATE recipes SET title = ?, chapter_id = ?, number = ${moved ? nextNumber : "number"},
            position = ${moved ? nextPosition : "position"},
-           country_code = ?, servings_min = ?, servings_max = ?, note = ?,
+           country_code = ?, source_url = ?, servings_min = ?, servings_max = ?, note = ?,
            updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
          WHERE id = ?`,
       )
@@ -131,6 +136,7 @@ export async function updateRecipe(
         chapterId,
         ...(moved ? [chapterId, chapterId] : []),
         body.countryCode,
+        body.sourceUrl,
         body.servings?.min ?? null,
         body.servings?.max ?? null,
         body.note,

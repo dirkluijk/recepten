@@ -39,6 +39,7 @@ export async function snapshotOfBody(
     chapter: body.chapter,
     number: null,
     countryCode: body.countryCode,
+    sourceUrl: body.sourceUrl ?? null,
     servings: body.servings,
     labels: [...body.labels].sort(
       (a, b) => (position.get(a.slug) ?? 0) - (position.get(b.slug) ?? 0),

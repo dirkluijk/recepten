@@ -42,6 +42,7 @@ It takes a `RecipeInput`, which is the JSON shape an import should produce, one 
 | `chapter` | Slug of an existing chapter: `hoofdgerechten`, `soepen`, `sauzen`, `desserts`, `dranken`. |
 | `number` | Position in the chapter (the `7` in page code `1-7`), or `null`. |
 | `countryCode` | ISO 3166 alpha-2 code in capitals (`GR`, `SR`, `ID`), or `null`. The app derives the Dutch name and the flag. |
+| `sourceUrl` | Optional. The `http(s)` page the recipe came from, shown as "Bron: <host>", or `null`. Leave it out in files from before the field. |
 | `servings` | `{ "min": 2, "max": 3 }` for "2-3 personen", `{ "min": 4, "max": null }` for "4 personen", or `null` when the book gives none. Whole numbers, `max >= min`. |
 | `labels` | Label slugs, in the book's order: `groenten`, `vlees`, `vegan`, `mager`, `tijdrovend`, `alcoholvrij`. `possible: true` for "mogelijk" (only used for vegan and alcoholvrij). `tijdrovend` is the book's own label, copied as is; the app filters it out with "Niet tijdrovend". |
 | `ingredientGroups` | At least one group. `name` is `null` for the ungrouped list, or the heading without the colon ("Voor de kofta"). |

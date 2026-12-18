@@ -11,6 +11,7 @@ const recipe: RecipeInput = {
   chapter: "hoofdgerechten",
   number: 1,
   countryCode: "NL",
+  sourceUrl: "https://recepten.example.test/test-stoof",
   servings: { min: 2, max: 3 },
   labels: [
     { slug: "vegan", possible: true },
@@ -101,6 +102,12 @@ describe("importStatements", () => {
       position: 0,
     };
     expect(stored).toEqual({ ...recipe, stepLinks: [] });
+  });
+
+  it("reads a recipe without a source link, from a file of before the field", async () => {
+    const { sourceUrl: _, ...older } = recipe;
+    await run(await importStatements([older], { replace: [] }));
+    expect((await getRecipe(env.DB, recipe.slug))?.sourceUrl).toBeNull();
   });
 
   it("replaces the listed slugs and keeps recipes made in the app", async () => {

@@ -107,6 +107,35 @@ describe("recipes", () => {
     expect((await getRecipe("appeltaartje")).number).toBe(3);
   });
 
+  it("keep their source link, also when an app of before the field saves", async () => {
+    const link = "https://recepten.example.test/creme";
+    const { slug } = (await (
+      await call("POST", "/api/edit/recipes", { ...draft, sourceUrl: link })
+    ).json()) as { slug: string };
+    expect((await getRecipe(slug)).sourceUrl).toBe(link);
+
+    await call("PUT", `/api/edit/recipes/${slug}`, { ...draft, title: "Crème" });
+    expect((await getRecipe(slug)).sourceUrl).toBe(link);
+    const versions = (await (await call("GET", `/api/edit/recipes/${slug}/versions`)).json()) as {
+      snapshot?: { sourceUrl?: string | null };
+    }[];
+    expect(JSON.stringify(versions)).toContain(link);
+
+    await call("PUT", `/api/edit/recipes/${slug}`, { ...draft, sourceUrl: null });
+    expect((await getRecipe(slug)).sourceUrl).toBeNull();
+    expect((await getRecipe("appeltaartje")).sourceUrl).toBeNull();
+  });
+
+  it("only take a web link as source", async () => {
+    for (const sourceUrl of [
+      "javascript:alert(1)",
+      "recepten.example.test",
+      "ftp://example.test/x",
+    ]) {
+      expect((await call("POST", "/api/edit/recipes", { ...draft, sourceUrl })).status).toBe(400);
+    }
+  });
+
   it("are deleted", async () => {
     expect((await call("DELETE", "/api/edit/recipes/appeltaartje")).status).toBe(204);
     expect((await call("GET", "/api/recipes/appeltaartje")).status).toBe(404);

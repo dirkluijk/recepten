@@ -49,6 +49,14 @@ const recipeFields = z.strictObject({
     .string()
     .regex(/^[A-Z]{2}$/)
     .nullable(),
+  // Optional: an app or import file of before the field leaves the stored link as it is.
+  sourceUrl: z
+    .string()
+    .trim()
+    .max(500, "De bronlink is te lang.")
+    .regex(/^https?:\/\/[^\s/]+\.[^\s]*$/i, "De bron is een link die met https:// begint.")
+    .nullable()
+    .optional(),
   servings: z
     .strictObject({ min: z.number().int().positive(), max: z.number().int().nullable() })
     .refine((s) => s.max === null || s.max >= s.min, { error: "max is below min" })

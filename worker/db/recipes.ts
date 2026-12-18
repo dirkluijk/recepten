@@ -28,6 +28,7 @@ interface RecipeRow {
   number: number | null;
   position: number;
   country_code: string | null;
+  source_url: string | null;
   servings_min: number | null;
   servings_max: number | null;
   note: string | null;
@@ -113,7 +114,7 @@ export async function listLabels(db: D1Database): Promise<Label[]> {
 }
 
 const recipeColumns = `r.id, r.slug, r.title, c.slug AS chapter, r.number, r.position, r.country_code,
-  r.servings_min, r.servings_max, r.note, r.photo_key, r.photo_source, r.updated_at`;
+  r.source_url, r.servings_min, r.servings_max, r.note, r.photo_key, r.photo_source, r.updated_at`;
 
 export async function listRecipes(db: D1Database): Promise<Recipe[]> {
   const [recipes, labels, groups, ingredients, steps, links] = await db.batch<unknown>([
@@ -245,6 +246,7 @@ function assemble(
     number: row.number,
     position: row.position,
     countryCode: row.country_code,
+    sourceUrl: row.source_url,
     servings: row.servings_min === null ? null : { min: row.servings_min, max: row.servings_max },
     labels: (labelsByRecipe.get(row.id) ?? []).map((label) => ({
       slug: label.slug,
@@ -288,11 +290,11 @@ export async function insertRecipe(
   const statements: D1PreparedStatement[] = [
     db
       .prepare(
-        `INSERT INTO recipes (slug, title, chapter_id, number, position, country_code, servings_min, servings_max, note, photo_key)
+        `INSERT INTO recipes (slug, title, chapter_id, number, position, country_code, servings_min, servings_max, note, photo_key, source_url)
          VALUES (?, ?, (SELECT id FROM chapters WHERE slug = ?), ?,
            (SELECT coalesce(max(r.position), 0) + 1 FROM recipes r
             JOIN chapters c ON c.id = r.chapter_id WHERE c.slug = ?),
-           ?, ?, ?, ?, ?)`,
+           ?, ?, ?, ?, ?, ?)`,
       )
       .bind(
         input.slug,
@@ -305,6 +307,7 @@ export async function insertRecipe(
         input.servings?.max ?? null,
         input.note,
         input.photoKey,
+        input.sourceUrl ?? null,
       ),
   ];
   statements.push(...childStatements(db, input.slug, input));

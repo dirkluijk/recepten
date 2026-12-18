@@ -81,6 +81,7 @@ import { getRecipe, listChapters, listLabels, listRecipes } from "./db/recipes.t
 import { createUnit, deleteUnit, listUnits, reorderUnits, updateUnit } from "./db/units.ts";
 import { listVersions, restoreVersion } from "./db/versions.ts";
 import { isAllowedHost } from "./host.ts";
+import { importFromLink, importLinkBody } from "./import-link.ts";
 import { addAiLinks, removeAiLinks, suggestBody, suggestLinks } from "./links.ts";
 import { bookPdf, recipePdf } from "./pdf.ts";
 import { removePhoto, servePhoto, storePhoto } from "./photos.ts";
@@ -493,6 +494,12 @@ app.delete("/edit/comments/:id{[0-9]+}", async (c) => {
 });
 
 app.get("/edit/ai/usage", async (c) => c.json(await aiUsage(c.env.DB)));
+
+// "Van een link": a proposal for a new recipe from a recipe page; the editor saves it.
+app.post("/edit/import/link", async (c) => {
+  const { url } = await parse(c.req.raw, importLinkBody);
+  return c.json(await importFromLink(c.env, url));
+});
 
 app.post("/edit/links/suggest", async (c) =>
   c.json(await suggestLinks(c.env, await parse(c.req.raw, suggestBody))),

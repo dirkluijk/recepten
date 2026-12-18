@@ -72,6 +72,8 @@ export interface Recipe {
   /** Order within the chapter, from 1; editors set it. */
   position: number;
   countryCode: string | null;
+  /** The page the recipe came from, shown as "Bron: <host>"; null when unknown. */
+  sourceUrl: string | null;
   servings: Servings | null;
   labels: RecipeLabel[];
   ingredientGroups: IngredientGroup[];
@@ -98,9 +100,10 @@ export interface StepLink {
 /** A recipe as it is stored and imported; older snapshots and import files have no links. */
 export type RecipeInput = Omit<
   Recipe,
-  "id" | "updatedAt" | "photoSource" | "stepLinks" | "position"
+  "id" | "updatedAt" | "photoSource" | "stepLinks" | "position" | "sourceUrl"
 > & {
   stepLinks?: StepLink[];
+  sourceUrl?: string | null | undefined;
 };
 
 /** An editor who eats at home by default. `id` is the editor's e-mail address. */

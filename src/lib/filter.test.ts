@@ -6,6 +6,7 @@ import { emptyFilters, filterRecipes, filtersFromParams, filtersToParams } from 
 const recipes: Recipe[] = fixtureRecipes.map((recipe, index) => ({
   ...recipe,
   stepLinks: recipe.stepLinks ?? [],
+  sourceUrl: recipe.sourceUrl ?? null,
   position: recipe.number ?? index + 1,
   id: index + 1,
   photoSource: null,
