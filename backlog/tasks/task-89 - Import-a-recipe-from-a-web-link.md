@@ -1,11 +1,11 @@
 ---
 id: TASK-89
 title: Import a recipe from a web link
-status: In Progress
+status: Done
 assignee:
   - '@dave'
 created_date: '2026-12-18T09:15:38Z'
-updated_date: '2026-12-18T09:42:29Z'
+updated_date: '2026-12-18T09:44:23Z'
 labels:
   - app
 dependencies: []
@@ -40,4 +40,6 @@ Idea for later (Dirk decided: not in this slice): an AI fallback for pages witho
 Full review (Nora) on 8de2ea6..ca15d02: not ready, one belangrijk: units the book does not know (cups, oz, lb, can...) and the rest of an amount ('1 ½ tbsp') stayed in the name, went to the model and disappeared. Fixed: '1 ½' and '1⁄2' are joined before the parser reads the line; a known foreign unit word after the amount is kept as written in the unit field (never converted) and taken out of the model's text; a name with numbers left in it, or a line the parser cannot read, keeps the page's line; such rows carry check (the page's line), the editor shows 'Controleer de eenheid/hoeveelheid. Op de pagina: …' under the row, and an unknown unit still blocks saving until the editor picks one. The model never sees these numbers or unit words. Tests: '2 cups flour', '1 ½ tbsp oil', '1 can tomatoes', '8 oz cheese', '1 1/2 lb beef', '2 x 400 g beans', '4-2 eggs'. Suggestion taken along (Vera): a link only replaces a form that holds something after asking ('Formulier vervangen?', also for what was typed while waiting).
 
 Follow-up review (Nora) on ef099c5: not ready, one belangrijk: a unit word in no list ('1 litre stock', '8 fl oz milk') still went to the model unmarked. Fixed: more spellings (litre, liter, millilitre, milliliter, kilogram) map to the book's units; 'fl oz' is kept as one unit; stalk, sheet, knob, envelope, bag, box and bottle are kept as written; and the safety net: every row with an amount but no unit of the book is marked to check with the page's line, so a missed unit is never silent ('3 eggs' gets a check too, chosen over a list of piece words). The model's text of a marked row also drops words the units list knows ('2 x 400 g beans' sends 'beans'), with a prompt assert (Nora's suggestion). The editor says 'Controleer de eenheid' for a row with an amount and no unit of the list, otherwise 'Controleer de hoeveelheid'.
+
+Nora: ready on 46595d7. Her nit (an editor test for 'Controleer de eenheid' on a row with an amount and no unit, '3 eggs') is added.
 <!-- SECTION:NOTES:END -->
