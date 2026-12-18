@@ -5576,7 +5576,29 @@ a.list-row-main {
   }
 }
 
-/* "Van een link" in a new recipe (TASK-89) and the source line on the recipe page. */
+/* "Van een link" in a new recipe (TASK-89): a quiet card on top of the form. */
+.import-link {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-tint);
+}
+
+.import-link-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.import-link-title svg {
+  color: var(--color-accent);
+}
+
 .import-link-row {
   display: flex;
   gap: 8px;
@@ -5587,23 +5609,97 @@ a.list-row-main {
   min-width: 0;
 }
 
-.import-link .hint,
+.import-link-row .input[readonly] {
+  color: var(--color-text-muted);
+}
+
+.import-link-row .button {
+  flex: none;
+}
+
+.import-link-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--color-text-muted);
+}
+
+.import-link-note svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.import-link-note.error {
+  color: var(--color-danger);
+}
+
+.import-link .input[aria-invalid] {
+  border-color: var(--color-danger);
+}
+
 .field-hint {
   margin: 6px 0 0;
   font-size: var(--text-xs);
   color: var(--color-text-subtle);
 }
 
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .spin {
+    animation: spin 900ms linear infinite;
+  }
+}
+
 .recipe-source {
-  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 16px;
   font-size: var(--text-xs);
   color: var(--color-text-subtle);
 }
 
-/* A row from a link whose unit or amount the editor checks (TASK-89). */
+.recipe-source a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-text-muted);
+}
+
+/* A row from a link whose unit or amount the editor checks (TASK-89): a soft note, not an alarm. */
 .row-check {
   grid-area: check;
-  margin: 0;
-  font-size: var(--text-xs);
-  color: var(--color-warning, var(--color-text-subtle));
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 2px 0 0;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--zone-note);
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--color-text);
+}
+
+.row-check svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--color-accent);
+}
+
+.field-check {
+  margin-top: 8px;
+}
+
+.ingredient-editor li[data-check] .unit-input,
+.ingredient-editor li[data-check] .amount-input {
+  border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
 }

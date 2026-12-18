@@ -146,7 +146,7 @@ describe("EditRecipePage", () => {
 
     expect(await screen.findByRole("status")).toHaveProperty(
       "textContent",
-      "Overgenomen van recepten.example.test. Kijk alles na en bewaar het zelf.",
+      "Overgenomen van recepten.example.test. Kijk 3 gemarkeerde punten na en bewaar het zelf.",
     );
     expect(calls[0]).toEqual({
       method: "POST",
@@ -187,10 +187,49 @@ describe("EditRecipePage", () => {
     await userEvent.type(screen.getByLabelText("Van een link"), "https://example.test/blog");
     await userEvent.click(screen.getByRole("button", { name: "Haal op" }));
 
-    expect((await screen.findByRole("alert")).textContent).toBe(
-      "Op deze pagina vond ik geen recept.",
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toBe(
+      "Op deze pagina vond ik geen recept. Typ het zelf over, of probeer de link van het recept zelf.",
     );
+    expect(alert.closest(".import-link")).not.toBeNull();
     expect(screen.getByLabelText("Naam")).toHaveProperty("value", "Eigen titel");
+  });
+
+  it("says plainly when a site does not let itself be read", async () => {
+    mockFetch({ error: "Deze site laat zich niet uitlezen." }, 400);
+    renderApp("/nieuw", undefined, { editor: "editor" });
+    await userEvent.type(screen.getByLabelText("Van een link"), "https://example.test/x");
+    await userEvent.click(screen.getByRole("button", { name: "Haal op" }));
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Deze site laat zich niet uitlezen. Typ het recept zelf over in het formulier.",
+    );
+  });
+
+  it("asks for a web link before it fetches anything", async () => {
+    const calls = mockFetch();
+    renderApp("/nieuw", undefined, { editor: "editor" });
+    await userEvent.type(screen.getByLabelText("Van een link"), "bonenstoof");
+    await userEvent.click(screen.getByRole("button", { name: "Haal op" }));
+    expect(screen.getByRole("alert").textContent).toBe("Plak een link die begint met https://.");
+    expect(calls).toHaveLength(0);
+  });
+
+  it("shows that it is reading while the link loads", async () => {
+    let answer: (value: Response) => void = () => {};
+    vi.stubGlobal("fetch", () => new Promise<Response>((done) => (answer = done)));
+    renderApp("/nieuw", undefined, { editor: "editor" });
+    await userEvent.type(screen.getByLabelText("Van een link"), "https://example.test/x");
+    await userEvent.click(screen.getByRole("button", { name: "Haal op" }));
+
+    const block = screen.getByLabelText("Van een link").closest(".import-link") as HTMLElement;
+    expect(block.getAttribute("aria-busy")).toBe("true");
+    expect(within(block).getByRole("status").textContent).toBe(
+      "Recept lezen en in het Nederlands zetten. Dat duurt een paar tellen.",
+    );
+    expect(screen.getByLabelText("Van een link")).toHaveProperty("readOnly", true);
+    answer(Response.json({ error: "Op deze pagina vond ik geen recept." }, { status: 400 }));
+    await screen.findByRole("alert");
+    expect(block.getAttribute("aria-busy")).toBeNull();
   });
 
   it("asks before a link replaces what was typed", async () => {

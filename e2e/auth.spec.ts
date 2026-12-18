@@ -1616,3 +1616,72 @@ test("a recipe for later is taken off Ideetjes from its row", async ({
   await expect(page.getByRole("region", { name: "Ideetjes" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Linzencurry" })).toHaveCount(0);
 });
+
+// TASK-89 polish: the link card shows reading, a reason with a next step, and marks rows to check.
+test("a recipe from a link shows its progress, problems and rows to check", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  sql('DELETE FROM "user";');
+  await addAuthenticator(context, page);
+  await page.goto(createInvite("editor@example.test", baseURL ?? ""));
+  await page.getByRole("button", { name: "Maak passkey" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+
+  // The server's fetch never leaves the machine in tests; the answers are stand-ins.
+  let answer: "draft" | "blocked" = "blocked";
+  await page.route("**/api/edit/import/link", async (route) => {
+    await new Promise((done) => setTimeout(done, 600));
+    if (answer === "blocked") {
+      return route.fulfill({ status: 400, json: { error: "Deze site laat zich niet uitlezen." } });
+    }
+    return route.fulfill({
+      json: {
+        title: "Bonenstoof",
+        servings: { min: 4, max: null },
+        servingsUnclear: false,
+        ingredients: [
+          {
+            amount: { min: 2, max: null },
+            unit: "cups",
+            name: "bloem",
+            note: null,
+            check: "2 cups flour",
+          },
+        ],
+        steps: ["Kook de bonen."],
+        sourceUrl: "https://www.recepten.example.test/stoof",
+      },
+    });
+  });
+
+  for (const [width, colorScheme] of [
+    [390, "light"],
+    [1280, "dark"],
+  ] as const) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    await page.goto("/nieuw");
+    const card = page.locator(".import-link");
+    const field = page.getByLabel("Van een link");
+    await field.fill("https://www.example.test/blog");
+    answer = "blocked";
+    await page.getByRole("button", { name: "Haal op" }).click();
+    await expect(card.getByRole("status")).toHaveText(/^Recept lezen en in het Nederlands zetten/);
+    await expect(card.getByRole("alert")).toHaveText(
+      "Deze site laat zich niet uitlezen. Typ het recept zelf over in het formulier.",
+    );
+    // The button stays on the screen.
+    const box = await page.getByRole("button", { name: "Haal op" }).boundingBox();
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width);
+
+    answer = "draft";
+    await field.fill("https://www.recepten.example.test/stoof");
+    await page.getByRole("button", { name: "Haal op" }).click();
+    await expect(card.getByRole("status")).toHaveText(
+      "Overgenomen van recepten.example.test. Kijk 1 gemarkeerd punt na en bewaar het zelf.",
+    );
+    await expect(page.getByText("Controleer de eenheid. Op de pagina: 2 cups flour")).toBeVisible();
+  }
+});

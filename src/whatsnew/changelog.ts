@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-18",
     items: [
       {
+        time: "10:55",
+        text: "Een recept van een link is rustiger: je ziet dat het recept gelezen wordt, bij een probleem staat erbij wat je kunt doen, en de regels om na te kijken zijn geel gemarkeerd.",
+      },
+      {
         time: "10:45",
         text: "Nieuw recept kan nu ook van een link. Plak het adres van een receptpagina en je krijgt een voorstel in het Nederlands, met de hoeveelheden van de pagina. Kijk het na en bewaar het zelf. Onder het recept staat daarna de bron.",
       },

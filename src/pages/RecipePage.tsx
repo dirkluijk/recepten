@@ -1,4 +1,4 @@
-import { ChevronLeft, History, Minus, Plus, Printer, Share } from "lucide-react";
+import { ChevronLeft, ExternalLink, History, Minus, Plus, Printer, Share } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import type { Ingredient, Recipe, Servings, Unit } from "../../shared/types.ts";
@@ -193,8 +193,14 @@ function RecipeContent({ recipe, book }: { recipe: Recipe; book: Book }) {
             {recipe.sourceUrl && /^https?:\/\//i.test(recipe.sourceUrl) && (
               <p className="recipe-source">
                 Bron:{" "}
-                <a href={recipe.sourceUrl} target="_blank" rel="noreferrer">
+                <a
+                  href={recipe.sourceUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={recipe.sourceUrl}
+                >
                   {sourceHost(recipe.sourceUrl)}
+                  <ExternalLink {...iconProps} size={12} />
                 </a>
               </p>
             )}

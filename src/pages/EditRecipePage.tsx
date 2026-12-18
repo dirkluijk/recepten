@@ -1,4 +1,4 @@
-import { ClipboardPaste, Link2, Plus, Sparkles, X } from "lucide-react";
+import { CircleAlert, ClipboardPaste, Link2, LoaderCircle, Plus, Sparkles, X } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import type { ImportedRecipe, Label, Unit } from "../../shared/types.ts";
@@ -168,6 +168,7 @@ function RecipeEditor({
 
   const [link, setLink] = useState("");
   const [importing, setImporting] = useState(false);
+  const [importError, setImportError] = useState<string | null>(null);
   const [imported, setImported] = useState<ImportedRecipe | null>(null);
   const [replacing, setReplacing] = useState<ImportedRecipe | null>(null);
 
@@ -180,7 +181,11 @@ function RecipeEditor({
 
   // "Van een link": the proposal replaces the form, unsaved; the chapter stays as picked.
   const importLink = async () => {
-    setError(null);
+    setImportError(null);
+    if (!/^https?:\/\//i.test(link.trim())) {
+      setImportError("Plak een link die begint met https://.");
+      return;
+    }
     setImporting(true);
     try {
       const result = (await send("POST", "/api/edit/import/link", {
@@ -190,12 +195,15 @@ function RecipeEditor({
       if (hasContent(latest.current)) setReplacing(result);
       else applyImport(result);
     } catch (problem) {
-      setError(problem instanceof Error ? problem.message : String(problem));
+      setImportError(withNextStep(problem instanceof Error ? problem.message : String(problem)));
     } finally {
       setImporting(false);
     }
   };
   const importedHost = imported ? sourceHost(imported.sourceUrl) : null;
+  const toCheck = imported
+    ? imported.ingredients.filter((row) => row.check).length + (imported.servingsUnclear ? 1 : 0)
+    : 0;
 
   const save = async () => {
     setError(null);
@@ -273,17 +281,25 @@ function RecipeEditor({
         )}
 
         {!slug && (
-          <div className="field import-link">
-            <label htmlFor="import-link">Van een link</label>
+          <div className="import-link" aria-busy={importing || undefined}>
+            <label htmlFor="import-link" className="import-link-title">
+              <Link2 {...iconProps} size={16} />
+              Van een link
+            </label>
             <div className="import-link-row">
               <input
                 id="import-link"
                 className="input"
                 type="url"
                 inputMode="url"
-                placeholder="https://… de pagina met het recept"
+                placeholder="https://"
+                readOnly={importing}
+                aria-invalid={importError ? true : undefined}
                 value={link}
-                onChange={(event) => setLink(event.target.value)}
+                onChange={(event) => {
+                  setLink(event.target.value);
+                  setImportError(null);
+                }}
                 onKeyDown={(event) => {
                   if (event.key === "Enter") {
                     event.preventDefault();
@@ -297,13 +313,29 @@ function RecipeEditor({
                 disabled={!online || importing || !link.trim()}
                 onClick={importLink}
               >
-                <Link2 {...iconProps} size={16} />
-                {importing ? "Even lezen…" : "Haal op"}
+                Haal op
               </button>
             </div>
-            {importedHost && (
-              <p className="hint" role="status">
-                Overgenomen van {importedHost}. Kijk alles na en bewaar het zelf.
+            {importing ? (
+              <p className="import-link-note" role="status">
+                <LoaderCircle {...iconProps} size={16} className="spin" />
+                Recept lezen en in het Nederlands zetten. Dat duurt een paar tellen.
+              </p>
+            ) : importError ? (
+              <p className="import-link-note error" role="alert">
+                <CircleAlert {...iconProps} size={16} />
+                {importError}
+              </p>
+            ) : importedHost ? (
+              <p className="import-link-note" role="status">
+                Overgenomen van {importedHost}.{" "}
+                {toCheck === 0
+                  ? "Kijk alles na en bewaar het zelf."
+                  : `Kijk ${toCheck} ${toCheck === 1 ? "gemarkeerd punt" : "gemarkeerde punten"} na en bewaar het zelf.`}
+              </p>
+            ) : (
+              <p className="import-link-note">
+                Plak de link van een recept. Het komt in het Nederlands in dit formulier.
               </p>
             )}
           </div>
@@ -374,7 +406,10 @@ function RecipeEditor({
           )}
         </Field>
         {imported?.servingsUnclear && !draft.servings.trim() && (
-          <p className="hint field-hint">Niet duidelijk op de pagina: vul het aantal zelf in.</p>
+          <p className="row-check field-check">
+            <CircleAlert {...iconProps} size={14} />
+            Niet duidelijk op de pagina: vul het aantal zelf in.
+          </p>
         )}
 
         <section className="editor-section" aria-labelledby="edit-ingredients">
@@ -678,7 +713,7 @@ function GroupEditor({
       </div>
       <ul className="ingredient-editor">
         {group.ingredients.map((row, index) => (
-          <li key={row.key}>
+          <li key={row.key} data-check={row.check ? true : undefined}>
             <input
               className="input amount-input"
               aria-label={`Hoeveelheid ${index + 1}`}
@@ -725,6 +760,7 @@ function GroupEditor({
             </button>
             {row.check && (
               <p className="row-check">
+                <CircleAlert {...iconProps} size={14} />
                 {row.amount.trim() && !resolveUnit(row.unit, units)
                   ? "Controleer de eenheid."
                   : "Controleer de hoeveelheid."}{" "}
@@ -896,4 +932,15 @@ function StepLinks({
       )}
     </div>
   );
+}
+
+/** The server's reason a link gave no draft, with what to do next. */
+function withNextStep(message: string): string {
+  if (message === "Op deze pagina vond ik geen recept.") {
+    return `${message} Typ het zelf over, of probeer de link van het recept zelf.`;
+  }
+  if (message === "Deze site laat zich niet uitlezen.") {
+    return `${message} Typ het recept zelf over in het formulier.`;
+  }
+  return message;
 }
