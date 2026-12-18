@@ -95,8 +95,87 @@ describe("EditRecipePage", () => {
         steps: ["Kook alles."],
         stepLinks: [],
         note: null,
+        sourceUrl: null,
       },
     });
+  });
+
+  it("fills a new recipe from a link, unsaved, with its source", async () => {
+    const calls: { method: string; url: string; body: unknown }[] = [];
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
+      calls.push({
+        method: init.method ?? "GET",
+        url,
+        body: init.body && JSON.parse(String(init.body)),
+      });
+      if (url === "/api/edit/import/link")
+        return Response.json({
+          title: "Bonenstoof",
+          servings: null,
+          servingsUnclear: true,
+          ingredients: [{ amount: { min: 400, max: null }, unit: "g", name: "bonen", note: null }],
+          steps: ["Kook de bonen 20 minuten."],
+          sourceUrl: "https://recepten.example.test/stoof",
+        });
+      return Response.json({ slug: "bonenstoof" }, { status: 201 });
+    });
+    const reload = vi.fn(async () => {});
+    renderApp("/nieuw", undefined, { editor: "editor", reload });
+
+    await userEvent.type(
+      screen.getByLabelText("Van een link"),
+      "https://recepten.example.test/stoof",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Haal op" }));
+
+    expect(await screen.findByRole("status")).toHaveProperty(
+      "textContent",
+      "Overgenomen van recepten.example.test. Kijk alles na en bewaar het zelf.",
+    );
+    expect(calls[0]).toEqual({
+      method: "POST",
+      url: "/api/edit/import/link",
+      body: { url: "https://recepten.example.test/stoof" },
+    });
+    expect(screen.getByLabelText("Naam")).toHaveProperty("value", "Bonenstoof");
+    expect(screen.getByLabelText("Hoeveelheid 1")).toHaveProperty("value", "400");
+    expect(screen.getByLabelText("Eenheid 1")).toHaveProperty("value", "g");
+    expect(screen.getByLabelText("Stap 1")).toHaveProperty("value", "Kook de bonen 20 minuten.");
+    expect(screen.getByLabelText("Bron")).toHaveProperty(
+      "value",
+      "https://recepten.example.test/stoof",
+    );
+    expect(screen.getByText("Niet duidelijk op de pagina: vul het aantal zelf in.")).toBeDefined();
+    expect(calls.filter((call) => call.url === "/api/edit/recipes")).toHaveLength(0);
+
+    await userEvent.type(screen.getByLabelText("Personen"), "4");
+    await userEvent.click(screen.getByRole("button", { name: "Bewaar" }));
+    await waitFor(() => expect(reload).toHaveBeenCalled());
+    expect(calls.at(-1)?.body).toMatchObject({
+      title: "Bonenstoof",
+      servings: { min: 4, max: null },
+      sourceUrl: "https://recepten.example.test/stoof",
+    });
+  });
+
+  it("shows why a link gave no recipe and changes nothing", async () => {
+    mockFetch({ error: "Op deze pagina vond ik geen recept." }, 400);
+    renderApp("/nieuw", undefined, { editor: "editor" });
+    await userEvent.type(screen.getByLabelText("Naam"), "Eigen titel");
+
+    await userEvent.type(screen.getByLabelText("Van een link"), "https://example.test/blog");
+    await userEvent.click(screen.getByRole("button", { name: "Haal op" }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Op deze pagina vond ik geen recept.",
+    );
+    expect(screen.getByLabelText("Naam")).toHaveProperty("value", "Eigen titel");
+  });
+
+  it("offers a link only for a new recipe", () => {
+    renderApp("/recept/appeltaartje/bewerken", undefined, { editor: "editor" });
+    expect(screen.queryByLabelText("Van een link")).toBeNull();
+    expect(screen.getByLabelText("Bron")).toHaveProperty("value", "");
   });
 
   it("picks units from the list, most used first, and maps pasted units to it", async () => {

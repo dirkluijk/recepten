@@ -1,7 +1,7 @@
-import { ClipboardPaste, Plus, Sparkles, X } from "lucide-react";
+import { ClipboardPaste, Link2, Plus, Sparkles, X } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
-import type { Label, Unit } from "../../shared/types.ts";
+import type { ImportedRecipe, Label, Unit } from "../../shared/types.ts";
 import { useEditor } from "../auth/editor.tsx";
 import { AutoGrowTextarea } from "../components/AutoGrowTextarea.tsx";
 import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
@@ -19,6 +19,7 @@ import {
   emptyGroup,
   emptyIngredient,
   emptyStep,
+  importedToDraft,
   type LabelChoice,
   type LinkKind,
   newDraft,
@@ -32,6 +33,7 @@ import {
 import { PhotoEditor } from "../editor/PhotoEditor.tsx";
 import { formatAmountInput, parseIngredientLine } from "../editor/parse.ts";
 import { allCountries, countryFlag, countryName } from "../lib/country.ts";
+import { sourceHost } from "../lib/source.ts";
 import { pickerUnits } from "../lib/units.ts";
 import { useOffline } from "../offline/context.ts";
 import { OfflineBanner } from "../offline/OfflineStatus.tsx";
@@ -164,6 +166,30 @@ function RecipeEditor({
 
   const close = () => navigate(slug ? `/recept/${slug}` : "/");
 
+  const [link, setLink] = useState("");
+  const [importing, setImporting] = useState(false);
+  const [imported, setImported] = useState<ImportedRecipe | null>(null);
+
+  // "Van een link": the proposal replaces the form, unsaved; the chapter stays as picked.
+  const importLink = async () => {
+    setError(null);
+    setImporting(true);
+    try {
+      const result = (await send("POST", "/api/edit/import/link", {
+        url: link.trim(),
+      })) as ImportedRecipe;
+      setDraft((current) => importedToDraft(result, current.chapter));
+      setDirty(true);
+      setImported(result);
+      setSuggested(null);
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : String(problem));
+    } finally {
+      setImporting(false);
+    }
+  };
+  const importedHost = imported ? sourceHost(imported.sourceUrl) : null;
+
   const save = async () => {
     setError(null);
     let body: ReturnType<typeof draftToBody>;
@@ -239,6 +265,43 @@ function RecipeEditor({
           </p>
         )}
 
+        {!slug && (
+          <div className="field import-link">
+            <label htmlFor="import-link">Van een link</label>
+            <div className="import-link-row">
+              <input
+                id="import-link"
+                className="input"
+                type="url"
+                inputMode="url"
+                placeholder="https://… de pagina met het recept"
+                value={link}
+                onChange={(event) => setLink(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    if (link.trim() && online && !importing) void importLink();
+                  }
+                }}
+              />
+              <button
+                type="button"
+                className="button"
+                disabled={!online || importing || !link.trim()}
+                onClick={importLink}
+              >
+                <Link2 {...iconProps} size={16} />
+                {importing ? "Even lezen…" : "Haal op"}
+              </button>
+            </div>
+            {importedHost && (
+              <p className="hint" role="status">
+                Overgenomen van {importedHost}. Kijk alles na en bewaar het zelf.
+              </p>
+            )}
+          </div>
+        )}
+
         <PhotoEditor
           recipe={book.recipes.find((candidate) => candidate.slug === slug) ?? null}
           online={online}
@@ -303,6 +366,9 @@ function RecipeEditor({
             />
           )}
         </Field>
+        {imported?.servingsUnclear && !draft.servings.trim() && (
+          <p className="hint field-hint">Niet duidelijk op de pagina: vul het aantal zelf in.</p>
+        )}
 
         <section className="editor-section" aria-labelledby="edit-ingredients">
           <h2 id="edit-ingredients">Ingrediënten</h2>
@@ -430,6 +496,20 @@ function RecipeEditor({
               placeholder="bijv. Serveer met vanille-ijs"
               value={draft.note}
               onChange={(event) => update({ note: event.target.value })}
+            />
+          )}
+        </Field>
+
+        <Field label="Bron">
+          {(id) => (
+            <input
+              id={id}
+              className="input"
+              type="url"
+              inputMode="url"
+              placeholder="https://… waar het recept vandaan komt"
+              value={draft.sourceUrl}
+              onChange={(event) => update({ sourceUrl: event.target.value })}
             />
           )}
         </Field>

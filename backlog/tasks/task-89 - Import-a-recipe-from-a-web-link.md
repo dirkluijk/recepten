@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dave'
 created_date: '2026-12-18T09:15:38Z'
-updated_date: '2026-12-18T09:27:17Z'
+updated_date: '2026-12-18T09:34:29Z'
 labels:
   - app
 dependencies: []
@@ -20,12 +20,18 @@ AI-assisted import of a recipe from a URL into the book, for editors only: the r
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Only editors can import: POST /api/edit/import/link sits behind the editor session and the origin check
-- [ ] #2 Fetching: only GET over https to a public host on the default port, no credentials in the URL, no cookies or auth sent; redirects are followed by hand with every hop checked again, at most 3; a timeout; at most 2 MB, read as a stream; only text/html. A 403, 429, challenge, login or paywall gives a clear message and is never worked around
-- [ ] #3 The JSON-LD Recipe is found also inside @graph, arrays and a @type list; HowToSection steps are flattened in order; ingredients go through the existing ingredient parser and the units list; servings only when clear, otherwise empty and marked for the editor
-- [ ] #4 GLM-4.7-flash rewrites the steps briefly in Dutch in the style of the book (also when they are Dutch already) and puts the title and ingredient names in Dutch; amounts and units never go through the model; function calling, checked with Zod; counted in the shared AI budget
-- [ ] #5 A new source link per recipe (migration 0026), in the editor, the import file and the versions, shown on the recipe page as 'Bron: <host>' with a link. No images are fetched or stored
-- [ ] #6 The result is always an unsaved draft in the editor, opened from 'Van een link' on Nieuw recept; the editor saves it and can then use 'Stel koppelingen voor'
-- [ ] #7 A page without recipe data says 'Op deze pagina vond ik geen recept.' and gives no draft; the code has one place where an AI fallback can go later
-- [ ] #8 Tests with synthetic HTML fixtures and a mocked model; changelog line
+- [x] #1 Only editors can import: POST /api/edit/import/link sits behind the editor session and the origin check
+- [x] #2 Fetching: only GET over https to a public host on the default port, no credentials in the URL, no cookies or auth sent; redirects are followed by hand with every hop checked again, at most 3; a timeout; at most 2 MB, read as a stream; only text/html. A 403, 429, challenge, login or paywall gives a clear message and is never worked around
+- [x] #3 The JSON-LD Recipe is found also inside @graph, arrays and a @type list; HowToSection steps are flattened in order; ingredients go through the existing ingredient parser and the units list; servings only when clear, otherwise empty and marked for the editor
+- [x] #4 GLM-4.7-flash rewrites the steps briefly in Dutch in the style of the book (also when they are Dutch already) and puts the title and ingredient names in Dutch; amounts and units never go through the model; function calling, checked with Zod; counted in the shared AI budget
+- [x] #5 A new source link per recipe (migration 0026), in the editor, the import file and the versions, shown on the recipe page as 'Bron: <host>' with a link. No images are fetched or stored
+- [x] #6 The result is always an unsaved draft in the editor, opened from 'Van een link' on Nieuw recept; the editor saves it and can then use 'Stel koppelingen voor'
+- [x] #7 A page without recipe data says 'Op deze pagina vond ik geen recept.' and gives no draft; the code has one place where an AI fallback can go later
+- [x] #8 Tests with synthetic HTML fixtures and a mocked model; changelog line
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Built (Dave). Server: POST /api/edit/import/link {url} (editor session and origin check of /api/edit). worker/page-fetch.ts fetches by Dirk's rules: https only, no credentials or own port, IP literals, localhost, single-label and .local/.internal/.lan/.home/.arpa names refused; plain GET with only accept headers (no cookies, nothing of the editor's request); redirect 'manual', every Location checked again, at most 3 hops; 10 s timeout; 2 MB read from the stream (content-length checked first); text/html only; 401/403/429/451 or a cf-mitigated header give 'Deze site laat zich niet uitlezen', never worked around. worker/recipe-jsonld.ts reads JSON-LD only (Recipe as object, array, @graph, mainEntity, @type list; HowToStep/HowToSection/ItemList flattened in order; instructions as one text split on lines), strips tags and entities, never reads images; servings only for clear yields (count, range, servings/personen/porties/serves), otherwise null and servingsUnclear. worker/import-link.ts parses each line with the existing parseIngredientLine (imported from src/editor/parse.ts) and the units table, after mapping English unit words (tbsp, tsp, grams, cloves...) to the book's units without converting amounts; GLM-4.7-flash (same model and budget accounting as the step links, reserve 150 neurons) gets only title, ingredient names and notes by id, and the steps, and answers through the dutch_recipe function; Zod checks it and every id must come back once, otherwise 502 and no draft; amounts and units come from the parser, never from the model. The one place for a later AI fallback is marked in importFromLink, where a page without JSON-LD now stops with 'Op deze pagina vond ik geen recept.'. Source link: migration 0026 recipes.source_url, sourceUrl in Recipe, the editor body (optional: an older app or version keeps the stored link; null clears it), the versions and the import file (optional, docs/data-model.md); the recipe page shows 'Bron: <host>' with a link (http(s) only). Client: on /nieuw 'Van een link' with 'Haal op' fills the form as an unsaved draft in one group, keeps the chosen chapter, says where it came from and marks unclear servings; a 'Bron' field in the editor; 'Stel koppelingen voor' works on the draft as on any other. Tests: page-fetch (url rules, redirects, hops, blocked, size, timeout, html only), recipe-jsonld (shapes, sections, yields), import-link (proposal, nothing of amounts or units in the prompt, amounts kept when the model answers others, unclear servings, budget, bad answers, no recipe, blocked, 401/403), edit and import of sourceUrl, draft, editor and recipe page. Not tested against live sites: the e2e and tests never leave the machine. Jules polishes the entry and the source line.
+<!-- SECTION:NOTES:END -->

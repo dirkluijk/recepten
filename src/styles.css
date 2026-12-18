@@ -5575,3 +5575,27 @@ a.list-row-main {
     margin-left: auto;
   }
 }
+
+/* "Van een link" in a new recipe (TASK-89) and the source line on the recipe page. */
+.import-link-row {
+  display: flex;
+  gap: 8px;
+}
+
+.import-link-row .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.import-link .hint,
+.field-hint {
+  margin: 6px 0 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-subtle);
+}
+
+.recipe-source {
+  margin-top: 12px;
+  font-size: var(--text-xs);
+  color: var(--color-text-subtle);
+}

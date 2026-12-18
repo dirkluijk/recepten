@@ -195,3 +195,14 @@ export interface RecipeVersion {
   reason: string | null;
   recipe: RecipeInput;
 }
+
+/** "Van een link": a recipe read from a page and put in Dutch, for the editor to check and save. */
+export interface ImportedRecipe {
+  title: string;
+  servings: Servings | null;
+  /** The page gave no clear number of people: the editor fills it in. */
+  servingsUnclear: boolean;
+  ingredients: Ingredient[];
+  steps: string[];
+  sourceUrl: string;
+}

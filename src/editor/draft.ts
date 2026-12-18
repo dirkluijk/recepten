@@ -1,5 +1,5 @@
 import type { RecipeBody } from "../../shared/schema.ts";
-import type { Label, Recipe, StepLink, Unit } from "../../shared/types.ts";
+import type { ImportedRecipe, Label, Recipe, StepLink, Unit } from "../../shared/types.ts";
 import { type IngredientRef, ingredientsForSteps } from "../cook/match.ts";
 import { resolveUnit } from "../lib/units.ts";
 import { formatAmountInput, formatServingsInput, parseAmount, parseServings } from "./parse.ts";
@@ -43,6 +43,7 @@ export interface Draft {
   links: DraftLink[];
   note: string;
   labels: Record<string, LabelChoice>;
+  sourceUrl: string;
 }
 
 let counter = 0;
@@ -75,6 +76,31 @@ export function newDraft(chapter: string): Draft {
     links: [],
     note: "",
     labels: {},
+    sourceUrl: "",
+  };
+}
+
+/** A recipe read from a link: one group of rows, its steps, and the page as its source. */
+export function importedToDraft(imported: ImportedRecipe, chapter: string): Draft {
+  return {
+    ...newDraft(chapter),
+    title: imported.title,
+    servings: formatServingsInput(imported.servings),
+    groups: [
+      {
+        key: newKey(),
+        name: "",
+        ingredients: imported.ingredients.map((ingredient) => ({
+          key: newKey(),
+          amount: formatAmountInput(ingredient.amount),
+          unit: ingredient.unit ?? "",
+          name: ingredient.name,
+          note: ingredient.note ?? "",
+        })),
+      },
+    ],
+    steps: imported.steps.map((text) => ({ key: newKey(), text })),
+    sourceUrl: imported.sourceUrl,
   };
 }
 
@@ -108,6 +134,7 @@ export function recipeToDraft(recipe: Recipe): Draft {
     labels: Object.fromEntries(
       recipe.labels.map((label) => [label.slug, label.possible ? "possible" : "yes"]),
     ),
+    sourceUrl: recipe.sourceUrl ?? "",
   };
 }
 
@@ -179,6 +206,7 @@ export function draftToBody(draft: Draft, labels: Label[], units: Unit[]): Recip
       })
       .sort((a, b) => a.step - b.step || a.ingredient - b.ingredient),
     note: orNull(draft.note),
+    sourceUrl: orNull(draft.sourceUrl),
   };
 }
 

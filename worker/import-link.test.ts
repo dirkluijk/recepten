@@ -1,8 +1,9 @@
 import { env } from "cloudflare:workers";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import type { ImportedRecipe } from "../shared/types.ts";
 import { app } from "./app.ts";
 import { hashInviteCode } from "./auth/invite-code.ts";
-import { type ImportedRecipe, setImportFetcher } from "./import-link.ts";
+import { setImportFetcher } from "./import-link.ts";
 
 const base = "http://localhost:5173";
 let cookie = "";

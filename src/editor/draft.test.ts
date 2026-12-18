@@ -4,6 +4,7 @@ import { labels, recipes, units } from "../test/render.tsx";
 import {
   addSuggestions,
   draftToBody,
+  importedToDraft,
   newDraft,
   recipeToDraft,
   stepIngredients,
@@ -31,9 +32,58 @@ describe("draft", () => {
         ingredientGroups: recipe.ingredientGroups,
         steps: recipe.steps,
         note: recipe.note,
+        sourceUrl: recipe.sourceUrl,
         stepLinks: [],
       });
     }
+  });
+
+  it("keeps the source link, and sends none when it is empty", () => {
+    const draft = recipeToDraft({ ...must(recipes[0]), sourceUrl: "https://example.test/r" });
+    expect(draft.sourceUrl).toBe("https://example.test/r");
+    expect(draftToBody(draft, labels, units).sourceUrl).toBe("https://example.test/r");
+    expect(draftToBody({ ...draft, sourceUrl: "  " }, labels, units).sourceUrl).toBeNull();
+  });
+
+  it("makes a draft of an imported recipe, in one group, with its source", () => {
+    const draft = importedToDraft(
+      {
+        title: "Bonenstoof",
+        servings: { min: 4, max: 6 },
+        servingsUnclear: false,
+        ingredients: [
+          { amount: { min: 1.5, max: null }, unit: "el", name: "olie", note: null },
+          { amount: null, unit: null, name: "zout", note: "naar smaak" },
+        ],
+        steps: ["Verhit de olie.", "Breng op smaak."],
+        sourceUrl: "https://recepten.example.test/stoof",
+      },
+      "hoofdgerechten",
+    );
+    expect(draft).toMatchObject({
+      title: "Bonenstoof",
+      chapter: "hoofdgerechten",
+      servings: "4-6",
+      groups: [
+        {
+          name: "",
+          ingredients: [
+            { amount: "1½", unit: "el", name: "olie", note: "" },
+            { amount: "", unit: "", name: "zout", note: "naar smaak" },
+          ],
+        },
+      ],
+      steps: [{ text: "Verhit de olie." }, { text: "Breng op smaak." }],
+      links: [],
+      note: "",
+      sourceUrl: "https://recepten.example.test/stoof",
+    });
+    expect(draftToBody(draft, labels, units).ingredientGroups[0]?.ingredients[0]).toEqual({
+      amount: { min: 1.5, max: null },
+      unit: "el",
+      name: "olie",
+      note: null,
+    });
   });
 
   it("drops empty rows, steps and groups", () => {

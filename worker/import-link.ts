@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Ingredient, Servings, Unit } from "../shared/types.ts";
+import type { ImportedRecipe, Ingredient, Unit } from "../shared/types.ts";
 import { parseIngredientLine } from "../src/editor/parse.ts";
 import { addUsage, aiUsage, dailyNeurons, looksLikeDailyLimit } from "./ai.ts";
 import { InputError } from "./db/editing.ts";
@@ -11,17 +11,6 @@ import { findRecipe, type PageRecipe, servingsFromYield } from "./recipe-jsonld.
 // "Van een link" (TASK-89): an editor gives the link of a recipe page; the app reads the page's
 // structured recipe data, rewrites the texts in Dutch with the model, and returns a proposal that
 // the editor checks and saves. Nothing is stored here, and images are never read.
-
-/** What the editor gets: a draft for the recipe editor, unsaved. */
-export interface ImportedRecipe {
-  title: string;
-  servings: Servings | null;
-  /** The page gave no clear number of people: the editor fills it in. */
-  servingsUnclear: boolean;
-  ingredients: Ingredient[];
-  steps: string[];
-  sourceUrl: string;
-}
 
 export const importLinkBody = z.strictObject({ url: z.string().trim().min(1).max(2000) });
 

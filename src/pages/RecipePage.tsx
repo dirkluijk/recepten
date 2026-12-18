@@ -18,6 +18,7 @@ import { type Book, useBook } from "../data/book.tsx";
 import { formatAmount, formatServings, scaleAmount, servingsFactor } from "../lib/amount.ts";
 import { modeOf, modeTexts } from "../lib/chapterMode.ts";
 import { noteRecipeViewed } from "../lib/install.ts";
+import { sourceHost } from "../lib/source.ts";
 import { unitLabel } from "../lib/units.ts";
 import { desktopQuery, useMediaQuery } from "../lib/useMediaQuery.ts";
 import { RecipeMenu } from "../menu/RecipeMenu.tsx";
@@ -189,6 +190,14 @@ function RecipeContent({ recipe, book }: { recipe: Recipe; book: Book }) {
               ))}
             </ol>
             {recipe.note && <p className="note-block">{recipe.note}</p>}
+            {recipe.sourceUrl && /^https?:\/\//i.test(recipe.sourceUrl) && (
+              <p className="recipe-source">
+                Bron:{" "}
+                <a href={recipe.sourceUrl} target="_blank" rel="noreferrer">
+                  {sourceHost(recipe.sourceUrl)}
+                </a>
+              </p>
+            )}
             <RecipeComments slug={recipe.slug} />
             <HistoryLink slug={recipe.slug} />
           </section>

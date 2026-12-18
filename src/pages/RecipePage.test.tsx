@@ -1,7 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { renderApp } from "../test/render.tsx";
+import { chapters, labels, recipes, renderApp, units } from "../test/render.tsx";
 
 const ingredientRows = () =>
   screen
@@ -21,6 +21,30 @@ describe("RecipePage", () => {
     expect(screen.getByText("Bak 45 minuten.")).toBeDefined();
     expect(screen.getByText("Kan een dag van tevoren gemaakt worden.")).toBeDefined();
     expect(ingredientRows()).toContain("2-4 el water ijskoud");
+  });
+
+  it("names the source site and links to it, only when there is one", () => {
+    const withSource = recipes.map((recipe) =>
+      recipe.slug === "linzencurry"
+        ? { ...recipe, sourceUrl: "https://www.recepten.example.test/linzen?x=1" }
+        : recipe,
+    );
+    renderApp("/recept/linzencurry", {
+      status: "ready",
+      chapters,
+      labels,
+      units,
+      recipes: withSource,
+    });
+    const source = screen.getByRole("link", { name: "recepten.example.test" });
+    expect(source.getAttribute("href")).toBe("https://www.recepten.example.test/linzen?x=1");
+    expect(source.getAttribute("rel")).toBe("noreferrer");
+    expect(source.closest("p")?.textContent).toBe("Bron: recepten.example.test");
+  });
+
+  it("shows no source line without a source", () => {
+    renderApp("/recept/linzencurry");
+    expect(screen.queryByText(/^Bron:/)).toBeNull();
   });
 
   it("links the chapter to the overview of that chapter", async () => {
