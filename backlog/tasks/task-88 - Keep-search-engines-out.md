@@ -1,10 +1,10 @@
 ---
 id: TASK-88
 title: Keep search engines out
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-18T09:15:38Z'
-updated_date: '2026-12-18T09:15:46Z'
+updated_date: '2026-12-18T09:17:41Z'
 labels:
   - app
 dependencies: []
@@ -19,11 +19,11 @@ The book is semi-private: links shared with friends must keep working, without e
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 /robots.txt answers as text/plain with 'User-agent: *' and 'Disallow: /', never the app shell, and the service worker does not cache it
-- [ ] #2 Every response carries 'X-Robots-Tag: noindex, nofollow': pages, recipe link previews, the API, redirects and the built files under /assets and /icons
-- [ ] #3 index.html has <meta name="robots" content="noindex">
-- [ ] #4 Shared recipe links and their link previews keep working as before
-- [ ] #5 Worker and e2e tests cover robots.txt and the header on html, api and assets
+- [x] #1 /robots.txt answers as text/plain with 'User-agent: *' and 'Disallow: /', never the app shell, and the service worker does not cache it
+- [x] #2 Every response carries 'X-Robots-Tag: noindex, nofollow': pages, recipe link previews, the API, redirects and the built files under /assets and /icons
+- [x] #3 index.html has <meta name="robots" content="noindex">
+- [x] #4 Shared recipe links and their link previews keep working as before
+- [x] #5 Worker and e2e tests cover robots.txt and the header on html, api and assets
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -35,4 +35,6 @@ The book is semi-private: links shared with friends must keep working, without e
 - index.html has <meta name="robots" content="noindex">, which the recipe link previews (worker/share.ts) keep.
 - Tests: worker/robots.test.ts (robots.txt, the header on every Worker response, the _headers rule) and e2e/robots.spec.ts (robots.txt as text/plain, the meta tag, and the header on /, /weekmenu, /api/health, a built script and an icon through the real asset layer).
 - No 'Wat is er nieuw' line: nothing changes for the people who use the app.
+
+Review (Nora, light): ready. Suggestion, not built: 'Disallow: /' for every bot can stop link previews from bots that follow robots.txt; Slack, WhatsApp and iMessage do not, so the usual sharing routes keep their previews. Twitterbot and LinkedInBot do follow it according to their docs (not checked). If previews are wanted there, add a group for those bots that allows /recept/ and /api/photos/; the noindex header still keeps them out of search results.
 <!-- SECTION:NOTES:END -->
