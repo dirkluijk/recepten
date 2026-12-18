@@ -122,6 +122,13 @@ describe("EditRecipePage", () => {
               note: null,
               check: "2 cups flour",
             },
+            {
+              amount: { min: 3, max: null },
+              unit: null,
+              name: "eieren",
+              note: null,
+              check: "3 eggs",
+            },
           ],
           steps: ["Kook de bonen 20 minuten."],
           sourceUrl: "https://recepten.example.test/stoof",
@@ -157,6 +164,7 @@ describe("EditRecipePage", () => {
     expect(screen.getByText("Niet duidelijk op de pagina: vul het aantal zelf in.")).toBeDefined();
     expect(screen.getByLabelText("Eenheid 2")).toHaveProperty("value", "cups");
     expect(screen.getByText("Controleer de eenheid. Op de pagina: 2 cups flour")).toBeDefined();
+    expect(screen.getByText("Controleer de eenheid. Op de pagina: 3 eggs")).toBeDefined();
     expect(screen.queryByText(/Op de pagina: 400/)).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Verwijder ingrediënt 2" }));
     expect(calls.filter((call) => call.url === "/api/edit/recipes")).toHaveLength(0);
