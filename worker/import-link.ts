@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { ImportedIngredient, ImportedRecipe, Unit } from "../shared/types.ts";
 import { parseIngredientLine } from "../src/editor/parse.ts";
+import { resolveUnit } from "../src/lib/units.ts";
 import { addUsage, aiUsage, dailyNeurons, looksLikeDailyLimit } from "./ai.ts";
 import { InputError } from "./db/editing.ts";
 import { listUnits } from "./db/units.ts";
@@ -44,8 +45,13 @@ const unitWords: Record<string, string> = {
   grams: "g",
   gram: "g",
   kilograms: "kg",
+  kilogram: "kg",
+  millilitre: "ml",
+  milliliter: "ml",
   millilitres: "ml",
   milliliters: "ml",
+  litre: "l",
+  liter: "l",
   litres: "l",
   liters: "l",
   clove: "teen",
@@ -98,6 +104,20 @@ const foreignUnits = new Set([
   "heads",
   "piece",
   "pieces",
+  "stalk",
+  "stalks",
+  "sheet",
+  "sheets",
+  "knob",
+  "knobs",
+  "envelope",
+  "envelopes",
+  "bag",
+  "bags",
+  "box",
+  "boxes",
+  "bottle",
+  "bottles",
 ]);
 
 const numberish = /[\d¼½¾⅓⅔⅛⅜⅝⅞]/;
@@ -123,10 +143,16 @@ function readIngredient(line: string, units: Unit[]): ImportedIngredient {
     return { amount: null, unit: null, name: line, note: null, check: line };
   }
   if (row.amount && row.unit === null) {
+    const fluid = /^fl\.?\s*oz\.?\s+(.+)$/i.exec(row.name);
     const word = /^([a-z]+)\.?\s+(.+)$/i.exec(row.name);
-    if (word?.[1] && word[2] && foreignUnits.has(word[1].toLowerCase())) {
-      row = { ...row, unit: word[1], name: word[2], check: line };
+    if (fluid?.[1]) {
+      row = { ...row, unit: "fl oz", name: fluid[1] };
+    } else if (word?.[1] && word[2] && foreignUnits.has(word[1].toLowerCase())) {
+      row = { ...row, unit: word[1], name: word[2] };
     }
+    // The safety net: an amount without a unit of the book is always checked by the editor, so a
+    // unit word that no list knows never disappears unseen ("2 eggs" gets a check too).
+    row = { ...row, check: line };
   }
   // Numbers left in the name ("x 400 g"): the parser did not read the whole amount.
   if (numberish.test(row.name) || /^x\s/i.test(row.name)) row = { ...row, check: line };
@@ -134,13 +160,14 @@ function readIngredient(line: string, units: Unit[]): ImportedIngredient {
 }
 
 /** The name as the model may see it: without numbers or units that the parser left in it. */
-function modelText(text: string): string {
+function modelText(text: string, units: Unit[]): string {
   return (
     text
       .split(/\s+/)
       .filter((word) => !numberish.test(word) && !/^x$/i.test(word))
       .filter((word) => !foreignUnits.has(word.toLowerCase().replace(/\.$/, "")))
       .filter((word) => !(word.toLowerCase() in unitWords))
+      .filter((word) => !/^(fl|oz)\.?$/i.test(word) && !resolveUnit(word, units))
       .join(" ")
       .trim() || text.replace(/[\d¼½¾⅓⅔⅛⅜⅝⅞/.,]+/g, "").trim()
   );
@@ -206,10 +233,10 @@ const answerSchema = z.object({
   steps: z.array(z.string().trim().min(1).max(1500)).min(1).max(40),
 });
 
-function prompt(recipe: PageRecipe, rows: ImportedIngredient[]): string {
+function prompt(recipe: PageRecipe, rows: ImportedIngredient[], units: Unit[]): string {
   const ingredients = rows
     .map((row, index) => {
-      const name = row.check ? modelText(row.name) : row.name;
+      const name = row.check ? modelText(row.name, units) : row.name;
       return `i${index + 1}: ${name}${row.note ? ` (${row.note})` : ""}`;
     })
     .join("\n");
@@ -254,7 +281,7 @@ function inDutch(result: unknown, rows: ImportedIngredient[]) {
   return { title: parsed.data.title, ingredients, steps: parsed.data.steps };
 }
 
-async function rewrite(env: Env, recipe: PageRecipe, rows: ImportedIngredient[]) {
+async function rewrite(env: Env, recipe: PageRecipe, rows: ImportedIngredient[], units: Unit[]) {
   if ((await aiUsage(env.DB)).remaining < reserveNeurons) throw budgetGone();
   let timer: ReturnType<typeof setTimeout> | null = null;
   const timeout = new Promise<never>((_, reject) => {
@@ -271,7 +298,7 @@ async function rewrite(env: Env, recipe: PageRecipe, rows: ImportedIngredient[])
         {
           messages: [
             { role: "system", content: system },
-            { role: "user", content: prompt(recipe, rows) },
+            { role: "user", content: prompt(recipe, rows, units) },
           ],
           tools: [tool],
           tool_choice: { type: "function", function: { name: "dutch_recipe" } },
@@ -312,7 +339,7 @@ export async function importFromLink(env: Env, link: string): Promise<ImportedRe
   };
   const units = await listUnits(env.DB);
   const rows = recipe.ingredients.map((line) => readIngredient(line, units));
-  const dutch = await rewrite(env, recipe, rows);
+  const dutch = await rewrite(env, recipe, rows, units);
   const servings = servingsFromYield(recipe.yield);
   return {
     title: dutch.title,

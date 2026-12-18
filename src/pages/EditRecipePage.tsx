@@ -725,7 +725,7 @@ function GroupEditor({
             </button>
             {row.check && (
               <p className="row-check">
-                {resolveUnit(row.unit, units) === undefined
+                {row.amount.trim() && !resolveUnit(row.unit, units)
                   ? "Controleer de eenheid."
                   : "Controleer de hoeveelheid."}{" "}
                 Op de pagina: {row.check}

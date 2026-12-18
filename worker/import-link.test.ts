@@ -143,7 +143,7 @@ describe("importing a recipe from a link", () => {
           unit: null,
           name: "ui",
           note: "fijngesneden",
-          check: null,
+          check: "1 onion, finely chopped",
         },
         { amount: null, unit: null, name: "zout", note: null, check: null },
       ],
@@ -264,6 +264,50 @@ describe("importing a recipe from a link", () => {
       "2 x 400 g test beans",
       "4-2 test eggs",
     ]);
+    const prompt = runs[0]?.input.messages.map((message) => message.content).join("\n") ?? "";
+    expect(prompt).toContain("i1: test beans\n");
+    expect(prompt).toContain("i2: test eggs\n");
+  });
+
+  it("reads more spellings of units and marks every amount without a unit", async () => {
+    pages["https://recepten.example.test/stoof"] = () =>
+      html(
+        recipePage({
+          recipeIngredient: [
+            "1 litre test stock",
+            "250 millilitres test cream",
+            "1 kilogram test potatoes",
+            "8 fl oz test milk",
+            "2 stalks test celery",
+            "1 knob test butter",
+            "3 test eggs",
+          ],
+        }),
+      );
+    answer = async () =>
+      dutch({
+        ...goodAnswer,
+        ingredients: ["bouillon", "room", "aardappelen", "melk", "selderij", "boter", "eieren"].map(
+          (name, index) => ({ id: `i${index + 1}`, name, note: null }),
+        ),
+      });
+    const imported = (await (
+      await importLink("https://recepten.example.test/stoof")
+    ).json()) as ImportedRecipe;
+    expect(
+      imported.ingredients.map((row) => [row.amount?.min, row.unit, row.name, row.check]),
+    ).toEqual([
+      [1, "l", "bouillon", null],
+      [250, "ml", "room", null],
+      [1, "kg", "aardappelen", null],
+      [8, "fl oz", "melk", "8 fl oz test milk"],
+      [2, "stalks", "selderij", "2 stalks test celery"],
+      [1, "knob", "boter", "1 knob test butter"],
+      [3, null, "eieren", "3 test eggs"],
+    ]);
+    const prompt = runs[0]?.input.messages.map((message) => message.content).join("\n") ?? "";
+    expect(prompt).toContain("i4: test milk\n");
+    expect(prompt).not.toMatch(/litre|fl oz|stalks|knob|\b8\b|250/);
   });
 
   it("leaves unclear servings empty and marks them", async () => {
