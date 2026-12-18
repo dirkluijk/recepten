@@ -1697,7 +1697,7 @@ textarea.auto-grow {
   /* Amount fits 1000, 1½ or 500-750, unit fits the longest unit; the name gives way. */
   grid-template-columns: 84px 108px 1fr auto;
   align-items: start;
-  grid-template-areas: "amount unit name remove" "amount unit note remove";
+  grid-template-areas: "amount unit name remove" "amount unit note remove" "check check check check";
   gap: 6px;
   padding-bottom: var(--space-2);
   border-bottom: 1px solid var(--color-border);
@@ -1707,7 +1707,7 @@ textarea.auto-grow {
 @media (max-width: 479px) {
   .ingredient-editor li {
     grid-template-columns: 84px 1fr auto;
-    grid-template-areas: "amount unit remove" "name name remove" "note note remove";
+    grid-template-areas: "amount unit remove" "name name remove" "note note remove" "check check check";
   }
 }
 
@@ -5598,4 +5598,12 @@ a.list-row-main {
   margin-top: 12px;
   font-size: var(--text-xs);
   color: var(--color-text-subtle);
+}
+
+/* A row from a link whose unit or amount the editor checks (TASK-89). */
+.row-check {
+  grid-area: check;
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--color-warning, var(--color-text-subtle));
 }

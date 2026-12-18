@@ -113,7 +113,16 @@ describe("EditRecipePage", () => {
           title: "Bonenstoof",
           servings: null,
           servingsUnclear: true,
-          ingredients: [{ amount: { min: 400, max: null }, unit: "g", name: "bonen", note: null }],
+          ingredients: [
+            { amount: { min: 400, max: null }, unit: "g", name: "bonen", note: null, check: null },
+            {
+              amount: { min: 2, max: null },
+              unit: "cups",
+              name: "bloem",
+              note: null,
+              check: "2 cups flour",
+            },
+          ],
           steps: ["Kook de bonen 20 minuten."],
           sourceUrl: "https://recepten.example.test/stoof",
         });
@@ -146,6 +155,10 @@ describe("EditRecipePage", () => {
       "https://recepten.example.test/stoof",
     );
     expect(screen.getByText("Niet duidelijk op de pagina: vul het aantal zelf in.")).toBeDefined();
+    expect(screen.getByLabelText("Eenheid 2")).toHaveProperty("value", "cups");
+    expect(screen.getByText("Controleer de eenheid. Op de pagina: 2 cups flour")).toBeDefined();
+    expect(screen.queryByText(/Op de pagina: 400/)).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Verwijder ingrediënt 2" }));
     expect(calls.filter((call) => call.url === "/api/edit/recipes")).toHaveLength(0);
 
     await userEvent.type(screen.getByLabelText("Personen"), "4");
@@ -170,6 +183,37 @@ describe("EditRecipePage", () => {
       "Op deze pagina vond ik geen recept.",
     );
     expect(screen.getByLabelText("Naam")).toHaveProperty("value", "Eigen titel");
+  });
+
+  it("asks before a link replaces what was typed", async () => {
+    mockFetch(
+      {
+        title: "Bonenstoof",
+        servings: { min: 4, max: null },
+        servingsUnclear: false,
+        ingredients: [],
+        steps: ["Kook."],
+        sourceUrl: "https://recepten.example.test/stoof",
+      },
+      200,
+    );
+    renderApp("/nieuw", undefined, { editor: "editor" });
+    await userEvent.type(screen.getByLabelText("Naam"), "Eigen titel");
+    await userEvent.type(
+      screen.getByLabelText("Van een link"),
+      "https://recepten.example.test/stoof",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Haal op" }));
+
+    const dialog = await screen.findByRole("alertdialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Houd mijn tekst" }));
+    expect(screen.getByLabelText("Naam")).toHaveProperty("value", "Eigen titel");
+
+    await userEvent.click(screen.getByRole("button", { name: "Haal op" }));
+    await userEvent.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Vervang" }),
+    );
+    expect(screen.getByLabelText("Naam")).toHaveProperty("value", "Bonenstoof");
   });
 
   it("offers a link only for a new recipe", () => {

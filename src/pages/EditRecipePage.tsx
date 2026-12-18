@@ -34,7 +34,7 @@ import { PhotoEditor } from "../editor/PhotoEditor.tsx";
 import { formatAmountInput, parseIngredientLine } from "../editor/parse.ts";
 import { allCountries, countryFlag, countryName } from "../lib/country.ts";
 import { sourceHost } from "../lib/source.ts";
-import { pickerUnits } from "../lib/units.ts";
+import { pickerUnits, resolveUnit } from "../lib/units.ts";
 import { useOffline } from "../offline/context.ts";
 import { OfflineBanner } from "../offline/OfflineStatus.tsx";
 import { NotFound } from "./NotFound.tsx";
@@ -169,6 +169,14 @@ function RecipeEditor({
   const [link, setLink] = useState("");
   const [importing, setImporting] = useState(false);
   const [imported, setImported] = useState<ImportedRecipe | null>(null);
+  const [replacing, setReplacing] = useState<ImportedRecipe | null>(null);
+
+  const applyImport = (result: ImportedRecipe) => {
+    setDraft((current) => importedToDraft(result, current.chapter));
+    setDirty(true);
+    setImported(result);
+    setSuggested(null);
+  };
 
   // "Van een link": the proposal replaces the form, unsaved; the chapter stays as picked.
   const importLink = async () => {
@@ -178,10 +186,9 @@ function RecipeEditor({
       const result = (await send("POST", "/api/edit/import/link", {
         url: link.trim(),
       })) as ImportedRecipe;
-      setDraft((current) => importedToDraft(result, current.chapter));
-      setDirty(true);
-      setImported(result);
-      setSuggested(null);
+      // What the editor typed, also while waiting, is only replaced after asking.
+      if (hasContent(latest.current)) setReplacing(result);
+      else applyImport(result);
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : String(problem));
     } finally {
@@ -540,6 +547,19 @@ function RecipeEditor({
         )}
       </form>
 
+      {replacing && (
+        <ConfirmDialog
+          title="Formulier vervangen?"
+          body="Wat je al typte gaat weg. Het recept van de link komt ervoor in de plaats."
+          confirm="Vervang"
+          cancel="Houd mijn tekst"
+          onConfirm={() => {
+            applyImport(replacing);
+            setReplacing(null);
+          }}
+          onCancel={() => setReplacing(null)}
+        />
+      )}
       {confirm === "leave" && (
         <ConfirmDialog
           title="Weggaan?"
@@ -561,6 +581,18 @@ function RecipeEditor({
         />
       )}
     </div>
+  );
+}
+
+function hasContent(draft: Draft): boolean {
+  return Boolean(
+    draft.title.trim() ||
+      draft.note.trim() ||
+      draft.servings.trim() ||
+      draft.groups.some((group) =>
+        group.ingredients.some((row) => row.name.trim() || row.amount.trim()),
+      ) ||
+      draft.steps.some((step) => step.text.trim()),
   );
 }
 
@@ -691,6 +723,14 @@ function GroupEditor({
             >
               <X {...iconProps} size={16} />
             </button>
+            {row.check && (
+              <p className="row-check">
+                {resolveUnit(row.unit, units) === undefined
+                  ? "Controleer de eenheid."
+                  : "Controleer de hoeveelheid."}{" "}
+                Op de pagina: {row.check}
+              </p>
+            )}
           </li>
         ))}
       </ul>

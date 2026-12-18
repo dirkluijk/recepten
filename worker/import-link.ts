@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { ImportedRecipe, Ingredient, Unit } from "../shared/types.ts";
+import type { ImportedIngredient, ImportedRecipe, Unit } from "../shared/types.ts";
 import { parseIngredientLine } from "../src/editor/parse.ts";
 import { addUsage, aiUsage, dailyNeurons, looksLikeDailyLimit } from "./ai.ts";
 import { InputError } from "./db/editing.ts";
@@ -53,20 +53,97 @@ const unitWords: Record<string, string> = {
   pinch: "snuf",
 };
 
-function readIngredient(line: string, units: Unit[]): Ingredient {
-  const text = line.replace(
-    /^([\d\s/.,¼½¾⅓⅔–-]+?)\s*([a-z]+)\b/i,
-    (whole, amount: string, word: string) => {
+// Units the book does not have. They stay as written, out of the model's reach, and the row is
+// marked for the editor: no conversion is guessed.
+const foreignUnits = new Set([
+  "cup",
+  "cups",
+  "c",
+  "oz",
+  "ounce",
+  "ounces",
+  "lb",
+  "lbs",
+  "pound",
+  "pounds",
+  "can",
+  "cans",
+  "tin",
+  "tins",
+  "pint",
+  "pints",
+  "quart",
+  "quarts",
+  "qt",
+  "pt",
+  "stick",
+  "sticks",
+  "slice",
+  "slices",
+  "bunch",
+  "bunches",
+  "handful",
+  "handfuls",
+  "dash",
+  "jar",
+  "jars",
+  "package",
+  "packages",
+  "packet",
+  "packets",
+  "pack",
+  "sprig",
+  "sprigs",
+  "head",
+  "heads",
+  "piece",
+  "pieces",
+]);
+
+const numberish = /[\d¼½¾⅓⅔⅛⅜⅝⅞]/;
+
+/** A row of the page, with the name and note that go to the model and back. */
+function readIngredient(line: string, units: Unit[]): ImportedIngredient {
+  const text = line
+    .replace(/⁄/g, "/")
+    // "1 ½" is one amount; the parser reads it written together.
+    .replace(/(\d)\s+([¼½¾⅓⅔])/g, "$1$2")
+    .replace(/^([\d\s/.,¼½¾⅓⅔–-]+?)\s*([a-z]+)\b/i, (whole, amount: string, word: string) => {
       const unit = unitWords[word.toLowerCase()];
       return unit ? `${amount.trim()} ${unit}` : whole;
-    },
-  );
+    });
+  let row: ImportedIngredient;
   try {
-    return parseIngredientLine(text, units) ?? { amount: null, unit: null, name: line, note: null };
+    const parsed = parseIngredientLine(text, units);
+    row = parsed
+      ? { ...parsed, check: null }
+      : { amount: null, unit: null, name: line, note: null, check: line };
   } catch {
-    // An amount the parser cannot read (a range that runs back) stays in the text to check.
-    return { amount: null, unit: null, name: line, note: null };
+    // An amount the parser cannot read, such as a range that runs back.
+    return { amount: null, unit: null, name: line, note: null, check: line };
   }
+  if (row.amount && row.unit === null) {
+    const word = /^([a-z]+)\.?\s+(.+)$/i.exec(row.name);
+    if (word?.[1] && word[2] && foreignUnits.has(word[1].toLowerCase())) {
+      row = { ...row, unit: word[1], name: word[2], check: line };
+    }
+  }
+  // Numbers left in the name ("x 400 g"): the parser did not read the whole amount.
+  if (numberish.test(row.name) || /^x\s/i.test(row.name)) row = { ...row, check: line };
+  return row;
+}
+
+/** The name as the model may see it: without numbers or units that the parser left in it. */
+function modelText(text: string): string {
+  return (
+    text
+      .split(/\s+/)
+      .filter((word) => !numberish.test(word) && !/^x$/i.test(word))
+      .filter((word) => !foreignUnits.has(word.toLowerCase().replace(/\.$/, "")))
+      .filter((word) => !(word.toLowerCase() in unitWords))
+      .join(" ")
+      .trim() || text.replace(/[\d¼½¾⅓⅔⅛⅜⅝⅞/.,]+/g, "").trim()
+  );
 }
 
 /** Enough for a long recipe; the real use is counted. */
@@ -129,9 +206,12 @@ const answerSchema = z.object({
   steps: z.array(z.string().trim().min(1).max(1500)).min(1).max(40),
 });
 
-function prompt(recipe: PageRecipe, rows: Ingredient[]): string {
+function prompt(recipe: PageRecipe, rows: ImportedIngredient[]): string {
   const ingredients = rows
-    .map((row, index) => `i${index + 1}: ${row.name}${row.note ? ` (${row.note})` : ""}`)
+    .map((row, index) => {
+      const name = row.check ? modelText(row.name) : row.name;
+      return `i${index + 1}: ${name}${row.note ? ` (${row.note})` : ""}`;
+    })
     .join("\n");
   const steps = recipe.steps.map((step, index) => `${index + 1}. ${step}`).join("\n");
   return `Title: ${recipe.title}\n\nIngredients:\n${ingredients}\n\nMethod:\n${steps}`;
@@ -155,7 +235,7 @@ function toolArguments(result: unknown): unknown {
 }
 
 /** The model's texts on the parsed rows: names and notes from the model, amounts and units not. */
-function inDutch(result: unknown, rows: Ingredient[]) {
+function inDutch(result: unknown, rows: ImportedIngredient[]) {
   const parsed = answerSchema.safeParse(toolArguments(result));
   if (!parsed.success) throw failed();
   const byId = new Map(parsed.data.ingredients.map((row) => [row.id, row]));
@@ -163,12 +243,18 @@ function inDutch(result: unknown, rows: Ingredient[]) {
   const ingredients = rows.map((row, index) => {
     const text = byId.get(`i${index + 1}`);
     if (!text) throw failed();
-    return { amount: row.amount, unit: row.unit, name: text.name, note: text.note || null };
+    return {
+      amount: row.amount,
+      unit: row.unit,
+      name: text.name,
+      note: text.note || null,
+      check: row.check,
+    };
   });
   return { title: parsed.data.title, ingredients, steps: parsed.data.steps };
 }
 
-async function rewrite(env: Env, recipe: PageRecipe, rows: Ingredient[]) {
+async function rewrite(env: Env, recipe: PageRecipe, rows: ImportedIngredient[]) {
   if ((await aiUsage(env.DB)).remaining < reserveNeurons) throw budgetGone();
   let timer: ReturnType<typeof setTimeout> | null = null;
   const timeout = new Promise<never>((_, reject) => {

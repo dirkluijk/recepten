@@ -12,6 +12,8 @@ export interface DraftIngredient {
   unit: string;
   name: string;
   note: string;
+  /** From a link: the page's line, when the unit or amount needs the editor's eye. */
+  check?: string;
 }
 
 export interface DraftGroup {
@@ -96,6 +98,7 @@ export function importedToDraft(imported: ImportedRecipe, chapter: string): Draf
           unit: ingredient.unit ?? "",
           name: ingredient.name,
           note: ingredient.note ?? "",
+          ...(ingredient.check ? { check: ingredient.check } : {}),
         })),
       },
     ],

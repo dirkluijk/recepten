@@ -136,10 +136,16 @@ describe("importing a recipe from a link", () => {
       servings: { min: 4, max: null },
       servingsUnclear: false,
       ingredients: [
-        { amount: { min: 400, max: null }, unit: "g", name: "bonen", note: null },
-        { amount: { min: 2, max: null }, unit: "el", name: "olie", note: null },
-        { amount: { min: 1, max: null }, unit: null, name: "ui", note: "fijngesneden" },
-        { amount: null, unit: null, name: "zout", note: null },
+        { amount: { min: 400, max: null }, unit: "g", name: "bonen", note: null, check: null },
+        { amount: { min: 2, max: null }, unit: "el", name: "olie", note: null, check: null },
+        {
+          amount: { min: 1, max: null },
+          unit: null,
+          name: "ui",
+          note: "fijngesneden",
+          check: null,
+        },
+        { amount: null, unit: null, name: "zout", note: null, check: null },
       ],
       steps: goodAnswer.steps,
       sourceUrl: "https://recepten.example.test/stoof",
@@ -172,7 +178,92 @@ describe("importing a recipe from a link", () => {
       unit: "g",
       name: "bonen",
       note: null,
+      check: null,
     });
+  });
+
+  it("keeps a unit the book does not know and the whole amount, outside the model, marked to check", async () => {
+    pages["https://recepten.example.test/stoof"] = () =>
+      html(
+        recipePage({
+          recipeIngredient: [
+            "2 cups test flour",
+            "1 ½ tbsp test oil",
+            "1 can test tomatoes",
+            "8 oz test cheese",
+            "1 1/2 lb test beef",
+          ],
+        }),
+      );
+    answer = async () =>
+      dutch({
+        ...goodAnswer,
+        ingredients: ["bloem", "olie", "tomaten", "kaas", "rundvlees"].map((name, index) => ({
+          id: `i${index + 1}`,
+          name,
+          note: null,
+        })),
+      });
+    const imported = (await (
+      await importLink("https://recepten.example.test/stoof")
+    ).json()) as ImportedRecipe;
+
+    expect(imported.ingredients).toEqual([
+      {
+        amount: { min: 2, max: null },
+        unit: "cups",
+        name: "bloem",
+        note: null,
+        check: "2 cups test flour",
+      },
+      { amount: { min: 1.5, max: null }, unit: "el", name: "olie", note: null, check: null },
+      {
+        amount: { min: 1, max: null },
+        unit: "can",
+        name: "tomaten",
+        note: null,
+        check: "1 can test tomatoes",
+      },
+      {
+        amount: { min: 8, max: null },
+        unit: "oz",
+        name: "kaas",
+        note: null,
+        check: "8 oz test cheese",
+      },
+      {
+        amount: { min: 1.5, max: null },
+        unit: "lb",
+        name: "rundvlees",
+        note: null,
+        check: "1 1/2 lb test beef",
+      },
+    ]);
+    const prompt = runs[0]?.input.messages.map((message) => message.content).join("\n") ?? "";
+    expect(prompt).toContain("i1: test flour");
+    expect(prompt).toContain("i2: test oil");
+    expect(prompt).toContain("i3: test tomatoes");
+    expect(prompt).not.toMatch(/cups|tbsp|\bcan\b|\boz\b|\blb\b|½|1\/2/);
+  });
+
+  it("marks a line whose amount the parser cannot fully read, and keeps it visible", async () => {
+    pages["https://recepten.example.test/stoof"] = () =>
+      html(recipePage({ recipeIngredient: ["2 x 400 g test beans", "4-2 test eggs"] }));
+    answer = async () =>
+      dutch({
+        ...goodAnswer,
+        ingredients: [
+          { id: "i1", name: "bonen", note: null },
+          { id: "i2", name: "eieren", note: null },
+        ],
+      });
+    const imported = (await (
+      await importLink("https://recepten.example.test/stoof")
+    ).json()) as ImportedRecipe;
+    expect(imported.ingredients.map((row) => row.check)).toEqual([
+      "2 x 400 g test beans",
+      "4-2 test eggs",
+    ]);
   });
 
   it("leaves unclear servings empty and marks them", async () => {

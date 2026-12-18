@@ -52,8 +52,15 @@ describe("draft", () => {
         servings: { min: 4, max: 6 },
         servingsUnclear: false,
         ingredients: [
-          { amount: { min: 1.5, max: null }, unit: "el", name: "olie", note: null },
-          { amount: null, unit: null, name: "zout", note: "naar smaak" },
+          { amount: { min: 1.5, max: null }, unit: "el", name: "olie", note: null, check: null },
+          { amount: null, unit: null, name: "zout", note: "naar smaak", check: null },
+          {
+            amount: { min: 2, max: null },
+            unit: "cups",
+            name: "bloem",
+            note: null,
+            check: "2 cups flour",
+          },
         ],
         steps: ["Verhit de olie.", "Breng op smaak."],
         sourceUrl: "https://recepten.example.test/stoof",
@@ -70,6 +77,7 @@ describe("draft", () => {
           ingredients: [
             { amount: "1½", unit: "el", name: "olie", note: "" },
             { amount: "", unit: "", name: "zout", note: "naar smaak" },
+            { amount: "2", unit: "cups", name: "bloem", check: "2 cups flour" },
           ],
         },
       ],
@@ -78,7 +86,16 @@ describe("draft", () => {
       note: "",
       sourceUrl: "https://recepten.example.test/stoof",
     });
-    expect(draftToBody(draft, labels, units).ingredientGroups[0]?.ingredients[0]).toEqual({
+    expect(draft.groups[0]?.ingredients[0]?.check).toBeUndefined();
+    expect(() => draftToBody(draft, labels, units)).toThrow('Onbekende eenheid "cups" bij bloem');
+    const checked = {
+      ...draft,
+      groups: draft.groups.map((group) => ({
+        ...group,
+        ingredients: group.ingredients.filter((row) => row.unit !== "cups"),
+      })),
+    };
+    expect(draftToBody(checked, labels, units).ingredientGroups[0]?.ingredients[0]).toEqual({
       amount: { min: 1.5, max: null },
       unit: "el",
       name: "olie",

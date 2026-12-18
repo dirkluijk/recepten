@@ -202,7 +202,15 @@ export interface ImportedRecipe {
   servings: Servings | null;
   /** The page gave no clear number of people: the editor fills it in. */
   servingsUnclear: boolean;
-  ingredients: Ingredient[];
+  ingredients: ImportedIngredient[];
   steps: string[];
   sourceUrl: string;
+}
+
+/**
+ * A row as read from the page. `unit` may be a word the units list does not know ("cups"): it is
+ * kept as written, never converted, and `check` then holds the page's line for the editor.
+ */
+export interface ImportedIngredient extends Ingredient {
+  check: string | null;
 }
