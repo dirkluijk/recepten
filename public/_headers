@@ -1,0 +1,4 @@
+# The Worker sets the same header on everything it serves (worker/index.ts); this covers the
+# files the asset layer serves without it, such as /assets/* and /icons/*.
+/*
+  X-Robots-Tag: noindex, nofollow
