@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import type { HouseholdMember, MenuDay } from "../../shared/types.ts";
 import { addDays, isDate, isoWeekOf, weekDates, weekNumber } from "../../shared/week.ts";
+import { BackLink } from "../components/BackLink.tsx";
 import { iconProps } from "../components/icons.ts";
 import { LoadFailed, RecipeSkeleton } from "../components/States.tsx";
 import { TabBar } from "../components/TabBar.tsx";
@@ -100,9 +101,9 @@ function History() {
       <TopBar />
       <main className="menu history">
         <div className="history-head">
-          <Link to="/weekmenu" className="round-button" aria-label="Terug naar het weekmenu">
+          <BackLink to="/weekmenu" className="round-button" label="Terug naar het weekmenu">
             <ChevronLeft {...iconProps} size={20} />
-          </Link>
+          </BackLink>
           <h1>Wat aten we?</h1>
           <button type="button" className="button small" onClick={() => setPicking(true)}>
             <Calendar {...iconProps} size={16} />

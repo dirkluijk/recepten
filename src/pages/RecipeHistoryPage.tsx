@@ -1,8 +1,9 @@
 import { ChevronLeft, RotateCcw } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import type { RecipeVersion } from "../../shared/types.ts";
 import { useEditor } from "../auth/editor.tsx";
+import { BackLink } from "../components/BackLink.tsx";
 import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
 import { iconProps } from "../components/icons.ts";
 import { ListSkeleton, LoadFailed } from "../components/States.tsx";
@@ -269,10 +270,10 @@ function Frame({
     <div className="page">
       <TopBar />
       <main className="recipe-history">
-        <Link to={`/recept/${slug}`} className="history-back">
+        <BackLink to={`/recept/${slug}`} className="history-back">
           <ChevronLeft {...iconProps} size={18} />
           {title ?? "Terug naar het recept"}
-        </Link>
+        </BackLink>
         <h1>Geschiedenis</h1>
         {body}
       </main>

@@ -13,7 +13,7 @@ import {
   Tags,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { Link, useLocation, useParams } from "react-router";
+import { useLocation, useParams } from "react-router";
 import {
   type ChapterMode,
   type ChapterMoment,
@@ -24,6 +24,7 @@ import {
 import type { Chapter, Label } from "../../shared/types.ts";
 import { authClient } from "../auth/client.ts";
 import { useEditor } from "../auth/editor.tsx";
+import { BackLink } from "../components/BackLink.tsx";
 import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
 import { iconProps, labelIcons } from "../components/icons.ts";
 import { LabelIcon } from "../components/Labels.tsx";
@@ -139,10 +140,10 @@ function ManageFrame({
       <OfflineBanner />
       <main className={back ? "manage manage-sub" : "manage mijn"}>
         {back && (
-          <Link to="/beheer" className="back-link" aria-label="Terug naar Mijn">
+          <BackLink to="/beheer" className="back-link" label="Terug naar Mijn">
             <ChevronLeft {...iconProps} size={18} />
             Mijn
-          </Link>
+          </BackLink>
         )}
         <h1>{title}</h1>
         {message && (

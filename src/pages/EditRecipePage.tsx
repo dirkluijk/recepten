@@ -41,6 +41,7 @@ import {
 } from "../editor/draft.ts";
 import { PhotoEditor } from "../editor/PhotoEditor.tsx";
 import { formatAmountInput, parseIngredientLine } from "../editor/parse.ts";
+import { useBack } from "../lib/back.ts";
 import { allCountries, countryFlag, countryName } from "../lib/country.ts";
 import { sourceHost } from "../lib/source.ts";
 import { pickerUnits, resolveUnit } from "../lib/units.ts";
@@ -173,7 +174,7 @@ function RecipeEditor({
     setDirty(true);
   };
 
-  const close = () => navigate(slug ? `/recept/${slug}` : "/");
+  const close = useBack(slug ? `/recept/${slug}` : "/");
 
   const [link, setLink] = useState("");
   const [importing, setImporting] = useState(false);

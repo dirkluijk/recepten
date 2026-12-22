@@ -17,7 +17,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import type { ChapterMode } from "../../shared/schema.ts";
 import type { Recipe } from "../../shared/types.ts";
 import { iconProps } from "../components/icons.ts";
@@ -27,6 +27,7 @@ import { type CookProgress, clearProgress, loadProgress, saveProgress } from "..
 import { useWakeLock } from "../cook/useWakeLock.ts";
 import { useBook } from "../data/book.tsx";
 import { formatAmount, formatServings, scaleAmount, servingsFactor } from "../lib/amount.ts";
+import { useBack } from "../lib/back.ts";
 import { modeOf, modeTexts } from "../lib/chapterMode.ts";
 import { linkedRecipe } from "../lib/linkedRecipe.ts";
 import { slideIn, useSheetExit } from "../lib/motion.ts";
@@ -54,7 +55,6 @@ function parseServings(value: string | null): number | null {
 const swipeDistance = 60;
 
 function Cook({ recipe, mode }: { recipe: Recipe; mode: ChapterMode }) {
-  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [progress, setProgress] = useState<CookProgress>(() => loadProgress(recipe.slug));
   const [showAll, setShowAll] = useState(false);
@@ -85,7 +85,7 @@ function Cook({ recipe, mode }: { recipe: Recipe; mode: ChapterMode }) {
   }, [step]);
   const [allRef, closeAll] = useSheetExit(useCallback(() => setShowAll(false), []));
 
-  const close = () => navigate(`/recept/${recipe.slug}${target ? `?p=${target}` : ""}`);
+  const close = useBack(`/recept/${recipe.slug}${target ? `?p=${target}` : ""}`);
   const finish = () => {
     clearProgress(recipe.slug);
     close();

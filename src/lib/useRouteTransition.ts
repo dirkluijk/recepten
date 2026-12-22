@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { type Location, type NavigationType, useLocation, useNavigationType } from "react-router";
+import { trail } from "./back.ts";
 import { prefersReducedMotion } from "./motion.ts";
 
 /** How deep a page sits: the list, a recipe or another page, then cooking, editing or a page inside Mijn. */
@@ -55,6 +56,7 @@ export function useRouteTransition(): Location {
 
   useLayoutEffect(() => {
     if (location.key === shown.key) return;
+    trail.record(type, shown, location);
     const samePage = location.pathname === shown.pathname;
     positions.set(shown.key, window.scrollY);
     const top = scrollTarget(type, samePage, positions.get(location.key));

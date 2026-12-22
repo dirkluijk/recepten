@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import type { Ingredient, Recipe, Servings, Unit } from "../../shared/types.ts";
 import { useEditor } from "../auth/editor.tsx";
 import { RecipeComments } from "../comments/RecipeComments.tsx";
+import { BackLink } from "../components/BackLink.tsx";
 import { Country } from "../components/Country.tsx";
 import { EditRecipeButton, SavedToast } from "../components/EditButtons.tsx";
 import { iconProps } from "../components/icons.ts";
@@ -121,9 +122,9 @@ function RecipeContent({ recipe, book }: { recipe: Recipe; book: Book }) {
               alt={`Foto van ${recipe.title}`}
               eager
             />
-            <Link to="/" className="round-button back" aria-label="Terug">
+            <BackLink to="/" className="round-button back" label="Terug">
               <ChevronLeft {...iconProps} size={20} />
-            </Link>
+            </BackLink>
             <EditRecipeButton slug={recipe.slug} className="edit" />
           </div>
 

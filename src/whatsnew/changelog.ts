@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-22",
     items: [
       {
+        time: "18:57",
+        text: "De terugknop op een recept brengt je terug naar waar je vandaan kwam, zoals het vorige recept of het weekmenu, op dezelfde plek. Open je een gedeelde link, dan ga je naar het receptenboek.",
+      },
+      {
         time: "17:45",
         text: "Een ingrediënt kan nu naar een ander recept linken, zoals een saus met een eigen recept. Kies Koppel aan recept bij het ingrediënt. Op de receptpagina en bij het koken tik je dan zo door, en in de PDF staat de pagina erbij.",
       },

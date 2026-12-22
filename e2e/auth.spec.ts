@@ -1726,3 +1726,60 @@ test("Koppel aan recept lines up like the linked row", async ({ page, context, b
     expect(look?.offset ?? 99).toBeLessThanOrEqual(1);
   }
 });
+
+// TASK-91: back on a recipe goes to where you came from, or to the list for a link opened directly.
+test("back on a recipe returns to where you came from", async ({ page, context, baseURL }) => {
+  sql(
+    "DELETE FROM \"user\"; DELETE FROM menu_days; UPDATE ingredients SET recipe_id = (SELECT id FROM recipes WHERE slug = 'kruidenyoghurtsaus'), recipe_slug = 'kruidenyoghurtsaus' WHERE name = 'yoghurt' AND group_id IN (SELECT g.id FROM ingredient_groups g JOIN recipes r ON r.id = g.recipe_id WHERE r.slug = 'linzencurry');",
+  );
+  try {
+    await addAuthenticator(context, page);
+    await page.goto(createInvite("editor@example.test", baseURL ?? ""));
+    await page.getByRole("button", { name: "Maak passkey" }).click();
+    await expect(page).toHaveURL(/\/account$/);
+
+    // The round back button is for phones; from 720 px the top bar takes over.
+    for (const [width, colorScheme] of [
+      [390, "light"],
+      [360, "dark"],
+    ] as const) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.emulateMedia({ colorScheme });
+
+      // Recipe, its linked recipe, back.
+      await page.goto("/recept/linzencurry");
+      await page.getByRole("link", { name: "yoghurt", exact: true }).click();
+      await expect(page).toHaveURL(/\/recept\/kruidenyoghurtsaus$/);
+      await page.getByRole("link", { name: "Terug" }).click();
+      await expect(page).toHaveURL(/\/recept\/linzencurry$/);
+
+      // Opened directly: back goes to the list.
+      await page.goto("/recept/kruidenyoghurtsaus");
+      await page.getByRole("link", { name: "Terug" }).click();
+      await expect(page).toHaveURL(/\/$/);
+    }
+
+    // From the week menu to a recipe and back, at the same place on the page.
+    await page.setViewportSize({ width: 390, height: 500 });
+    const week = await page.evaluate(() => {
+      const date = new Date();
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    });
+    sql(
+      `INSERT INTO menu_days (date, away, guests) VALUES ('${week}', '[]', 0); INSERT INTO menu_dishes (date, position, recipe_id, text) SELECT '${week}', 0, id, title FROM recipes WHERE slug = 'linzencurry';`,
+    );
+    await page.goto("/weekmenu");
+    const dish = page.getByRole("link", { name: "Linzencurry" }).first();
+    await dish.scrollIntoViewIfNeeded();
+    const top = await page.evaluate<number>("window.scrollY");
+    await dish.click();
+    await expect(page).toHaveURL(/\/recept\/linzencurry/);
+    await page.getByRole("link", { name: "Terug" }).click();
+    await expect(page).toHaveURL(/\/weekmenu$/);
+    await expect.poll(() => page.evaluate<number>("window.scrollY")).toBe(top);
+  } finally {
+    sql(
+      "UPDATE ingredients SET recipe_id = NULL, recipe_slug = NULL WHERE recipe_slug = 'kruidenyoghurtsaus';",
+    );
+  }
+});

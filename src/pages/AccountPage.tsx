@@ -1,7 +1,8 @@
 import { ChevronLeft, KeyRound, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router";
+import { Navigate, useNavigate } from "react-router";
 import { authClient, deletePasskey, deviceName } from "../auth/client.ts";
+import { BackLink } from "../components/BackLink.tsx";
 import { iconProps } from "../components/icons.ts";
 import { TabBar } from "../components/TabBar.tsx";
 import { TopBar } from "../components/TopBar.tsx";
@@ -94,10 +95,10 @@ export function AccountPage() {
       <TopBar />
       <OfflineBanner />
       <main className="auth-page account">
-        <Link to="/beheer" className="back-link" aria-label="Terug naar Mijn">
+        <BackLink to="/beheer" className="back-link" label="Terug naar Mijn">
           <ChevronLeft {...iconProps} size={18} />
           Mijn
-        </Link>
+        </BackLink>
         <h1>Account</h1>
         <p>Ingelogd als {session.data.user.email}.</p>
 
