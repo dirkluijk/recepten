@@ -97,6 +97,23 @@ describe("book PDF", () => {
     expect(await pdfKeys()).toHaveLength(1);
   });
 
+  it("renders a recipe again when a recipe it links to gets another page", async () => {
+    const { renders, get } = setup();
+    await env.DB.prepare(
+      `UPDATE ingredients SET recipe_id = (SELECT id FROM recipes WHERE slug = 'kruidenyoghurtsaus'),
+         recipe_slug = 'kruidenyoghurtsaus'
+       WHERE position = 0 AND group_id IN (SELECT g.id FROM ingredient_groups g
+         JOIN recipes r ON r.id = g.recipe_id WHERE r.slug = 'linzencurry')`,
+    ).run();
+    await get("/api/pdf/recept/linzencurry");
+    await get("/api/pdf/recept/linzencurry");
+    expect(renders).toHaveLength(1);
+
+    await env.DB.exec("UPDATE recipes SET number = 9 WHERE slug = 'kruidenyoghurtsaus'");
+    await get("/api/pdf/recept/linzencurry");
+    expect(renders).toHaveLength(2);
+  });
+
   it("renders again after a new app version changes the print layout", async () => {
     await setup({ css: "index-old.css" }).get("/api/pdf/boek");
     const { renders, get } = setup({ css: "index-new.css" });

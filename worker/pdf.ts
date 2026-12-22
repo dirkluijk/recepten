@@ -136,7 +136,30 @@ export async function recipePdf(request: Request, env: Env, slug: string): Promi
     }
     const servings = recipe.servings ? servingsParam(url.searchParams.get("p")) : null;
     const parts = await bookParts(env, url.origin);
-    const version = await shortHash({ recipe, servings, ...parts });
+    // The "zie 3·1" after a linked row follows the chapter and number of the recipe it links to.
+    const linked = [
+      ...new Set(
+        recipe.ingredientGroups.flatMap((group) =>
+          group.ingredients.flatMap((row) => (row.recipe ? [row.recipe] : [])),
+        ),
+      ),
+    ];
+    const pages = linked.length
+      ? (
+          await env.DB.prepare(
+            `SELECT r.slug, r.number, r.chapter_id FROM recipes r
+             WHERE r.slug IN (SELECT value FROM json_each(?)) ORDER BY r.slug`,
+          )
+            .bind(JSON.stringify(linked))
+            .all()
+        ).results
+      : [];
+    const version = await shortHash({
+      recipe,
+      servings,
+      ...parts,
+      ...(linked.length ? { pages } : {}),
+    });
     const page = `${url.origin}/boek?recept=${encodeURIComponent(slug)}${servings ? `&p=${servings}` : ""}`;
     return await cached(
       env,

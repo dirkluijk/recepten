@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dave'
 created_date: '2026-12-22T16:22:15Z'
-updated_date: '2026-12-22T16:28:21Z'
+updated_date: '2026-12-22T16:35:28Z'
 labels:
   - app
 dependencies: []
@@ -33,4 +33,6 @@ An ingredient row can link to another recipe in the book, such as a sauce or a d
 
 <!-- SECTION:NOTES:BEGIN -->
 Part 1 (report, read-only): ingredient-recipe-links.md in the mission home; 2 rows with high certainty, 1 low one not to link, 3 recipes that name a sauce of the book only in the steps or tip. Part 2 (Dave): migration 0027 adds ingredients.recipe_id (ON DELETE SET NULL) and recipe_slug. Ingredient gets an optional recipe (the target's slug), in RecipeInput, the editor body, versions and import files (docs/data-model.md); it is only in the output while the target exists, so the recipe page never links to a missing recipe. insertRecipe relinks rows of other recipes that kept the new recipe's slug (import of a deleted or later recipe, a new recipe with that slug), never the recipe's own rows; a link to the recipe itself is refused on save (400) and in the import schema, and never stored for a new recipe that happens to get the linked slug. A link to an unknown slug is kept unlinked rather than refused (as for comments and ideas), so restoring an old version never fails on it. Editor: per row 'Koppel aan recept' with a search on title (accents and dashes ignored, own recipe left out) and 'Haal de koppeling weg'. Recipe page: the name is a link; cook mode: a book icon link next to the tick (a link cannot sit inside the tick button); print and PDF: 'zie <hoofdstuk>·<nummer>' after the row. A change of a link is part of the save, so it makes a version like any edit. Known edge: while a target recipe is deleted, the editor shows the row without the link and a save drops the kept slug.
+
+Review round 1 (Nora): fixed the single recipe PDF cache key, which now includes the chapter and number of the linked recipes, so 'zie 3·1' follows a move. Not fixed, noted: a save while the target is deleted drops the kept slug (known edge above, AC1 holds until the next edit); the editor test 'links an ingredient to another recipe by its title, and takes the link off again' does not take the link off (the next test does), so its name says too much.
 <!-- SECTION:NOTES:END -->
