@@ -5725,7 +5725,29 @@ a.list-row-main {
 
 .row-recipe-add {
   justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--tap-min);
+  padding: 0 var(--space-2);
+  margin-left: calc(-1 * var(--space-2));
+  border-radius: var(--radius-md);
   font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.row-recipe-add svg {
+  flex: none;
+}
+
+.row-recipe-add:hover {
+  color: var(--color-text);
+  background: var(--color-surface-tint);
+}
+
+.row-recipe-add:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 0;
 }
 
 .row-recipe-search ul {

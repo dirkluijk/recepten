@@ -689,12 +689,12 @@ function RowRecipeLink({
     return (
       <button
         type="button"
-        className="link-button row-recipe-add"
+        className="row-recipe-add"
         aria-label={`Koppel ingrediënt ${number} aan een recept`}
         onClick={() => setOpen(true)}
       >
         <BookOpen {...iconProps} size={14} />
-        Koppel aan recept
+        <span>Koppel aan recept</span>
       </button>
     );
   }

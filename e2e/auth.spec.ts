@@ -1685,3 +1685,44 @@ test("a recipe from a link shows its progress, problems and rows to check", asyn
     await expect(page.getByText("Controleer de eenheid. Op de pagina: 2 cups flour")).toBeVisible();
   }
 });
+
+// TASK-90 polish: "Koppel aan recept" looks like the linked row: icon centred on the text with
+// the same gap, no underline, a whole tap target.
+test("Koppel aan recept lines up like the linked row", async ({ page, context, baseURL }) => {
+  sql('DELETE FROM "user";');
+  await addAuthenticator(context, page);
+  await page.goto(createInvite("editor@example.test", baseURL ?? ""));
+  await page.getByRole("button", { name: "Maak passkey" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+
+  for (const [width, colorScheme] of [
+    [390, "dark"],
+    [1280, "light"],
+  ] as const) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/recept/linzencurry/bewerken");
+    const add = page.getByRole("button", { name: "Koppel ingrediënt 1 aan een recept" });
+    await expect(add).toBeVisible();
+    const look = await add.evaluate((button) => {
+      const view = button.ownerDocument.defaultView;
+      const icon = button.querySelector("svg");
+      const text = button.querySelector("span");
+      if (!view || !icon || !text) return null;
+      const box = button.getBoundingClientRect();
+      const i = icon.getBoundingClientRect();
+      const t = text.getBoundingClientRect();
+      return {
+        underline: view.getComputedStyle(button).textDecorationLine,
+        height: box.height,
+        gap: t.left - i.right,
+        offset: Math.abs(i.top + i.height / 2 - (t.top + t.height / 2)),
+      };
+    });
+    expect(look, `${width} ${colorScheme}`).not.toBeNull();
+    expect(look?.underline).toBe("none");
+    expect(look?.height ?? 0).toBeGreaterThanOrEqual(44);
+    expect(look?.gap ?? 0).toBeCloseTo(6, 0);
+    expect(look?.offset ?? 99).toBeLessThanOrEqual(1);
+  }
+});
