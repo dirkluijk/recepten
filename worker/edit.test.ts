@@ -203,7 +203,7 @@ describe("recipes", () => {
     );
   });
 
-  it("keep the link of an ingredient while its recipe is gone and link it again when it is back", async () => {
+  it("keep the link of an ingredient while its recipe is gone, also through a save, and link it again when it is back", async () => {
     const withSauce = {
       ...draft,
       ingredientGroups: [
@@ -220,9 +220,12 @@ describe("recipes", () => {
     };
     const sauce = fixtureRecipes.find((recipe) => recipe.slug === "kruidenyoghurtsaus");
     await call("DELETE", "/api/edit/recipes/kruidenyoghurtsaus");
-    expect((await getRecipe(slug)).ingredientGroups[0]?.ingredients[0]).not.toHaveProperty(
-      "recipe",
-    );
+    const gone = await getRecipe(slug);
+    expect(gone.ingredientGroups[0]?.ingredients[0]?.recipe).toBe("kruidenyoghurtsaus");
+    await call("PUT", `/api/edit/recipes/${slug}`, {
+      ...withSauce,
+      ingredientGroups: gone.ingredientGroups,
+    });
     const kept = await env.DB.prepare(
       "SELECT recipe_id, recipe_slug FROM ingredients WHERE name = 'saus'",
     ).first();

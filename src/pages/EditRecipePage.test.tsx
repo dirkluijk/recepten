@@ -263,7 +263,7 @@ describe("EditRecipePage", () => {
     expect(screen.getByLabelText("Naam")).toHaveProperty("value", "Bonenstoof");
   });
 
-  it("links an ingredient to another recipe by its title, and takes the link off again", async () => {
+  it("links an ingredient to another recipe by its title, never to the recipe itself", async () => {
     const calls = mockFetch({ slug: "linzencurry" }, 200);
     renderApp("/recept/linzencurry/bewerken", undefined, { editor: "editor" });
 

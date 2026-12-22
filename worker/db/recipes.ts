@@ -57,7 +57,7 @@ interface IngredientRow {
   unit: string | null;
   name: string;
   note: string | null;
-  /** The linked recipe's slug while that recipe exists. */
+  /** The linked recipe's slug, also while that recipe is gone (it links again when it is back). */
   recipe: string | null;
 }
 
@@ -130,7 +130,7 @@ export async function listRecipes(db: D1Database): Promise<Recipe[]> {
     ),
     db.prepare("SELECT id, recipe_id, name FROM ingredient_groups ORDER BY position"),
     db.prepare(
-      `SELECT i.id, i.group_id, i.amount_min, i.amount_max, i.unit, i.name, i.note, t.slug AS recipe
+      `SELECT i.id, i.group_id, i.amount_min, i.amount_max, i.unit, i.name, i.note, coalesce(t.slug, i.recipe_slug) AS recipe
        FROM ingredients i LEFT JOIN recipes t ON t.id = i.recipe_id ORDER BY i.position`,
     ),
     db.prepare("SELECT recipe_id, text FROM steps ORDER BY position"),
@@ -171,7 +171,7 @@ export async function getRecipe(db: D1Database, slug: string): Promise<Recipe | 
       .bind(recipe.id),
     db
       .prepare(
-        `SELECT i.id, i.group_id, i.amount_min, i.amount_max, i.unit, i.name, i.note, t.slug AS recipe
+        `SELECT i.id, i.group_id, i.amount_min, i.amount_max, i.unit, i.name, i.note, coalesce(t.slug, i.recipe_slug) AS recipe
          FROM ingredients i JOIN ingredient_groups g ON g.id = i.group_id
          LEFT JOIN recipes t ON t.id = i.recipe_id
          WHERE g.recipe_id = ? ORDER BY i.position`,

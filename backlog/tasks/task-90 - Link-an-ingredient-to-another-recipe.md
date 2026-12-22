@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dave'
 created_date: '2026-12-22T16:22:15Z'
-updated_date: '2026-12-22T16:35:28Z'
+updated_date: '2026-12-22T16:49:18Z'
 labels:
   - app
 dependencies: []
@@ -35,4 +35,8 @@ An ingredient row can link to another recipe in the book, such as a sauce or a d
 Part 1 (report, read-only): ingredient-recipe-links.md in the mission home; 2 rows with high certainty, 1 low one not to link, 3 recipes that name a sauce of the book only in the steps or tip. Part 2 (Dave): migration 0027 adds ingredients.recipe_id (ON DELETE SET NULL) and recipe_slug. Ingredient gets an optional recipe (the target's slug), in RecipeInput, the editor body, versions and import files (docs/data-model.md); it is only in the output while the target exists, so the recipe page never links to a missing recipe. insertRecipe relinks rows of other recipes that kept the new recipe's slug (import of a deleted or later recipe, a new recipe with that slug), never the recipe's own rows; a link to the recipe itself is refused on save (400) and in the import schema, and never stored for a new recipe that happens to get the linked slug. A link to an unknown slug is kept unlinked rather than refused (as for comments and ideas), so restoring an old version never fails on it. Editor: per row 'Koppel aan recept' with a search on title (accents and dashes ignored, own recipe left out) and 'Haal de koppeling weg'. Recipe page: the name is a link; cook mode: a book icon link next to the tick (a link cannot sit inside the tick button); print and PDF: 'zie <hoofdstuk>·<nummer>' after the row. A change of a link is part of the save, so it makes a version like any edit. Known edge: while a target recipe is deleted, the editor shows the row without the link and a save drops the kept slug.
 
 Review round 1 (Nora): fixed the single recipe PDF cache key, which now includes the chapter and number of the linked recipes, so 'zie 3·1' follows a move. Not fixed, noted: a save while the target is deleted drops the kept slug (known edge above, AC1 holds until the next edit); the editor test 'links an ingredient to another recipe by its title, and takes the link off again' does not take the link off (the next test does), so its name says too much.
+
+Part 3, Dirk's decision on the report (via Vera, 22 Dec): link the two rows of high certainty; not the low one; for the three recipes that name a sauce only in their tip, add an ingredient row without amount in the fitting group and link it. All through the db functions with a version and reason, approach reviewed by Nora first, applied after part 2 is live. Approach and dry run: part-3-approach.md in the mission home.
+
+Round 2 (Vera asked to take the suggestion and nit along): the API now also returns the kept slug while the target recipe is gone (coalesce of the live slug and recipe_slug), so an editor save keeps it and the earlier known edge is gone; the recipe page, cook mode and print show such a row as plain text, the editor as 'niet meer in het boek'. The editor test name now says what it checks (search by title, never the recipe itself).
 <!-- SECTION:NOTES:END -->
