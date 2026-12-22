@@ -1,4 +1,4 @@
-import type { ChapterBody, LabelBody, RecipeBody } from "../../shared/schema.ts";
+import { type ChapterBody, type LabelBody, ownLink, type RecipeBody } from "../../shared/schema.ts";
 import { childStatements, insertRecipe } from "./recipes.ts";
 import { checkUnits } from "./units.ts";
 import { baselineFor, beheerStatements, snapshotOfBody, versionStatement } from "./versions.ts";
@@ -112,6 +112,13 @@ export async function updateRecipe(
     .first<{ id: number; chapter_id: number; source_url: string | null }>();
   if (!existing) {
     throw new InputError("Dit recept bestaat niet (meer).", 404);
+  }
+  if (
+    sent.ingredientGroups.some((group) =>
+      group.ingredients.some((ingredient) => ingredient.recipe === slug),
+    )
+  ) {
+    throw new InputError(ownLink);
   }
   // Without a source link in the body (an older app, an older version) the stored one stays.
   const body = {

@@ -7,6 +7,8 @@ const amount = z
   .strictObject({ min: z.number().nonnegative(), max: z.number().nullable() })
   .refine((a) => a.max === null || a.max >= a.min, { error: "max is below min" });
 
+export const ownLink = "Een ingrediënt kan niet naar zijn eigen recept linken.";
+
 const stepLink = z.strictObject({
   step: z.number().int().nonnegative(),
   ingredient: z.number().int().nonnegative(),
@@ -72,6 +74,14 @@ const recipeFields = z.strictObject({
             unit: z.string().min(1).nullable(),
             name: z.string().min(1),
             note: z.string().min(1).nullable(),
+            recipe: z
+              .string()
+              .regex(
+                /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+                "Een koppeling naar een recept is een recept-slug.",
+              )
+              .nullable()
+              .optional(),
           }),
         ),
       }),
@@ -83,7 +93,15 @@ const recipeFields = z.strictObject({
   photoKey: z.string().min(1).nullable(),
 });
 
-export const recipeInput = recipeFields.superRefine(checkLinks) satisfies z.ZodType<RecipeInput>;
+export const recipeInput = recipeFields.superRefine(checkLinks).superRefine((recipe, context) => {
+  if (
+    recipe.ingredientGroups.some((group) =>
+      group.ingredients.some((ingredient) => ingredient.recipe === recipe.slug),
+    )
+  ) {
+    context.addIssue({ code: "custom", message: ownLink, path: ["ingredientGroups"] });
+  }
+}) satisfies z.ZodType<RecipeInput>;
 
 const slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const name = z.string().trim().min(1, "Vul een naam in.").max(80);

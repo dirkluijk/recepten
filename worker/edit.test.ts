@@ -136,6 +136,117 @@ describe("recipes", () => {
     }
   });
 
+  it("link an ingredient to another recipe, and take the link off again", async () => {
+    const withSauce = {
+      ...draft,
+      ingredientGroups: [
+        {
+          name: null,
+          ingredients: [
+            {
+              amount: null,
+              unit: null,
+              name: "kruidenyoghurt",
+              note: null,
+              recipe: "kruidenyoghurtsaus",
+            },
+            { amount: { min: 2, max: null }, unit: "el", name: "suiker", note: null },
+          ],
+        },
+      ],
+    };
+    const { slug } = (await (await call("POST", "/api/edit/recipes", withSauce)).json()) as {
+      slug: string;
+    };
+    const rows = async () => (await getRecipe(slug)).ingredientGroups[0]?.ingredients;
+    expect((await rows())?.map((row) => row.recipe ?? null)).toEqual(["kruidenyoghurtsaus", null]);
+    expect((await rows())?.[1]).not.toHaveProperty("recipe");
+
+    await call("PUT", `/api/edit/recipes/${slug}`, {
+      ...withSauce,
+      ingredientGroups: [
+        {
+          name: null,
+          ingredients: withSauce.ingredientGroups[0]?.ingredients.map((row) => ({
+            ...row,
+            recipe: null,
+          })),
+        },
+      ],
+    });
+    expect((await rows())?.map((row) => row.recipe ?? null)).toEqual([null, null]);
+    const versions = (await (
+      await call("GET", `/api/edit/recipes/${slug}/versions`)
+    ).json()) as unknown[];
+    expect(versions).toHaveLength(2);
+    expect(JSON.stringify(versions)).toContain('"recipe":"kruidenyoghurtsaus"');
+  });
+
+  it("never link an ingredient to its own recipe", async () => {
+    const own = {
+      ...draft,
+      title: "Appeltaartje",
+      chapter: "desserts",
+      ingredientGroups: [
+        {
+          name: null,
+          ingredients: [
+            { amount: null, unit: null, name: "taart", note: null, recipe: "appeltaartje" },
+          ],
+        },
+      ],
+    };
+    const response = await call("PUT", "/api/edit/recipes/appeltaartje", own);
+    expect(response.status).toBe(400);
+    expect(((await response.json()) as { error: string }).error).toBe(
+      "Een ingrediënt kan niet naar zijn eigen recept linken.",
+    );
+  });
+
+  it("keep the link of an ingredient while its recipe is gone and link it again when it is back", async () => {
+    const withSauce = {
+      ...draft,
+      ingredientGroups: [
+        {
+          name: null,
+          ingredients: [
+            { amount: null, unit: null, name: "saus", note: null, recipe: "kruidenyoghurtsaus" },
+          ],
+        },
+      ],
+    };
+    const { slug } = (await (await call("POST", "/api/edit/recipes", withSauce)).json()) as {
+      slug: string;
+    };
+    const sauce = fixtureRecipes.find((recipe) => recipe.slug === "kruidenyoghurtsaus");
+    await call("DELETE", "/api/edit/recipes/kruidenyoghurtsaus");
+    expect((await getRecipe(slug)).ingredientGroups[0]?.ingredients[0]).not.toHaveProperty(
+      "recipe",
+    );
+    const kept = await env.DB.prepare(
+      "SELECT recipe_id, recipe_slug FROM ingredients WHERE name = 'saus'",
+    ).first();
+    expect(kept).toEqual({ recipe_id: null, recipe_slug: "kruidenyoghurtsaus" });
+
+    if (sauce) await insertRecipe(env.DB, sauce);
+    expect((await getRecipe(slug)).ingredientGroups[0]?.ingredients[0]?.recipe).toBe(
+      "kruidenyoghurtsaus",
+    );
+  });
+
+  it("only take a recipe slug as the link of an ingredient", async () => {
+    const bad = {
+      ...draft,
+      ingredientGroups: [
+        {
+          name: null,
+          ingredients: [{ amount: null, unit: null, name: "x", note: null, recipe: "Niet Goed" }],
+        },
+      ],
+    };
+    expect((await call("POST", "/api/edit/recipes", bad)).status).toBe(400);
+  });
+
   it("are deleted", async () => {
     expect((await call("DELETE", "/api/edit/recipes/appeltaartje")).status).toBe(204);
     expect((await call("GET", "/api/recipes/appeltaartje")).status).toBe(404);

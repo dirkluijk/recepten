@@ -57,6 +57,8 @@ interface IngredientRow {
   unit: string | null;
   name: string;
   note: string | null;
+  /** The linked recipe's slug while that recipe exists. */
+  recipe: string | null;
 }
 
 interface StepRow {
@@ -128,7 +130,8 @@ export async function listRecipes(db: D1Database): Promise<Recipe[]> {
     ),
     db.prepare("SELECT id, recipe_id, name FROM ingredient_groups ORDER BY position"),
     db.prepare(
-      "SELECT id, group_id, amount_min, amount_max, unit, name, note FROM ingredients ORDER BY position",
+      `SELECT i.id, i.group_id, i.amount_min, i.amount_max, i.unit, i.name, i.note, t.slug AS recipe
+       FROM ingredients i LEFT JOIN recipes t ON t.id = i.recipe_id ORDER BY i.position`,
     ),
     db.prepare("SELECT recipe_id, text FROM steps ORDER BY position"),
     db.prepare(`${linkQuery} ORDER BY s.position`),
@@ -168,8 +171,10 @@ export async function getRecipe(db: D1Database, slug: string): Promise<Recipe | 
       .bind(recipe.id),
     db
       .prepare(
-        `SELECT i.id, i.group_id, i.amount_min, i.amount_max, i.unit, i.name, i.note FROM ingredients i
-         JOIN ingredient_groups g ON g.id = i.group_id WHERE g.recipe_id = ? ORDER BY i.position`,
+        `SELECT i.id, i.group_id, i.amount_min, i.amount_max, i.unit, i.name, i.note, t.slug AS recipe
+         FROM ingredients i JOIN ingredient_groups g ON g.id = i.group_id
+         LEFT JOIN recipes t ON t.id = i.recipe_id
+         WHERE g.recipe_id = ? ORDER BY i.position`,
       )
       .bind(recipe.id),
     db
@@ -273,6 +278,7 @@ function toIngredient(row: IngredientRow): Ingredient {
     unit: row.unit,
     name: row.name,
     note: row.note,
+    ...(row.recipe ? { recipe: row.recipe } : {}),
   };
 }
 
@@ -311,6 +317,16 @@ export async function insertRecipe(
       ),
   ];
   statements.push(...childStatements(db, input.slug, input));
+  // Rows of other recipes that kept this slug while it was gone link to it again.
+  statements.push(
+    db
+      .prepare(
+        `UPDATE ingredients SET recipe_id = ${recipeId}
+         WHERE recipe_id IS NULL AND recipe_slug = ?
+           AND group_id NOT IN (SELECT id FROM ingredient_groups WHERE recipe_id = ${recipeId})`,
+      )
+      .bind(input.slug, input.slug, input.slug),
+  );
   statements.push(...extra);
   statements.push(db.prepare(`SELECT ${recipeId} AS id`).bind(input.slug));
 
@@ -361,9 +377,10 @@ export function childStatements(
       statements.push(
         db
           .prepare(
-            `INSERT INTO ingredients (group_id, position, amount_min, amount_max, unit, name, note)
+            `INSERT INTO ingredients
+               (group_id, position, amount_min, amount_max, unit, name, note, recipe_id, recipe_slug)
              VALUES ((SELECT id FROM ingredient_groups WHERE recipe_id = ${recipeId} AND position = ?),
-               ?, ?, ?, ?, ?, ?)`,
+               ?, ?, ?, ?, ?, ?, (SELECT id FROM recipes WHERE slug = ?), ?)`,
           )
           .bind(
             slug,
@@ -374,6 +391,10 @@ export function childStatements(
             ingredient.unit,
             ingredient.name,
             ingredient.note,
+            // A link to the recipe itself is never stored (a new recipe can get the linked slug).
+            ...Array(2).fill(
+              ingredient.recipe && ingredient.recipe !== slug ? ingredient.recipe : null,
+            ),
           ),
       );
     });

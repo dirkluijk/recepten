@@ -51,6 +51,8 @@ export interface Ingredient {
   unit: string | null;
   name: string;
   note: string | null;
+  /** The slug of another recipe this row is, such as a sauce with its own recipe; absent for none. */
+  recipe?: string | null | undefined;
 }
 
 export interface IngredientGroup {

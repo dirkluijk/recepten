@@ -110,6 +110,47 @@ describe("importStatements", () => {
     expect((await getRecipe(env.DB, recipe.slug))?.sourceUrl).toBeNull();
   });
 
+  it("links an ingredient to another recipe in the same file, also when that one comes later", async () => {
+    const dish: RecipeInput = {
+      ...recipe,
+      slug: "test-schotel",
+      title: "Test schotel",
+      ingredientGroups: [
+        {
+          name: null,
+          ingredients: [
+            { amount: null, unit: null, name: "test saus", note: null, recipe: "test-saus" },
+          ],
+        },
+      ],
+      stepLinks: [],
+    };
+    const sauce: RecipeInput = { ...recipe, slug: "test-saus", title: "Test saus", stepLinks: [] };
+    await run(await importStatements([dish, sauce], { replace: [] }));
+    expect(
+      (await getRecipe(env.DB, "test-schotel"))?.ingredientGroups[0]?.ingredients[0]?.recipe,
+    ).toBe("test-saus");
+
+    await run(await importStatements([sauce], { replace: [] }));
+    expect(
+      (await getRecipe(env.DB, "test-schotel"))?.ingredientGroups[0]?.ingredients[0]?.recipe,
+    ).toBe("test-saus");
+  });
+
+  it("rejects an ingredient that links to its own recipe", () => {
+    const own = {
+      ...recipe,
+      ingredientGroups: [
+        {
+          name: null,
+          ingredients: [{ amount: null, unit: null, name: "x", note: null, recipe: recipe.slug }],
+        },
+      ],
+      stepLinks: [],
+    };
+    expect(() => parseRecipeInputs([own])).toThrow();
+  });
+
   it("replaces the listed slugs and keeps recipes made in the app", async () => {
     const fixtureSlugs = fixtureRecipes.map((r) => r.slug);
 
