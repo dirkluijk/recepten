@@ -18,6 +18,7 @@ import { type Book, useBook } from "../data/book.tsx";
 import { formatAmount, formatServings, scaleAmount, servingsFactor } from "../lib/amount.ts";
 import { modeOf, modeTexts } from "../lib/chapterMode.ts";
 import { noteRecipeViewed } from "../lib/install.ts";
+import { linkedRecipe } from "../lib/linkedRecipe.ts";
 import { sourceHost } from "../lib/source.ts";
 import { unitLabel } from "../lib/units.ts";
 import { desktopQuery, useMediaQuery } from "../lib/useMediaQuery.ts";
@@ -410,6 +411,8 @@ function IngredientRow({
   units: Unit[];
 }) {
   const amount = scaleAmount(ingredient.amount, factor);
+  const book = useBook();
+  const target = book.status === "ready" ? linkedRecipe(ingredient, book.recipes) : null;
   return (
     <li>
       <span className="amount">
@@ -417,7 +420,13 @@ function IngredientRow({
         {amount && ingredient.unit && <small> {unitLabel(ingredient.unit, amount, units)}</small>}
       </span>{" "}
       <span className="name">
-        {ingredient.name}
+        {target ? (
+          <Link className="ingredient-recipe" to={`/recept/${target.slug}`}>
+            {ingredient.name}
+          </Link>
+        ) : (
+          ingredient.name
+        )}
         {ingredient.note && <span className="note"> {ingredient.note}</span>}
       </span>
     </li>

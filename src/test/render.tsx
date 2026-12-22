@@ -121,3 +121,22 @@ export function renderApp(
     </MemoryRouter>,
   );
 }
+
+/** The fixtures with the linzencurry's spinach row linked to the kruidenyoghurtsaus (TASK-90). */
+export const linkedRecipes: Recipe[] = recipes.map((recipe) =>
+  recipe.slug === "linzencurry"
+    ? {
+        ...recipe,
+        ingredientGroups: recipe.ingredientGroups.map((group, index) =>
+          index === 0
+            ? {
+                ...group,
+                ingredients: group.ingredients.map((row, rowIndex) =>
+                  rowIndex === 0 ? { ...row, recipe: "kruidenyoghurtsaus" } : row,
+                ),
+              }
+            : group,
+        ),
+      }
+    : recipe,
+);

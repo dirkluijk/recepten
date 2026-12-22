@@ -1,7 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { chapters, labels, recipes, renderApp, units } from "../test/render.tsx";
+import { chapters, labels, linkedRecipes, recipes, renderApp, units } from "../test/render.tsx";
 
 const ingredientRows = () =>
   screen
@@ -40,6 +40,28 @@ describe("RecipePage", () => {
     expect(source.getAttribute("href")).toBe("https://www.recepten.example.test/linzen?x=1");
     expect(source.getAttribute("rel")).toBe("noreferrer");
     expect(source.closest("p")?.textContent).toBe("Bron: recepten.example.test");
+  });
+
+  it("links an ingredient that has its own recipe to that recipe", async () => {
+    renderApp("/recept/linzencurry", {
+      status: "ready",
+      chapters,
+      labels,
+      units,
+      recipes: linkedRecipes,
+    });
+    const link = screen.getByRole("link", { name: "rode linzen" });
+    expect(link.getAttribute("href")).toBe("/recept/kruidenyoghurtsaus");
+    expect(screen.queryByRole("link", { name: "kokosmelk" })).toBeNull();
+    await userEvent.click(link);
+    expect(screen.getByRole("heading", { level: 1, name: "Kruidenyoghurtsaus" })).toBeDefined();
+  });
+
+  it("shows a link to a recipe that is not in the book as plain text", () => {
+    const gone = linkedRecipes.filter((recipe) => recipe.slug !== "kruidenyoghurtsaus");
+    renderApp("/recept/linzencurry", { status: "ready", chapters, labels, units, recipes: gone });
+    expect(screen.queryByRole("link", { name: "rode linzen" })).toBeNull();
+    expect(screen.getByText("rode linzen")).toBeDefined();
   });
 
   it("shows no source line without a source", () => {
@@ -231,6 +253,22 @@ describe("RecipePage", () => {
       expect(
         within(sheet).getByText(`${window.location.host}/recept/kip-uit-de-oven?p=6`),
       ).toBeDefined();
+    });
+
+    it("refers to the page of a linked recipe", async () => {
+      vi.stubGlobal("print", vi.fn());
+      renderApp("/recept/linzencurry", {
+        status: "ready",
+        chapters,
+        labels,
+        units,
+        recipes: linkedRecipes,
+      });
+      await userEvent.click(screen.getByRole("button", { name: "Afdrukken" }));
+      const sheet = screen.getByRole("region", { name: "Afdrukversie" });
+      expect(within(sheet).getByText("rode linzen").closest("li")?.textContent).toBe(
+        "250 grode linzen zie 3·1",
+      );
     });
   });
 });

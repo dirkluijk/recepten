@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dave'
 created_date: '2026-12-22T16:22:15Z'
-updated_date: '2026-12-22T16:22:20Z'
+updated_date: '2026-12-22T16:28:21Z'
 labels:
   - app
 dependencies: []
@@ -20,11 +20,17 @@ An ingredient row can link to another recipe in the book, such as a sauce or a d
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Migration 0027 adds an optional link per ingredient row to a recipe: ON DELETE SET NULL with the target's slug kept, relinked by slug on import (pattern of TASK-46/81/86); a recipe cannot link to itself
-- [ ] #2 The editor offers 'Koppel aan recept' per ingredient, with search by title, and a way to take the link off; only editors can save it, behind the existing session and origin checks
-- [ ] #3 On the recipe page and in cook mode the ingredient name links to that recipe; the PDF shows a small reference where that is simple
-- [ ] #4 A change of a link saves a version like any other edit; import and export files carry the link
-- [ ] #5 A read-only report of candidate rows in the live data lists recipe, ingredient row, target recipe and certainty
+- [x] #1 Migration 0027 adds an optional link per ingredient row to a recipe: ON DELETE SET NULL with the target's slug kept, relinked by slug on import (pattern of TASK-46/81/86); a recipe cannot link to itself
+- [x] #2 The editor offers 'Koppel aan recept' per ingredient, with search by title, and a way to take the link off; only editors can save it, behind the existing session and origin checks
+- [x] #3 On the recipe page and in cook mode the ingredient name links to that recipe; the PDF shows a small reference where that is simple
+- [x] #4 A change of a link saves a version like any other edit; import and export files carry the link
+- [x] #5 A read-only report of candidate rows in the live data lists recipe, ingredient row, target recipe and certainty
 - [ ] #6 Approved links are applied to existing recipes through the same db functions, with a version and a reason, after Dirk agrees
-- [ ] #7 Tests first; changelog line
+- [x] #7 Tests first; changelog line
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Part 1 (report, read-only): ingredient-recipe-links.md in the mission home; 2 rows with high certainty, 1 low one not to link, 3 recipes that name a sauce of the book only in the steps or tip. Part 2 (Dave): migration 0027 adds ingredients.recipe_id (ON DELETE SET NULL) and recipe_slug. Ingredient gets an optional recipe (the target's slug), in RecipeInput, the editor body, versions and import files (docs/data-model.md); it is only in the output while the target exists, so the recipe page never links to a missing recipe. insertRecipe relinks rows of other recipes that kept the new recipe's slug (import of a deleted or later recipe, a new recipe with that slug), never the recipe's own rows; a link to the recipe itself is refused on save (400) and in the import schema, and never stored for a new recipe that happens to get the linked slug. A link to an unknown slug is kept unlinked rather than refused (as for comments and ideas), so restoring an old version never fails on it. Editor: per row 'Koppel aan recept' with a search on title (accents and dashes ignored, own recipe left out) and 'Haal de koppeling weg'. Recipe page: the name is a link; cook mode: a book icon link next to the tick (a link cannot sit inside the tick button); print and PDF: 'zie <hoofdstuk>·<nummer>' after the row. A change of a link is part of the save, so it makes a version like any edit. Known edge: while a target recipe is deleted, the editor shows the row without the link and a save drops the kept slug.
+<!-- SECTION:NOTES:END -->

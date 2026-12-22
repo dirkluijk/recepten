@@ -12,6 +12,15 @@ export interface ChangelogDay {
 
 export const changelog: ChangelogDay[] = [
   {
+    date: "2026-12-22",
+    items: [
+      {
+        time: "17:45",
+        text: "Een ingrediënt kan nu naar een ander recept linken, zoals een saus met een eigen recept. Kies Koppel aan recept bij het ingrediënt. Op de receptpagina en bij het koken tik je dan zo door, en in de PDF staat de pagina erbij.",
+      },
+    ],
+  },
+  {
     date: "2026-12-18",
     items: [
       {

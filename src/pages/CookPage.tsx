@@ -1,4 +1,14 @@
-import { Check, ChevronLeft, ChevronRight, ListChecks, Minus, Plus, Sun, X } from "lucide-react";
+import {
+  BookOpen,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  ListChecks,
+  Minus,
+  Plus,
+  Sun,
+  X,
+} from "lucide-react";
 import {
   type PointerEvent,
   useCallback,
@@ -7,7 +17,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import type { ChapterMode } from "../../shared/schema.ts";
 import type { Recipe } from "../../shared/types.ts";
 import { iconProps } from "../components/icons.ts";
@@ -18,6 +28,7 @@ import { useWakeLock } from "../cook/useWakeLock.ts";
 import { useBook } from "../data/book.tsx";
 import { formatAmount, formatServings, scaleAmount, servingsFactor } from "../lib/amount.ts";
 import { modeOf, modeTexts } from "../lib/chapterMode.ts";
+import { linkedRecipe } from "../lib/linkedRecipe.ts";
 import { slideIn, useSheetExit } from "../lib/motion.ts";
 import { unitLabel } from "../lib/units.ts";
 import { OfflineIndicator } from "../offline/OfflineStatus.tsx";
@@ -324,8 +335,9 @@ function TickList({
       {refs.map(({ key, ingredient }) => {
         const amount = scaleAmount(ingredient.amount, factor);
         const done = ticked.includes(key);
+        const target = book.status === "ready" ? linkedRecipe(ingredient, book.recipes) : null;
         return (
-          <li key={key}>
+          <li key={key} data-linked={target ? true : undefined}>
             <button
               type="button"
               aria-pressed={done}
@@ -347,6 +359,16 @@ function TickList({
                 {done && <Check {...iconProps} size={18} />}
               </span>
             </button>
+            {target && (
+              <Link
+                className="cook-recipe-link"
+                to={`/recept/${target.slug}`}
+                aria-label={`Recept: ${target.title}`}
+                title={`Recept: ${target.title}`}
+              >
+                <BookOpen {...iconProps} size={18} />
+              </Link>
+            )}
           </li>
         );
       })}

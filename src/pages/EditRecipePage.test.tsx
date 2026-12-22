@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { renderApp } from "../test/render.tsx";
+import { chapters, labels, linkedRecipes, renderApp, units } from "../test/render.tsx";
 
 function mockFetch(response: unknown = { slug: "nieuwe-soep" }, status = 201) {
   const calls: { method: string; url: string; body: unknown }[] = [];
@@ -261,6 +261,58 @@ describe("EditRecipePage", () => {
       within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Vervang" }),
     );
     expect(screen.getByLabelText("Naam")).toHaveProperty("value", "Bonenstoof");
+  });
+
+  it("links an ingredient to another recipe by its title, and takes the link off again", async () => {
+    const calls = mockFetch({ slug: "linzencurry" }, 200);
+    renderApp("/recept/linzencurry/bewerken", undefined, { editor: "editor" });
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Koppel ingrediënt 1 aan een recept" }),
+    );
+    const search = screen.getByRole("searchbox", { name: "Zoek een recept voor ingrediënt 1" });
+    await userEvent.type(search, "linzen");
+    expect(screen.queryByRole("button", { name: "Linzencurry" })).toBeNull();
+    await userEvent.clear(search);
+    await userEvent.type(search, "yoghurt");
+    await userEvent.click(screen.getByRole("button", { name: "Kruidenyoghurtsaus" }));
+
+    expect(screen.getByText("Recept: Kruidenyoghurtsaus")).toBeDefined();
+    await userEvent.click(screen.getByRole("button", { name: "Bewaar" }));
+    const save = () => calls.filter((call) => call.method === "PUT").at(-1);
+    await waitFor(() => expect(save()).toBeDefined());
+    expect(
+      (save()?.body as { ingredientGroups: { ingredients: { recipe?: string }[] }[] } | undefined)
+        ?.ingredientGroups[0]?.ingredients[0]?.recipe,
+    ).toBe("kruidenyoghurtsaus");
+  });
+
+  it("takes the link of an ingredient off", async () => {
+    const calls = mockFetch({ slug: "linzencurry" }, 200);
+    renderApp(
+      "/recept/linzencurry/bewerken",
+      {
+        status: "ready",
+        chapters,
+        labels,
+        units,
+        recipes: linkedRecipes,
+      },
+      { editor: "editor" },
+    );
+
+    expect(screen.getByText("Recept: Kruidenyoghurtsaus")).toBeDefined();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Haal de koppeling bij ingrediënt 1 weg" }),
+    );
+    expect(screen.queryByText("Recept: Kruidenyoghurtsaus")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Bewaar" }));
+    const save = () => calls.filter((call) => call.method === "PUT").at(-1);
+    await waitFor(() => expect(save()).toBeDefined());
+    expect(
+      (save()?.body as { ingredientGroups: { ingredients: object[] }[] } | undefined)
+        ?.ingredientGroups[0]?.ingredients[0],
+    ).not.toHaveProperty("recipe");
   });
 
   it("offers a link only for a new recipe", () => {

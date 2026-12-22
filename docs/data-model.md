@@ -46,6 +46,7 @@ It takes a `RecipeInput`, which is the JSON shape an import should produce, one 
 | `servings` | `{ "min": 2, "max": 3 }` for "2-3 personen", `{ "min": 4, "max": null }` for "4 personen", or `null` when the book gives none. Whole numbers, `max >= min`. |
 | `labels` | Label slugs, in the book's order: `groenten`, `vlees`, `vegan`, `mager`, `tijdrovend`, `alcoholvrij`. `possible: true` for "mogelijk" (only used for vegan and alcoholvrij). `tijdrovend` is the book's own label, copied as is; the app filters it out with "Niet tijdrovend". |
 | `ingredientGroups` | At least one group. `name` is `null` for the ungrouped list, or the heading without the colon ("Voor de kofta"). |
+| `ingredientGroups[].ingredients[].recipe` | Optional. The slug of another recipe this row is (a sauce with its own recipe); never the recipe's own slug. A link to a recipe that is not (yet) there is kept and works once that recipe is imported. |
 | `amount` | Number or range (`min`, `max`), decimals as numbers (`0.25`, not "¼"). `null` for free text such as "sambal of chilipepers". |
 | `unit` | The singular name of a unit in the `units` table (`g`, `ml`, `el`, `tl`, `bol`, `teen`), or `null` for counts ("4 uien"). The editor refuses other units; `insertRecipe` does not check them. |
 | `name` | The ingredient itself ("knoflook", "Griekse yoghurt"). |

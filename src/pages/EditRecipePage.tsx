@@ -1,7 +1,16 @@
-import { CircleAlert, ClipboardPaste, Link2, LoaderCircle, Plus, Sparkles, X } from "lucide-react";
+import {
+  BookOpen,
+  CircleAlert,
+  ClipboardPaste,
+  Link2,
+  LoaderCircle,
+  Plus,
+  Sparkles,
+  X,
+} from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
-import type { ImportedRecipe, Label, Unit } from "../../shared/types.ts";
+import type { ImportedRecipe, Label, Recipe, Unit } from "../../shared/types.ts";
 import { useEditor } from "../auth/editor.tsx";
 import { AutoGrowTextarea } from "../components/AutoGrowTextarea.tsx";
 import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
@@ -430,6 +439,7 @@ function RecipeEditor({
               first={index === 0}
               units={book.units}
               unitListId={unitListId}
+              recipes={book.recipes.filter((candidate) => candidate.slug !== slug)}
               onChange={(next) =>
                 update({ groups: draft.groups.map((g) => (g.key === group.key ? next : g)) })
               }
@@ -641,11 +651,113 @@ function Field({ label, children }: { label: string; children: (id: string) => R
   );
 }
 
+/**
+ * "Koppel aan recept" under an ingredient row (TASK-90): search the book by title and pick one, or
+ * take the link off. A link to a recipe that is no longer in the book shows as such.
+ */
+function RowRecipeLink({
+  row,
+  number,
+  recipes,
+  onChange,
+}: {
+  row: DraftIngredient;
+  number: number;
+  recipes: Recipe[];
+  onChange: (recipe: string | undefined) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  if (row.recipe) {
+    const target = recipes.find((candidate) => candidate.slug === row.recipe);
+    return (
+      <p className="row-recipe">
+        <BookOpen {...iconProps} size={14} />
+        <span>Recept: {target?.title ?? "niet meer in het boek"}</span>
+        <button
+          type="button"
+          className="icon-button"
+          aria-label={`Haal de koppeling bij ingrediënt ${number} weg`}
+          onClick={() => onChange(undefined)}
+        >
+          <X {...iconProps} size={14} />
+        </button>
+      </p>
+    );
+  }
+  if (!open) {
+    return (
+      <button
+        type="button"
+        className="link-button row-recipe-add"
+        aria-label={`Koppel ingrediënt ${number} aan een recept`}
+        onClick={() => setOpen(true)}
+      >
+        <BookOpen {...iconProps} size={14} />
+        Koppel aan recept
+      </button>
+    );
+  }
+  const words = normalizeTitle(query.trim());
+  const found = words
+    ? recipes.filter((candidate) => normalizeTitle(candidate.title).includes(words)).slice(0, 6)
+    : [];
+  return (
+    <div className="row-recipe-search">
+      <input
+        className="input"
+        type="search"
+        aria-label={`Zoek een recept voor ingrediënt ${number}`}
+        placeholder="Zoek op titel"
+        // biome-ignore lint/a11y/noAutofocus: opened by a tap on "Koppel aan recept"
+        autoFocus
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") setOpen(false);
+          if (event.key === "Enter") event.preventDefault();
+        }}
+      />
+      {found.length > 0 && (
+        <ul>
+          {found.map((candidate) => (
+            <li key={candidate.slug}>
+              <button
+                type="button"
+                className="link-button"
+                onClick={() => {
+                  onChange(candidate.slug);
+                  setOpen(false);
+                  setQuery("");
+                }}
+              >
+                {candidate.title}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {words && found.length === 0 && <p className="hint">Geen recept met die titel.</p>}
+      <button type="button" className="text-button" onClick={() => setOpen(false)}>
+        Annuleer
+      </button>
+    </div>
+  );
+}
+
+const normalizeTitle = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+
 function GroupEditor({
   group,
   first,
   units,
   unitListId,
+  recipes,
   onChange,
   onRemove,
 }: {
@@ -653,6 +765,8 @@ function GroupEditor({
   first: boolean;
   units: Unit[];
   unitListId: string;
+  /** The recipes a row can link to: the book without this recipe. */
+  recipes: Recipe[];
   onChange: (group: DraftGroup) => void;
   onRemove: (() => void) | undefined;
 }) {
@@ -767,6 +881,15 @@ function GroupEditor({
                 Op de pagina: {row.check}
               </p>
             )}
+            <RowRecipeLink
+              row={row}
+              number={index + 1}
+              recipes={recipes}
+              onChange={(recipe) => {
+                const { recipe: _, ...rest } = row;
+                setRow(recipe ? { ...rest, recipe } : rest);
+              }}
+            />
           </li>
         ))}
       </ul>

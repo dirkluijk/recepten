@@ -14,6 +14,8 @@ export interface DraftIngredient {
   note: string;
   /** From a link: the page's line, when the unit or amount needs the editor's eye. */
   check?: string;
+  /** The slug of another recipe this row is (TASK-90). */
+  recipe?: string;
 }
 
 export interface DraftGroup {
@@ -117,6 +119,7 @@ export function recipeToDraft(recipe: Recipe): Draft {
       unit: ingredient.unit ?? "",
       name: ingredient.name,
       note: ingredient.note ?? "",
+      ...(ingredient.recipe ? { recipe: ingredient.recipe } : {}),
     })),
   }));
   const steps = recipe.steps.map((text) => ({ key: newKey(), text }));
@@ -174,6 +177,7 @@ export function draftToBody(draft: Draft, labels: Label[], units: Unit[]): Recip
             unit,
             name: row.name.trim(),
             note: orNull(row.note),
+            ...(row.recipe ? { recipe: row.recipe } : {}),
           };
         }),
     }))

@@ -1,7 +1,9 @@
-import type { Chapter, Label, Recipe, Unit } from "../../shared/types.ts";
+import type { Chapter, Ingredient, Label, Recipe, Unit } from "../../shared/types.ts";
 import { Country } from "../components/Country.tsx";
 import { RecipeLabels } from "../components/Labels.tsx";
+import { useBook } from "../data/book.tsx";
 import { formatAmount, formatServings, scaleAmount, servingsFactor } from "../lib/amount.ts";
+import { linkedRecipe, pageCode } from "../lib/linkedRecipe.ts";
 import { displayUrl, recipeUrl } from "../lib/share.ts";
 import { unitLabel } from "../lib/units.ts";
 import { photoUrl } from "../offline/caches.ts";
@@ -23,6 +25,13 @@ export function PrintRecipe({
   servings?: number | null;
   id?: string;
 }) {
+  const book = useBook();
+  // "zie 3·1" after a row that has its own recipe in the book (TASK-90).
+  const reference = (ingredient: Ingredient) => {
+    if (book.status !== "ready") return null;
+    const target = linkedRecipe(ingredient, book.recipes);
+    return target ? pageCode(target, book.chapters) : null;
+  };
   const factor = servingsFactor(recipe.servings, servings);
   const code = chapter && recipe.number !== null ? `${chapter.position}·${recipe.number}` : null;
   const shown = servings !== null ? { min: servings, max: null } : recipe.servings;
@@ -68,6 +77,9 @@ export function PrintRecipe({
                       <span>
                         {ingredient.name}
                         {ingredient.note && <small> {ingredient.note}</small>}
+                        {reference(ingredient) && (
+                          <small className="paper-ref"> zie {reference(ingredient)}</small>
+                        )}
                       </span>
                     </li>
                   );

@@ -2,7 +2,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Chapter } from "../../shared/types.ts";
-import { chapters, labels, recipes, renderApp, units } from "../test/render.tsx";
+import { chapters, labels, linkedRecipes, recipes, renderApp, units } from "../test/render.tsx";
 
 const ticks = () =>
   within(screen.getByRole("main"))
@@ -63,6 +63,19 @@ describe("CookPage", () => {
 
     expect(screen.getByRole("heading", { level: 1, name: "Kruidenyoghurtsaus" })).toBeDefined();
     expect(Object.keys(localStorage).filter((key) => !key.startsWith("install-"))).toEqual([]);
+  });
+
+  it("links an ingredient that has its own recipe, next to its tick", () => {
+    renderApp("/recept/linzencurry/koken", {
+      status: "ready",
+      chapters,
+      labels,
+      units,
+      recipes: linkedRecipes,
+    });
+    const link = screen.getByRole("link", { name: "Recept: Kruidenyoghurtsaus" });
+    expect(link.getAttribute("href")).toBe("/recept/kruidenyoghurtsaus");
+    expect(link.closest("button")).toBeNull();
   });
 
   it("lists all ingredients on request", async () => {

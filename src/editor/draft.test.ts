@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { recipeBody } from "../../shared/schema.ts";
-import { labels, recipes, units } from "../test/render.tsx";
+import { labels, linkedRecipes, recipes, units } from "../test/render.tsx";
 import {
   addSuggestions,
   draftToBody,
@@ -36,6 +36,16 @@ describe("draft", () => {
         stepLinks: [],
       });
     }
+  });
+
+  it("keeps an ingredient's link to another recipe, and sends none for a row without one", () => {
+    const draft = recipeToDraft(
+      must(linkedRecipes.find((recipe) => recipe.slug === "linzencurry")),
+    );
+    expect(draft.groups[0]?.ingredients[0]?.recipe).toBe("kruidenyoghurtsaus");
+    const rows = draftToBody(draft, labels, units).ingredientGroups[0]?.ingredients;
+    expect(rows?.[0]?.recipe).toBe("kruidenyoghurtsaus");
+    expect(rows?.[1]).not.toHaveProperty("recipe");
   });
 
   it("keeps the source link, and sends none when it is empty", () => {

@@ -1697,7 +1697,9 @@ textarea.auto-grow {
   /* Amount fits 1000, 1½ or 500-750, unit fits the longest unit; the name gives way. */
   grid-template-columns: 84px 108px 1fr auto;
   align-items: start;
-  grid-template-areas: "amount unit name remove" "amount unit note remove" "check check check check";
+  grid-template-areas:
+    "amount unit name remove" "amount unit note remove" "check check check check"
+    "link link link link";
   gap: 6px;
   padding-bottom: var(--space-2);
   border-bottom: 1px solid var(--color-border);
@@ -1707,7 +1709,9 @@ textarea.auto-grow {
 @media (max-width: 479px) {
   .ingredient-editor li {
     grid-template-columns: 84px 1fr auto;
-    grid-template-areas: "amount unit remove" "name name remove" "note note remove" "check check check";
+    grid-template-areas:
+      "amount unit remove" "name name remove" "note note remove" "check check check"
+      "link link link";
   }
 }
 
@@ -5702,4 +5706,56 @@ a.list-row-main {
 .ingredient-editor li[data-check] .unit-input,
 .ingredient-editor li[data-check] .amount-input {
   border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
+}
+
+/* An ingredient row that links to another recipe (TASK-90). */
+.row-recipe,
+.row-recipe-add,
+.row-recipe-search {
+  grid-area: link;
+}
+
+.row-recipe {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--text-xs);
+}
+
+.row-recipe-add {
+  justify-self: start;
+  font-size: var(--text-xs);
+}
+
+.row-recipe-search ul {
+  list-style: none;
+  margin: 6px 0;
+  padding: 0;
+}
+
+.ingredient-recipe {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 3px;
+}
+
+.cook-ticks li[data-linked] {
+  display: flex;
+  align-items: center;
+}
+
+.cook-ticks li[data-linked] > button {
+  flex: 1;
+  min-width: 0;
+}
+
+.cook-recipe-link {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--accent);
 }
