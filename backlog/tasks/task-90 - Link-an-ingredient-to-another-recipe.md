@@ -1,11 +1,11 @@
 ---
 id: TASK-90
 title: Link an ingredient to another recipe
-status: In Progress
+status: Done
 assignee:
   - '@dave'
 created_date: '2026-12-22T16:22:15Z'
-updated_date: '2026-12-22T16:49:18Z'
+updated_date: '2026-12-22T17:43:17Z'
 labels:
   - app
 dependencies: []
@@ -25,7 +25,7 @@ An ingredient row can link to another recipe in the book, such as a sauce or a d
 - [x] #3 On the recipe page and in cook mode the ingredient name links to that recipe; the PDF shows a small reference where that is simple
 - [x] #4 A change of a link saves a version like any other edit; import and export files carry the link
 - [x] #5 A read-only report of candidate rows in the live data lists recipe, ingredient row, target recipe and certainty
-- [ ] #6 Approved links are applied to existing recipes through the same db functions, with a version and a reason, after Dirk agrees
+- [x] #6 Approved links are applied to existing recipes through the same db functions, with a version and a reason, after Dirk agrees
 - [x] #7 Tests first; changelog line
 <!-- AC:END -->
 
@@ -39,4 +39,6 @@ Review round 1 (Nora): fixed the single recipe PDF cache key, which now includes
 Part 3, Dirk's decision on the report (via Vera, 22 Dec): link the two rows of high certainty; not the low one; for the three recipes that name a sauce only in their tip, add an ingredient row without amount in the fitting group and link it. All through the db functions with a version and reason, approach reviewed by Nora first, applied after part 2 is live. Approach and dry run: part-3-approach.md in the mission home.
 
 Round 2 (Vera asked to take the suggestion and nit along): the API now also returns the kept slug while the target recipe is gone (coalesce of the live slug and recipe_slug), so an editor save keeps it and the earlier known edge is gone; the recipe page, cook mode and print show such a row as plain text, the editor as 'niet meer in het boek'. The editor test name now says what it checks (search by title, never the recipe itself).
+
+Part 3 applied on 22 Dec at 18:42 (17:42 UTC) with the reviewed script (Nora ready), after a remote --check that listed exactly the five planned changes: Okonomiyaki and Loaded fries halloumi got their existing sauce row linked; Gyros met tomatenrijst, Chili and Rajma Masala got a row without amount (note 'om erbij te serveren') linked to Tzatziki, Guacamole and Raita. Each recipe got one edit version by 'Dave (agent)' with a plain reason ('Gekoppeld aan recept <titel>', 'Ingrediënt <titel> toegevoegd en gekoppeld'), plus a baseline where there was no history yet. Rajma Masala kept its 3 step links. A second --check skipped all five. Palak Paneer not touched.
 <!-- SECTION:NOTES:END -->
