@@ -2,6 +2,7 @@ import { LogIn } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { authClient } from "../auth/client.ts";
+import { BookMark } from "../components/BookMark.tsx";
 import { iconProps } from "../components/icons.ts";
 import { TopBar } from "../components/TopBar.tsx";
 import { useOffline } from "../offline/context.ts";
@@ -30,6 +31,7 @@ export function LoginPage() {
       <TopBar />
       <OfflineBanner />
       <main className="auth-page">
+        <BookMark />
         <h1>Inloggen</h1>
         <p>Alleen nodig om te bewerken.</p>
         {failed && <p role="alert">Inloggen lukt niet. Probeer het opnieuw.</p>}

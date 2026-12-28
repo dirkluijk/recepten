@@ -50,7 +50,7 @@ export async function recipePage(request: Request, env: Env, slug: string): Prom
     "og:url": `${url.origin}/recept/${encodeURIComponent(recipe.slug)}`,
     "og:image": recipe.photoKey
       ? `${url.origin}/api/photos/${recipe.photoKey}`
-      : `${url.origin}/icons/pwa-512x512.png`,
+      : `${url.origin}/icons/book-512.png`,
   };
 
   return new HTMLRewriter()

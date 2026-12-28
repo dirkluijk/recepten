@@ -25,6 +25,7 @@ import type { Chapter, Label } from "../../shared/types.ts";
 import { authClient } from "../auth/client.ts";
 import { useEditor } from "../auth/editor.tsx";
 import { BackLink } from "../components/BackLink.tsx";
+import { BookMark } from "../components/BookMark.tsx";
 import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
 import { iconProps, labelIcons } from "../components/icons.ts";
 import { LabelIcon } from "../components/Labels.tsx";
@@ -110,6 +111,7 @@ function ManageFrame({
   if (status === "anonymous") {
     return (
       <main className="auth-page">
+        <BookMark />
         <h1>Inloggen</h1>
         <p>Alleen nodig om te bewerken.</p>
         <button type="button" className="button primary" onClick={() => requestEdit(pathname)}>

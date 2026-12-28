@@ -19,7 +19,7 @@ test("pages, the API and built files say noindex", async ({ page, request }) => 
     "/api/health",
     "/robots.txt",
     script ?? "",
-    "/icons/favicon.ico",
+    "/icons/book.ico",
   ]) {
     const response = await request.get(path);
     expect(response.ok(), path).toBe(true);

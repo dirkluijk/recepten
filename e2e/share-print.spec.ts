@@ -12,9 +12,7 @@ test("a recipe link carries its own preview tags", async ({ request }) => {
 
   expect(html).toContain('<meta property="og:title" content="Appeltaartje"');
   expect(html).toContain("<title>Appeltaartje · Ons receptenboek</title>");
-  expect(html).toMatch(
-    /<meta property="og:image" content="http:\/\/[^"]+\/icons\/pwa-512x512\.png"/,
-  );
+  expect(html).toMatch(/<meta property="og:image" content="http:\/\/[^"]+\/icons\/book-512\.png"/);
   expect(html).toMatch(/<meta property="og:description" content="Desserts · 6-8 personen\. Met /);
 });
 

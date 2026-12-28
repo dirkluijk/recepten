@@ -25,7 +25,7 @@ export function InstallPrompt() {
 
   return (
     <aside className="install-card" aria-label="Zet op beginscherm">
-      <img src="/icons/pwa-64x64.png" alt="" width={40} height={40} />
+      <img src="/icons/book-64.png" alt="" width={40} height={40} />
       <div className="install-text">
         <p className="install-title">Zet op je beginscherm</p>
         {offer === "ios" ? (

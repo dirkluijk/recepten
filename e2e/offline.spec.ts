@@ -50,6 +50,33 @@ test("the app has a web manifest with icons", async ({ request }) => {
   const manifest = (await response.json()) as { display: string; icons: { src: string }[] };
   expect(manifest.display).toBe("standalone");
   for (const icon of manifest.icons) {
-    expect((await request.get(icon.src)).ok()).toBe(true);
+    const file = await request.get(icon.src);
+    expect(file.ok(), icon.src).toBe(true);
+    expect(file.headers()["content-type"], icon.src).toBe("image/png");
   }
+  // The open book icon, under new names so no cache keeps the old ones (TASK-92).
+  expect(manifest.icons.map((icon) => icon.src)).toEqual([
+    "/icons/book-64.png",
+    "/icons/book-192.png",
+    "/icons/book-512.png",
+    "/icons/book-maskable-192.png",
+    "/icons/book-maskable-512.png",
+  ]);
+});
+
+test("the page links a favicon, an svg favicon and an apple touch icon", async ({ request }) => {
+  const html = await (await request.get("/")).text();
+  const links = {
+    '<link rel="icon" href="/icons/book.ico"': /^image\/(x-icon|vnd\.microsoft\.icon)/,
+    '<link rel="icon" href="/icons/book.svg" type="image/svg+xml"': /^image\/svg\+xml/,
+    '<link rel="apple-touch-icon" href="/icons/book-180.png"': /^image\/png/,
+  };
+  for (const [link, type] of Object.entries(links)) {
+    expect(html, link).toContain(link);
+    const href = /href="([^"]+)"/.exec(link)?.[1] ?? "";
+    const file = await request.get(href);
+    expect(file.ok(), href).toBe(true);
+    expect(file.headers()["content-type"], href).toMatch(type);
+  }
+  expect(html).not.toContain("pwa-512x512");
 });

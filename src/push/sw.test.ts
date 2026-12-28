@@ -43,7 +43,7 @@ describe("push service worker", () => {
     expect(self.registration.showNotification).toHaveBeenCalledWith("Testmelding", {
       body: "Zo ziet het eruit.",
       tag: "test",
-      icon: "/icons/pwa-192x192.png",
+      icon: "/icons/book-192.png",
       data: { url: "/weekmenu" },
     });
   });

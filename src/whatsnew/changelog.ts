@@ -12,6 +12,15 @@ export interface ChangelogDay {
 
 export const changelog: ChangelogDay[] = [
   {
+    date: "2026-12-28",
+    items: [
+      {
+        time: "15:35",
+        text: "Nieuw app-icoon: een open boek met een hartje en een lepel. Staat de app al op je iPhone, zet hem dan opnieuw op je beginscherm om het te zien.",
+      },
+    ],
+  },
+  {
     date: "2026-12-22",
     items: [
       {

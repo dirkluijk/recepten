@@ -27,7 +27,7 @@ self.addEventListener("push", (event) => {
   const shown = self.registration.showNotification(notice.title, {
     body: notice.body,
     tag: notice.tag,
-    icon: "/icons/pwa-192x192.png",
+    icon: "/icons/book-192.png",
     data: { url: safePath(notice.url) },
   });
   // The icon badge clears when the week menu opens. iOS Home Screen apps and desktop Chromium

@@ -1235,6 +1235,11 @@ h3 {
   color: var(--color-text-muted);
 }
 
+.auth-page .book-mark {
+  color: var(--color-accent);
+  margin-bottom: calc(-1 * var(--space-2));
+}
+
 .auth-page h1 {
   font-size: var(--text-xl);
   color: var(--color-text);

@@ -12,7 +12,7 @@ const shell = `<!doctype html><html lang="nl"><head>
 <meta property="og:title" content="Ons receptenboek" />
 <meta property="og:description" content="Ons receptenboek, ook offline." />
 <meta property="og:url" content="/" />
-<meta property="og:image" content="/icons/pwa-512x512.png" />
+<meta property="og:image" content="/icons/book-512.png" />
 <meta name="twitter:card" content="summary" />
 <title>Ons receptenboek</title>
 </head><body><div id="root"></div></body></html>`;
@@ -60,7 +60,7 @@ describe("recipe link previews", () => {
     expect(meta(html, "og:url")).toBe(
       "https://recepten.example.test/recept/tomatenpasta-met-basilicum",
     );
-    expect(meta(html, "og:image")).toBe("https://recepten.example.test/icons/pwa-512x512.png");
+    expect(meta(html, "og:image")).toBe("https://recepten.example.test/icons/book-512.png");
     expect(meta(html, "og:description")).toBe(meta(html, "description"));
     expect(meta(html, "og:description")).toMatch(/^Hoofdgerechten · 2 personen\. Met spaghetti/);
   });
