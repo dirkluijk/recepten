@@ -68,8 +68,9 @@ test("the page links a favicon, an svg favicon and an apple touch icon", async (
   const html = await (await request.get("/")).text();
   const links = {
     '<link rel="icon" href="/icons/book.ico"': /^image\/(x-icon|vnd\.microsoft\.icon)/,
-    '<link rel="icon" href="/icons/book.svg" type="image/svg+xml"': /^image\/svg\+xml/,
-    '<link rel="apple-touch-icon" href="/icons/book-180.png"': /^image\/png/,
+    '<link rel="icon" href="/icons/book-theme.svg" type="image/svg+xml"': /^image\/svg\+xml/,
+    // iOS takes one picture when the app is added and has no dark variant for web apps (TASK-92).
+    '<link rel="apple-touch-icon" href="/icons/book-dark-180.png"': /^image\/png/,
   };
   for (const [link, type] of Object.entries(links)) {
     expect(html, link).toContain(link);
@@ -79,4 +80,27 @@ test("the page links a favicon, an svg favicon and an apple touch icon", async (
     expect(file.headers()["content-type"], href).toMatch(type);
   }
   expect(html).not.toContain("pwa-512x512");
+});
+
+test("the svg favicon follows the colour scheme", async ({ page }) => {
+  for (const [colorScheme, tile] of [
+    ["light", [0xb4, 0x48, 0x32]],
+    ["dark", [0x19, 0x19, 0x1b]],
+  ] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/robots.txt");
+    // A string, as the e2e code has no DOM types.
+    const corner = await page.evaluate<number[]>(`(async () => {
+      const image = new Image(64, 64);
+      image.src = "/icons/book-theme.svg";
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = 64;
+      canvas.height = 64;
+      const context = canvas.getContext("2d");
+      context.drawImage(image, 0, 0, 64, 64);
+      return Array.from(context.getImageData(1, 1, 1, 1).data).slice(0, 3);
+    })()`);
+    expect(corner, colorScheme).toEqual(tile);
+  }
 });
