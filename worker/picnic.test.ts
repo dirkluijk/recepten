@@ -260,6 +260,30 @@ describe("linking the household's Picnic account", () => {
     });
   });
 
+  it("drops a waiting login that Picnic no longer takes while checking the code", async () => {
+    for (const status of [401, 403]) {
+      fakePicnic({
+        "POST /user/login": () =>
+          withKey("key-pre", { user_id: "u1", second_factor_authentication_required: true }),
+        "POST /user/2fa/generate": () => new Response(null, { status: 204 }),
+        "POST /user/2fa/verify": () => Response.json({ error: { code: "AUTH_ERROR" } }, { status }),
+      });
+      await call("POST", "/api/menu/picnic/login", { email: "huis@example.test", password: "x" });
+
+      const response = await call("POST", "/api/menu/picnic/code", { code: "123456" });
+
+      expect(response.status).toBe(409);
+      expect(((await response.json()) as { error: string }).error).toBe(
+        "De code is verlopen. Log opnieuw in bij Picnic.",
+      );
+      expect(await (await call("GET", "/api/menu/picnic")).json()).toMatchObject({
+        state: "unlinked",
+      });
+      expect(await env.DB.prepare("SELECT count(*) AS n FROM picnic_link").first("n")).toBe(0);
+      vi.restoreAllMocks();
+    }
+  });
+
   it("refuses a second account while one is linked", async () => {
     fakePicnic(loginWithout2fa);
     await call("POST", "/api/menu/picnic/login", { email: "huis@example.test", password: "x" });
@@ -334,6 +358,33 @@ describe("linking the household's Picnic account", () => {
     });
     const row = await env.DB.prepare("SELECT auth_key FROM picnic_link").first("auth_key");
     expect(row).toBeNull();
+  });
+
+  it("keeps a new link made while an older key was being checked", async () => {
+    fakePicnic(loginWithout2fa);
+    await call("POST", "/api/menu/picnic/login", { email: "huis@example.test", password: "x" });
+    vi.restoreAllMocks();
+    const relinked = await env.DB.prepare("SELECT auth_key, auth_iv FROM picnic_link").first<{
+      auth_key: string;
+      auth_iv: string;
+    }>();
+
+    // While Picnic answers the check of the old key, another editor links again.
+    fakePicnic({
+      "GET /user": async () => {
+        await env.DB.prepare(
+          "UPDATE picnic_link SET auth_key = 'bmlldXc=', auth_iv = ?, linked_at = '2027-01-01T00:00:00.000Z'",
+        )
+          .bind(relinked?.auth_iv ?? "")
+          .run();
+        return Response.json({ error: { code: "AUTH_ERROR" } }, { status: 401 });
+      },
+    });
+    const response = await call("POST", "/api/menu/picnic/check");
+
+    expect(await response.json()).toMatchObject({ state: "linked" });
+    const row = await env.DB.prepare("SELECT state, auth_key FROM picnic_link").first();
+    expect(row).toEqual({ state: "linked", auth_key: "bmlldXc=" });
   });
 
   it("unlinks: logs out at Picnic and deletes the key, also when Picnic does not answer", async () => {

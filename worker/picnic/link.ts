@@ -132,13 +132,25 @@ export async function confirmPicnicCode(
     throw new InputError("Er wacht geen code. Log eerst in bij Picnic.", 409);
   }
   const key = isStale(row) ? null : await keyOf(env, row);
-  if (!key) {
-    await env.DB.exec("DELETE FROM picnic_link");
-    throw new InputError("De code is verlopen. Log opnieuw in bij Picnic.", 409);
+  if (!key) return dropWaiting(env, row);
+  let next: string;
+  try {
+    next = await verifyCode(key, code, row.device_id);
+  } catch (error) {
+    // Picnic no longer takes the key of this login: start over instead of asking for the code.
+    if (error instanceof PicnicError && error.failure === "expired") await dropWaiting(env, row);
+    throw error;
   }
-  const next = await verifyCode(key, code, row.device_id);
   await storeLinked(env, next, row.device_id, editor, row.email);
   return picnicStatus(env);
+}
+
+/** Forgets the waiting login that was read, unless another one has taken its place since. */
+async function dropWaiting(env: Env, row: LinkRow): Promise<never> {
+  await env.DB.prepare("DELETE FROM picnic_link WHERE id = 1 AND state = 'code' AND auth_key IS ?")
+    .bind(row.auth_key)
+    .run();
+  throw new InputError("De code is verlopen. Log opnieuw in bij Picnic.", 409);
 }
 
 /** Reads the user with the stored key; a key Picnic no longer takes is dropped. */
@@ -151,9 +163,14 @@ export async function checkPicnic(env: Env): Promise<PicnicStatus> {
     await readUser(key, row.device_id);
   } catch (error) {
     if (!(error instanceof PicnicError) || error.failure !== "expired") throw error;
-    await env.DB.exec(
-      "UPDATE picnic_link SET state = 'expired', auth_key = NULL, auth_iv = NULL WHERE id = 1",
-    );
+    // Only the key that was checked: another editor may have linked again in the meantime.
+    await env.DB.prepare(
+      `UPDATE picnic_link SET state = 'expired', auth_key = NULL, auth_iv = NULL,
+         updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+       WHERE id = 1 AND state = 'linked' AND auth_key IS ?`,
+    )
+      .bind(row.auth_key)
+      .run();
   }
   return picnicStatus(env);
 }

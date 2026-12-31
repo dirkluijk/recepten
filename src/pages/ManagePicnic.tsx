@@ -77,6 +77,9 @@ export function ManagePicnic({ online }: { online: boolean }) {
     } catch (failure) {
       setPassword("");
       setError(failure instanceof Error ? failure.message : "Dat lukt nu niet.");
+      // The server may have dropped a waiting login; show what it knows now.
+      const now = await picnic("GET", "").catch(() => null);
+      if (now) setStatus(now);
     } finally {
       setBusy(false);
     }

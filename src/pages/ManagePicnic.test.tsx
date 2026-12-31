@@ -71,8 +71,13 @@ describe("Picnic in Mijn › Boodschappen", () => {
   });
 
   it("asks for the SMS code when Picnic wants one", async () => {
+    let state = unlinked;
     const calls = serve(unlinked, {
-      "POST /api/menu/picnic/login": () => Response.json({ ...unlinked, state: "code" }),
+      "GET /api/menu/picnic": () => Response.json(state),
+      "POST /api/menu/picnic/login": () => {
+        state = { ...unlinked, state: "code" };
+        return Response.json(state);
+      },
       "POST /api/menu/picnic/code": (body) =>
         (body as { code: string }).code === "123456"
           ? Response.json(linked)
@@ -97,6 +102,29 @@ describe("Picnic in Mijn › Boodschappen", () => {
     await userEvent.click(within(picnic).getByRole("button", { name: "Bevestig" }));
     expect(await within(picnic).findByText("huis@example.test")).toBeDefined();
     expect(calls.filter((call) => call.url === "/api/menu/picnic/code")).toHaveLength(2);
+  });
+
+  it("shows the login again when the waiting code has run out", async () => {
+    let state: PicnicStatus = { ...unlinked, state: "code" };
+    serve(unlinked, {
+      "GET /api/menu/picnic": () => Response.json(state),
+      "POST /api/menu/picnic/code": () => {
+        state = unlinked;
+        return Response.json(
+          { error: "De code is verlopen. Log opnieuw in bij Picnic." },
+          { status: 409 },
+        );
+      },
+    });
+    renderApp("/beheer/boodschappen", undefined, { editor: "editor" });
+    const picnic = await section();
+    await userEvent.type(await within(picnic).findByLabelText("Code uit de sms"), "123456");
+    await userEvent.click(within(picnic).getByRole("button", { name: "Bevestig" }));
+
+    expect((await within(picnic).findByRole("alert")).textContent).toBe(
+      "De code is verlopen. Log opnieuw in bij Picnic.",
+    );
+    expect(await within(picnic).findByLabelText("E-mailadres van Picnic")).toBeDefined();
   });
 
   it("shows Picnic's message when the login fails, and keeps the e-mail", async () => {
