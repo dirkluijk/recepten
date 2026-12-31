@@ -315,6 +315,27 @@ describe("EditRecipePage", () => {
     ).not.toHaveProperty("recipe");
   });
 
+  it("lets a linked recipe be made at home or bought ready-made", async () => {
+    const calls = mockFetch({ slug: "linzencurry" }, 200);
+    renderApp(
+      "/recept/linzencurry/bewerken",
+      { status: "ready", chapters, labels, units, recipes: linkedRecipes },
+      { editor: "editor" },
+    );
+
+    const make = screen.getByRole("radio", { name: "Zelf maken" }) as HTMLInputElement;
+    expect(make.checked).toBe(true);
+    await userEvent.click(screen.getByRole("radio", { name: "Kant-en-klaar" }));
+    await userEvent.click(screen.getByRole("button", { name: "Bewaar" }));
+
+    const save = () => calls.filter((call) => call.method === "PUT").at(-1);
+    await waitFor(() => expect(save()).toBeDefined());
+    expect(
+      (save()?.body as { ingredientGroups: { ingredients: object[] }[] } | undefined)
+        ?.ingredientGroups[0]?.ingredients[0],
+    ).toMatchObject({ recipe: "kruidenyoghurtsaus", recipeMode: "buy" });
+  });
+
   it("offers a link only for a new recipe", () => {
     renderApp("/recept/appeltaartje/bewerken", undefined, { editor: "editor" });
     expect(screen.queryByLabelText("Van een link")).toBeNull();

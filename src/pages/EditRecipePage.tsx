@@ -661,29 +661,58 @@ function RowRecipeLink({
   number,
   recipes,
   onChange,
+  onMode,
 }: {
   row: DraftIngredient;
   number: number;
   recipes: Recipe[];
   onChange: (recipe: string | undefined) => void;
+  onMode: (mode: "make" | "buy") => void;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const modeName = useId();
   if (row.recipe) {
     const target = recipes.find((candidate) => candidate.slug === row.recipe);
+    const mode = row.recipeMode === "buy" ? "buy" : "make";
     return (
-      <p className="row-recipe">
-        <BookOpen {...iconProps} size={14} />
-        <span>Recept: {target?.title ?? "niet meer in het boek"}</span>
-        <button
-          type="button"
-          className="icon-button"
-          aria-label={`Haal de koppeling bij ingrediënt ${number} weg`}
-          onClick={() => onChange(undefined)}
-        >
-          <X {...iconProps} size={14} />
-        </button>
-      </p>
+      <div className="row-recipe-linked">
+        <p className="row-recipe">
+          <BookOpen {...iconProps} size={14} />
+          <span>Recept: {target?.title ?? "niet meer in het boek"}</span>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label={`Haal de koppeling bij ingrediënt ${number} weg`}
+            onClick={() => onChange(undefined)}
+          >
+            <X {...iconProps} size={14} />
+          </button>
+        </p>
+        {/* TASK-99: on the shopping list, made at home unfolds its ingredients, bought is one line. */}
+        <fieldset className="row-recipe-mode">
+          <legend className="visually-hidden">
+            {target?.title ?? "Recept"} bij ingrediënt {number}
+          </legend>
+          {(
+            [
+              ["make", "Zelf maken"],
+              ["buy", "Kant-en-klaar"],
+            ] as const
+          ).map(([value, label]) => (
+            <label key={value} data-checked={mode === value}>
+              <input
+                type="radio"
+                className="visually-hidden"
+                name={modeName}
+                checked={mode === value}
+                onChange={() => onMode(value)}
+              />
+              {label}
+            </label>
+          ))}
+        </fieldset>
+      </div>
     );
   }
   if (!open) {
@@ -887,8 +916,12 @@ function GroupEditor({
               number={index + 1}
               recipes={recipes}
               onChange={(recipe) => {
-                const { recipe: _, ...rest } = row;
+                const { recipe: _, recipeMode: __, ...rest } = row;
                 setRow(recipe ? { ...rest, recipe } : rest);
+              }}
+              onMode={(mode) => {
+                const { recipeMode: _, ...rest } = row;
+                setRow(mode === "buy" ? { ...rest, recipeMode: "buy" } : rest);
               }}
             />
           </li>

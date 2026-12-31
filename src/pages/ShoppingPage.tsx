@@ -3,7 +3,7 @@ import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from 
 import { Link, useSearchParams } from "react-router";
 import { type ShoppingCategory, shoppingCategories } from "../../shared/schema.ts";
 import { pantryKey } from "../../shared/shopping.ts";
-import type { ShoppingLine, ShoppingList, Unit } from "../../shared/types.ts";
+import type { ShoppingLine, ShoppingLink, ShoppingList, Unit } from "../../shared/types.ts";
 import { addWeeks, isoWeekOf, parseIsoWeek, weekDates, weekNumber } from "../../shared/week.ts";
 import { iconProps } from "../components/icons.ts";
 import { LoadFailed, RecipeSkeleton } from "../components/States.tsx";
@@ -71,6 +71,14 @@ export function groupLines(lines: ShoppingLine[]): Group[] {
   }
   return groups;
 }
+
+/** "voor Tzatziki · Griekse salade": the dishes a line is for, or the linked recipe in a dish. */
+export const lineSources = (line: ShoppingLine) =>
+  [
+    ...new Set(
+      line.recipes.map((recipe) => (recipe.via ? `voor ${recipe.via.title}` : recipe.title)),
+    ),
+  ].join(" · ");
 
 const byName = (a: ShoppingLine, b: ShoppingLine) =>
   a.name.localeCompare(b.name, "nl", { sensitivity: "base" });
@@ -189,6 +197,7 @@ function Shopping() {
           onTick={toggleTick}
           picnic={picnic}
           onPicnic={() => setBasket(true)}
+          onReload={reload}
           onChange={change}
         />
       )}
@@ -216,6 +225,7 @@ function ShoppingView({
   onTick,
   picnic,
   onPicnic,
+  onReload,
   onChange,
 }: {
   list: ShoppingList;
@@ -225,6 +235,7 @@ function ShoppingView({
   onTick: (key: string) => void;
   picnic: PicnicChoices;
   onPicnic: () => void;
+  onReload: () => Promise<void>;
   onChange: (next: ShoppingList, save: () => Promise<unknown>) => void;
 }) {
   const [showRemoved, setShowRemoved] = useState(false);
@@ -304,6 +315,15 @@ function ShoppingView({
         };
     if (pantry) setSheet(null);
     onChange(next, () => setPantry(line.name, pantry));
+  };
+
+  // Made at home or bought, for this week: the list changes shape, so it is read again.
+  const changeLink = (link: ShoppingLink, mode: "make" | "buy") => {
+    setSheet(null);
+    onChange(list, async () => {
+      await markShopping(list.week, { key: link.key, mode: mode === link.standard ? null : mode });
+      await onReload();
+    });
   };
 
   // The kind belongs to the name without brackets, like the pantry flag.
@@ -464,6 +484,7 @@ function ShoppingView({
           }
           onPantry={(pantry) => togglePantry(sheetLine, pantry)}
           onCategory={(category) => changeCategory(sheetLine, category)}
+          onLink={changeLink}
           onRemove={() => {
             setSheet(null);
             takeOff(sheetLine);
@@ -500,11 +521,7 @@ function ShoppingRow({
         {amount && " "}
         <span className="name">{line.name}</span>
       </span>
-      {line.recipes.length > 0 && (
-        <small className="shopping-from">
-          {line.recipes.map((recipe) => recipe.title).join(" · ")}
-        </small>
-      )}
+      {line.recipes.length > 0 && <small className="shopping-from">{lineSources(line)}</small>}
       <CartTag line={line} />
     </>
   );
@@ -552,6 +569,7 @@ function LineSheet({
   picnic,
   onPantry,
   onCategory,
+  onLink,
   onRemove,
   onClose,
 }: {
@@ -561,6 +579,7 @@ function LineSheet({
   picnic: ReactNode;
   onPantry: (pantry: boolean) => void;
   onCategory: (category: ShoppingCategory) => void;
+  onLink: (link: ShoppingLink, mode: "make" | "buy") => void;
   onRemove: () => void;
   onClose: () => void;
 }) {
@@ -573,9 +592,9 @@ function LineSheet({
     return () => window.removeEventListener("keydown", onKey);
   }, [close]);
 
-  const meta = [lineAmount(line, units), line.recipes.map((recipe) => recipe.title).join(" · ")]
-    .filter(Boolean)
-    .join(" · ");
+  // One switch per linked recipe in a dish, even when two rows of that dish point to it.
+  const links = [...new Map((line.links ?? []).map((link) => [link.key, link])).values()];
+  const meta = [lineAmount(line, units), lineSources(line)].filter(Boolean).join(" · ");
 
   return (
     <div className="sheet-layer" ref={layerRef}>
@@ -601,6 +620,21 @@ function LineSheet({
             </label>
           ))}
         </fieldset>
+        {links.map((link) => (
+          <div key={link.key} className="line-sheet-option">
+            <Switch
+              label={`${link.recipe.title} zelf maken${links.length > 1 ? ` (${link.dish.title})` : ""}`}
+              checked={link.mode === "make"}
+              disabled={!online}
+              onChange={(make) => onLink(link, make ? "make" : "buy")}
+            />
+            <p>
+              {link.mode === "make"
+                ? `Alleen deze week. Uit zet één regel ${link.recipe.title.toLowerCase()} op de lijst.`
+                : "Alleen deze week. Aan zet de ingrediënten op de lijst."}
+            </p>
+          </div>
+        ))}
         <div className="line-sheet-option">
           <Switch
             label="In de vaste voorraad"
