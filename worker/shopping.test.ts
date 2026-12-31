@@ -223,7 +223,7 @@ describe("a row linked to another recipe", () => {
       .bind(mode)
       .run();
   const link = {
-    key: "r:linzencurry:kruidenyoghurtsaus",
+    key: "r:linzencurry:kruidenyoghurtsaus:1",
     dish: { slug: "linzencurry", title: "Linzencurry" },
     recipe: { slug: "kruidenyoghurtsaus", title: "Kruidenyoghurtsaus" },
   };
@@ -287,6 +287,43 @@ describe("a row linked to another recipe", () => {
     expect(
       (await call("PUT", `/api/menu/shopping/${week}/marks`, { key: "n:x|", mode: "buy" })).status,
     ).toBe(400);
+  });
+
+  it("gives two rows of one dish to the same recipe each their own switch, and makes it once", async () => {
+    await env.DB.prepare(
+      `UPDATE ingredients SET recipe_id = (SELECT id FROM recipes WHERE slug = 'kruidenyoghurtsaus'),
+         recipe_slug = 'kruidenyoghurtsaus', recipe_mode = 'make'
+       WHERE name IN ('spinazie', 'yoghurt') AND group_id IN (SELECT g.id FROM ingredient_groups g
+         JOIN recipes r ON r.id = g.recipe_id WHERE r.slug = 'linzencurry')`,
+    ).run();
+    await plan(monday, [recipeDish("linzencurry")]);
+
+    let shopping = await list();
+    expect(line(shopping, "Griekse yoghurt")?.amount).toEqual({ min: 250, max: null });
+    expect(line(shopping, "Griekse yoghurt")?.links.map((known) => known.key)).toEqual([
+      "r:linzencurry:kruidenyoghurtsaus:1",
+      "r:linzencurry:kruidenyoghurtsaus:2",
+    ]);
+
+    await call("PUT", `/api/menu/shopping/${week}/marks`, {
+      key: "r:linzencurry:kruidenyoghurtsaus:2",
+      mode: "buy",
+    });
+    shopping = await list();
+    expect(line(shopping, "Griekse yoghurt")?.amount).toEqual({ min: 250, max: null });
+    expect(line(shopping, "yoghurt")).toMatchObject({
+      amount: { min: 2, max: null },
+      links: [expect.objectContaining({ key: "r:linzencurry:kruidenyoghurtsaus:2", mode: "buy" })],
+    });
+    expect(line(shopping, "spinazie")).toBeUndefined();
+
+    await call("PUT", `/api/menu/shopping/${week}/marks`, {
+      key: "r:linzencurry:kruidenyoghurtsaus:1",
+      mode: "buy",
+    });
+    shopping = await list();
+    expect(line(shopping, "Griekse yoghurt")).toBeUndefined();
+    expect(line(shopping, "spinazie")).toBeDefined();
   });
 
   it("is not expanded again when the linked recipe is planned itself, and never deeper", async () => {

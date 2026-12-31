@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dave'
 created_date: '2026-12-31T20:00:32Z'
-updated_date: '2026-12-31T20:04:13Z'
+updated_date: '2026-12-31T20:06:40Z'
 labels:
   - weekmenu
 dependencies:
@@ -34,4 +34,6 @@ Vera, 31 Dec (Dirk approved): an ingredient row linked to another recipe (TASK-9
 
 <!-- SECTION:NOTES:BEGIN -->
 Build (Dave), data and API; Jules builds the switch on the line and the editor choice. Migration 0033: ingredients.recipe_mode ('make' default, or 'buy') and shopping_marks.mode. Ingredient.recipeMode is in the API only as 'buy' (and only with recipe), so existing data and tests stay as they were; the editor draft keeps it, versions, import and export carry it (docs/data-model.md). Shopping list (worker/db/shopping.ts): per planned dish, a row linking to an existing recipe is a ShoppingLink with key 'r:<dish>:<linked recipe>', mode (the week's switch or else the row's standard) and standard. Buy: the row is one line with that link. Make: when the linked recipe is planned itself that week the row is left out (its dish brings the ingredients, as before); otherwise one batch of its ingredients, summed with the rest, with source { dish, via: linked recipe }, each carrying the link; links inside the linked recipe stay rows (no recursion). A link to a recipe that is gone is a plain row. PUT /api/menu/shopping/:week/marks { key: 'r:...', mode: 'make' | 'buy' | null } switches it for the week (null back to the standard; only for 'r:' keys). ShoppingLine gets links (empty for most lines); ShoppingSource gets an optional via. Changelog line at 21:05.
+
+Review round 1 (Nora · picnic), belangrijk fixed: a link is now one row: key 'r:<dish>:<linked recipe>:<n>', n counting the rows of that dish that link to that recipe in recipe order (stable while the rows keep their order; reordering them can move a week's switch to the other row). Each row has its own make/buy for the week. A linked recipe is made once per planned dish however many of its rows make it (one batch); its lines carry every make link; a bought row stays its own line. Test with two rows of one dish to the same recipe.
 <!-- SECTION:NOTES:END -->

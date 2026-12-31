@@ -62,7 +62,7 @@ async function recipeLines(env: Env, week: string): Promise<ShoppingLine[]> {
   for (const { slug } of results) if (await load(slug)) planned.add(slug);
 
   const sums = new Map<string, Sum>();
-  const add = (ingredient: Ingredient, source: ShoppingSource, link: ShoppingLink | null) => {
+  const add = (ingredient: Ingredient, source: ShoppingSource, links: ShoppingLink[]) => {
     const name = ingredient.name.trim();
     const unit = ingredient.unit?.trim() || null;
     const key = `n:${shoppingName(name)}|${unit ? shoppingName(unit) : ""}`;
@@ -96,7 +96,9 @@ async function recipeLines(env: Env, week: string): Promise<ShoppingLine[]> {
     const same = (known: ShoppingSource) =>
       known.slug === source.slug && known.via?.slug === source.via?.slug;
     if (!sum.line.recipes.some(same)) sum.line.recipes.push(source);
-    if (link && !sum.line.links.some((known) => known.key === link.key)) sum.line.links.push(link);
+    for (const link of links) {
+      if (!sum.line.links.some((known) => known.key === link.key)) sum.line.links.push(link);
+    }
     sums.set(key, sum);
   };
 
@@ -104,32 +106,43 @@ async function recipeLines(env: Env, week: string): Promise<ShoppingLine[]> {
     const recipe = recipes.get(slug);
     if (!recipe) continue;
     const source: ShoppingSource = { slug: recipe.slug, title: recipe.title };
+    // Per linked recipe of this dish: the links that make it. It is made once, however many
+    // rows ask for it.
+    const made = new Map<string, { target: Recipe; links: ShoppingLink[] }>();
+    const seen = new Map<string, number>();
     for (const ingredient of recipe.ingredientGroups.flatMap((group) => group.ingredients)) {
       const target = ingredient.recipe ? await load(ingredient.recipe) : null;
       if (!target) {
-        add(ingredient, source, null);
+        add(ingredient, source, []);
         continue;
       }
-      const key = `r:${recipe.slug}:${target.slug}`;
+      // The n-th row of this dish that links to this recipe: its own switch for the week.
+      const occurrence = (seen.get(target.slug) ?? 0) + 1;
+      seen.set(target.slug, occurrence);
+      const key = `r:${recipe.slug}:${target.slug}:${occurrence}`;
       const standard = ingredient.recipeMode === "buy" ? "buy" : "make";
-      const mode = weekMode.get(key) ?? standard;
       const link: ShoppingLink = {
         key,
         dish: { slug: recipe.slug, title: recipe.title },
         recipe: { slug: target.slug, title: target.title },
-        mode,
+        mode: weekMode.get(key) ?? standard,
         standard,
       };
-      if (mode === "buy") {
-        add(ingredient, source, link);
+      if (link.mode === "buy") {
+        add(ingredient, source, [link]);
         continue;
       }
+      const entry = made.get(target.slug) ?? { target, links: [] };
+      entry.links.push(link);
+      made.set(target.slug, entry);
+    }
+    for (const { target, links } of made.values()) {
       // Made: its own dish this week already brings the ingredients, so not twice.
       if (planned.has(target.slug)) continue;
       // One batch of the linked recipe; its own links stay rows (no deeper expansion).
       const via = { ...source, via: { slug: target.slug, title: target.title } };
       for (const part of target.ingredientGroups.flatMap((group) => group.ingredients)) {
-        add(part, via, link);
+        add(part, via, links);
       }
     }
   }
