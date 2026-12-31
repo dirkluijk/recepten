@@ -83,9 +83,8 @@ export function NewsCard() {
     <aside className="news-card" aria-label="Nieuw in de app">
       <Link to="/wat-is-er-nieuw" className="news-card-link">
         <Sparkles {...iconProps} size={16} />
-        <span>
-          Nieuw: {spotlight.text} <span aria-hidden="true">·</span> <b>Bekijk</b>
-        </span>
+        <span className="news-card-text">Nieuw: {spotlight.text}</span>
+        <b>Bekijk</b>
       </Link>
       <button
         type="button"

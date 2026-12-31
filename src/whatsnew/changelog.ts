@@ -20,55 +20,15 @@ export const changelog: ChangelogDay[] = [
       },
       {
         time: "21:14",
-        text: "Bij een gekoppeld recept kies je in de editor zelf maken of kant-en-klaar. Op de boodschappenlijst staat bij die ingrediënten voor welk recept ze zijn, en zet je het per week om.",
+        text: "Staat er een saus of bijgerecht met een eigen recept in een gerecht, dan komen die ingrediënten ook op de lijst. Koop je hem liever kant-en-klaar, kies dat dan bij het recept of per week op de lijst.",
       },
       {
         time: "21:09",
-        text: "In Mijn › Boodschappen zie je onder Picnic alle gekoppelde producten op een rij. Je kunt er zoeken, een product wisselen of een koppeling wissen, en dat weer ongedaan maken.",
-      },
-      {
-        time: "21:05",
-        text: "Staat er een saus met een eigen recept in een gerecht, dan komen de ingrediënten van die saus nu op de boodschappenlijst. Koop je hem liever kant-en-klaar, dan blijft het één regel.",
-      },
-      {
-        time: "20:03",
-        text: "Slim koppelen in Mijn › Boodschappen: de app kijkt in jullie laatste Picnic-bestellingen en stelt per ingrediënt het product voor dat jullie kochten. Vink aan wat klopt en leg het in één keer vast.",
-      },
-      {
-        time: "19:41",
-        text: "Met Naar Picnic zet je de boodschappen van de week in één keer in jullie Picnic-mandje. Je ziet eerst per regel het product en het aantal, en haalt weg wat niet hoeft. Bestellen doe je daarna zelf in Picnic.",
+        text: "Boodschappen met Picnic: koppel jullie account in Mijn › Boodschappen en kies per regel een product, of laat Slim koppelen voorstellen wat jullie eerder kochten. Met Naar Picnic staat de week in jullie mandje; bestellen doe je zelf.",
       },
       {
         time: "18:56",
-        text: "Tik op een regel in de boodschappen en kies het Picnic-product dat erbij hoort. Wat jullie eerder kochten staat bovenaan. De keuze geldt voor jullie allebei, elke week.",
-      },
-      {
-        time: "18:56",
-        text: "Staat volgende week helemaal vol, dan brengt een knop je meteen naar de boodschappen.",
-      },
-      {
-        time: "18:30",
-        text: "In Mijn › Boodschappen koppel je nu het Picnic-account van het huis, met je e-mailadres, wachtwoord en de code uit de sms. Het geldt voor iedereen hier. Het wachtwoord bewaart de app niet.",
-      },
-      {
-        time: "18:13",
-        text: "Staan er nog geen recepten op het menu, dan brengt de boodschappenlijst je met één knop naar die week in het weekmenu.",
-      },
-      {
-        time: "17:42",
-        text: "De voorraadkast heet nu vaste voorraad: alles wat altijd in huis is, ook als het in de koelkast of vriezer ligt.",
-      },
-      {
-        time: "17:28",
-        text: "De boodschappenlijst staat nu per soort product, zoals groente en fruit of zuivel. Afvinken in de winkel doe je op je eigen telefoon. Tik op een regel om de soort te kiezen, hem in de voorraadkast te zetten of deze week over te slaan.",
-      },
-      {
-        time: "17:11",
-        text: "Ga je vanuit het weekmenu naar een recept en weer terug, dan sta je weer precies waar je was, ook als vandaag onderaan de week staat.",
-      },
-      {
-        time: "17:00",
-        text: "Nieuw onder Weekmenu: Boodschappen. De lijst voor een week komt uit de recepten op het menu, opgeteld per ingrediënt. Vaste boodschappen staan elke week bovenaan, wat in de voorraadkast staat zie je bij Even checken. Haal je een regel weg voor deze week, dan is hij ook weg voor de rest van het huis. Met Kopieer lijst plak je de lijst waar je wilt. Vaste boodschappen en de voorraadkast pas je aan in Mijn.",
+        text: "Nieuw onder Weekmenu: Boodschappen. De lijst maakt zichzelf uit de recepten van de week, opgeteld en per soort. Vaste boodschappen staan er elke week op en wat altijd in huis is zie je bij Even checken.",
       },
     ],
   },
@@ -77,11 +37,7 @@ export const changelog: ChangelogDay[] = [
     items: [
       {
         time: "15:48",
-        text: "Het icoon in je browsertab past zich aan licht en donker aan. Op de iPhone is het icoon op je beginscherm nu donker.",
-      },
-      {
-        time: "15:35",
-        text: "Nieuw app-icoon: een open boek met een hartje en een lepel. Staat de app al op je iPhone, zet hem dan opnieuw op je beginscherm om het te zien.",
+        text: "Een nieuw icoon: een open boek met een hartje en een lepel. Staat de app al op je iPhone, zet hem dan opnieuw op je beginscherm.",
       },
     ],
   },
@@ -89,12 +45,8 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-22",
     items: [
       {
-        time: "18:57",
-        text: "De terugknop op een recept brengt je terug naar waar je vandaan kwam, zoals het vorige recept of het weekmenu, op dezelfde plek. Open je een gedeelde link, dan ga je naar het receptenboek.",
-      },
-      {
         time: "17:45",
-        text: "Een ingrediënt kan nu naar een ander recept linken, zoals een saus met een eigen recept. Kies Koppel aan recept bij het ingrediënt. Op de receptpagina en bij het koken tik je dan zo door, en in de PDF staat de pagina erbij.",
+        text: "Een ingrediënt kan naar een eigen recept wijzen, zoals een saus. Kies Koppel aan recept in de editor; op het recept en bij het koken tik je dan zo door.",
       },
     ],
   },

@@ -2257,6 +2257,10 @@ textarea.auto-grow {
     padding: 0 var(--space-4) var(--space-12);
   }
 
+  .results > .news-card {
+    margin: var(--space-5) 0 0;
+  }
+
   .results-head {
     display: flex;
   }
@@ -4165,9 +4169,33 @@ a.list-row-main {
   color: var(--color-accent);
 }
 
+.news-card-text {
+  flex: 1;
+  min-width: 0;
+}
+
 .news-card-link b {
+  flex: none;
   font-weight: 600;
   color: var(--color-accent);
+}
+
+.results > .news-card {
+  margin: var(--space-3) var(--space-5) 0;
+}
+
+@media (max-width: 420px) {
+  .news-card {
+    padding-left: var(--space-3);
+  }
+
+  .news-card-link {
+    font-size: 14px;
+  }
+
+  .news-card-link svg {
+    display: none;
+  }
 }
 
 .news-card-link:hover b {
