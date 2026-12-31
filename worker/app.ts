@@ -16,6 +16,8 @@ import {
   menuIdeasBody,
   menuWeekBody,
   pantryBody,
+  picnicCodeBody,
+  picnicLoginBody,
   pushDeviceBody,
   pushEndpointBody,
   recipeBody,
@@ -100,6 +102,14 @@ import { importFromLink, importLinkBody } from "./import-link.ts";
 import { addAiLinks, removeAiLinks, suggestBody, suggestLinks } from "./links.ts";
 import { bookPdf, recipePdf } from "./pdf.ts";
 import { removePhoto, servePhoto, storePhoto } from "./photos.ts";
+import {
+  checkPicnic,
+  confirmPicnicCode,
+  linkPicnic,
+  picnicEnabled,
+  picnicStatus,
+  unlinkPicnic,
+} from "./picnic/link.ts";
 import { pushConfigured, sendPush } from "./push.ts";
 
 interface Editor {
@@ -331,6 +341,30 @@ app.put("/menu/shopping/:week/marks", async (c) => {
   await markLine(c.env, week, mark, c.get("editor").email);
   return c.json({ week, key: mark.key });
 });
+
+// The household's Picnic account (TASK-95). The kill switch turns everything but the status off.
+app.get("/menu/picnic", async (c) => c.json(await picnicStatus(c.env)));
+
+app.use("/menu/picnic/*", async (c, next) => {
+  if (!picnicEnabled(c.env)) return c.json({ error: "Picnic staat uit." }, 503);
+  await next();
+});
+app.delete("/menu/picnic", async (c) => {
+  if (!picnicEnabled(c.env)) return c.json({ error: "Picnic staat uit." }, 503);
+  return c.json(await unlinkPicnic(c.env));
+});
+
+app.post("/menu/picnic/login", async (c) => {
+  const { email, password } = await parse(c.req.raw, picnicLoginBody);
+  return c.json(await linkPicnic(c.env, email, password, c.get("editor").email));
+});
+
+app.post("/menu/picnic/code", async (c) => {
+  const { code } = await parse(c.req.raw, picnicCodeBody);
+  return c.json(await confirmPicnicCode(c.env, code, c.get("editor").email));
+});
+
+app.post("/menu/picnic/check", async (c) => c.json(await checkPicnic(c.env)));
 
 // Freezer reminders per device. Endpoints are secret capability URLs, so they travel in bodies
 // (never in URLs or logs) and every lookup is scoped to the signed-in editor.

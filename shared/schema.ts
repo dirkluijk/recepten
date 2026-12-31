@@ -358,3 +358,17 @@ export { slug as slugSchema };
 export const chapterOrderBody = z.strictObject({
   recipes: z.array(z.number().int().positive()).max(500),
 });
+
+/** Logging in to the household's Picnic account (TASK-95). The password is only passed on. */
+export const picnicLoginBody = z.strictObject({
+  email: z.string().trim().toLowerCase().max(200).pipe(z.email("Vul een geldig e-mailadres in.")),
+  password: z.string().min(1, "Vul het wachtwoord in.").max(200),
+});
+
+/** The SMS code Picnic sends. */
+export const picnicCodeBody = z.strictObject({
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{4,8}$/, "Vul de code uit de sms in."),
+});

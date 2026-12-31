@@ -37,6 +37,8 @@ export default defineConfig(async () => {
                   VAPID_PUBLIC_KEY:
                     "BDPYzZ5rXP6brJLJbphYTe95k9ctX_Xu-luqc_NzcEq9IhSMpSRjeE6cTju4GCqhwOOEjmJfEXlSZkwK7Q9daAM",
                   VAPID_PRIVATE_KEY: "wR3vh-KddVSzUdhGx7u9nqQarEN0gpsQ-hh3zO7ZOYA",
+                  PICNIC_ENABLED: "true",
+                  PICNIC_KEY_SECRET: "test-picnic-secret-0123456789",
                 },
               },
             }),

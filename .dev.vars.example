@@ -4,3 +4,6 @@ EDITOR_EMAILS=editor@example.test,partner@example.test
 # A throwaway VAPID pair for local development and tests; production has its own secret.
 VAPID_PUBLIC_KEY=BDPYzZ5rXP6brJLJbphYTe95k9ctX_Xu-luqc_NzcEq9IhSMpSRjeE6cTju4GCqhwOOEjmJfEXlSZkwK7Q9daAM
 VAPID_PRIVATE_KEY=wR3vh-KddVSzUdhGx7u9nqQarEN0gpsQ-hh3zO7ZOYA
+# Picnic (TASK-95): the kill switch, and a throwaway key for the auth key's encryption.
+PICNIC_ENABLED=true
+PICNIC_KEY_SECRET=local-picnic-secret-change-me-0123456789
