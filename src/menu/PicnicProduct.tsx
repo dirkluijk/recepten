@@ -108,7 +108,8 @@ export function ProductSheet({
   name: string;
   choice: PicnicChoice | null;
   online: boolean;
-  onChosen: (choice: PicnicChoice | null) => void;
+  /** The saved choice, and the product as the search showed it (with its price and photo). */
+  onChosen: (choice: PicnicChoice | null, product: PicnicProduct | null) => void;
   onClose: () => void;
 }) {
   const [layerRef, close] = useSheetExit(onClose);
@@ -156,7 +157,7 @@ export function ProductSheet({
     setSaving(true);
     setFailed(null);
     try {
-      onChosen(await chooseProduct(name, product));
+      onChosen(await chooseProduct(name, product), product);
     } catch (error) {
       setFailed(error instanceof Error ? error.message : "Picnic doet het nu niet.");
       setSaving(false);

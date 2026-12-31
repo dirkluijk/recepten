@@ -42,6 +42,7 @@ import {
 } from "../menu/format.ts";
 import { MenuTabs } from "../menu/MenuTabs.tsx";
 import { freezerChangeOfDays, pickerPantry, useLastEaten, usePantry } from "../menu/pantry.ts";
+import { fetchPicnicStatus } from "../menu/picnic.ts";
 import { isNarrow, presenceLabels, useVisibleViewport } from "../menu/searchMode.ts";
 import { plannedRecipes } from "../menu/surprise.ts";
 import { type Thaw, takeThaws, thawsOf } from "../menu/thaw.ts";
@@ -634,6 +635,16 @@ function PlanBars({
 
 function ShoppingBar({ week }: { week: string }) {
   const id = `shopping-bar-${week}`;
+  const [picnic, setPicnic] = useState(false);
+  useEffect(() => {
+    let active = true;
+    fetchPicnicStatus()
+      .then((status) => active && setPicnic(status?.enabled === true && status.state === "linked"))
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
   return (
     <section className="plan-bar shopping-bar" aria-labelledby={id}>
       <div>
@@ -641,9 +652,16 @@ function ShoppingBar({ week }: { week: string }) {
         <p>Volgende week staat.</p>
       </div>
       {/* Boodschappen opens on next week by itself. */}
-      <Link className="button small" to="/weekmenu/boodschappen">
-        Naar de boodschappen
-      </Link>
+      <span className="shopping-bar-actions">
+        <Link className="button small" to="/weekmenu/boodschappen">
+          Naar de boodschappen
+        </Link>
+        {picnic && (
+          <Link className="button small primary" to="/weekmenu/boodschappen?picnic=1">
+            Naar Picnic
+          </Link>
+        )}
+      </span>
     </section>
   );
 }

@@ -17,6 +17,7 @@ import { useMenuAccess } from "../menu/access.ts";
 import { fetchShopping, MenuError, markShopping, setCategory, setPantry } from "../menu/api.ts";
 import { today, weekRange } from "../menu/format.ts";
 import { ListPage } from "../menu/ListParts.tsx";
+import { BasketSheet } from "../menu/PicnicBasket.tsx";
 import {
   type PicnicChoices,
   PicnicPart,
@@ -84,6 +85,8 @@ function Shopping() {
   const [message, setMessage] = useState<{ text: string; id: number }>({ text: "", id: 0 });
   const [ticked, toggleTick] = useTicks(week);
   const picnic = usePicnicChoices();
+  // Klaar met plannen links here with ?picnic=1 to open the proposal at once.
+  const [basket, setBasket] = useState(() => params.get("picnic") === "1");
   const latest = useRef(0);
   const { online } = useOffline();
   const book = useBook();
@@ -185,7 +188,19 @@ function Shopping() {
           ticked={ticked}
           onTick={toggleTick}
           picnic={picnic}
+          onPicnic={() => setBasket(true)}
           onChange={change}
+        />
+      )}
+      {basket && (
+        <BasketSheet
+          week={week}
+          ticked={ticked}
+          onCopy={() => typeof load === "object" && void copy(load)}
+          onClose={(changed) => {
+            setBasket(false);
+            if (changed) void reload();
+          }}
         />
       )}
       <Toast message={message.text || null} id={message.id} />
@@ -200,6 +215,7 @@ function ShoppingView({
   ticked,
   onTick,
   picnic,
+  onPicnic,
   onChange,
 }: {
   list: ShoppingList;
@@ -208,6 +224,7 @@ function ShoppingView({
   ticked: Set<string>;
   onTick: (key: string) => void;
   picnic: PicnicChoices;
+  onPicnic: () => void;
   onChange: (next: ShoppingList, save: () => Promise<unknown>) => void;
 }) {
   const [showRemoved, setShowRemoved] = useState(false);
@@ -218,6 +235,7 @@ function ShoppingView({
   const fixed = open.filter((line) => line.fixed);
   const rest = open.filter((line) => !line.fixed);
   const removed = list.lines.filter((line) => line.removed);
+  const toPicnic = open.filter((line) => !line.inCart && !ticked.has(line.key)).length;
   // The pantry ingredients of the week; the ones put on this week's list get a check mark.
   const chips = [...list.check, ...list.lines.filter((line) => line.pantry && !line.fixed)].sort(
     byName,
@@ -324,30 +342,39 @@ function ShoppingView({
           <ul className="shopping-list">{fixed.map(row)}</ul>
         </section>
       )}
-      {chips.length > 0 && (
-        <section className="shopping-check" aria-labelledby={`${headingId}-check`}>
-          <h2 id={`${headingId}-check`}>Even checken</h2>
-          <p>Uit de vaste voorraad. Bijna op? Tik erop, dan komt het op de lijst.</p>
-          <div className="chips">
-            {chips.map((line) => {
-              const added = list.lines.some((other) => other.key === line.key);
-              return (
-                <button
-                  key={line.key}
-                  type="button"
-                  className="chip"
-                  aria-pressed={added}
-                  disabled={!online}
-                  onClick={() => toggleChip(line)}
-                >
-                  {added && <Check {...iconProps} size={14} aria-hidden="true" />}
-                  {line.name}
-                </button>
-              );
-            })}
+      <div className="shopping-side">
+        {chips.length > 0 && (
+          <section className="shopping-check" aria-labelledby={`${headingId}-check`}>
+            <h2 id={`${headingId}-check`}>Even checken</h2>
+            <p>Uit de vaste voorraad. Bijna op? Tik erop, dan komt het op de lijst.</p>
+            <div className="chips">
+              {chips.map((line) => {
+                const added = list.lines.some((other) => other.key === line.key);
+                return (
+                  <button
+                    key={line.key}
+                    type="button"
+                    className="chip"
+                    aria-pressed={added}
+                    disabled={!online}
+                    onClick={() => toggleChip(line)}
+                  >
+                    {added && <Check {...iconProps} size={14} aria-hidden="true" />}
+                    {line.name}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
+        {picnic.linked && (
+          <div className="shopping-picnic">
+            <button type="button" className="button primary" disabled={!online} onClick={onPicnic}>
+              Naar Picnic · {toPicnic}
+            </button>
           </div>
-        </section>
-      )}
+        )}
+      </div>
       {rest.length === 0 && (
         <section className="shopping-empty" aria-labelledby={`${headingId}-empty`}>
           <h2 id={`${headingId}-empty`}>Nog geen recepten op het menu voor deze week.</h2>
@@ -478,6 +505,7 @@ function ShoppingRow({
           {line.recipes.map((recipe) => recipe.title).join(" · ")}
         </small>
       )}
+      <CartTag line={line} />
     </>
   );
   return (
@@ -594,4 +622,15 @@ function LineSheet({
       </div>
     </div>
   );
+}
+
+/** Where a line stands with this week's Picnic basket (TASK-97). */
+function CartTag({ line }: { line: ShoppingLine }) {
+  const state = line.cart ?? (line.inCart ? "added" : null);
+  if (state === "added") return <small className="shopping-cart">In je Picnic-mandje</small>;
+  if (state === "adding") return <small className="shopping-cart">Wordt toegevoegd</small>;
+  if (state === "uncertain") {
+    return <small className="shopping-cart shopping-cart-unsure">Onzeker in Picnic</small>;
+  }
+  return null;
 }

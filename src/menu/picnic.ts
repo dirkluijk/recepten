@@ -1,4 +1,6 @@
 import type {
+  BasketLine,
+  CartResult,
   PicnicChoice,
   PicnicProduct,
   PicnicSearch,
@@ -62,6 +64,20 @@ export const chooseProduct = (name: string, product: PicnicProduct | null) =>
           },
         },
   );
+
+export const fetchBasket = (week: string) =>
+  call<{ week: string; lines: BasketLine[] }>("POST", "/basket", { week });
+
+export const resolveBasket = (week: string, keys: string[]) =>
+  call<{ lines: BasketLine[] }>("POST", "/basket/resolve", { week, keys });
+
+export const addToCart = (
+  week: string,
+  items: { key: string; productId: string; count: number; force?: boolean }[],
+) => call<{ results: CartResult[] }>("POST", "/cart", { week, items });
+
+/** Picnic's own link to the basket; it opens the app on a phone that has it. */
+export const picnicCartUrl = "https://picnic.app/nl/link/cart";
 
 /** "€ 2,49" */
 export const formatPrice = (cents: number) =>

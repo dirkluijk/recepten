@@ -150,6 +150,28 @@ describe("plan bar", () => {
     ).toBe("/weekmenu/boodschappen");
   });
 
+  it("also goes straight to Picnic when it is linked", async () => {
+    serve(() => 7);
+    const menuFetch = globalThis.fetch;
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) =>
+      url === "/api/menu/picnic"
+        ? Response.json({
+            enabled: true,
+            state: "linked",
+            email: null,
+            linkedBy: null,
+            linkedAt: null,
+          })
+        : menuFetch(url, init),
+    );
+    renderApp("/weekmenu", undefined, { editor: "editor" });
+
+    const bar = await screen.findByRole("region", { name: "Klaar met plannen" });
+    expect(
+      (await within(bar).findByRole("link", { name: "Naar Picnic" })).getAttribute("href"),
+    ).toBe("/weekmenu/boodschappen?picnic=1");
+  });
+
   it("goes on to the shopping list after planning next week full", async () => {
     serve((week) => (week === "2026-W52" ? 0 : 7));
     renderApp("/weekmenu/plannen?week=2026-W52", undefined, { editor: "editor" });
