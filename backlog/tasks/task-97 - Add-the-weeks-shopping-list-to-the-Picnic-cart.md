@@ -1,11 +1,11 @@
 ---
 id: TASK-97
 title: Add the week's shopping list to the Picnic cart
-status: In Progress
+status: Done
 assignee:
   - '@dave'
 created_date: '2026-12-31T18:11:51Z'
-updated_date: '2026-12-31T18:28:13Z'
+updated_date: '2026-12-31T18:40:41Z'
 labels:
   - weekmenu
 dependencies:
@@ -45,4 +45,6 @@ Round 3 (Nora · picnic on cf93714..2ff1514): the 5xx blocker was already fixed 
 Round 4 (Nora · picnic on cf93714..810fbbd): (1) three failing D1 writes after an add answer 'uncertain', was fixed in dd9c53b; (2) the stored state now reaches the list and the preview: ShoppingLine and BasketLine get cart: 'added' | 'adding' | 'uncertain' | null ('unknown', and 'adding' older than two minutes, read as 'uncertain'); inCart stays and equals cart === 'added'. Test with all four states.
 
 Round 5 (Nora · picnic on cf93714..dd9c53b): the claim state per line was already in 62c9ac6 (cart on ShoppingLine and BasketLine; tested reopening with 'unknown' and a stale 'adding'). Also from her note: a retry during a fresh 'adding' claim no longer answers 'already' but 'adding' ('Dit wordt nu al toegevoegd. Kijk zo nog eens.'); 'already' only means in the cart.
+
+Review rounds 5 and 6 (Nora · picnic): ready on 62c9ac6 and on 2f61f53. Live 31 Dec 19:35 (18:35 UTC) as 62c9ac6 (run 53017230696, migration 0032_picnic_cart applied) and 19:40 (18:40 UTC) as 2f61f53 (run 53017375341). 'Toch toevoegen' is force: true on POST cart (Vera agreed). Jules builds the preview sheet.
 <!-- SECTION:NOTES:END -->
