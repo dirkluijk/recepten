@@ -136,6 +136,7 @@ describe("the shopping list of a week", () => {
       links: [],
       needs: [],
       weekCount: null,
+      fixedCount: null,
       fixed: false,
       pantry: false,
       removed: false,
@@ -580,6 +581,7 @@ describe("a fixed grocery that recipes need too", () => {
       fixed: true,
       amount: null,
       weekCount: null,
+      fixedCount: null,
       needs: [
         {
           amount: { min: 4, max: null },
@@ -617,6 +619,7 @@ describe("a fixed grocery that recipes need too", () => {
     expect(response.status).toBe(200);
     expect(line(await list(), "eieren")).toMatchObject({
       weekCount: 3,
+      fixedCount: null,
       amount: { min: 3, max: null },
     });
     expect(line(await list("2027-W03"), "eieren")?.weekCount).toBeNull();

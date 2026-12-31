@@ -22,6 +22,7 @@ const row = (line: Partial<ShoppingLine> & Pick<ShoppingLine, "key" | "name">): 
   links: [],
   needs: [],
   weekCount: null,
+  fixedCount: null,
   ...line,
 });
 

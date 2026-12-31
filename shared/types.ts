@@ -222,6 +222,8 @@ export interface ShoppingLine {
   needs: ShoppingNeed[];
   /** On a fixed grocery: its count for this week, or null for the standard. */
   weekCount: number | null;
+  /** On a fixed grocery: its standard count from Mijn (null: one pack). */
+  fixedCount: number | null;
   fixed: boolean;
   /** The name carries the household's pantry flag. */
   pantry: boolean;
