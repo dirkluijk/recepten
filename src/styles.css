@@ -3096,6 +3096,12 @@ body:not(:has(.tabbar)) .install-card {
 
 /* Week menu */
 
+/* The app restores the week menu's scroll position itself when you come back. While the week then
+   loads, Chrome's scroll anchoring moved it again, up to a row further (TASK-91, TASK-66). */
+.menu-page {
+  overflow-anchor: none;
+}
+
 .menu {
   max-width: 720px;
   margin: 0 auto;

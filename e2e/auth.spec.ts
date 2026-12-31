@@ -1799,6 +1799,8 @@ test("back on a recipe returns to where you came from", async ({ page, context, 
 
     // From the week menu to a recipe and back, at the same place on the page.
     await page.setViewportSize({ width: 390, height: 500 });
+    // A Sunday: today's row is the last, low on the page, where the restore was off before (TASK-66).
+    await page.clock.setFixedTime(new Date("2027-01-03T12:00:00"));
     const week = await page.evaluate(() => {
       const date = new Date();
       return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -1809,8 +1811,13 @@ test("back on a recipe returns to where you came from", async ({ page, context, 
     await page.goto("/weekmenu");
     const dish = page.getByRole("link", { name: "Linzencurry" }).first();
     await dish.scrollIntoViewIfNeeded();
-    const top = await page.evaluate<number>("window.scrollY");
+    // The position at the moment of the click: later in the week today's row can sit under the fixed
+    // tab bar, and the click then scrolls the page once more before it lands (TASK-66).
+    await page.evaluate(
+      "document.addEventListener('click', () => { window.clickedAt = window.scrollY; }, { capture: true, once: true })",
+    );
     await dish.click();
+    const top = await page.evaluate<number>("window.clickedAt");
     await expect(page).toHaveURL(/\/recept\/linzencurry/);
     await page.getByRole("link", { name: "Terug" }).click();
     await expect(page).toHaveURL(/\/weekmenu$/);

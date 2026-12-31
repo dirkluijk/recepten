@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import { type Location, type NavigationType, useLocation, useNavigationType } from "react-router";
 import { trail } from "./back.ts";
 import { prefersReducedMotion } from "./motion.ts";
+import { restoreScroll } from "./restoreScroll.ts";
 
 /** How deep a page sits: the list, a recipe or another page, then cooking, editing or a page inside Mijn. */
 export function pageDepth(pathname: string): number {
@@ -51,7 +52,7 @@ export function useRouteTransition(): Location {
     const pending = pendingScroll.current;
     if (pending?.key !== shown.key) return;
     pendingScroll.current = null;
-    window.scrollTo(0, pending.top);
+    restoreScroll(pending.top);
   }, [shown]);
 
   useLayoutEffect(() => {

@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-31",
     items: [
       {
+        time: "17:11",
+        text: "Ga je vanuit het weekmenu naar een recept en weer terug, dan sta je weer precies waar je was, ook als vandaag onderaan de week staat.",
+      },
+      {
         time: "17:00",
         text: "Nieuw onder Weekmenu: Boodschappen. De lijst voor een week komt uit de recepten op het menu, opgeteld per ingrediënt. Vaste boodschappen staan elke week bovenaan, wat in de voorraadkast staat zie je bij Even checken. Haal je een regel weg voor deze week, dan is hij ook weg voor de rest van het huis. Met Kopieer lijst plak je de lijst waar je wilt. Vaste boodschappen en de voorraadkast pas je aan in Mijn.",
       },
