@@ -258,7 +258,10 @@ describe("the preview", () => {
     });
   });
 
-  it("uses the count of a fixed grocery", async () => {
+  it("uses the count of a fixed grocery, also above twenty", async () => {
+    await call("POST", "/api/menu/shopping/fixed", { name: "theezakjes", count: 40 });
+    expect(byName(await basket(), "theezakjes")?.count).toBe(40);
+    await env.DB.exec("DELETE FROM shopping_fixed WHERE name = 'theezakjes'");
     await call("POST", "/api/menu/shopping/fixed", { name: "brood", count: 2 });
     await call("PUT", "/api/menu/picnic/products", {
       name: "brood",
@@ -370,7 +373,10 @@ describe("adding to the Picnic cart", () => {
     let failures = 1;
     const flaky = new Proxy(env.DB, {
       get(target, property, receiver) {
-        if (property !== "prepare") return Reflect.get(target, property, receiver);
+        if (property !== "prepare") {
+          const value = Reflect.get(target, property, receiver);
+          return typeof value === "function" ? value.bind(target) : value;
+        }
         return (sql: string) => {
           if (sql.includes("SET state = 'added'") && failures-- > 0) {
             throw new Error("D1 hiccup");
@@ -503,6 +509,43 @@ describe("adding to the Picnic cart", () => {
     expect(added).toHaveLength(1);
     expect(await env.DB.prepare("SELECT state FROM picnic_link").first("state")).toBe("expired");
     expect(await env.DB.prepare("SELECT count(*) AS n FROM picnic_cart").first("n")).toBe(0);
+  });
+
+  it("only adds open lines of that week's list", async () => {
+    const added = fakeCart();
+    await call("PUT", `/api/menu/shopping/${week}/marks`, { key: "n:spinazie|g", removed: true });
+
+    const results = (
+      (await (
+        await call("POST", "/api/menu/picnic/cart", {
+          week,
+          items: [
+            { key: "n:verzonnen|g", productId: "x1", count: 1 },
+            { key: "n:spinazie|g", productId: "x2", count: 1 },
+            { key: "n:kokosmelk|ml", productId: "k1", count: 1 },
+          ],
+        })
+      ).json()) as { results: { key: string; status: string; error?: string }[] }
+    ).results;
+
+    expect(results).toEqual([
+      {
+        key: "n:verzonnen|g",
+        status: "failed",
+        error: "Deze regel staat niet (meer) op de lijst.",
+      },
+      { key: "n:spinazie|g", status: "failed", error: "Deze regel staat niet (meer) op de lijst." },
+      { key: "n:kokosmelk|ml", status: "added" },
+    ]);
+    expect(added.map((item) => item.productId)).toEqual(["k1"]);
+    expect(
+      await (
+        await call("POST", "/api/menu/picnic/cart", {
+          week,
+          items: [{ key: "n:kokosmelk|ml", productId: "k1", count: 40 }],
+        })
+      ).status,
+    ).toBe(200);
   });
 
   it("takes at most ten products per call and checks them", async () => {

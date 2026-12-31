@@ -408,7 +408,8 @@ export const cartAddBody = z.strictObject({
       z.strictObject({
         key: z.string().min(1).max(300),
         productId: z.string().trim().min(1).max(100),
-        count: z.number().int().min(1).max(20),
+        /** Up to 99, as a fixed grocery's count can be. */
+        count: z.number().int().min(1).max(99),
         /** Add it anyway when an earlier add may have reached Picnic ("uncertain"). */
         force: z.boolean().optional(),
       }),

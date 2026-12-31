@@ -50,9 +50,9 @@ function toBasketLine(
   product: BasketProduct | null,
   source: BasketLine["source"],
 ): BasketLine {
-  // A fixed grocery has its own count; a recipe line the packs its amount needs.
+  // A fixed grocery has its own count (up to 99); a recipe line the packs its amount needs.
   const count = line.fixed
-    ? (line.amount?.min ?? 1)
+    ? Math.min(99, Math.max(1, line.amount?.min ?? 1))
     : product
       ? packCount(line.amount, line.unit, product.quantity)
       : 1;
@@ -64,7 +64,7 @@ function toBasketLine(
     fixed: line.fixed,
     product,
     source,
-    count: Math.min(20, Math.max(1, count)),
+    count,
     inCart: line.inCart,
   };
 }
@@ -202,9 +202,21 @@ export async function addToPicnicCart(
     throw new InputError(`Onbekende week: ${week}`);
   }
   const link = await linkedKey(env);
+  // Only lines that are on the week's list and not taken off: no made-up or removed keys.
+  const openKeys = new Set(
+    (await getShoppingList(env, week)).lines.filter(open).map((line) => line.key),
+  );
   const results: CartResult[] = [];
   let stop: PicnicError | null = null;
   for (const item of items) {
+    if (!openKeys.has(item.key)) {
+      results.push({
+        key: item.key,
+        status: "failed",
+        error: "Deze regel staat niet (meer) op de lijst.",
+      });
+      continue;
+    }
     if (stop) {
       results.push({ key: item.key, status: "failed", error: stop.message });
       continue;
