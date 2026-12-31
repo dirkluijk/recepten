@@ -68,6 +68,20 @@ Reading is public. Editing needs a passkey (Better Auth on D1). Only the address
 - `/api/auth/*` is rate limited per IP with the Workers rate limiting binding `AUTH_RATE_LIMIT`.
 - Auth answers 500 when `BETTER_AUTH_SECRET` is missing or shorter than 32 characters.
 
+## Picnic
+
+The household links one Picnic account in Mijn > Boodschappen; it is shared by all editors. The
+Worker talks to Picnic's unofficial app API (`worker/picnic/`): it logs in, asks for the SMS code
+and keeps only Picnic's auth key, encrypted with AES-GCM. The password is never stored.
+
+- `PICNIC_KEY_SECRET` encrypts the key. Production:
+  `openssl rand -base64 32 | npx wrangler secret put PICNIC_KEY_SECRET`. A new value makes the
+  stored key unreadable, so the household links again.
+- `PICNIC_ENABLED` is the kill switch, a secret so it changes without a deploy:
+  `echo true | npx wrangler secret put PICNIC_ENABLED` turns Picnic on, `false` (or no value)
+  turns every Picnic endpoint off.
+- Locally both come from `.dev.vars` (see `.dev.vars.example`). Tests fake Picnic and never call it.
+
 ### Lost every device
 
 When an editor has no working passkey left, create a reset invite:

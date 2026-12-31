@@ -1,3 +1,4 @@
+import type { PicnicStatus } from "../../shared/types.ts";
 import { InputError } from "../db/editing.ts";
 import { household } from "../db/menu.ts";
 import { login, logout, PicnicError, readUser, sendCode, verifyCode } from "./client.ts";
@@ -5,16 +6,6 @@ import { open, seal } from "./secret.ts";
 
 // The household's one link to its Picnic account (TASK-95): shared by all editors, never the
 // password, only Picnic's auth key, encrypted at rest. Reached through /api/menu/picnic.
-
-export interface PicnicStatus {
-  /** False when the kill switch PICNIC_ENABLED is off or PICNIC_KEY_SECRET is missing. */
-  enabled: boolean;
-  state: "unlinked" | "code" | "linked" | "expired";
-  email: string | null;
-  /** The name of the editor who linked it. */
-  linkedBy: string | null;
-  linkedAt: string | null;
-}
 
 interface LinkRow {
   state: "code" | "linked" | "expired";

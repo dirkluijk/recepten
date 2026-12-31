@@ -259,3 +259,14 @@ export interface ImportedRecipe {
 export interface ImportedIngredient extends Ingredient {
   check: string | null;
 }
+
+/** The household's link to its Picnic account (TASK-95). */
+export interface PicnicStatus {
+  /** False when the kill switch PICNIC_ENABLED is off or PICNIC_KEY_SECRET is missing. */
+  enabled: boolean;
+  state: "unlinked" | "code" | "linked" | "expired";
+  email: string | null;
+  /** The name of the editor who linked it. */
+  linkedBy: string | null;
+  linkedAt: string | null;
+}

@@ -6175,3 +6175,29 @@ a.list-row-main {
   width: 28px;
   height: 28px;
 }
+
+/* Picnic in Mijn > Boodschappen (TASK-95). */
+.picnic-form {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 420px;
+}
+
+.picnic-form .field span {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.picnic-form .button,
+.manage-picnic > .button {
+  justify-self: start;
+}
+
+.picnic-account {
+  margin: 0 0 4px;
+}
+
+.manage-picnic .error-banner {
+  margin-top: var(--space-3);
+}

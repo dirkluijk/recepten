@@ -47,6 +47,7 @@ import { WhatsNewRow } from "../whatsnew/WhatsNew.tsx";
 import { ManageLinks, recipesWithLoose } from "./ManageLinks.tsx";
 import { ManageOrder } from "./ManageOrder.tsx";
 import { ManagePhotos } from "./ManagePhotos.tsx";
+import { ManagePicnic } from "./ManagePicnic.tsx";
 import { ManageReminders } from "./ManageReminders.tsx";
 import { ManageShopping } from "./ManageShopping.tsx";
 import { ManageThemes } from "./ManageThemes.tsx";
@@ -307,7 +308,12 @@ const sections: Record<string, { title: string; render: (context: ManageContext)
   },
   boodschappen: {
     title: "Boodschappen",
-    render: ({ online, run }) => <ManageShopping online={online} run={run} />,
+    render: ({ online, run }) => (
+      <>
+        <ManageShopping online={online} run={run} />
+        <ManagePicnic online={online} />
+      </>
+    ),
   },
   dagthemas: {
     title: "Dagthema's",

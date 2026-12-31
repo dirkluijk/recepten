@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-31",
     items: [
       {
+        time: "18:30",
+        text: "In Mijn › Boodschappen koppel je nu het Picnic-account van het huis, met je e-mailadres, wachtwoord en de code uit de sms. Het geldt voor iedereen hier. Het wachtwoord bewaart de app niet.",
+      },
+      {
         time: "17:42",
         text: "De voorraadkast heet nu vaste voorraad: alles wat altijd in huis is, ook als het in de koelkast of vriezer ligt.",
       },
