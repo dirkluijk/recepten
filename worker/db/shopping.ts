@@ -76,6 +76,8 @@ async function recipeLines(env: Env, week: string): Promise<ShoppingLine[]> {
         unit,
         recipes: [],
         links: [],
+        needs: [],
+        weekCount: null,
         fixed: false,
         pantry: false,
         removed: false,
@@ -193,7 +195,9 @@ export async function getShoppingList(env: Env, week: string): Promise<ShoppingL
   checkWeek(week);
   const [pantry, marks, fixed, categories] = await env.DB.batch<unknown>([
     env.DB.prepare("SELECT key FROM shopping_pantry"),
-    env.DB.prepare("SELECT key, removed, added FROM shopping_marks WHERE week = ?").bind(week),
+    env.DB.prepare("SELECT key, removed, added, count FROM shopping_marks WHERE week = ?").bind(
+      week,
+    ),
     env.DB.prepare("SELECT id, name, count FROM shopping_fixed ORDER BY id"),
     env.DB.prepare("SELECT key, category FROM shopping_categories"),
   ]);
@@ -219,10 +223,14 @@ export async function getShoppingList(env: Env, week: string): Promise<ShoppingL
   );
   const pantryKeys = new Set(((pantry?.results ?? []) as { key: string }[]).map((row) => row.key));
   const markOf = new Map(
-    ((marks?.results ?? []) as { key: string; removed: number; added: number }[]).map((row) => [
-      row.key,
-      row,
-    ]),
+    (
+      (marks?.results ?? []) as {
+        key: string;
+        removed: number;
+        added: number;
+        count: number | null;
+      }[]
+    ).map((row) => [row.key, row]),
   );
   const withMarks = (line: ShoppingLine): ShoppingLine => {
     const mark = markOf.get(line.key);
@@ -235,27 +243,46 @@ export async function getShoppingList(env: Env, week: string): Promise<ShoppingL
       cart: cartOf(line.key, products[pantryKey(line.name)] ?? null),
     };
   };
-  const fixedLines = ((fixed?.results ?? []) as FixedGrocery[]).map(
-    (item): ShoppingLine =>
-      withMarks({
-        key: `f:${item.id}`,
-        name: item.name,
-        amount: item.count === null ? null : { min: item.count, max: null },
-        unit: null,
-        recipes: [],
-        links: [],
-        fixed: true,
-        pantry: false,
-        removed: false,
-        category: "other",
-        product: null,
-        inCart: false,
-        cart: null,
-      }),
-  );
+  const fixedLines = ((fixed?.results ?? []) as FixedGrocery[]).map((item): ShoppingLine => {
+    // The fixed part: this week's count, else the count from Mijn.
+    const weekCount = markOf.get(`f:${item.id}`)?.count ?? null;
+    const count = weekCount ?? item.count;
+    return withMarks({
+      key: `f:${item.id}`,
+      name: item.name,
+      amount: count === null ? null : { min: count, max: null },
+      unit: null,
+      recipes: [],
+      links: [],
+      needs: [],
+      weekCount,
+      fixed: true,
+      pantry: false,
+      removed: false,
+      category: "other",
+      product: null,
+      inCart: false,
+      cart: null,
+    });
+  });
+  const fixedByKey = new Map(fixedLines.map((line) => [pantryKey(line.name), line]));
   const lines: ShoppingLine[] = [];
   const check: ShoppingLine[] = [];
   for (const line of await recipeLines(env, week)) {
+    // A fixed grocery the recipes need too is one line: the fixed part with their needs.
+    const fixedLine = fixedByKey.get(pantryKey(line.name));
+    if (fixedLine) {
+      fixedLine.needs.push({ amount: line.amount, unit: line.unit, recipes: line.recipes });
+      for (const source of line.recipes) {
+        const same = (known: ShoppingSource) =>
+          known.slug === source.slug && known.via?.slug === source.via?.slug;
+        if (!fixedLine.recipes.some(same)) fixedLine.recipes.push(source);
+      }
+      for (const link of line.links) {
+        if (!fixedLine.links.some((known) => known.key === link.key)) fixedLine.links.push(link);
+      }
+      continue;
+    }
     const flagged = withMarks({ ...line, pantry: pantryKeys.has(pantryKey(line.name)) });
     if (flagged.pantry && markOf.get(line.key)?.added !== 1) check.push(flagged);
     else lines.push(flagged);
@@ -268,14 +295,18 @@ export async function markLine(env: Env, week: string, mark: ShoppingMarkBody, e
   if (mark.mode !== undefined && !mark.key.startsWith("r:")) {
     throw new InputError("Alleen een gekoppeld recept kun je zelf maken of kopen.");
   }
+  if (mark.count !== undefined && !mark.key.startsWith("f:")) {
+    throw new InputError("Alleen een vaste boodschap heeft een aantal per week.");
+  }
   const flag = (value: boolean | undefined) => (value === undefined ? null : value ? 1 : 0);
   // A mode of null goes back to the recipe's own choice; undefined leaves it as it is.
   await env.DB.prepare(
-    `INSERT INTO shopping_marks (week, key, removed, added, mode, updated_by)
-     VALUES (?1, ?2, coalesce(?3, 0), coalesce(?4, 0), ?6, ?5)
+    `INSERT INTO shopping_marks (week, key, removed, added, mode, count, updated_by)
+     VALUES (?1, ?2, coalesce(?3, 0), coalesce(?4, 0), ?6, ?8, ?5)
      ON CONFLICT (week, key) DO UPDATE SET
        removed = coalesce(?3, removed), added = coalesce(?4, added),
        mode = CASE WHEN ?7 THEN ?6 ELSE mode END,
+       count = CASE WHEN ?9 THEN ?8 ELSE count END,
        updated_by = ?5, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`,
   )
     .bind(
@@ -286,6 +317,8 @@ export async function markLine(env: Env, week: string, mark: ShoppingMarkBody, e
       editor,
       mark.mode ?? null,
       mark.mode === undefined ? 0 : 1,
+      mark.count ?? null,
+      mark.count === undefined ? 0 : 1,
     )
     .run();
 }

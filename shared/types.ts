@@ -181,6 +181,13 @@ export interface ShoppingSource {
   via?: { slug: string; title: string };
 }
 
+/** What the week's recipes need of a fixed grocery, in one unit. */
+export interface ShoppingNeed {
+  amount: Amount | null;
+  unit: string | null;
+  recipes: ShoppingSource[];
+}
+
 /** A row of a planned dish that links to another recipe (TASK-99), switchable per week. */
 export interface ShoppingLink {
   /** "r:<dish slug>:<linked recipe slug>", the key to switch it for the week. */
@@ -208,6 +215,13 @@ export interface ShoppingLine {
   recipes: ShoppingSource[];
   /** The links this line comes from: the made recipe's ingredients, or the bought row. */
   links: ShoppingLink[];
+  /**
+   * On a fixed grocery: what the week's recipes need of it too, per unit (TASK-103); the line's
+   * amount stays the fixed part. Empty on other lines.
+   */
+  needs: ShoppingNeed[];
+  /** On a fixed grocery: its count for this week, or null for the standard. */
+  weekCount: number | null;
   fixed: boolean;
   /** The name carries the household's pantry flag. */
   pantry: boolean;
@@ -378,6 +392,8 @@ export interface BasketLine {
   cart: CartState;
   /** Every product of the line with its count and cart state; product and count are the first. */
   items: BasketItem[];
+  /** On a fixed grocery: the recipes' needs counted on top of the fixed part. */
+  needs: ShoppingNeed[];
 }
 
 /** See ShoppingLine.cart. */

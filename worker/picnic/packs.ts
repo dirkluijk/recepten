@@ -36,12 +36,17 @@ export function packSize(text: string): { amount: number; base: Base } | null {
   return amount > 0 ? { amount, base: unit.base } : null;
 }
 
-/** The packs to add, rounded up; one when the line has no amount or the units do not match. */
-export function packCount(amount: Amount | null, unit: string | null, pack: string): number {
-  if (!amount) return 1;
+/** The packs an amount needs, rounded up; null when it cannot be counted in this pack. */
+export function packsFor(amount: Amount | null, unit: string | null, pack: string): number | null {
+  if (!amount) return null;
   const size = packSize(pack);
   const line = unit ? units[unit.trim().toLowerCase()] : { base: "piece" as const, factor: 1 };
-  if (!size || !line || line.base !== size.base) return 1;
+  if (!size || !line || line.base !== size.base) return null;
   const need = (amount.max ?? amount.min) * line.factor;
   return Math.min(maxPacks, Math.max(1, Math.ceil(need / size.amount - 1e-9)));
+}
+
+/** The packs to add, rounded up; one when the line has no amount or the units do not match. */
+export function packCount(amount: Amount | null, unit: string | null, pack: string): number {
+  return packsFor(amount, unit, pack) ?? 1;
 }

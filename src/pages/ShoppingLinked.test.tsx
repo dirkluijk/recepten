@@ -20,6 +20,8 @@ const row = (line: Partial<ShoppingLine> & Pick<ShoppingLine, "key" | "name">): 
   inCart: false,
   cart: null,
   links: [],
+  needs: [],
+  weekCount: null,
   ...line,
 });
 

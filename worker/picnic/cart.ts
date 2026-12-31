@@ -13,7 +13,7 @@ import { InputError } from "../db/editing.ts";
 import { cartStates, getShoppingList } from "../db/shopping.ts";
 import { addToCart, PicnicError } from "./client.ts";
 import { expireKey, linkedKey } from "./link.ts";
-import { packCount } from "./packs.ts";
+import { packCount, packsFor } from "./packs.ts";
 import { openCatalog, searchAll } from "./products.ts";
 
 // "Naar Picnic" (TASK-97): a preview of the week's open lines with a product each, and adding them
@@ -57,8 +57,16 @@ function toBasketLine(
   states: States,
 ): BasketLine {
   const fixedCount = Math.min(99, Math.max(1, line.amount?.min ?? 1));
+  // A fixed grocery's packs plus what the recipes need of it, in packs of this product; a need
+  // it cannot count in this pack (spoons against grams) is covered by the fixed part.
+  const fixedWithNeeds = (pack: string) =>
+    Math.min(
+      99,
+      fixedCount +
+        line.needs.reduce((sum, need) => sum + (packsFor(need.amount, need.unit, pack) ?? 0), 0),
+    );
   // A product's own count first; a single product without one follows the line (a fixed
-  // grocery's count, or the packs the amount needs); in a set of several, one pack.
+  // grocery's count with its needs, or the packs the amount needs); in a set of several, one pack.
   const items: BasketItem[] = products.map(({ product, count }) => ({
     product,
     count:
@@ -66,7 +74,7 @@ function toBasketLine(
       (products.length > 1
         ? 1
         : line.fixed
-          ? fixedCount
+          ? fixedWithNeeds(product.quantity)
           : packCount(line.amount, line.unit, product.quantity)),
     cart: states.get(line.key)?.get(product.id) ?? null,
   }));
@@ -82,6 +90,7 @@ function toBasketLine(
     inCart: line.inCart,
     cart: line.cart,
     items,
+    needs: line.needs,
   };
 }
 

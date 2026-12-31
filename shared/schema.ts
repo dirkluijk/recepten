@@ -301,9 +301,15 @@ export const shoppingMarkBody = z
     added: z.boolean().optional(),
     /** For a link ("r:" key): make or buy this week; null goes back to the recipe's own. */
     mode: z.enum(["make", "buy"]).nullable().optional(),
+    /** For a fixed grocery ("f:" key): its count this week; null goes back to the standard. */
+    count: z.number().int().min(1).max(99).nullable().optional(),
   })
   .refine(
-    (mark) => mark.removed !== undefined || mark.added !== undefined || mark.mode !== undefined,
+    (mark) =>
+      mark.removed !== undefined ||
+      mark.added !== undefined ||
+      mark.mode !== undefined ||
+      mark.count !== undefined,
     {
       error: "Geef aan wat er met de regel gebeurt.",
     },

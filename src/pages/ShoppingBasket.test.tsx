@@ -28,6 +28,8 @@ const row = (line: Partial<ShoppingLine> & Pick<ShoppingLine, "key" | "name">): 
   unit: null,
   recipes: [],
   links: [],
+  needs: [],
+  weekCount: null,
   fixed: false,
   pantry: false,
   removed: false,
@@ -101,6 +103,7 @@ const basket = (key: string, extra: Partial<BasketLine>): BasketLine => ({
   inCart: false,
   cart: null,
   items: [],
+  needs: [],
   ...extra,
 });
 

@@ -12,6 +12,7 @@ import { seal } from "./picnic/secret.ts";
 const base = "http://localhost:5173";
 const week = "2027-W02";
 const monday = "2027-01-11";
+const tuesday = "2027-01-12";
 let cookie = "";
 
 function call(method: string, path: string, body?: unknown) {
@@ -276,6 +277,64 @@ describe("the preview", () => {
     });
     expect(byName(await basket(), "brood")).toMatchObject({ source: "chosen", count: 2 });
     await env.DB.exec("DELETE FROM shopping_fixed WHERE name = 'brood'");
+  });
+});
+
+describe("a fixed grocery that recipes need too", () => {
+  beforeEach(async () => {
+    const recipe = fixtureRecipes.find((candidate) => candidate.slug === "appeltaartje");
+    if (!recipe) throw new Error("fixture");
+    await insertRecipe(env.DB, {
+      ...recipe,
+      slug: "pannenkoeken",
+      title: "Pannenkoeken",
+      number: null,
+      ingredientGroups: [
+        {
+          name: null,
+          ingredients: [
+            { amount: { min: 4, max: null }, unit: null, name: "eieren", note: null },
+            { amount: { min: 2, max: null }, unit: "el", name: "kwark", note: null },
+          ],
+        },
+      ],
+      steps: ["Bakken."],
+      stepLinks: [],
+    });
+    await call("PUT", `/api/menu/days/${tuesday}`, {
+      away: [],
+      guests: 0,
+      dishes: [recipeDish("pannenkoeken")],
+    });
+    await call("PUT", "/api/menu/picnic/products", {
+      name: "eieren",
+      product: { id: "e6", name: "Eieren", brand: null, quantity: "6 stuks" },
+    });
+    await call("PUT", "/api/menu/picnic/products", {
+      name: "kwark",
+      product: { id: "q1", name: "Kwark", brand: null, quantity: "500 gram" },
+    });
+  });
+
+  it("counts the fixed packs plus the recipes' need in packs of the chosen product", async () => {
+    const lines = await basket();
+    // One pack of six for the fixed part, plus four eggs: one more pack.
+    expect(byName(lines, "eieren")).toMatchObject({ count: 2, source: "chosen" });
+    // Two spoons cannot be counted in 500 g packs: the fixed pack covers them.
+    expect(byName(lines, "kwark")?.count).toBe(1);
+    expect(lines.filter((line) => line.name === "eieren")).toHaveLength(1);
+  });
+
+  it("adds the week's fixed count, and a product's own count still comes first", async () => {
+    const eggs = byName(await basket(), "eieren");
+    await call("PUT", `/api/menu/shopping/${week}/marks`, { key: eggs?.key, count: 2 });
+    expect(byName(await basket(), "eieren")?.count).toBe(3);
+
+    await call("PUT", "/api/menu/picnic/products", {
+      name: "eieren",
+      products: [{ id: "e6", name: "Eieren", brand: null, quantity: "6 stuks", count: 5 }],
+    });
+    expect(byName(await basket(), "eieren")?.count).toBe(5);
   });
 });
 

@@ -134,6 +134,8 @@ describe("the shopping list of a week", () => {
         { slug: "linzencurry", title: "Linzencurry" },
       ],
       links: [],
+      needs: [],
+      weekCount: null,
       fixed: false,
       pantry: false,
       removed: false,
@@ -540,6 +542,93 @@ describe("the chosen Picnic product", () => {
     expect(line(shopping, "kokosmelk")?.product).toBeNull();
     await env.DB.exec("DELETE FROM picnic_product_items");
     await env.DB.exec("DELETE FROM picnic_products");
+  });
+});
+
+describe("a fixed grocery that recipes need too", () => {
+  const pancakes = {
+    ...(fixtureRecipes.find(
+      (recipe) => recipe.slug === "appeltaartje",
+    ) as (typeof fixtureRecipes)[number]),
+    slug: "pannenkoeken",
+    title: "Pannenkoeken",
+    number: null,
+    ingredientGroups: [
+      {
+        name: null,
+        ingredients: [
+          { amount: { min: 4, max: null }, unit: null, name: "Eieren", note: null },
+          { amount: { min: 250, max: null }, unit: "g", name: "kwark", note: null },
+          { amount: { min: 2, max: null }, unit: "el", name: "kwark", note: "voor erbij" },
+          { amount: { min: 500, max: null }, unit: "ml", name: "melk", note: null },
+        ],
+      },
+    ],
+    steps: ["Beslag maken."],
+    stepLinks: [],
+  };
+
+  it("is one line: the fixed part with the recipes' needs per unit", async () => {
+    await insertRecipe(env.DB, pancakes);
+    await plan(monday, [recipeDish("pannenkoeken")]);
+
+    const shopping = await list();
+
+    const eggs = line(shopping, "eieren");
+    expect(eggs).toMatchObject({
+      key: expect.stringMatching(/^f:/),
+      fixed: true,
+      amount: null,
+      weekCount: null,
+      needs: [
+        {
+          amount: { min: 4, max: null },
+          unit: null,
+          recipes: [{ slug: "pannenkoeken", title: "Pannenkoeken" }],
+        },
+      ],
+      recipes: [{ slug: "pannenkoeken", title: "Pannenkoeken" }],
+    });
+    expect(shopping.lines.filter((row) => row.name.toLowerCase() === "eieren")).toHaveLength(1);
+    expect(line(shopping, "kwark")?.needs.map((need) => [need.amount?.min, need.unit])).toEqual([
+      [2, "el"],
+      [250, "g"],
+    ]);
+    expect(line(shopping, "melk")?.needs).toEqual([]);
+    expect(shopping.lines.some((row) => row.key.startsWith("n:eieren"))).toBe(false);
+  });
+
+  it("joins the fixed line also when the ingredient is in the pantry", async () => {
+    await call("PUT", "/api/menu/shopping/pantry", { name: "eieren", pantry: true });
+    await insertRecipe(env.DB, pancakes);
+    await plan(monday, [recipeDish("pannenkoeken")]);
+    const shopping = await list();
+    expect(shopping.check.map((row) => row.name.toLowerCase())).not.toContain("eieren");
+    expect(line(shopping, "eieren")?.needs).toHaveLength(1);
+    await call("PUT", "/api/menu/shopping/pantry", { name: "eieren", pantry: false });
+  });
+
+  it("takes a count for the week, shared, and goes back to the standard", async () => {
+    const eggs = line(await list(), "eieren");
+    const response = await call("PUT", `/api/menu/shopping/${week}/marks`, {
+      key: eggs?.key,
+      count: 3,
+    });
+    expect(response.status).toBe(200);
+    expect(line(await list(), "eieren")).toMatchObject({
+      weekCount: 3,
+      amount: { min: 3, max: null },
+    });
+    expect(line(await list("2027-W03"), "eieren")?.weekCount).toBeNull();
+
+    await call("PUT", `/api/menu/shopping/${week}/marks`, { key: eggs?.key, count: null });
+    expect(line(await list(), "eieren")).toMatchObject({ weekCount: null, amount: null });
+    expect(
+      (await call("PUT", `/api/menu/shopping/${week}/marks`, { key: "n:x|", count: 2 })).status,
+    ).toBe(400);
+    expect(
+      (await call("PUT", `/api/menu/shopping/${week}/marks`, { key: eggs?.key, count: 0 })).status,
+    ).toBe(400);
   });
 });
 
