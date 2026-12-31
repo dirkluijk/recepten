@@ -388,8 +388,10 @@ export interface BasketLine {
   product: BasketProduct | null;
   /** Where the product comes from; "pending" until the line is resolved, "none" when nothing fits. */
   source: "chosen" | "bought-before" | "guess" | "none" | "pending";
-  /** Packs to add, at least one. */
+  /** Packs to add, at least one; the first item's. */
   count: number;
+  /** The first item's count was cut to 99 (always sent by the API). */
+  capped?: boolean;
   inCart: boolean;
   cart: CartState;
   /** Every product of the line with its count and cart state; product and count are the first. */
@@ -404,7 +406,10 @@ export type CartState = "added" | "adding" | "uncertain" | null;
 /** One product of a line in the "Naar Picnic" preview (TASK-101). */
 export interface BasketItem {
   product: BasketProduct;
+  /** At most 99, the most one add takes. */
   count: number;
+  /** The count it needs is more than 99, so it was cut to 99 (always sent by the API). */
+  capped?: boolean;
   cart: CartState;
 }
 

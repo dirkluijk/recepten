@@ -35,7 +35,7 @@ describe("packCount", () => {
     expect(packCount({ min: 2, max: null }, null, "500 gram")).toBe(1);
   });
 
-  it("never asks for more than twenty packs", () => {
-    expect(packCount({ min: 10, max: null }, "kg", "100 gram")).toBe(20);
+  it("counts every pack it needs; the preview caps the total", () => {
+    expect(packCount({ min: 10, max: null }, "kg", "100 gram")).toBe(100);
   });
 });

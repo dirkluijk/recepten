@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dave'
 created_date: '2026-12-31T22:26:05Z'
-updated_date: '2026-12-31T22:31:44Z'
+updated_date: '2026-12-31T22:34:03Z'
 labels:
   - weekmenu
 dependencies:
@@ -35,4 +35,6 @@ Vera, 31 Dec (Dirk, dogfood). Until now a fixed grocery (eieren) and the same in
 Before (checked): a fixed grocery and the same ingredient from a recipe were two lines ('f:<id>' and 'n:<name>|<unit>') and two products in Naar Picnic. Build (Dave): in getShoppingList a recipe line whose pantryKey equals a fixed grocery's joins that line: ShoppingLine.needs gets { amount, unit, recipes } per unit (in name/unit order), the line's recipes and links take theirs; the recipe line no longer exists, also not in Even checken. The fixed line's amount stays the fixed part: the week's count (shopping_marks.count, migration 0035, PUT marks { key: 'f:<id>', count: 1..99 | null }, only for 'f:' keys) or the count from Mijn; weekCount on the line says whether the week overrides it. Picnic (worker/picnic/cart.ts): a single product without its own count on a fixed line counts the fixed packs (amount, else 1) plus each need rounded up to packs of that product (packsFor in packs.ts; a need it cannot count, such as spoons against grams, adds nothing), at most 99; a product's own count from the choice still wins; in a set of several products each its own count or one pack, needs not added. BasketLine gets needs. Not done: the hint for a bigger pack ('Neem 10 eieren?'), as it needs a Picnic search per line; nothing switches products. Jules' tests got needs and weekCount. Changelog line at 23:30.
 
 On Jules' request: a fixed line also carries fixedCount, its standard count from Mijn (null: one pack), so the sheet can say 'standaard 10'.
+
+Review round 1 (Nora · picnic, via Vera), belangrijk fixed: pack counts are no longer cut to 20 per need (packsFor and packCount count every pack); the preview sums them in full and only cuts an item's total to 99, the most one add takes, with capped: true on the item and on the line (optional in the type so app code that builds items keeps compiling; the API always sends it). Tests: 6 fixed and 126 needed eggs in packs of 6 give 22; 1000 give 99 with capped.
 <!-- SECTION:NOTES:END -->

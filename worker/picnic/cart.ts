@@ -60,24 +60,26 @@ function toBasketLine(
   // A fixed grocery's packs plus what the recipes need of it, in packs of this product; a need
   // it cannot count in this pack (spoons against grams) is covered by the fixed part.
   const fixedWithNeeds = (pack: string) =>
-    Math.min(
-      99,
-      fixedCount +
-        line.needs.reduce((sum, need) => sum + (packsFor(need.amount, need.unit, pack) ?? 0), 0),
-    );
+    fixedCount +
+    line.needs.reduce((sum, need) => sum + (packsFor(need.amount, need.unit, pack) ?? 0), 0);
   // A product's own count first; a single product without one follows the line (a fixed
   // grocery's count with its needs, or the packs the amount needs); in a set of several, one pack.
-  const items: BasketItem[] = products.map(({ product, count }) => ({
-    product,
-    count:
+  // The full count first; only the total is cut to 99, the most one add takes, and said so.
+  const items: BasketItem[] = products.map(({ product, count }) => {
+    const needed =
       count ??
       (products.length > 1
         ? 1
         : line.fixed
           ? fixedWithNeeds(product.quantity)
-          : packCount(line.amount, line.unit, product.quantity)),
-    cart: states.get(line.key)?.get(product.id) ?? null,
-  }));
+          : packCount(line.amount, line.unit, product.quantity));
+    return {
+      product,
+      count: Math.min(99, needed),
+      capped: needed > 99,
+      cart: states.get(line.key)?.get(product.id) ?? null,
+    };
+  });
   return {
     key: line.key,
     name: line.name,
@@ -87,6 +89,7 @@ function toBasketLine(
     product: items[0]?.product ?? null,
     source,
     count: items[0]?.count ?? (line.fixed ? fixedCount : 1),
+    capped: items[0]?.capped ?? false,
     inCart: line.inCart,
     cart: line.cart,
     items,

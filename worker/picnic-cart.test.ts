@@ -325,6 +325,23 @@ describe("a fixed grocery that recipes need too", () => {
     expect(lines.filter((line) => line.name === "eieren")).toHaveLength(1);
   });
 
+  it("adds up above twenty packs, and caps the total at 99 with a note", async () => {
+    await env.DB.exec(
+      "UPDATE ingredients SET amount_min = 126 WHERE name = 'eieren' AND group_id IN (SELECT g.id FROM ingredient_groups g JOIN recipes r ON r.id = g.recipe_id WHERE r.slug = 'pannenkoeken')",
+    );
+    expect(byName(await basket(), "eieren")).toMatchObject({ count: 22, capped: false });
+
+    await env.DB.exec(
+      "UPDATE ingredients SET amount_min = 1000 WHERE name = 'eieren' AND group_id IN (SELECT g.id FROM ingredient_groups g JOIN recipes r ON r.id = g.recipe_id WHERE r.slug = 'pannenkoeken')",
+    );
+    const eggs = byName(await basket(), "eieren") as Line & {
+      capped: boolean;
+      items: { count: number; capped: boolean }[];
+    };
+    expect(eggs).toMatchObject({ count: 99, capped: true });
+    expect(eggs.items[0]).toMatchObject({ count: 99, capped: true });
+  });
+
   it("adds the week's fixed count, and a product's own count still comes first", async () => {
     const eggs = byName(await basket(), "eieren");
     await call("PUT", `/api/menu/shopping/${week}/marks`, { key: eggs?.key, count: 2 });

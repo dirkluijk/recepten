@@ -2,7 +2,7 @@ import type { Amount } from "../../shared/types.ts";
 
 // How many packs of a Picnic product a shopping line needs (TASK-97). Only when the line's unit
 // and the pack text are both weight, volume or pieces; anything else is one pack, and the editor
-// sees the count in the preview.
+// sees the count in the preview, which caps the total (worker/picnic/cart.ts).
 
 type Base = "g" | "ml" | "piece";
 
@@ -20,8 +20,6 @@ const units: Record<string, { base: Base; factor: number }> = {
   stuk: { base: "piece", factor: 1 },
   stuks: { base: "piece", factor: 1 },
 };
-
-const maxPacks = 20;
 
 const number = (text: string) => Number(text.replace(",", "."));
 
@@ -43,7 +41,7 @@ export function packsFor(amount: Amount | null, unit: string | null, pack: strin
   const line = unit ? units[unit.trim().toLowerCase()] : { base: "piece" as const, factor: 1 };
   if (!size || !line || line.base !== size.base) return null;
   const need = (amount.max ?? amount.min) * line.factor;
-  return Math.min(maxPacks, Math.max(1, Math.ceil(need / size.amount - 1e-9)));
+  return Math.max(1, Math.ceil(need / size.amount - 1e-9));
 }
 
 /** The packs to add, rounded up; one when the line has no amount or the units do not match. */
