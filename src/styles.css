@@ -6223,6 +6223,19 @@ a.list-row-main {
   padding-bottom: 76px;
 }
 
+/* From 720 px there is no tab bar, but the list is one column until 1080 px: the bar sits on the
+   bottom edge, and the list keeps room below it for its last line (TASK-104). */
+@media (min-width: 720px) and (max-width: 1079px) {
+  .shopping-picnic {
+    bottom: 0;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+  }
+
+  .shopping-layout:has(.shopping-picnic) {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+}
+
 /* TASK-100: the Picnic product on the right of a line, or a call to choose one. */
 .shopping-product {
   flex: 0 1 auto;

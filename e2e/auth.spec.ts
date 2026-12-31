@@ -1900,3 +1900,57 @@ test("the add button of the fixed groceries never wraps", async ({ page, context
   const width = await page.evaluate<number>("document.documentElement.scrollWidth");
   expect(width).toBeLessThanOrEqual(360);
 });
+
+// TASK-104: between the phone and the wide layout the Naar Picnic button covered the list.
+test("the Naar Picnic button never covers the shopping list at 1000 px", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  const monday = new Date();
+  monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7) + 7);
+  const date = monday.toISOString().slice(0, 10);
+  sql(
+    `DELETE FROM "user"; DELETE FROM menu_days; DELETE FROM shopping_marks;
+     INSERT OR IGNORE INTO shopping_pantry (key) VALUES ('kokosmelk');
+     INSERT INTO menu_days (date) VALUES ('${date}');
+     INSERT INTO menu_dishes (date, position, recipe_id, text)
+       SELECT '${date}', 0, id, title FROM recipes WHERE slug = 'linzencurry';`,
+  );
+  const status = {
+    enabled: true,
+    state: "linked",
+    email: "huis@example.test",
+    linkedBy: "Mira",
+    linkedAt: "2026-12-31T17:30:00Z",
+  };
+  await page.route("**/api/menu/picnic", (route) => route.fulfill({ json: status }));
+  try {
+    await addAuthenticator(context, page);
+    await page.goto(createInvite("editor@example.test", baseURL ?? ""));
+    await page.getByRole("button", { name: "Maak passkey" }).click();
+    await expect(page).toHaveURL(/\/account$/);
+
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.setViewportSize({ width: 1000, height: 700 });
+      await page.emulateMedia({ colorScheme });
+      await page.goto("/weekmenu/boodschappen");
+      const button = page.getByRole("button", { name: /^Naar Picnic/ });
+      await expect(button).toBeVisible();
+      // Scrolled to the end, nothing of the list may lie under the button.
+      await page.evaluate<void>("window.scrollTo(0, document.documentElement.scrollHeight)");
+      const covered = await page.evaluate<string[]>(`(() => {
+        const bar = document.querySelector(".shopping-picnic").getBoundingClientRect();
+        return [...document.querySelectorAll(".shopping-line, .shopping-check p, .shopping-check .chip")]
+          .filter((element) => {
+            const box = element.getBoundingClientRect();
+            return box.bottom > bar.top + 1 && box.top < bar.bottom - 1 && box.right > bar.left && box.left < bar.right;
+          })
+          .map((element) => element.textContent.trim().slice(0, 30));
+      })()`);
+      expect(covered, colorScheme).toEqual([]);
+    }
+  } finally {
+    sql("DELETE FROM shopping_pantry WHERE key = 'kokosmelk';");
+  }
+});

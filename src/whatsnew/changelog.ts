@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-31",
     items: [
       {
+        time: "23:43",
+        text: "Op een smaller computerscherm ligt de knop Naar Picnic niet meer over de boodschappenlijst.",
+      },
+      {
         time: "23:40",
         text: "Staat een vaste boodschap ook in een recept, dan zie je het op één regel, zoals 'vast · 4 voor Pannenkoeken'. Tik op een vaste boodschap om het aantal voor deze week te veranderen.",
       },

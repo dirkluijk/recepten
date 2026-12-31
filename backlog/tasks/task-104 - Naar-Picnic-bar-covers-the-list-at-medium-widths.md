@@ -1,7 +1,7 @@
 ---
 id: TASK-104
 title: Naar Picnic bar covers the list at medium widths
-status: To Do
+status: Done
 assignee:
   - '@jules'
 created_date: '2026-12-31T22:34:35Z'
@@ -20,6 +20,12 @@ Dirk's screenshot (31 Dec): a desktop window about 1000 px wide, Boodschappen in
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 At every width all content of the shopping list stays reachable and readable above the Naar Picnic bar, or the button sits inline
-- [ ] #2 e2e at 1000 px in light and dark checks that nothing of the list is covered by the bar
+- [x] #1 At every width all content of the shopping list stays reachable and readable above the Naar Picnic bar, or the button sits inline
+- [x] #2 e2e at 1000 px in light and dark checks that nothing of the list is covered by the bar
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+From 720 px the tab bar is gone, but the bar still floated at the tab bar's height, and the list had too little room below for it. Between 720 and 1079 px the bar now sits on the bottom edge (with the safe area) and the list keeps 84 px below its last line; from 1080 px the button stays in the side column as before. e2e at 1000 px light and dark scrolls to the end and checks that no line, chip or the Even checken hint lies under the bar (it failed before the fix).
+<!-- SECTION:NOTES:END -->
