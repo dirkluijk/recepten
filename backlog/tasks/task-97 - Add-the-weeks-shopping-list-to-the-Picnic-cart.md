@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dave'
 created_date: '2026-12-31T18:11:51Z'
-updated_date: '2026-12-31T18:21:27Z'
+updated_date: '2026-12-31T18:23:20Z'
 labels:
   - weekmenu
 dependencies:
@@ -39,4 +39,6 @@ Nora · picnic flagged a blocker ahead of her full verdict: a failed D1 update a
 Nora · picnic's full verdict (round 1): the blocker is the one fixed in 7fb2f60. Two belangrijk fixed: (1) POST cart checks every key against the open lines of that week's list (not taken off); a made-up or removed key fails with 'Deze regel staat niet (meer) op de lijst.' and nothing goes to Picnic; (2) a fixed grocery keeps its own count up to 99 (as Mijn allows) instead of being cut to 20, and the cart takes counts up to 99; only computed pack counts stop at 20, which the editor sees and can change in the preview.
 
 Round 2 (Vera relaying Nora · picnic): (1) only a clear refusal frees a line: a 4xx Picnic answers before doing it (400, 404, 409, 422, 429, and 401/403); a 5xx, 408, a timeout or no answer is 'unknown', kept and shown as uncertain, never repeated without force (tests for 500, 504 and a timeout); (2) adding takes per line only the remembered choice or the product the preview proposed for it: basket/resolve stores its proposal per week and line in picnic_proposals (migration 0032), a swap in the preview goes through PUT products and so becomes the choice; anything else fails with 'Kies eerst een product voor deze regel.' before a claim or a Picnic call; together with the open-line check and the claim (already in the cart answers 'already'); (3) counts up to 99 as before (fixed groceries keep theirs).
+
+Round 3 (Nora · picnic on cf93714..2ff1514): the 5xx blocker was already fixed in 810fbbd (5xx and 408 are 'unknown', tests for 500, 504 and a timeout). Belangrijk fixed: when Picnic took an add but marking it 'added' fails three times, the answer is 'uncertain' (not 'added'), the claim stays 'adding', answers 'already' while fresh and 'uncertain' once older than two minutes; test for that state.
 <!-- SECTION:NOTES:END -->

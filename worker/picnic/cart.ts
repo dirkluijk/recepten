@@ -184,18 +184,22 @@ async function claim(
   return meta.changes === 0 ? { key: item.key, status: "already" } : null;
 }
 
-/** Records that Picnic took the add. A few tries; a claim left 'adding' is never added blindly. */
-async function markAdded(env: Env, week: string, key: string) {
+/**
+ * Records that Picnic took the add, in a few tries. False when it could not be written down: the
+ * claim then stays 'adding', which later reads as uncertain and is never added again blindly.
+ */
+async function markAdded(env: Env, week: string, key: string): Promise<boolean> {
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
       await env.DB.prepare("UPDATE picnic_cart SET state = 'added' WHERE week = ? AND line_key = ?")
         .bind(week, key)
         .run();
-      return;
+      return true;
     } catch {
       // Picnic has it; try to write it down again.
     }
   }
+  return false;
 }
 
 /**
@@ -276,8 +280,11 @@ export async function addToPicnicCart(
       if (failure.failure === "expired" || failure.failure === "blocked") stop = failure;
       continue;
     }
-    await markAdded(env, week, item.key);
-    results.push({ key: item.key, status: "added" });
+    results.push(
+      (await markAdded(env, week, item.key))
+        ? { key: item.key, status: "added" }
+        : { key: item.key, status: "uncertain", error: uncertain },
+    );
   }
   return results;
 }

@@ -414,6 +414,62 @@ describe("adding to the Picnic cart", () => {
     expect(added).toHaveLength(1);
   });
 
+  it("answers uncertain when Picnic took the add but saving it keeps failing", async () => {
+    const added = fakeCart();
+    const { addToPicnicCart } = await import("./picnic/cart.ts");
+    let failures = 99;
+    const flaky = new Proxy(env.DB, {
+      get(target, property, receiver) {
+        if (property !== "prepare") {
+          const value = Reflect.get(target, property, receiver);
+          return typeof value === "function" ? value.bind(target) : value;
+        }
+        return (sql: string) => {
+          if (sql.includes("SET state = 'added'") && failures-- > 0) {
+            throw new Error("D1 hiccup");
+          }
+          return target.prepare(sql);
+        };
+      },
+    });
+
+    const results = await addToPicnicCart(
+      { ...env, DB: flaky },
+      week,
+      [{ key: "n:rode linzen|g", productId: "s-linzen", count: 2 }],
+      "editor@example.test",
+    );
+
+    expect(results).toEqual([
+      {
+        key: "n:rode linzen|g",
+        status: "uncertain",
+        error: "Misschien staat dit al in je Picnic-mandje. Kijk in Picnic of voeg het toch toe.",
+      },
+    ]);
+    expect(await env.DB.prepare("SELECT state FROM picnic_cart").first("state")).toBe("adding");
+    const again = (
+      (await (
+        await call("POST", "/api/menu/picnic/cart", {
+          week,
+          items: [{ key: "n:rode linzen|g", productId: "s-linzen", count: 2 }],
+        })
+      ).json()) as { results: { status: string }[] }
+    ).results;
+    expect(again[0]?.status).toBe("already");
+    await env.DB.exec("UPDATE picnic_cart SET added_at = '2000-01-01T00:00:00.000Z'");
+    const later = (
+      (await (
+        await call("POST", "/api/menu/picnic/cart", {
+          week,
+          items: [{ key: "n:rode linzen|g", productId: "s-linzen", count: 2 }],
+        })
+      ).json()) as { results: { status: string }[] }
+    ).results;
+    expect(later[0]?.status).toBe("uncertain");
+    expect(added).toHaveLength(1);
+  });
+
   it("never frees a line whose add Picnic may have taken; that line is uncertain", async () => {
     const added = fakeCart();
     vi.mocked(globalThis.fetch).mockImplementationOnce(async () => {
