@@ -103,6 +103,16 @@ export async function runSearch(
   link: Link,
   catalog: Catalog,
 ): Promise<PicnicSearch> {
+  return (await searchAll(env, query, link, catalog)).search;
+}
+
+/** The search as the API gives it, and every product found, to look one up by id. */
+export async function searchAll(
+  env: Env,
+  query: string,
+  link: Link,
+  catalog: Catalog,
+): Promise<{ search: PicnicSearch; all: PicnicProduct[] }> {
   let found: Awaited<ReturnType<Catalog["getSearchResults"]>>;
   try {
     found = await catalog.getSearchResults(query);
@@ -129,10 +139,13 @@ export async function runSearch(
   }
   const available = allBoughtBefore.filter((product) => product.available);
   return {
-    query,
-    boughtBefore,
-    results,
-    proposal: available.length === 1 ? (available[0] ?? null) : null,
+    search: {
+      query,
+      boughtBefore,
+      results,
+      proposal: available.length === 1 ? (available[0] ?? null) : null,
+    },
+    all: sections.flatMap((section) => section.products).map((tile) => toProduct(tile, catalog)),
   };
 }
 

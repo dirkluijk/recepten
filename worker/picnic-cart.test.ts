@@ -204,6 +204,60 @@ describe("the preview", () => {
     ).toBe(400);
   });
 
+  it("fills in price, image and availability of a chosen product, which stays chosen", async () => {
+    search.results.mockImplementation(async (query: string) =>
+      query === "rode linzen"
+        ? found(
+            [],
+            Array.from({ length: 20 }, (_, index) => tile(`x${index}`, "Linzen")).concat(
+              tile("s-linzen", "Rode linzen", {
+                isUnavailable: true,
+                imageId: "img",
+                unitQuantity: "200 gram",
+              }),
+            ),
+          )
+        : found([], []),
+    );
+
+    const lines = (
+      (await (
+        await call("POST", "/api/menu/picnic/basket/resolve", {
+          week,
+          keys: ["n:rode linzen|g"],
+        })
+      ).json()) as { lines: Line[] }
+    ).lines;
+
+    expect(lines[0]).toMatchObject({
+      source: "chosen",
+      count: 2,
+      product: {
+        id: "s-linzen",
+        name: "Rode linzen",
+        price: 199,
+        available: false,
+        imageUrl: "https://picnic.test/img.png",
+      },
+    });
+  });
+
+  it("keeps a chosen product it cannot find in the search as it is", async () => {
+    search.results.mockResolvedValue(found([], [tile("other", "Linzen")]));
+    const lines = (
+      (await (
+        await call("POST", "/api/menu/picnic/basket/resolve", {
+          week,
+          keys: ["n:rode linzen|g"],
+        })
+      ).json()) as { lines: Line[] }
+    ).lines;
+    expect(lines[0]).toMatchObject({
+      source: "chosen",
+      product: { id: "s-linzen", price: null, available: null },
+    });
+  });
+
   it("uses the count of a fixed grocery", async () => {
     await call("POST", "/api/menu/shopping/fixed", { name: "brood", count: 2 });
     await call("PUT", "/api/menu/picnic/products", {

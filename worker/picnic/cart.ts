@@ -12,7 +12,7 @@ import { getShoppingList } from "../db/shopping.ts";
 import { addToCart, PicnicError } from "./client.ts";
 import { expireKey, linkedKey } from "./link.ts";
 import { packCount } from "./packs.ts";
-import { openCatalog, runSearch } from "./products.ts";
+import { openCatalog, searchAll } from "./products.ts";
 
 // "Naar Picnic" (TASK-97): a preview of the week's open lines with a product each, and adding them
 // to the household's Picnic cart. Only add-to-cart; ordering stays in the Picnic app.
@@ -81,7 +81,10 @@ export async function basket(env: Env, week: string): Promise<BasketLine[]> {
     );
 }
 
-/** Finds a product for a few pending lines: the only one bought before, else the first available. */
+/**
+ * Finds a product for a few lines: the only one bought before, else the first available. A chosen
+ * product stays, with its price, image and availability from the search when it is in there.
+ */
 export async function resolveBasket(env: Env, week: string, keys: string[]): Promise<BasketLine[]> {
   const link = await linkedKey(env);
   const wanted = new Set(keys);
@@ -89,16 +92,27 @@ export async function resolveBasket(env: Env, week: string, keys: string[]): Pro
     (line) => open(line) && wanted.has(line.key),
   );
   const catalog = openCatalog(link);
-  const searched = new Map<string, Awaited<ReturnType<typeof runSearch>>>();
+  const searched = new Map<string, Awaited<ReturnType<typeof searchAll>>>();
   const resolved: BasketLine[] = [];
   for (const line of lines) {
+    const query = pantryKey(line.name);
+    const { search: found, all } =
+      searched.get(query) ?? (await searchAll(env, query, link, catalog));
+    searched.set(query, { search: found, all });
     if (line.product) {
-      resolved.push(toBasketLine(line, fromChoice(line.product), "chosen"));
+      const chosen = line.product;
+      const live = all.find((product) => product.id === chosen.productId);
+      resolved.push(
+        toBasketLine(
+          line,
+          live
+            ? { ...fromSearch(live), name: chosen.name, quantity: chosen.quantity }
+            : fromChoice(chosen),
+          "chosen",
+        ),
+      );
       continue;
     }
-    const query = pantryKey(line.name);
-    const found = searched.get(query) ?? (await runSearch(env, query, link, catalog));
-    searched.set(query, found);
     const guess = [...found.boughtBefore, ...found.results].find((product) => product.available);
     resolved.push(
       found.proposal

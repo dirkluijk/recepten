@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dave'
 created_date: '2026-12-31T18:11:51Z'
-updated_date: '2026-12-31T18:14:29Z'
+updated_date: '2026-12-31T18:17:30Z'
 labels:
   - weekmenu
 dependencies:
@@ -33,4 +33,6 @@ Picnic step 3, the one button (Vera, 31 Dec, Dirk): 'Naar Picnic' builds a previ
 
 <!-- SECTION:NOTES:BEGIN -->
 Build (Dave): migration 0032 adds picnic_cart (week, line key, product id, count, state adding|added, added by, added at). Endpoints under /api/menu/picnic (editor-only, origin check, no-store, kill switch): POST basket {week} -> {week, lines: BasketLine[]} for every open line (not taken off) in list order, with the chosen product ('chosen') or 'pending', no Picnic call; POST basket/resolve {week, keys (max 3)} searches pending lines through the TASK-96 search with one budgeted client per call and gives 'bought-before' (the only available one), 'guess' (the first available product, bought before first, as Picnic orders them) or 'none'; a swap in the preview goes through PUT products and is remembered. Count (worker/picnic/packs.ts): packs rounded up from the line's amount (the upper end of a range) and unit against the pack text for g/kg, ml/cl/dl/l and pieces ('Per stuk', 'N stuks', '2 x 125 gram'), else 1, at most 20; fixed groceries their own count. POST cart {week, items: [{key, productId, count}] (max 10)} -> {results: [{key, status added|already|failed, error?}]}: per item a claim in picnic_cart (INSERT ... ON CONFLICT DO UPDATE only for an 'adding' claim older than two minutes), so a second tap or a second editor gets 'already'; then POST /cart/add_product {product_id, count} through the TASK-95 fetch adapter (not the library); success marks 'added', a failure frees the claim, an expired key is marked (conditional) and stops the rest, as does a block. ShoppingLine gets inCart (state 'added' for that week). Only add-to-cart: no remove, clear, checkout, order or payment. Jules builds the preview sheet; no changelog line until then.
+
+Nora · picnic flagged a blocker ahead of her full verdict: a failed D1 update after a successful add freed the claim, and a claim taken over after two minutes could add twice. Fixed in 7fb2f60: the claim is read first; an add Picnic took is never freed (marking 'added' is tried three times, and a claim left 'adding' is never added blindly); only an add Picnic answered with an error frees the line; an add without an answer (network, timeout) becomes 'unknown'. An 'unknown' line or an 'adding' claim older than two minutes answers 'uncertain' ('Misschien staat dit al in je Picnic-mandje. Kijk in Picnic of voeg het toch toe.') and is only added again with force: true, taken over conditionally on the state and time read, so two forcing editors add once; a fresh 'adding' claim answers 'already'. Tests: D1 failing after an add, no answer from Picnic, a stale claim, a running claim. On Jules' request: basket/resolve also takes chosen lines and fills in price, image and availability from the search when the chosen product is in it (source stays 'chosen'; not found leaves them null).
 <!-- SECTION:NOTES:END -->
