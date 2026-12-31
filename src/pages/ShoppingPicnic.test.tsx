@@ -118,16 +118,18 @@ function serve({
     calls.push({ method, url, body });
     if (url === "/api/menu/picnic") return Response.json(status);
     if (url === "/api/menu/picnic/products") {
+      const first = body.products?.[0] ?? body.product;
       return Response.json(
-        body.product
+        first
           ? {
               key: body.name,
-              productId: body.product.id,
-              name: body.product.name,
-              brand: body.product.brand,
-              quantity: body.product.quantity,
+              productId: first.id,
+              name: first.name,
+              brand: first.brand,
+              quantity: first.quantity,
               chosenAt: "2026-12-31T18:00:00Z",
               chosenBy: "Dirk",
+              products: body.products,
             }
           : null,
       );
@@ -194,13 +196,16 @@ describe("Picnic product of a shopping line", () => {
     ).toBe(true);
 
     await userEvent.click(within(results).getByRole("button", { name: /Go-Tan kokosmelk/ }));
+    await userEvent.click(within(chooser).getByRole("button", { name: "Bewaar" }));
 
     expect(calls.at(-1)).toMatchObject({
       method: "PUT",
       url: "/api/menu/picnic/products",
       body: {
         name: "kokosmelk",
-        product: { id: "s2", name: "Go-Tan kokosmelk", brand: "Go-Tan", quantity: "400 ml" },
+        products: [
+          { id: "s2", name: "Go-Tan kokosmelk", brand: "Go-Tan", quantity: "400 ml", count: null },
+        ],
       },
     });
     expect(screen.queryByRole("dialog", { name: "Kies product" })).toBeNull();
@@ -208,6 +213,30 @@ describe("Picnic product of a shopping line", () => {
       name: "Picnic-product",
     });
     expect(within(picnic).getByText("Go-Tan kokosmelk")).toBeDefined();
+  });
+
+  it("remembers two products for one name, each with its own number of packs", async () => {
+    const calls = serve();
+    const sheet = await openLine("kokosmelk");
+    await userEvent.click(await within(sheet).findByRole("button", { name: "Kies product" }));
+    const chooser = screen.getByRole("dialog", { name: "Kies product" });
+    await userEvent.click(await within(chooser).findByRole("button", { name: /Picnic kokosmelk/ }));
+    await userEvent.click(within(chooser).getByRole("button", { name: /Go-Tan kokosmelk/ }));
+    await userEvent.click(within(chooser).getByRole("button", { name: "Meer Go-Tan kokosmelk" }));
+    await userEvent.click(within(chooser).getByRole("button", { name: "Meer Go-Tan kokosmelk" }));
+    await userEvent.click(within(chooser).getByRole("button", { name: "Bewaar 2" }));
+
+    expect(calls.at(-1)?.body).toEqual({
+      name: "kokosmelk",
+      products: [
+        { id: "s1", name: "Picnic kokosmelk", brand: "Picnic", quantity: "400 ml", count: null },
+        { id: "s2", name: "Go-Tan kokosmelk", brand: "Go-Tan", quantity: "400 ml", count: 2 },
+      ],
+    });
+    const picnic = within(screen.getByRole("dialog", { name: "kokosmelk" })).getByRole("region", {
+      name: "Picnic-product",
+    });
+    expect(within(picnic).getByText("2 producten")).toBeDefined();
   });
 
   it("searches again for what is typed", async () => {

@@ -1,9 +1,10 @@
-import { Check, ChevronRight, Search } from "lucide-react";
+import { Check, ChevronRight, Minus, Plus, Search } from "lucide-react";
 import { useCallback, useEffect, useId, useState } from "react";
 import { Link } from "react-router";
 import { pantryKey } from "../../shared/shopping.ts";
 import type {
   PicnicChoice,
+  PicnicChoiceProduct,
   PicnicProduct,
   PicnicSearch,
   ShoppingLine,
@@ -11,7 +12,7 @@ import type {
 import { iconProps } from "../components/icons.ts";
 import { useSheetExit } from "../lib/motion.ts";
 import {
-  chooseProduct,
+  chooseProducts,
   fetchPicnicStatus,
   formatPrice,
   PicnicError,
@@ -80,8 +81,8 @@ export function PicnicPart({
           onClick={onChoose}
         >
           <span className="picnic-choice-text">
-            <span>{choice.name}</span>
-            <small>{choice.quantity}</small>
+            <span>{choiceTitle(choice)}</span>
+            <small>{choiceDetail(choice)}</small>
           </span>
           <ChevronRight {...iconProps} size={18} aria-hidden="true" />
         </button>
@@ -95,7 +96,34 @@ export function PicnicPart({
   );
 }
 
+/** "Picnic kokosmelk", or "2 producten" when more than one was chosen. */
+export function choiceTitle(choice: PicnicChoice) {
+  const count = choice.products?.length ?? 1;
+  return count > 1 ? `${count} producten` : choice.name;
+}
+
+/** The pack, or the names of the products when there are more. */
+export function choiceDetail(choice: PicnicChoice) {
+  const products = choice.products ?? [];
+  return products.length > 1 ? products.map((product) => product.name).join(", ") : choice.quantity;
+}
+
 type Found = "loading" | PicnicSearch | PicnicError;
+
+/** The products of a remembered choice, also for one saved before TASK-101. */
+export function choiceProducts(choice: PicnicChoice | null): PicnicChoiceProduct[] {
+  if (!choice) return [];
+  if (choice.products && choice.products.length > 0) return choice.products;
+  return [
+    {
+      id: choice.productId,
+      name: choice.name,
+      brand: choice.brand,
+      quantity: choice.quantity,
+      count: null,
+    },
+  ];
+}
 
 /** Choosing the Picnic product of a name: what was bought before first, then the search. */
 export function ProductSheet({
@@ -111,8 +139,15 @@ export function ProductSheet({
   online: boolean;
   /** When the sheet walks through several lines: where it is, and how to skip this one. */
   step?: { index: number; total: number; onSkip: () => void } | undefined;
-  /** The saved choice, and the product as the search showed it (with its price and photo). */
-  onChosen: (choice: PicnicChoice | null, product: PicnicProduct | null) => void;
+  /**
+   * The saved choice, and its first product as the search showed it (with its price and photo);
+   * `seen` holds every product of the search, to look the others up.
+   */
+  onChosen: (
+    choice: PicnicChoice | null,
+    product: PicnicProduct | null,
+    seen: Map<string, PicnicProduct>,
+  ) => void;
   onClose: () => void;
 }) {
   const [layerRef, close] = useSheetExit(onClose);
@@ -126,6 +161,10 @@ export function ProductSheet({
   const [found, setFound] = useState<Found>("loading");
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
+  // TASK-101: one or more products, each with its packs (null: worked out from the line).
+  const [picked, setPicked] = useState<PicnicChoiceProduct[]>(() => choiceProducts(choice));
+  const [seen] = useState(() => new Map<string, PicnicProduct>());
+  const changed = JSON.stringify(picked) !== JSON.stringify(choiceProducts(choice));
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => event.key === "Escape" && close();
@@ -156,27 +195,53 @@ export function ProductSheet({
     };
   }, [query]);
 
-  const save = async (product: PicnicProduct | null) => {
+  const save = async (products: PicnicChoiceProduct[]) => {
     setSaving(true);
     setFailed(null);
     try {
-      onChosen(await chooseProduct(name, product), product);
+      const first = products[0] ? (seen.get(products[0].id) ?? null) : null;
+      onChosen(await chooseProducts(name, products), first, seen);
     } catch (error) {
       setFailed(error instanceof Error ? error.message : "Picnic doet het nu niet.");
       setSaving(false);
     }
   };
 
-  const list = (title: string, products: PicnicProduct[]) =>
-    products.length > 0 && (
-      <ProductList
-        title={title}
-        products={products}
-        chosen={choice?.productId ?? null}
-        disabled={saving || !online}
-        onPick={(product) => void save(product)}
-      />
+  const toggle = (product: PicnicProduct) => {
+    seen.set(product.id, product);
+    setPicked((current) =>
+      current.some((other) => other.id === product.id)
+        ? current.filter((other) => other.id !== product.id)
+        : [
+            ...current,
+            {
+              id: product.id,
+              name: product.name,
+              brand: product.brand,
+              quantity: product.quantity,
+              count: null,
+            },
+          ].slice(0, 10),
     );
+  };
+
+  const setCount = (id: string, count: number | null) =>
+    setPicked((current) => current.map((other) => (other.id === id ? { ...other, count } : other)));
+
+  const list = (title: string, products: PicnicProduct[]) => {
+    for (const product of products) seen.set(product.id, product);
+    return (
+      products.length > 0 && (
+        <ProductList
+          title={title}
+          products={products}
+          chosen={picked.map((product) => product.id)}
+          disabled={saving || !online}
+          onPick={toggle}
+        />
+      )
+    );
+  };
 
   return (
     <div className="sheet-layer" ref={layerRef}>
@@ -210,6 +275,44 @@ export function ProductSheet({
         </div>
         <div className="product-sheet-body">
           {failed && <p className="picnic-note">{failed}</p>}
+          {picked.length > 0 && (
+            <section className="product-picked" aria-label="Gekozen">
+              <ul>
+                {picked.map((product) => (
+                  <li key={product.id}>
+                    <span className="product-text">
+                      <span className="product-name">{product.name}</span>
+                      <small>{product.quantity}</small>
+                    </span>
+                    <span className="basket-count">
+                      <button
+                        type="button"
+                        aria-label={`Minder ${product.name}`}
+                        disabled={product.count === null}
+                        onClick={() =>
+                          setCount(
+                            product.id,
+                            product.count === null || product.count <= 1 ? null : product.count - 1,
+                          )
+                        }
+                      >
+                        <Minus {...iconProps} size={14} />
+                      </button>
+                      <span aria-live="polite">{product.count ?? "auto"}</span>
+                      <button
+                        type="button"
+                        aria-label={`Meer ${product.name}`}
+                        disabled={(product.count ?? 0) >= 99}
+                        onClick={() => setCount(product.id, (product.count ?? 0) + 1)}
+                      >
+                        <Plus {...iconProps} size={14} />
+                      </button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {found === "loading" ? (
             <p className="picnic-wait">Zoeken bij Picnic…</p>
           ) : found instanceof PicnicError ? (
@@ -231,25 +334,31 @@ export function ProductSheet({
             </>
           )}
         </div>
-        {(choice || step) && (
-          <div className="product-sheet-foot">
-            {choice && (
-              <button
-                type="button"
-                className="button small"
-                disabled={saving || !online}
-                onClick={() => void save(null)}
-              >
-                Wis keuze
-              </button>
-            )}
-            {step && (
-              <button type="button" className="button small" onClick={step.onSkip}>
-                Overslaan
-              </button>
-            )}
-          </div>
-        )}
+        <div className="product-sheet-foot">
+          {choice && (
+            <button
+              type="button"
+              className="button small"
+              disabled={saving || !online}
+              onClick={() => void save([])}
+            >
+              Wis keuze
+            </button>
+          )}
+          {step && (
+            <button type="button" className="button small" onClick={step.onSkip}>
+              Overslaan
+            </button>
+          )}
+          <button
+            type="button"
+            className="button small primary"
+            disabled={saving || !online || picked.length === 0 || (!changed && !step)}
+            onClick={() => void save(picked)}
+          >
+            {picked.length > 1 ? `Bewaar ${picked.length}` : "Bewaar"}
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -264,7 +373,7 @@ function ProductList({
 }: {
   title: string;
   products: PicnicProduct[];
-  chosen: string | null;
+  chosen: string[];
   disabled: boolean;
   onPick: (product: PicnicProduct) => void;
 }) {
@@ -278,7 +387,7 @@ function ProductList({
             <button
               type="button"
               className="product-row"
-              aria-current={product.id === chosen || undefined}
+              aria-pressed={chosen.includes(product.id)}
               disabled={disabled || !product.available}
               onClick={() => onPick(product)}
             >
@@ -294,7 +403,7 @@ function ProductList({
                 </small>
               </span>
               <span className="product-price">{formatPrice(product.price)}</span>
-              {product.id === chosen && (
+              {chosen.includes(product.id) && (
                 <Check {...iconProps} size={18} className="product-chosen" aria-label="Gekozen" />
               )}
             </button>

@@ -97,7 +97,12 @@ function serve(status: PicnicStatus = linked) {
       return Response.json({
         ...chosen(
           String(body?.name),
-          String((body?.product as { name?: string } | undefined)?.name),
+          String(
+            (
+              (body?.products as { name?: string }[] | undefined)?.[0] ??
+              (body?.product as { name?: string } | undefined)
+            )?.name,
+          ),
           "1 bos",
         ),
       });
@@ -148,6 +153,7 @@ describe("the Picnic product on each line", () => {
     let sheet = screen.getByRole("dialog", { name: "Kies product" });
     expect(within(sheet).getByText("1 van 3")).toBeDefined();
     await userEvent.click(await within(sheet).findByRole("button", { name: /Picnic bosui/ }));
+    await userEvent.click(within(sheet).getByRole("button", { name: "Bewaar" }));
     expect(calls.at(-1)?.body).toMatchObject({ name: "bosui" });
 
     sheet = await screen.findByRole("dialog", { name: "Kies product" });

@@ -25,6 +25,8 @@ import { today, weekRange } from "../menu/format.ts";
 import { ListPage } from "../menu/ListParts.tsx";
 import { BasketSheet } from "../menu/PicnicBasket.tsx";
 import {
+  choiceDetail,
+  choiceTitle,
   type PicnicChoices,
   PicnicPart,
   ProductSheet,
@@ -637,8 +639,8 @@ function ShoppingRow({
       ) : (
         product && (
           <span className="shopping-product">
-            <span>{product.name}</span>
-            <small>{product.quantity}</small>
+            <span>{choiceTitle(product)}</span>
+            <small>{choiceDetail(product)}</small>
           </span>
         )
       )}

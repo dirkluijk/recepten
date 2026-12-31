@@ -3,6 +3,7 @@ import type {
   CartResult,
   HistorySuggestion,
   PicnicChoice,
+  PicnicChoiceProduct,
   PicnicProduct,
   PicnicSearch,
   PicnicStatus,
@@ -62,6 +63,14 @@ export const restoreChoice = (choice: PicnicChoice) =>
       quantity: choice.quantity,
     },
   });
+
+/** Remembers one or more products for a name (TASK-101); an empty list forgets it. */
+export const chooseProducts = (name: string, products: PicnicChoiceProduct[]) =>
+  call<PicnicChoice | null>(
+    "PUT",
+    "/products",
+    products.length === 0 ? { name, product: null } : { name, products },
+  );
 
 export const chooseProduct = (name: string, product: PicnicProduct | null) =>
   call<PicnicChoice | null>(

@@ -6235,6 +6235,9 @@ a.list-row-main {
 }
 
 .shopping-product small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--color-text-subtle);
   font-size: 11.5px;
 }
@@ -6831,6 +6834,39 @@ a.list-row-main {
   overflow-y: auto;
   margin: 0 calc(-1 * var(--space-5));
   padding: 0 var(--space-5) var(--space-4);
+}
+
+.product-picked {
+  margin: var(--space-2) 0 0;
+  padding: 4px 12px;
+  border-radius: 12px;
+  background: var(--color-surface-sunken);
+}
+
+.product-picked ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.product-picked li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+}
+
+.product-picked li + li {
+  border-top: 1px solid var(--color-border);
+}
+
+.product-picked .basket-count span {
+  min-width: 34px;
+  font-size: 13px;
+}
+
+.product-row[aria-pressed="true"] .product-name {
+  font-weight: 600;
 }
 
 .product-group h3 {

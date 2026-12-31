@@ -9,10 +9,51 @@ import { addToCart, fetchBasket, formatPrice, picnicCartUrl, resolveBasket } fro
 // The Picnic proposal (TASK-97): the week's open lines with a product each, to put in the
 // household's Picnic basket with one button. Nothing is ordered; that stays in the Picnic app.
 
+/**
+ * One product to add: a line with one product, or one of the products of a line (TASK-101), whose
+ * `line` then carries that product and its packs.
+ */
 interface Row {
+  id: string;
   line: BasketLine;
   on: boolean;
+  /** How many products its line has. */
+  parts: number;
 }
+
+const rowLabel = (row: Row) =>
+  row.parts > 1 ? (row.line.product?.name ?? row.line.name) : row.line.name;
+
+/** The rows of a line: one per product, or one for a line with one product or none. */
+function expand(line: BasketLine, on: boolean): Row[] {
+  const items =
+    line.items && line.items.length > 0
+      ? line.items
+      : line.product
+        ? [{ product: line.product, count: line.count, cart: line.cart }]
+        : [];
+  if (items.length <= 1) {
+    return [{ id: line.key, line, on: on && line.product !== null, parts: 1 }];
+  }
+  return items
+    .filter((item) => item.cart !== "added")
+    .map((item) => ({
+      id: `${line.key}|${item.product.id}`,
+      line: { ...line, product: item.product, count: item.count },
+      on,
+      parts: items.length,
+    }));
+}
+
+/** Replaces the rows of the given lines, in place. */
+const replaceLines = (rows: Row[], lines: BasketLine[], on: (line: BasketLine) => boolean) =>
+  rows.flatMap((row, index) => {
+    const line = lines.find((other) => other.key === row.line.key);
+    if (!line) return [row];
+    // Only the first row of a line is replaced by all of the line's new rows.
+    const first = rows.findIndex((other) => other.line.key === row.line.key) === index;
+    return first ? expand(line, on(line)) : [];
+  });
 
 type Stage =
   | { kind: "loading" }
@@ -65,11 +106,7 @@ export function BasketSheet({
   const place = useCallback(
     (lines: BasketLine[]) =>
       setRows((current) =>
-        current.map((row) => {
-          const line = lines.find((other) => other.key === row.line.key);
-          if (!line) return row;
-          return { line, on: line.product !== null && !ticked.has(line.key) };
-        }),
+        replaceLines(current, lines, (line) => line.product !== null && !ticked.has(line.key)),
       ),
     [ticked],
   );
@@ -83,7 +120,7 @@ export function BasketSheet({
       setInCart(lines.filter((line) => state(line) === "added").length);
       setBusy(lines.filter((line) => state(line) === "adding").length);
       setUnsure(lines.filter((line) => state(line) === "uncertain" && line.product));
-      setRows(open.map((line) => ({ line, on: line.product !== null && !ticked.has(line.key) })));
+      setRows(open.flatMap((line) => expand(line, !ticked.has(line.key))));
       setStage({ kind: "ready" });
       // Picnic is asked a few lines at a time; the rest show 'Zoeken' meanwhile.
       // Lines ticked off on this phone are not looked up unless someone takes them along.
@@ -128,8 +165,8 @@ export function BasketSheet({
   );
   const roughly = chosen.some((row) => row.line.product?.price === null);
 
-  const update = (key: string, patch: (row: Row) => Row) =>
-    setRows((current) => current.map((row) => (row.line.key === key ? patch(row) : row)));
+  const update = (id: string, patch: (row: Row) => Row) =>
+    setRows((current) => current.map((row) => (row.id === id ? patch(row) : row)));
 
   const add = async (items: Row[], force = false) => {
     setStage({ kind: "adding" });
@@ -160,41 +197,48 @@ export function BasketSheet({
       return;
     }
     changed.current = changed.current || added > 0;
-    const status = new Map(results.map((result) => [result.key, result.status]));
-    const unsure = items.filter((row) => status.get(row.line.key) === "uncertain");
-    const running = items.filter((row) => status.get(row.line.key) === "adding");
+    // A result names its product when a line has more (TASK-101).
+    const status = new Map(
+      results.map((result) => [
+        result.productId ? `${result.key}|${result.productId}` : result.key,
+        result.status,
+      ]),
+    );
+    const of = (row: Row) =>
+      status.get(`${row.line.key}|${row.line.product?.id}`) ?? status.get(row.line.key);
+    const unsure = items.filter((row) => of(row) === "uncertain");
+    const running = items.filter((row) => of(row) === "adding");
     const failed = items.filter((row) => {
-      const result = status.get(row.line.key);
+      const result = of(row);
       return result === undefined || result === "failed";
     });
     // What is left keeps its row on, for 'Probeer opnieuw' or 'Toch toevoegen'.
-    const left = new Set([...unsure, ...failed].map((row) => row.line.key));
-    setRows((current) => current.map((row) => ({ ...row, on: left.has(row.line.key) })));
+    const left = new Set([...unsure, ...failed].map((row) => row.id));
+    setRows((current) => current.map((row) => ({ ...row, on: left.has(row.id) })));
     setStage({
       kind: "done",
       added,
-      failed: failed.map((row) => row.line.name),
-      unsure: unsure.map((row) => row.line.name),
-      running: running.map((row) => row.line.name),
+      failed: failed.map(rowLabel),
+      unsure: unsure.map(rowLabel),
+      running: running.map(rowLabel),
     });
   };
 
-  const lookUp = async (line: BasketLine) => {
-    update(line.key, (current) => ({ ...current, on: true }));
+  const lookUp = async (row: Row) => {
+    update(row.id, (current) => ({ ...current, on: true }));
     try {
-      const found = (await resolveBasket(week, [line.key])).lines;
-      setRows((current) =>
-        current.map((row) => {
-          const next = found.find((other) => other.key === row.line.key);
-          return next ? { line: next, on: next.product !== null } : row;
-        }),
-      );
+      const found = (await resolveBasket(week, [row.line.key])).lines;
+      setRows((current) => replaceLines(current, found, (line) => line.product !== null));
     } catch {
-      update(line.key, (current) => ({ on: false, line: { ...current.line, source: "none" } }));
+      update(row.id, (current) => ({
+        ...current,
+        on: false,
+        line: { ...current.line, source: "none" },
+      }));
     }
   };
 
-  const choosingRow = rows.find((row) => row.line.key === choosing);
+  const choosingRow = rows.find((row) => row.id === choosing);
 
   return (
     <div className="sheet-layer" ref={layerRef}>
@@ -242,7 +286,7 @@ export function BasketSheet({
                 onClick={() =>
                   void add(
                     rows.filter(
-                      (row) => row.on && row.line.product && stage.failed.includes(row.line.name),
+                      (row) => row.on && row.line.product && stage.failed.includes(rowLabel(row)),
                     ),
                   )
                 }
@@ -257,7 +301,7 @@ export function BasketSheet({
                 onClick={() =>
                   void add(
                     rows.filter(
-                      (row) => row.on && row.line.product && stage.unsure.includes(row.line.name),
+                      (row) => row.on && row.line.product && stage.unsure.includes(rowLabel(row)),
                     ),
                     true,
                   )
@@ -316,7 +360,7 @@ export function BasketSheet({
                     disabled={stage.kind !== "ready"}
                     onClick={() =>
                       void add(
-                        unsure.map((line) => ({ line, on: true })),
+                        unsure.flatMap((line) => expand(line, true)),
                         true,
                       )
                     }
@@ -330,20 +374,18 @@ export function BasketSheet({
               {stage.kind === "loading" && <li className="picnic-wait">Lijst ophalen…</li>}
               {rows.map((row) => (
                 <BasketRow
-                  key={row.line.key}
+                  key={row.id}
                   row={row}
-                  onToggle={() =>
-                    update(row.line.key, (current) => ({ ...current, on: !current.on }))
-                  }
+                  onToggle={() => update(row.id, (current) => ({ ...current, on: !current.on }))}
                   onCount={(count) =>
-                    update(row.line.key, (current) => ({
+                    update(row.id, (current) => ({
                       ...current,
                       line: { ...current.line, count },
                     }))
                   }
-                  onSwap={() => setChoosing(row.line.key)}
+                  onSwap={() => setChoosing(row.id)}
                   ticked={ticked.has(row.line.key)}
-                  onLookUp={() => void lookUp(row.line)}
+                  onLookUp={() => void lookUp(row)}
                 />
               ))}
             </ul>
@@ -381,25 +423,34 @@ export function BasketSheet({
           name={choosingRow.line.name}
           choice={null}
           online
-          onChosen={(_choice, product) => {
-            update(choosingRow.line.key, (current) => ({
-              on: product !== null,
-              line: {
-                ...current.line,
-                source: product ? "chosen" : "none",
-                product: product
-                  ? {
-                      id: product.id,
-                      name: product.name,
-                      brand: product.brand,
-                      quantity: product.quantity,
-                      price: product.price,
-                      imageUrl: product.imageUrl,
-                      available: product.available,
-                    }
-                  : null,
-              },
-            }));
+          onChosen={(choice, product, seen) => {
+            // The chosen products replace every row of that line, with prices from the search.
+            const chosenProducts =
+              choice?.products ?? (product ? [{ ...product, count: null }] : []);
+            const items = chosenProducts.map((picked) => {
+              const known = seen.get(picked.id);
+              return {
+                product: {
+                  id: picked.id,
+                  name: picked.name,
+                  brand: picked.brand,
+                  quantity: picked.quantity,
+                  price: known?.price ?? null,
+                  imageUrl: known?.imageUrl ?? null,
+                  available: known?.available ?? null,
+                },
+                count: picked.count ?? (chosenProducts.length > 1 ? 1 : choosingRow.line.count),
+                cart: null,
+              };
+            });
+            const line: BasketLine = {
+              ...choosingRow.line,
+              source: items.length > 0 ? "chosen" : "none",
+              product: items[0]?.product ?? null,
+              count: items[0]?.count ?? choosingRow.line.count,
+              items,
+            };
+            setRows((current) => replaceLines(current, [line], () => items.length > 0));
             setChoosing(null);
           }}
           onClose={() => setChoosing(null)}
@@ -430,7 +481,7 @@ function BasketRow({
   return (
     <li
       className="basket-row"
-      aria-label={line.name}
+      aria-label={rowLabel(row)}
       data-off={(!on && product !== null) || undefined}
     >
       <span className="product-image" aria-hidden="true">
@@ -458,7 +509,7 @@ function BasketRow({
             <small>
               {line.source === "guess" && <span className="basket-guess">Gok</span>}
               {[
-                line.source === "guess" ? `voor ${line.name}` : null,
+                line.source === "guess" || row.parts > 1 ? `voor ${line.name}` : null,
                 product.quantity,
                 product.price !== null ? formatPrice(product.price) : null,
                 product.available === false ? "niet leverbaar" : null,
@@ -514,7 +565,7 @@ function BasketRow({
         <button
           type="button"
           className="icon-button basket-toggle"
-          aria-label={on ? `Laat ${line.name} weg` : `Neem ${line.name} mee`}
+          aria-label={on ? `Laat ${rowLabel(row)} weg` : `Neem ${rowLabel(row)} mee`}
           onClick={onToggle}
         >
           {on ? <X {...iconProps} size={16} /> : <RotateCcw {...iconProps} size={16} />}
