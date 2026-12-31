@@ -40,23 +40,31 @@ type Catalog = {
 };
 
 /** Where the search comes from; tests replace it, so they never reach Picnic. */
+/** A picnic-api client that makes at most picnicRequestBudget requests to Picnic. */
+export function budgetedClient(options: {
+  countryCode: "NL";
+  authKey: string;
+  deviceId: string;
+}): PicnicClient {
+  const client = new PicnicClient({ ...options, timeout: 10_000 });
+  // Every request of picnic-api goes through fetchResponse; past the budget it fails before
+  // anything is sent.
+  const http = client as unknown as {
+    fetchResponse: (...args: unknown[]) => Promise<Response>;
+  };
+  const send = http.fetchResponse.bind(client);
+  let used = 0;
+  http.fetchResponse = (...args) => {
+    if (used >= picnicRequestBudget) return Promise.reject(new PicnicError("down"));
+    used += 1;
+    return send(...args);
+  };
+  return client;
+}
+
 export const picnicCatalog = {
-  /** A catalog whose client makes at most picnicRequestBudget requests to Picnic. */
   open(options: { countryCode: "NL"; authKey: string; deviceId: string }): Catalog {
-    const client = new PicnicClient({ ...options, timeout: 10_000 });
-    // Every request of picnic-api goes through fetchResponse; past the budget it fails before
-    // anything is sent.
-    const http = client as unknown as {
-      fetchResponse: (...args: unknown[]) => Promise<Response>;
-    };
-    const send = http.fetchResponse.bind(client);
-    let used = 0;
-    http.fetchResponse = (...args) => {
-      if (used >= picnicRequestBudget) return Promise.reject(new PicnicError("down"));
-      used += 1;
-      return send(...args);
-    };
-    return client.catalog as unknown as Catalog;
+    return budgetedClient(options).catalog as unknown as Catalog;
   },
 };
 
@@ -67,7 +75,11 @@ const isPicnicApiError = (error: unknown): error is { status: number; blocked: b
   typeof (error as { status?: unknown }).status === "number";
 
 /** Picnic's failure as a plain message; a key Picnic refuses is marked expired. */
-async function failure(env: Env, error: unknown, stored: string | null): Promise<PicnicError> {
+export async function failure(
+  env: Env,
+  error: unknown,
+  stored: string | null,
+): Promise<PicnicError> {
   if (isPicnicApiError(error)) {
     if (error.blocked) return new PicnicError("blocked");
     if (error.status === 401 || error.status === 403) {

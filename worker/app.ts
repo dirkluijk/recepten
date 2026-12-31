@@ -11,6 +11,7 @@ import {
   fixedGroceryBody,
   freezerItemBody,
   freezerItemsBody,
+  historyConfirmBody,
   labelBody,
   menuAddBody,
   menuDayBody,
@@ -108,6 +109,7 @@ import { addAiLinks, removeAiLinks, suggestBody, suggestLinks } from "./links.ts
 import { bookPdf, recipePdf } from "./pdf.ts";
 import { removePhoto, servePhoto, storePhoto } from "./photos.ts";
 import { addToPicnicCart, basket, resolveBasket } from "./picnic/cart.ts";
+import { confirmSuggestions, historySuggestions } from "./picnic/history.ts";
 import {
   checkPicnic,
   confirmPicnicCode,
@@ -399,6 +401,14 @@ app.post("/menu/picnic/basket/resolve", async (c) => {
 app.post("/menu/picnic/cart", async (c) => {
   const { week, items } = await parse(c.req.raw, cartAddBody);
   return c.json({ results: await addToPicnicCart(c.env, week, items, c.get("editor").email) });
+});
+
+// Suggestions from earlier deliveries and "Leg vast" (TASK-98).
+app.post("/menu/picnic/history/suggestions", async (c) => c.json(await historySuggestions(c.env)));
+
+app.post("/menu/picnic/history/confirm", async (c) => {
+  const { items } = await parse(c.req.raw, historyConfirmBody);
+  return c.json(await confirmSuggestions(c.env, items, c.get("editor").email));
 });
 
 app.post("/menu/picnic/proposals", async (c) => {

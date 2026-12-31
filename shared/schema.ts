@@ -417,3 +417,20 @@ export const cartAddBody = z.strictObject({
     .min(1)
     .max(10),
 });
+
+/** "Leg vast": the suggestions from earlier deliveries the editor kept (TASK-98). */
+export const historyConfirmBody = z.strictObject({
+  items: z
+    .array(
+      z.strictObject({
+        name: z.string().trim().min(1).max(200),
+        product: z.strictObject({
+          id: z.string().trim().min(1).max(100),
+          name: z.string().trim().min(1).max(200),
+          brand: z.string().trim().max(100).nullable(),
+          quantity: z.string().trim().max(100),
+        }),
+      }),
+    )
+    .max(100),
+});
