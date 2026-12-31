@@ -45,6 +45,9 @@ describe("the welcome card on the shopping list", () => {
     expect(card.textContent).toContain("weekmenu");
     expect(card.textContent).toContain("vaste boodschappen");
     expect(card.textContent).toContain("vaste voorraad");
+    expect(card.textContent).toContain(
+      "Met het kruisje haal je weg wat je deze week niet nodig hebt.",
+    );
     expect(await within(card).findByText(/Naar Picnic/)).toBeDefined();
     expect(card.textContent).toContain("Kies nu bovenaan");
 

@@ -780,7 +780,8 @@ function ShoppingWelcome({ picnic }: { picnic: boolean }) {
     <aside className="shopping-welcome" aria-label="Zo werkt de boodschappenlijst">
       <p>
         De lijst maakt zichzelf uit het weekmenu, met de vaste boodschappen erbij. Wat in de vaste
-        voorraad staat, check je bij Even checken.
+        voorraad staat, check je bij Even checken. Met het kruisje haal je weg wat je deze week niet
+        nodig hebt.
       </p>
       {picnic ? (
         <p>
