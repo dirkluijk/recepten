@@ -1,7 +1,7 @@
 ---
 id: TASK-105
 title: A tiny photo of the Picnic product on the shopping list
-status: In Progress
+status: Done
 assignee:
   - '@jules'
 created_date: '2026-12-31T23:23:36Z'
@@ -33,4 +33,5 @@ Dirk's idea: a tiny, rounded photo of the chosen Picnic product on its line of t
 Migration 0036 adds image_id to picnic_product_items. The chooser sends the search's imageUrl with each product; picnicImageId (worker/picnic/client.ts) keeps the id only when the URL is on storefront-prod.nl.picnicinternational.com/static/images/, and reading builds .../<id>/small.png again. The proposal uses it for chosen products too. There is no CSP in the app; the photos come from the same host the chooser already shows. Below 440 px a line with a photo shows only the photo (the product's name and pack take too much room there); lines without a photo keep the name. Choices made before this keep no photo until chosen again.
 
 Vera's review of the screenshots (1 Jan): approved. Her checks: the Boodschappen tab touching the right edge at 360 px was already so before this task, so it is TASK-108; the stack's back tile at 1000 px now keeps 4 px from the product text, checked with a long product name.
+Nora · picnic reviewed the API and storage commit (1bc361d): ready, no findings.
 <!-- SECTION:NOTES:END -->
