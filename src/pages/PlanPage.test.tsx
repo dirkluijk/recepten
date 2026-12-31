@@ -130,6 +130,40 @@ describe("plan bar", () => {
     );
   });
 
+  it("leads to the shopping list of next week once it is full", async () => {
+    serve(() => 7);
+    renderApp("/weekmenu", undefined, { editor: "editor" });
+
+    const bar = await screen.findByRole("region", { name: "Klaar met plannen" });
+    expect(
+      within(bar).getByRole("link", { name: "Naar de boodschappen" }).getAttribute("href"),
+    ).toBe("/weekmenu/boodschappen");
+    expect(screen.queryByRole("region", { name: "Plan volgende week" })).toBeNull();
+  });
+
+  it("leads to the shopping list from next week itself, and of a later week with its week", async () => {
+    serve(() => 7);
+    renderApp("/weekmenu?week=2026-W52", undefined, { editor: "editor" });
+    const bar = await screen.findByRole("region", { name: "Klaar met plannen" });
+    expect(
+      within(bar).getByRole("link", { name: "Naar de boodschappen" }).getAttribute("href"),
+    ).toBe("/weekmenu/boodschappen");
+  });
+
+  it("goes on to the shopping list after planning next week full", async () => {
+    serve((week) => (week === "2026-W52" ? 0 : 7));
+    renderApp("/weekmenu/plannen?week=2026-W52", undefined, { editor: "editor" });
+    await screen.findByRole("heading", { name: "Plan volgende week" });
+    const monday = screen.getAllByRole("group")[0] as HTMLElement;
+    await userEvent.type(within(monday).getByRole("combobox"), "Restjes{enter}");
+    // The server answers the saved week as full from now on.
+    serve(() => 7);
+    await userEvent.click(screen.getByRole("button", { name: "Bewaar week" }));
+
+    const bar = await screen.findByRole("region", { name: "Klaar met plannen" });
+    expect(within(bar).getByRole("link", { name: "Naar de boodschappen" })).toBeDefined();
+  });
+
   it("offers to plan this week when it is empty", async () => {
     vi.setSystemTime(new Date("2026-12-14T10:00:00"));
     serve(() => 0);

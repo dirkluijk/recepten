@@ -3452,6 +3452,20 @@ body:not(:has(.tabbar)) .install-card {
   color: var(--color-text-muted);
 }
 
+/* On a phone the button goes under the words rather than squeezing them. */
+.shopping-bar {
+  flex-wrap: wrap;
+}
+
+.shopping-bar > div {
+  flex: 1 1 180px;
+}
+
+.shopping-bar .button {
+  flex: none;
+  white-space: nowrap;
+}
+
 .plan-bar .button[aria-disabled] {
   opacity: 0.45;
 }

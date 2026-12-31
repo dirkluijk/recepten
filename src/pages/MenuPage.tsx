@@ -626,7 +626,26 @@ function PlanBars({
       />
     );
   }
+  // Next week is full: the next step is its shopping list (and later the Picnic proposal).
+  if (week === nextWeek && planned >= 7) return <ShoppingBar week={nextWeek} />;
+  if (week === thisWeek && next && plannedDays(next) >= 7) return <ShoppingBar week={nextWeek} />;
   return null;
+}
+
+function ShoppingBar({ week }: { week: string }) {
+  const id = `shopping-bar-${week}`;
+  return (
+    <section className="plan-bar shopping-bar" aria-labelledby={id}>
+      <div>
+        <h2 id={id}>Klaar met plannen</h2>
+        <p>Volgende week staat.</p>
+      </div>
+      {/* Boodschappen opens on next week by itself. */}
+      <Link className="button small" to="/weekmenu/boodschappen">
+        Naar de boodschappen
+      </Link>
+    </section>
+  );
 }
 
 function PlanBar({
