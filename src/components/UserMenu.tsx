@@ -6,7 +6,7 @@ import { readTheme, saveTheme, type ThemeChoice } from "../lib/theme.ts";
 import { forgetMenu } from "../menu/api.ts";
 import { useOffline } from "../offline/context.ts";
 import { forgetReminder } from "../push/device.ts";
-import { NewsDot } from "../whatsnew/WhatsNew.tsx";
+import { AvatarDot, NewsDot } from "../whatsnew/WhatsNew.tsx";
 import { Initial, UserButton } from "./AccountLink.tsx";
 
 const themes: { value: ThemeChoice; name: string }[] = [
@@ -81,6 +81,7 @@ export function UserMenu() {
         onClick={() => setOpen((value) => !value)}
       >
         <Initial name={firstName} />
+        <AvatarDot />
       </button>
       {open && (
         <section ref={panel} id={id} className="user-menu-panel" aria-label="Mijn">

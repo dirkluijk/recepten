@@ -49,6 +49,7 @@ import { type Thaw, takeThaws, thawsOf } from "../menu/thaw.ts";
 import { useOffline } from "../offline/context.ts";
 import { OfflineBanner } from "../offline/OfflineStatus.tsx";
 import { clearReminderBadge } from "../push/badge.ts";
+import { NewsCard } from "../whatsnew/WhatsNew.tsx";
 
 type Load =
   | { status: "loading" }
@@ -220,6 +221,7 @@ function MenuWeekView({ onUnauthorized }: { onUnauthorized: () => void }) {
       <TopBar />
       <OfflineBanner />
       <main className="menu">
+        <NewsCard />
         <h1>Weekmenu</h1>
         <MenuTabs />
         <p className="menu-range">

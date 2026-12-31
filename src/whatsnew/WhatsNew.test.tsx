@@ -1,8 +1,8 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderApp } from "../test/render.tsx";
-import { changelog, latestMarker } from "./changelog.ts";
+import { changelog, latestMarker, spotlight } from "./changelog.ts";
 
 describe("Wat is er nieuw", () => {
   beforeEach(() => localStorage.clear());
@@ -56,5 +56,66 @@ describe("Wat is er nieuw", () => {
     for (const word of ["endpoint", "migratie", "deploy", "api", "worker", "commit"]) {
       expect(text).not.toContain(word);
     }
+  });
+});
+
+describe("the nudge towards Wat is er nieuw", () => {
+  const newest = changelog[0]?.date ?? "";
+  beforeEach(() => {
+    localStorage.clear();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(`${newest}T20:00:00`));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const card = () => screen.queryByRole("complementary", { name: "Nieuw in de app" });
+  const mijn = () =>
+    within(screen.getByRole("navigation", { name: "Menu" })).getByRole("button", { name: "Mijn" });
+
+  it("puts a dot on the Mijn tab and a card on the book for an editor with unread news", async () => {
+    renderApp("/", undefined, { editor: "editor", firstName: "Mira" });
+
+    expect(mijn().querySelector("[data-news]")).not.toBeNull();
+    const news = card();
+    expect(news?.textContent).toContain(`Nieuw: ${spotlight.text}`);
+    await userEvent.click(within(news as HTMLElement).getByRole("link", { name: /Bekijk/ }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Wat is er nieuw" })).toBeDefined();
+  });
+
+  it("shows the card once: after closing it stays away, the dot stays until the news is read", async () => {
+    const first = renderApp("/", undefined, { editor: "editor" });
+    await userEvent.click(screen.getByRole("button", { name: "Sluit" }));
+    expect(card()).toBeNull();
+    first.unmount();
+
+    renderApp("/", undefined, { editor: "editor" });
+    expect(card()).toBeNull();
+    expect(mijn().querySelector("[data-news]")).not.toBeNull();
+  });
+
+  it("does not come back after the news was opened, also when a line is added later", () => {
+    localStorage.setItem("whats-new-seen", `${newest}#0`);
+    localStorage.setItem("whats-new-card", spotlight.date);
+    renderApp("/", undefined, { editor: "editor" });
+
+    expect(card()).toBeNull();
+  });
+
+  it("is on the week menu too", async () => {
+    renderApp("/weekmenu", undefined, { editor: "editor" });
+
+    expect(await screen.findByRole("complementary", { name: "Nieuw in de app" })).toBeDefined();
+  });
+
+  it("leaves visitors and week-old news alone", () => {
+    const visitor = renderApp("/");
+    expect(card()).toBeNull();
+    expect(mijn().querySelector("[data-news]")).toBeNull();
+    visitor.unmount();
+
+    vi.setSystemTime(new Date(`${newest}T12:00:00`).getTime() + 8 * 86_400_000);
+    renderApp("/", undefined, { editor: "editor" });
+    expect(card()).toBeNull();
+    expect(mijn().querySelector("[data-news]")).not.toBeNull();
   });
 });

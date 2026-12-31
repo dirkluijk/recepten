@@ -451,6 +451,34 @@ const seenKey = "whats-new-seen";
 /** Changes when a day or a line is added, so new lines on the same day bring the dot back. */
 export const latestMarker = `${changelog[0]?.date ?? ""}#${changelog[0]?.items.length ?? 0}`;
 
+/**
+ * The headline of the card on the book and the week menu. Change it, with the date of the news it
+ * points to, when something big is worth a card of its own.
+ */
+export const spotlight = { date: "2026-12-31", text: "boodschappen en Picnic" };
+
+const cardKey = "whats-new-card";
+const cardDays = 7;
+
+/** The card shows once per spotlight, while it is unread and at most a week old. */
+export function showNewsCard(now = new Date()): boolean {
+  const age = (now.getTime() - new Date(`${spotlight.date}T00:00:00`).getTime()) / 86_400_000;
+  if (age < 0 || age >= cardDays + 1 || !hasUnseen()) return false;
+  try {
+    return localStorage.getItem(cardKey) !== spotlight.date;
+  } catch {
+    return false;
+  }
+}
+
+export function dismissNewsCard() {
+  try {
+    localStorage.setItem(cardKey, spotlight.date);
+  } catch {
+    // Without storage the card just comes back next time.
+  }
+}
+
 export function hasUnseen(): boolean {
   try {
     return localStorage.getItem(seenKey) !== latestMarker;
@@ -462,6 +490,7 @@ export function hasUnseen(): boolean {
 export function markSeen() {
   try {
     localStorage.setItem(seenKey, latestMarker);
+    localStorage.setItem(cardKey, spotlight.date);
   } catch {
     // Private mode without storage: the dot just stays.
   }

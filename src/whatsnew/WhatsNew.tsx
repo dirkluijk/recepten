@@ -1,10 +1,19 @@
-import { Sparkles } from "lucide-react";
+import { Sparkles, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
+import { useEditor } from "../auth/editor.tsx";
+import { iconProps } from "../components/icons.ts";
 import { MenuRow } from "../components/MenuRow.tsx";
 import { TabBar } from "../components/TabBar.tsx";
 import { TopBar } from "../components/TopBar.tsx";
-import { changelog, hasUnseen, markSeen } from "./changelog.ts";
+import {
+  changelog,
+  dismissNewsCard,
+  hasUnseen,
+  markSeen,
+  showNewsCard,
+  spotlight,
+} from "./changelog.ts";
 
 const dayFormat = new Intl.DateTimeFormat("nl-NL", {
   weekday: "long",
@@ -56,6 +65,42 @@ export function NewsDot() {
   const [unseen] = useState(hasUnseen);
   if (!unseen) return null;
   return <span className="news-dot" role="img" aria-label="nieuw" />;
+}
+
+/** The same dot on an avatar, where the button keeps its own name. */
+export function AvatarDot() {
+  const [unseen] = useState(hasUnseen);
+  if (!unseen) return null;
+  return <span className="news-dot avatar-dot" data-news="" aria-hidden="true" />;
+}
+
+/** Once per spotlight, on top of the book and the week menu, for editors with unread news. */
+export function NewsCard() {
+  const { status } = useEditor();
+  const [shown, setShown] = useState(showNewsCard);
+  if (status !== "editor" || !shown) return null;
+  return (
+    <aside className="news-card" aria-label="Nieuw in de app">
+      <Link to="/wat-is-er-nieuw" className="news-card-link">
+        <Sparkles {...iconProps} size={16} />
+        <span>
+          Nieuw: {spotlight.text} <span aria-hidden="true">·</span> <b>Bekijk</b>
+        </span>
+      </Link>
+      <button
+        type="button"
+        className="icon-button"
+        aria-label="Sluit"
+        title="Sluit"
+        onClick={() => {
+          dismissNewsCard();
+          setShown(false);
+        }}
+      >
+        <X {...iconProps} size={16} />
+      </button>
+    </aside>
+  );
 }
 
 /** Plain text link, for the overview footer. */

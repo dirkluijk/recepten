@@ -26,7 +26,7 @@ import { focusAndRelease } from "../lib/keyboardProxy.ts";
 import { momentText } from "../lib/momentText.ts";
 import { useSheetExit } from "../lib/motion.ts";
 import { OfflineIndicator } from "../offline/OfflineStatus.tsx";
-import { WhatsNewLink } from "../whatsnew/WhatsNew.tsx";
+import { NewsCard, WhatsNewLink } from "../whatsnew/WhatsNew.tsx";
 
 export function Overview() {
   const state = useBook();
@@ -125,6 +125,7 @@ function OverviewContent({ book }: { book: Book }) {
       </aside>
 
       <main className="results">
+        <NewsCard />
         <nav className="rail" aria-label="Hoofdstukken">
           <ChapterChip
             label="Alles"

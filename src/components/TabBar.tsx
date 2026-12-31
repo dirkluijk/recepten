@@ -4,6 +4,7 @@ import { useEditor } from "../auth/editor.tsx";
 import { holdKeyboard } from "../lib/keyboardProxy.ts";
 import { useMenuAccess } from "../menu/access.ts";
 import { useOffline } from "../offline/context.ts";
+import { AvatarDot } from "../whatsnew/WhatsNew.tsx";
 import { Initial } from "./AccountLink.tsx";
 import { iconProps } from "./icons.ts";
 
@@ -59,7 +60,10 @@ export function TabBar() {
         title={offlineTitle}
         onClick={() => requestEdit("/beheer")}
       >
-        <Initial name={status === "editor" ? firstName : null} />
+        <span className="tab-icon">
+          <Initial name={status === "editor" ? firstName : null} />
+          {status === "editor" && <AvatarDot />}
+        </span>
         Mijn
       </button>
     </nav>
