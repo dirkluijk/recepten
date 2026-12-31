@@ -1,14 +1,16 @@
 import { pantryKey } from "../../shared/shopping.ts";
 import type {
+  BasketItem,
   BasketLine,
   BasketProduct,
   CartResult,
-  PicnicChoice,
+  CartState,
+  PicnicChoiceProduct,
   PicnicProduct,
   ShoppingLine,
 } from "../../shared/types.ts";
 import { InputError } from "../db/editing.ts";
-import { getShoppingList } from "../db/shopping.ts";
+import { cartStates, getShoppingList } from "../db/shopping.ts";
 import { addToCart, PicnicError } from "./client.ts";
 import { expireKey, linkedKey } from "./link.ts";
 import { packCount } from "./packs.ts";
@@ -21,12 +23,12 @@ const claimMinutes = 2;
 
 const open = (line: ShoppingLine) => !line.removed;
 
-function fromChoice(choice: PicnicChoice): BasketProduct {
+function fromChoice(product: PicnicChoiceProduct): BasketProduct {
   return {
-    id: choice.productId,
-    name: choice.name,
-    brand: choice.brand,
-    quantity: choice.quantity,
+    id: product.id,
+    name: product.name,
+    brand: product.brand,
+    quantity: product.quantity,
     price: null,
     imageUrl: null,
     available: null,
@@ -45,40 +47,58 @@ function fromSearch(product: PicnicProduct): BasketProduct {
   };
 }
 
+type States = Map<string, Map<string, Exclude<CartState, null>>>;
+
+/**
+ * A preview line from its products, each with a count: a fixed grocery its own count (up to 99);
+ * a product with a count from the choice that one; a single product the packs the line needs;
+ * one pack for each of several products.
+ */
 function toBasketLine(
   line: ShoppingLine,
-  product: BasketProduct | null,
+  products: { product: BasketProduct; count: number | null }[],
   source: BasketLine["source"],
+  states: States,
 ): BasketLine {
-  // A fixed grocery has its own count (up to 99); a recipe line the packs its amount needs.
-  const count = line.fixed
-    ? Math.min(99, Math.max(1, line.amount?.min ?? 1))
-    : product
-      ? packCount(line.amount, line.unit, product.quantity)
-      : 1;
+  const items: BasketItem[] = products.map(({ product, count }) => ({
+    product,
+    count: line.fixed
+      ? Math.min(99, Math.max(1, line.amount?.min ?? 1))
+      : (count ??
+        (products.length === 1 ? packCount(line.amount, line.unit, product.quantity) : 1)),
+    cart: states.get(line.key)?.get(product.id) ?? null,
+  }));
   return {
     key: line.key,
     name: line.name,
     amount: line.amount,
     unit: line.unit,
     fixed: line.fixed,
-    product,
+    product: items[0]?.product ?? null,
     source,
-    count,
+    count: items[0]?.count ?? (line.fixed ? Math.min(99, Math.max(1, line.amount?.min ?? 1)) : 1),
     inCart: line.inCart,
     cart: line.cart,
+    items,
   };
 }
+
+const chosenItems = (line: ShoppingLine) =>
+  (line.product?.products ?? []).map((product) => ({
+    product: fromChoice(product),
+    count: product.count,
+  }));
 
 /** Every open line of the week, with its chosen product; the rest is "pending". No Picnic call. */
 export async function basket(env: Env, week: string): Promise<BasketLine[]> {
   const list = await getShoppingList(env, week);
+  const states = await cartStates(env, week);
   return list.lines
     .filter(open)
     .map((line) =>
       line.product
-        ? toBasketLine(line, fromChoice(line.product), "chosen")
-        : toBasketLine(line, null, "pending"),
+        ? toBasketLine(line, chosenItems(line), "chosen", states)
+        : toBasketLine(line, [], "pending", states),
     );
 }
 
@@ -92,6 +112,7 @@ export async function resolveBasket(env: Env, week: string, keys: string[]): Pro
   const lines = (await getShoppingList(env, week)).lines.filter(
     (line) => open(line) && wanted.has(line.key),
   );
+  const states = await cartStates(env, week);
   const catalog = openCatalog(link);
   const searched = new Map<string, Awaited<ReturnType<typeof searchAll>>>();
   const resolved: BasketLine[] = [];
@@ -101,27 +122,32 @@ export async function resolveBasket(env: Env, week: string, keys: string[]): Pro
       searched.get(query) ?? (await searchAll(env, query, link, catalog));
     searched.set(query, { search: found, all });
     if (line.product) {
-      const chosen = line.product;
-      const live = all.find((product) => product.id === chosen.productId);
-      resolved.push(
-        toBasketLine(
-          line,
-          live
+      // Each chosen product with its price, image and availability when the search has it.
+      const items = line.product.products.map((chosen) => {
+        const live = all.find((product) => product.id === chosen.id);
+        return {
+          product: live
             ? { ...fromSearch(live), name: chosen.name, quantity: chosen.quantity }
             : fromChoice(chosen),
-          "chosen",
-        ),
-      );
+          count: chosen.count,
+        };
+      });
+      resolved.push(toBasketLine(line, items, "chosen", states));
       continue;
     }
     const guess = [...found.boughtBefore, ...found.results].find((product) => product.available);
     const proposed = found.proposal ?? guess ?? null;
     resolved.push(
       found.proposal
-        ? toBasketLine(line, fromSearch(found.proposal), "bought-before")
+        ? toBasketLine(
+            line,
+            [{ product: fromSearch(found.proposal), count: null }],
+            "bought-before",
+            states,
+          )
         : guess
-          ? toBasketLine(line, fromSearch(guess), "guess")
-          : toBasketLine(line, null, "none"),
+          ? toBasketLine(line, [{ product: fromSearch(guess), count: null }], "guess", states)
+          : toBasketLine(line, [], "none", states),
     );
     // Adding takes only this product or the remembered choice.
     if (proposed) {
@@ -138,8 +164,9 @@ export async function resolveBasket(env: Env, week: string, keys: string[]): Pro
 }
 
 /** Another add of the line is running right now. */
-const running = (key: string): CartResult => ({
+const running = (key: string, productId: string): CartResult => ({
   key,
+  productId,
   status: "adding",
   error: "Dit wordt nu al toegevoegd. Kijk zo nog eens.",
 });
@@ -164,44 +191,52 @@ async function claim(
   editor: string,
 ): Promise<CartResult | null> {
   const existing = await env.DB.prepare(
-    "SELECT state, added_at FROM picnic_cart WHERE week = ? AND line_key = ?",
+    "SELECT state, added_at FROM picnic_cart WHERE week = ? AND line_key = ? AND product_id = ?",
   )
-    .bind(week, item.key)
+    .bind(week, item.key, item.productId)
     .first<Claim>();
+  const answer = (status: CartResult["status"], error?: string): CartResult => ({
+    key: item.key,
+    productId: item.productId,
+    status,
+    ...(error ? { error } : {}),
+  });
   const staleBefore = new Date(Date.now() - claimMinutes * 60_000).toISOString();
   if (existing) {
     const open = existing.state === "unknown" || existing.added_at < staleBefore;
-    if (existing.state === "added") return { key: item.key, status: "already" };
-    if (!open) return running(item.key);
-    if (!item.force) return { key: item.key, status: "uncertain", error: uncertain };
+    if (existing.state === "added") return answer("already");
+    if (!open) return running(item.key, item.productId);
+    if (!item.force) return answer("uncertain", uncertain);
     // Take it over only as it was read, so two editors who both force it add it once.
     const { meta } = await env.DB.prepare(
-      `UPDATE picnic_cart SET state = 'adding', product_id = ?, count = ?, added_by = ?,
+      `UPDATE picnic_cart SET state = 'adding', count = ?, added_by = ?,
          added_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-       WHERE week = ? AND line_key = ? AND state = ? AND added_at = ?`,
+       WHERE week = ? AND line_key = ? AND product_id = ? AND state = ? AND added_at = ?`,
     )
-      .bind(item.productId, item.count, editor, week, item.key, existing.state, existing.added_at)
+      .bind(item.count, editor, week, item.key, item.productId, existing.state, existing.added_at)
       .run();
-    return meta.changes === 0 ? running(item.key) : null;
+    return meta.changes === 0 ? running(item.key, item.productId) : null;
   }
   const { meta } = await env.DB.prepare(
     `INSERT INTO picnic_cart (week, line_key, product_id, count, state, added_by)
-     VALUES (?, ?, ?, ?, 'adding', ?) ON CONFLICT (week, line_key) DO NOTHING`,
+     VALUES (?, ?, ?, ?, 'adding', ?) ON CONFLICT (week, line_key, product_id) DO NOTHING`,
   )
     .bind(week, item.key, item.productId, item.count, editor)
     .run();
-  return meta.changes === 0 ? running(item.key) : null;
+  return meta.changes === 0 ? running(item.key, item.productId) : null;
 }
 
 /**
  * Records that Picnic took the add, in a few tries. False when it could not be written down: the
  * claim then stays 'adding', which later reads as uncertain and is never added again blindly.
  */
-async function markAdded(env: Env, week: string, key: string): Promise<boolean> {
+async function markAdded(env: Env, week: string, key: string, productId: string): Promise<boolean> {
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
-      await env.DB.prepare("UPDATE picnic_cart SET state = 'added' WHERE week = ? AND line_key = ?")
-        .bind(week, key)
+      await env.DB.prepare(
+        "UPDATE picnic_cart SET state = 'added' WHERE week = ? AND line_key = ? AND product_id = ?",
+      )
+        .bind(week, key, productId)
         .run();
       return true;
     } catch {
@@ -240,25 +275,27 @@ export async function addToPicnicCart(
   const results: CartResult[] = [];
   let stop: PicnicError | null = null;
   for (const item of items) {
+    const answer = (status: CartResult["status"], error?: string): CartResult => ({
+      key: item.key,
+      productId: item.productId,
+      status,
+      ...(error ? { error } : {}),
+    });
     const line = openLines.get(item.key);
     if (!line) {
-      results.push({
-        key: item.key,
-        status: "failed",
-        error: "Deze regel staat niet (meer) op de lijst.",
-      });
+      results.push(answer("failed", "Deze regel staat niet (meer) op de lijst."));
       continue;
     }
-    if (line.product?.productId !== item.productId && proposals.get(item.key) !== item.productId) {
-      results.push({
-        key: item.key,
-        status: "failed",
-        error: "Kies eerst een product voor deze regel.",
-      });
+    // A line with a choice takes only its products; without one, only the preview's proposal.
+    const allowed = line.product
+      ? line.product.products.some((product) => product.id === item.productId)
+      : proposals.get(item.key) === item.productId;
+    if (!allowed) {
+      results.push(answer("failed", "Kies eerst een product voor deze regel."));
       continue;
     }
     if (stop) {
-      results.push({ key: item.key, status: "failed", error: stop.message });
+      results.push(answer("failed", stop.message));
       continue;
     }
     const refused = await claim(env, week, item, editor);
@@ -272,27 +309,29 @@ export async function addToPicnicCart(
       const failure = error instanceof PicnicError ? error : new PicnicError("down", false);
       if (failure.answered) {
         await env.DB.prepare(
-          "DELETE FROM picnic_cart WHERE week = ? AND line_key = ? AND state = 'adding'",
+          `DELETE FROM picnic_cart WHERE week = ? AND line_key = ? AND product_id = ?
+             AND state = 'adding'`,
         )
-          .bind(week, item.key)
+          .bind(week, item.key, item.productId)
           .run();
-        results.push({ key: item.key, status: "failed", error: failure.message });
+        results.push(answer("failed", failure.message));
       } else {
         await env.DB.prepare(
-          "UPDATE picnic_cart SET state = 'unknown' WHERE week = ? AND line_key = ? AND state = 'adding'",
+          `UPDATE picnic_cart SET state = 'unknown'
+           WHERE week = ? AND line_key = ? AND product_id = ? AND state = 'adding'`,
         )
-          .bind(week, item.key)
+          .bind(week, item.key, item.productId)
           .run();
-        results.push({ key: item.key, status: "uncertain", error: uncertain });
+        results.push(answer("uncertain", uncertain));
       }
       if (failure.failure === "expired") await expireKey(env, link.stored);
       if (failure.failure === "expired" || failure.failure === "blocked") stop = failure;
       continue;
     }
     results.push(
-      (await markAdded(env, week, item.key))
-        ? { key: item.key, status: "added" }
-        : { key: item.key, status: "uncertain", error: uncertain },
+      (await markAdded(env, week, item.key, item.productId))
+        ? answer("added")
+        : answer("uncertain", uncertain),
     );
   }
   return results;

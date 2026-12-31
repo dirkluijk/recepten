@@ -1,8 +1,10 @@
 import type { FixedGroceryBody, ShoppingCategory, ShoppingMarkBody } from "../../shared/schema.ts";
 import { pantryKey, shoppingName } from "../../shared/shopping.ts";
 import type {
+  CartState,
   FixedGrocery,
   Ingredient,
+  PicnicChoice,
   Recipe,
   ShoppingLine,
   ShoppingLink,
@@ -162,6 +164,31 @@ async function recipeLines(env: Env, week: string): Promise<ShoppingLine[]> {
     );
 }
 
+/**
+ * The Picnic cart state per line and product for the week. An add that ran two minutes without an
+ * outcome is as uncertain as one that got no answer.
+ */
+export async function cartStates(
+  env: Env,
+  week: string,
+): Promise<Map<string, Map<string, Exclude<CartState, null>>>> {
+  const { results } = await env.DB.prepare(
+    `SELECT line_key, product_id,
+       CASE WHEN state = 'adding' AND added_at < ? THEN 'uncertain'
+            WHEN state = 'unknown' THEN 'uncertain' ELSE state END AS cart
+     FROM picnic_cart WHERE week = ?`,
+  )
+    .bind(new Date(Date.now() - 2 * 60_000).toISOString(), week)
+    .all<{ line_key: string; product_id: string; cart: Exclude<CartState, null> }>();
+  const states = new Map<string, Map<string, Exclude<CartState, null>>>();
+  for (const row of results) {
+    const line = states.get(row.line_key) ?? new Map();
+    line.set(row.product_id, row.cart);
+    states.set(row.line_key, line);
+  }
+  return states;
+}
+
 export async function getShoppingList(env: Env, week: string): Promise<ShoppingList> {
   checkWeek(week);
   const [pantry, marks, fixed, categories] = await env.DB.batch<unknown>([
@@ -172,16 +199,18 @@ export async function getShoppingList(env: Env, week: string): Promise<ShoppingL
   ]);
   // The chosen Picnic products are household data in D1: no call to Picnic here.
   const products = await listChoices(env);
-  // An add that ran two minutes without an outcome is as uncertain as one that got no answer.
-  const { results: carted } = await env.DB.prepare(
-    `SELECT line_key,
-       CASE WHEN state = 'adding' AND added_at < ? THEN 'uncertain'
-            WHEN state = 'unknown' THEN 'uncertain' ELSE state END AS cart
-     FROM picnic_cart WHERE week = ?`,
-  )
-    .bind(new Date(Date.now() - 2 * 60_000).toISOString(), week)
-    .all<{ line_key: string; cart: "added" | "adding" | "uncertain" }>();
-  const cartOf = new Map(carted.map((row) => [row.line_key, row.cart]));
+  const carts = await cartStates(env, week);
+  /** The line's cart state over its products: in the cart only when all chosen ones are. */
+  const cartOf = (key: string, choice: PicnicChoice | null): CartState => {
+    const states = carts.get(key);
+    if (!states) return null;
+    const wanted = choice
+      ? choice.products.map((product) => states.get(product.id) ?? null)
+      : [...states.values()];
+    if (wanted.includes("uncertain")) return "uncertain";
+    if (wanted.includes("adding")) return "adding";
+    return wanted.length > 0 && wanted.every((state) => state === "added") ? "added" : null;
+  };
   const categoryOf = new Map(
     ((categories?.results ?? []) as { key: string; category: ShoppingCategory }[]).map((row) => [
       row.key,
@@ -202,8 +231,8 @@ export async function getShoppingList(env: Env, week: string): Promise<ShoppingL
       removed: mark?.removed === 1,
       category: categoryOf.get(pantryKey(line.name)) ?? "other",
       product: products[pantryKey(line.name)] ?? null,
-      inCart: cartOf.get(line.key) === "added",
-      cart: cartOf.get(line.key) ?? null,
+      inCart: cartOf(line.key, products[pantryKey(line.name)] ?? null) === "added",
+      cart: cartOf(line.key, products[pantryKey(line.name)] ?? null),
     };
   };
   const fixedLines = ((fixed?.results ?? []) as FixedGrocery[]).map(

@@ -118,7 +118,13 @@ import {
   picnicStatus,
   unlinkPicnic,
 } from "./picnic/link.ts";
-import { chooseProduct, listChoices, proposeProducts, searchPicnic } from "./picnic/products.ts";
+import {
+  chooseProduct,
+  chooseProducts,
+  listChoices,
+  proposeProducts,
+  searchPicnic,
+} from "./picnic/products.ts";
 import { pushConfigured, sendPush } from "./push.ts";
 
 interface Editor {
@@ -383,8 +389,13 @@ app.get("/menu/picnic/search", async (c) =>
 app.get("/menu/picnic/products", async (c) => c.json(await listChoices(c.env)));
 
 app.put("/menu/picnic/products", async (c) => {
-  const { name, product } = await parse(c.req.raw, picnicChoiceBody);
-  return c.json(await chooseProduct(c.env, name, product, c.get("editor").email));
+  const body = await parse(c.req.raw, picnicChoiceBody);
+  const editor = c.get("editor").email;
+  return c.json(
+    "products" in body
+      ? await chooseProducts(c.env, body.name, body.products, editor)
+      : await chooseProduct(c.env, body.name, body.product, editor),
+  );
 });
 
 // "Naar Picnic": the preview of the week and adding it to the cart (TASK-97).

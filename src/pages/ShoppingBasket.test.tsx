@@ -99,6 +99,7 @@ const basket = (key: string, extra: Partial<BasketLine>): BasketLine => ({
   count: 1,
   inCart: false,
   cart: null,
+  items: [],
   ...extra,
 });
 
@@ -138,9 +139,12 @@ interface Call {
 }
 
 function serve({
-  cart = (items: { key: string }[]): Response =>
+  cart = (items: { key: string; productId: string }[]): Response =>
     Response.json({
-      results: items.map((item) => ({ key: item.key, status: "added" }) satisfies CartResult),
+      results: items.map(
+        (item) =>
+          ({ key: item.key, productId: item.productId, status: "added" }) satisfies CartResult,
+      ),
     }),
 } = {}) {
   const calls: Call[] = [];

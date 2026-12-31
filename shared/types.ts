@@ -325,7 +325,17 @@ export interface PicnicSearch {
   proposal: PicnicProduct | null;
 }
 
-/** The product the household chose for an ingredient name. */
+/** One product of a remembered choice (TASK-101). */
+export interface PicnicChoiceProduct {
+  id: string;
+  name: string;
+  brand: string | null;
+  quantity: string;
+  /** Packs to add; null rounds from the shopping line (one product) or is one pack. */
+  count: number | null;
+}
+
+/** The products the household chose for an ingredient name; the first also in the old fields. */
 export interface PicnicChoice {
   /** The ingredient name in lower case without brackets (pantryKey). */
   key: string;
@@ -336,6 +346,8 @@ export interface PicnicChoice {
   chosenAt: string;
   /** The name of the editor who chose it. */
   chosenBy: string;
+  /** One to ten products, in order. */
+  products: PicnicChoiceProduct[];
 }
 
 /** A product in the "Naar Picnic" preview (TASK-97); price, image and availability only from a search. */
@@ -364,14 +376,24 @@ export interface BasketLine {
   count: number;
   inCart: boolean;
   cart: CartState;
+  /** Every product of the line with its count and cart state; product and count are the first. */
+  items: BasketItem[];
 }
 
 /** See ShoppingLine.cart. */
 export type CartState = "added" | "adding" | "uncertain" | null;
 
-/** What adding one line to the cart did. */
+/** One product of a line in the "Naar Picnic" preview (TASK-101). */
+export interface BasketItem {
+  product: BasketProduct;
+  count: number;
+  cart: CartState;
+}
+
+/** What adding one product of a line to the cart did. */
 export interface CartResult {
   key: string;
+  productId: string;
   /**
    * "already": in the cart this week; "adding": another add of the line is running now;
    * "uncertain": an earlier add may have reached Picnic, adding again needs force.

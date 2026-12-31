@@ -172,57 +172,117 @@ export async function searchPicnic(env: Env, query: string): Promise<PicnicSearc
 
 interface ChoiceRow {
   key: string;
-  product_id: string;
-  name: string;
-  brand: string | null;
-  quantity: string;
   chosen_by: string;
   chosen_at: string;
 }
 
-async function toChoices(env: Env, rows: ChoiceRow[]): Promise<PicnicChoice[]> {
+interface ItemRow {
+  key: string;
+  product_id: string;
+  name: string;
+  brand: string | null;
+  quantity: string;
+  count: number | null;
+}
+
+/** The choices for these keys, or all of them, with their products in order. */
+async function readChoices(env: Env, keys?: string[]): Promise<PicnicChoice[]> {
+  const where = keys ? `WHERE key IN (${keys.map(() => "?").join(", ") || "NULL"})` : "";
+  const [heads, items] = await env.DB.batch<unknown>([
+    env.DB.prepare(
+      `SELECT key, chosen_by, chosen_at FROM picnic_products ${where} ORDER BY key`,
+    ).bind(...(keys ?? [])),
+    env.DB.prepare(
+      `SELECT key, product_id, name, brand, quantity, count FROM picnic_product_items ${where}
+       ORDER BY key, position`,
+    ).bind(...(keys ?? [])),
+  ]);
   const names = new Map((await household(env)).map((member) => [member.id, member.name]));
-  return rows.map((row) => ({
-    key: row.key,
-    productId: row.product_id,
-    name: row.name,
-    brand: row.brand,
-    quantity: row.quantity,
-    chosenAt: row.chosen_at,
-    chosenBy: names.get(row.chosen_by.toLowerCase()) ?? row.chosen_by,
-  }));
+  const byKey = new Map<string, ItemRow[]>();
+  for (const item of (items?.results ?? []) as ItemRow[]) {
+    byKey.set(item.key, [...(byKey.get(item.key) ?? []), item]);
+  }
+  return ((heads?.results ?? []) as ChoiceRow[]).flatMap((row) => {
+    const products = (byKey.get(row.key) ?? []).map((item) => ({
+      id: item.product_id,
+      name: item.name,
+      brand: item.brand,
+      quantity: item.quantity,
+      count: item.count,
+    }));
+    const first = products[0];
+    if (!first) return [];
+    return [
+      {
+        key: row.key,
+        productId: first.id,
+        name: first.name,
+        brand: first.brand,
+        quantity: first.quantity,
+        chosenAt: row.chosen_at,
+        chosenBy: names.get(row.chosen_by.toLowerCase()) ?? row.chosen_by,
+        products,
+      },
+    ];
+  });
 }
 
 export async function listChoices(env: Env): Promise<Record<string, PicnicChoice>> {
-  const { results } = await env.DB.prepare(
-    "SELECT key, product_id, name, brand, quantity, chosen_by, chosen_at FROM picnic_products ORDER BY key",
-  ).all<ChoiceRow>();
-  return Object.fromEntries((await toChoices(env, results)).map((choice) => [choice.key, choice]));
+  return Object.fromEntries((await readChoices(env)).map((choice) => [choice.key, choice]));
 }
 
-export async function chooseProduct(
+type ChosenProduct = { id: string; name: string; brand: string | null; quantity: string };
+
+/** Stores the set of products for a name, in one batch; null or an empty set clears it. */
+export async function chooseProducts(
   env: Env,
   name: string,
-  product: { id: string; name: string; brand: string | null; quantity: string } | null,
+  products: (ChosenProduct & { count: number | null })[] | null,
   editor: string,
 ): Promise<PicnicChoice | null> {
   const key = pantryKey(name);
   if (!key) throw new InputError("Vul een naam in.");
-  if (!product) {
-    await env.DB.prepare("DELETE FROM picnic_products WHERE key = ?").bind(key).run();
+  const clear = [env.DB.prepare("DELETE FROM picnic_product_items WHERE key = ?").bind(key)];
+  if (!products || products.length === 0) {
+    await env.DB.batch([
+      ...clear,
+      env.DB.prepare("DELETE FROM picnic_products WHERE key = ?").bind(key),
+    ]);
     return null;
   }
-  const row = await env.DB.prepare(
-    `INSERT INTO picnic_products (key, product_id, name, brand, quantity, chosen_by)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6)
-     ON CONFLICT (key) DO UPDATE SET product_id = ?2, name = ?3, brand = ?4, quantity = ?5,
-       chosen_by = ?6, chosen_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-     RETURNING key, product_id, name, brand, quantity, chosen_by, chosen_at`,
-  )
-    .bind(key, product.id, product.name, product.brand, product.quantity, editor)
-    .first<ChoiceRow>();
-  if (!row) throw new Error("Upsert returned no row");
-  return (await toChoices(env, [row]))[0] ?? null;
+  await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO picnic_products (key, chosen_by) VALUES (?1, ?2)
+       ON CONFLICT (key) DO UPDATE SET chosen_by = ?2,
+         chosen_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`,
+    ).bind(key, editor),
+    ...clear,
+    ...products.map((product, position) =>
+      env.DB.prepare(
+        `INSERT INTO picnic_product_items (key, position, product_id, name, brand, quantity, count)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      ).bind(
+        key,
+        position,
+        product.id,
+        product.name,
+        product.brand,
+        product.quantity,
+        product.count,
+      ),
+    ),
+  ]);
+  return (await readChoices(env, [key]))[0] ?? null;
+}
+
+/** One product, as before TASK-101: a set of one with a count from the line. */
+export function chooseProduct(
+  env: Env,
+  name: string,
+  product: ChosenProduct | null,
+  editor: string,
+): Promise<PicnicChoice | null> {
+  return chooseProducts(env, name, product ? [{ ...product, count: null }] : null, editor);
 }
 
 /** The proposal per name without a choice: one search each, and the first failure stops. */

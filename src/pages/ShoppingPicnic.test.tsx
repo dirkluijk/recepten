@@ -37,6 +37,15 @@ const spinach: PicnicChoice = {
   quantity: "200 gram",
   chosenAt: "2026-12-31T17:40:00Z",
   chosenBy: "Mira",
+  products: [
+    {
+      id: "s200",
+      name: "Picnic gewassen spinazie",
+      brand: "Picnic",
+      quantity: "200 gram",
+      count: null,
+    },
+  ],
 };
 
 const list: ShoppingList = {

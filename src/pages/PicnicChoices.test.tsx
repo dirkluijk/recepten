@@ -20,6 +20,7 @@ const choice = (key: string, name: string, quantity = "1 stuk"): PicnicChoice =>
   quantity,
   chosenAt: "2026-12-31T19:10:00.000Z",
   chosenBy: "Mira",
+  products: [{ id: `s-${key}`, name, brand: null, quantity, count: null }],
 });
 
 const many: Record<string, PicnicChoice> = Object.fromEntries(

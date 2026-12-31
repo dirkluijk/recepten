@@ -399,6 +399,57 @@ describe("the chosen product per ingredient name", () => {
     expect(await (await call("GET", "/api/menu/picnic/products")).json()).toEqual({});
   });
 
+  it("keeps a set of products with their counts, the first also in the old fields", async () => {
+    const vegetables = [
+      { id: "p1", name: "Paprika rood", brand: null, quantity: "Per stuk", count: 2 },
+      { id: "c1", name: "Courgette", brand: "Picnic", quantity: "Per stuk", count: null },
+      { id: "u1", name: "Rode uien", brand: null, quantity: "1 kilo", count: 1 },
+    ];
+    const saved = await call("PUT", "/api/menu/picnic/products", {
+      name: "groente (paprika, courgette, ui)",
+      products: vegetables,
+    });
+    expect(await saved.json()).toMatchObject({
+      key: "groente",
+      productId: "p1",
+      name: "Paprika rood",
+      quantity: "Per stuk",
+      products: vegetables,
+    });
+    const choices = (await (await call("GET", "/api/menu/picnic/products")).json()) as Record<
+      string,
+      { products: unknown[] }
+    >;
+    expect(choices.groente?.products).toEqual(vegetables);
+
+    await call("PUT", "/api/menu/picnic/products", { name: "groente", products: [vegetables[1]] });
+    expect(
+      (
+        (await (await call("GET", "/api/menu/picnic/products")).json()) as Record<
+          string,
+          { products: unknown[] }
+        >
+      ).groente?.products,
+    ).toEqual([vegetables[1]]);
+
+    const single = (await (
+      await call("PUT", "/api/menu/picnic/products", { name: "kwark", product })
+    ).json()) as { products: unknown[] };
+    expect(single.products).toEqual([{ ...product, count: null }]);
+  });
+
+  it("takes one to ten products, each with a count from 1 to 99 or none", async () => {
+    const item = { id: "p", name: "P", brand: null, quantity: "1 stuk", count: null };
+    const put = (products: unknown[]) =>
+      call("PUT", "/api/menu/picnic/products", { name: "groente", products });
+    expect((await put([])).status).toBe(400);
+    expect(
+      (await put(Array.from({ length: 11 }, (_, i) => ({ ...item, id: `p${i}` })))).status,
+    ).toBe(400);
+    expect((await put([{ ...item, count: 0 }])).status).toBe(400);
+    expect((await put([item, item])).status).toBe(400);
+  });
+
   it("validates the product", async () => {
     expect(
       (await call("PUT", "/api/menu/picnic/products", { name: "kwark", product: { id: "" } }))

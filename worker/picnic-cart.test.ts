@@ -279,6 +279,104 @@ describe("the preview", () => {
   });
 });
 
+describe("a line with several products", () => {
+  const vegetables = [
+    { id: "p1", name: "Paprika", brand: null, quantity: "Per stuk", count: 2 },
+    { id: "c1", name: "Courgette", brand: null, quantity: "Per stuk", count: null },
+  ];
+
+  beforeEach(async () => {
+    await call("PUT", "/api/menu/picnic/products", { name: "kokosmelk", products: vegetables });
+  });
+
+  it("lists every product in the preview, a count of its own or one pack", async () => {
+    const line = byName(await basket(), "kokosmelk") as Line & {
+      items: { product: { id: string }; count: number; cart: string | null }[];
+    };
+    expect(line).toMatchObject({ source: "chosen", product: { id: "p1" }, count: 2 });
+    expect(line.items).toEqual([
+      expect.objectContaining({
+        product: expect.objectContaining({ id: "p1" }),
+        count: 2,
+        cart: null,
+      }),
+      expect.objectContaining({
+        product: expect.objectContaining({ id: "c1" }),
+        count: 1,
+        cart: null,
+      }),
+    ]);
+    // A single product without a count is still rounded from the line: 250 g in 200 g packs.
+    const lentils = byName(await basket(), "rode linzen") as Line & { items: { count: number }[] };
+    expect(lentils.items.map((item) => item.count)).toEqual([2]);
+  });
+
+  it("adds each product once, and the line is in the cart when all of them are", async () => {
+    const added = fakeCart((productId) =>
+      productId === "c1"
+        ? Response.json({ error: { code: "NOPE" } }, { status: 400 })
+        : Response.json({}),
+    );
+    const body = {
+      week,
+      items: [
+        { key: "n:kokosmelk|ml", productId: "p1", count: 2 },
+        { key: "n:kokosmelk|ml", productId: "c1", count: 1 },
+      ],
+    };
+    const first = (
+      (await (await call("POST", "/api/menu/picnic/cart", body)).json()) as {
+        results: { key: string; productId: string; status: string }[];
+      }
+    ).results;
+    expect(first.map(({ productId, status }) => [productId, status])).toEqual([
+      ["p1", "added"],
+      ["c1", "failed"],
+    ]);
+    const shopping = (await (
+      await call("GET", `/api/menu/shopping/${week}`)
+    ).json()) as ShoppingList;
+    expect(shopping.lines.find((line) => line.name === "kokosmelk")).toMatchObject({
+      inCart: false,
+      cart: null,
+    });
+    const items = (
+      byName(await basket(), "kokosmelk") as Line & { items: { cart: string | null }[] }
+    ).items;
+    expect(items.map((item) => item.cart)).toEqual(["added", null]);
+
+    added.length = 0;
+    fakeCart();
+    const again = (
+      (await (await call("POST", "/api/menu/picnic/cart", body)).json()) as {
+        results: { productId: string; status: string }[];
+      }
+    ).results;
+    expect(again.map(({ productId, status }) => [productId, status])).toEqual([
+      ["p1", "already"],
+      ["c1", "added"],
+    ]);
+    const after = (await (await call("GET", `/api/menu/shopping/${week}`)).json()) as ShoppingList;
+    expect(after.lines.find((line) => line.name === "kokosmelk")).toMatchObject({
+      inCart: true,
+      cart: "added",
+    });
+  });
+
+  it("takes only products of the line's set", async () => {
+    fakeCart();
+    const result = (
+      (await (
+        await call("POST", "/api/menu/picnic/cart", {
+          week,
+          items: [{ key: "n:kokosmelk|ml", productId: "k1", count: 1 }],
+        })
+      ).json()) as { results: { status: string }[] }
+    ).results[0];
+    expect(result?.status).toBe("failed");
+  });
+});
+
 describe("adding to the Picnic cart", () => {
   it("adds each product with its count and marks the lines for the week", async () => {
     const added = fakeCart();
@@ -293,8 +391,8 @@ describe("adding to the Picnic cart", () => {
 
     expect(await response.json()).toEqual({
       results: [
-        { key: "n:rode linzen|g", status: "added" },
-        { key: "n:kokosmelk|ml", status: "added" },
+        { key: "n:rode linzen|g", productId: "s-linzen", status: "added" },
+        { key: "n:kokosmelk|ml", productId: "k1", status: "added" },
       ],
     });
     expect(added.map(({ productId, count }) => [productId, count])).toEqual([
@@ -361,10 +459,11 @@ describe("adding to the Picnic cart", () => {
     expect(results).toEqual([
       {
         key: "n:kokosmelk|ml",
+        productId: "k1",
         status: "failed",
         error: "Picnic doet het nu niet. Probeer het later nog eens.",
       },
-      { key: "n:rode linzen|g", status: "added" },
+      { key: "n:rode linzen|g", productId: "s-linzen", status: "added" },
     ]);
     expect(byName(await basket(), "kokosmelk")?.inCart).toBe(false);
 
@@ -404,7 +503,7 @@ describe("adding to the Picnic cart", () => {
       "editor@example.test",
     );
 
-    expect(results).toEqual([{ key: "n:rode linzen|g", status: "added" }]);
+    expect(results).toEqual([{ key: "n:rode linzen|g", productId: "s-linzen", status: "added" }]);
     expect(await env.DB.prepare("SELECT state FROM picnic_cart").first("state")).toBe("added");
     const again = (
       (await (
@@ -447,6 +546,7 @@ describe("adding to the Picnic cart", () => {
     expect(results).toEqual([
       {
         key: "n:rode linzen|g",
+        productId: "s-linzen",
         status: "uncertain",
         error: "Misschien staat dit al in je Picnic-mandje. Kijk in Picnic of voeg het toch toe.",
       },
@@ -488,6 +588,7 @@ describe("adding to the Picnic cart", () => {
     ).results[0];
     expect(first).toEqual({
       key: "n:rode linzen|g",
+      productId: "s-linzen",
       status: "uncertain",
       error: "Misschien staat dit al in je Picnic-mandje. Kijk in Picnic of voeg het toch toe.",
     });
@@ -671,11 +772,13 @@ describe("adding to the Picnic cart", () => {
     expect(unknown).toEqual([
       {
         key: "n:kokosmelk|ml",
+        productId: "k1",
         status: "failed",
         error: "Kies eerst een product voor deze regel.",
       },
       {
         key: "n:rode linzen|g",
+        productId: "iets-anders",
         status: "failed",
         error: "Kies eerst een product voor deze regel.",
       },
@@ -717,11 +820,17 @@ describe("adding to the Picnic cart", () => {
     expect(results).toEqual([
       {
         key: "n:verzonnen|g",
+        productId: "x1",
         status: "failed",
         error: "Deze regel staat niet (meer) op de lijst.",
       },
-      { key: "n:spinazie|g", status: "failed", error: "Deze regel staat niet (meer) op de lijst." },
-      { key: "n:kokosmelk|ml", status: "added" },
+      {
+        key: "n:spinazie|g",
+        productId: "x2",
+        status: "failed",
+        error: "Deze regel staat niet (meer) op de lijst.",
+      },
+      { key: "n:kokosmelk|ml", productId: "k1", status: "added" },
     ]);
     expect(added.map((item) => item.productId)).toEqual(["k1"]);
     expect(

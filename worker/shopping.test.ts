@@ -506,12 +506,20 @@ describe("the kind of product", () => {
 
 describe("the chosen Picnic product", () => {
   it("comes with every line whose name has one", async () => {
+    await env.DB.exec("DELETE FROM picnic_product_items");
     await env.DB.exec("DELETE FROM picnic_products");
-    await env.DB.prepare(
-      `INSERT INTO picnic_products (key, product_id, name, brand, quantity, chosen_by, chosen_at)
-       VALUES ('rode linzen', 's7', 'Rode linzen', 'Picnic', '500 gram', 'editor@example.test', '2026-12-31T18:00:00.000Z'),
-              ('eieren', 'e1', 'Eieren', NULL, '10 stuks', 'editor@example.test', '2026-12-31T18:00:00.000Z')`,
-    ).run();
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO picnic_products (key, chosen_by, chosen_at)
+         VALUES ('rode linzen', 'editor@example.test', '2026-12-31T18:00:00.000Z'),
+                ('eieren', 'editor@example.test', '2026-12-31T18:00:00.000Z')`,
+      ),
+      env.DB.prepare(
+        `INSERT INTO picnic_product_items (key, position, product_id, name, brand, quantity, count)
+         VALUES ('rode linzen', 0, 's7', 'Rode linzen', 'Picnic', '500 gram', NULL),
+                ('eieren', 0, 'e1', 'Eieren', NULL, '10 stuks', NULL)`,
+      ),
+    ]);
     await plan(monday, [recipeDish("linzencurry")]);
 
     const shopping = await list();
@@ -524,9 +532,13 @@ describe("the chosen Picnic product", () => {
       quantity: "500 gram",
       chosenAt: "2026-12-31T18:00:00.000Z",
       chosenBy: expect.not.stringContaining("@"),
+      products: [
+        { id: "s7", name: "Rode linzen", brand: "Picnic", quantity: "500 gram", count: null },
+      ],
     });
     expect(line(shopping, "eieren")?.product?.productId).toBe("e1");
     expect(line(shopping, "kokosmelk")?.product).toBeNull();
+    await env.DB.exec("DELETE FROM picnic_product_items");
     await env.DB.exec("DELETE FROM picnic_products");
   });
 });

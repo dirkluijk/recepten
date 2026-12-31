@@ -248,20 +248,19 @@ export async function confirmSuggestions(
   for (const item of items) {
     const key = pantryKey(item.name);
     if (!key) throw new InputError("Vul een naam in.");
-    const { meta } = await env.DB.prepare(
-      `INSERT INTO picnic_products (key, product_id, name, brand, quantity, chosen_by)
-       VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (key) DO NOTHING`,
-    )
-      .bind(
-        key,
-        item.product.id,
-        item.product.name,
-        item.product.brand,
-        item.product.quantity,
-        editor,
-      )
-      .run();
-    (meta.changes > 0 ? saved : skipped).push(key);
+    // One batch: the product only goes in when this call made the choice, so never over one.
+    const [head] = await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO picnic_products (key, chosen_by) VALUES (?, ?) ON CONFLICT (key) DO NOTHING",
+      ).bind(key, editor),
+      env.DB.prepare(
+        `INSERT INTO picnic_product_items (key, position, product_id, name, brand, quantity, count)
+         SELECT ?1, 0, ?2, ?3, ?4, ?5, NULL
+         WHERE NOT EXISTS (SELECT 1 FROM picnic_product_items WHERE key = ?1)
+           AND changes() > 0`,
+      ).bind(key, item.product.id, item.product.name, item.product.brand, item.product.quantity),
+    ]);
+    ((head?.meta.changes ?? 0) > 0 ? saved : skipped).push(key);
   }
   return { saved, skipped };
 }

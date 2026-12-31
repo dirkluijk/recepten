@@ -379,18 +379,38 @@ export const picnicCodeBody = z.strictObject({
     .regex(/^\d{4,8}$/, "Vul de code uit de sms in."),
 });
 
-/** A product chosen for an ingredient name (TASK-96); null clears the choice. */
-export const picnicChoiceBody = z.strictObject({
+const picnicProductFields = {
+  id: z.string().trim().min(1).max(100),
   name: z.string().trim().min(1).max(200),
-  product: z
-    .strictObject({
-      id: z.string().trim().min(1).max(100),
-      name: z.string().trim().min(1).max(200),
-      brand: z.string().trim().max(100).nullable(),
-      quantity: z.string().trim().max(100),
-    })
-    .nullable(),
-});
+  brand: z.string().trim().max(100).nullable(),
+  quantity: z.string().trim().max(100),
+};
+
+/**
+ * The products chosen for an ingredient name: a set of one to ten (TASK-101), or as before one
+ * product (TASK-96); a null product clears the choice.
+ */
+export const picnicChoiceBody = z.union([
+  z.strictObject({
+    name: z.string().trim().min(1).max(200),
+    product: z.strictObject(picnicProductFields).nullable(),
+  }),
+  z.strictObject({
+    name: z.string().trim().min(1).max(200),
+    products: z
+      .array(
+        z.strictObject({
+          ...picnicProductFields,
+          count: z.number().int().min(1).max(99).nullable(),
+        }),
+      )
+      .min(1)
+      .max(10)
+      .refine((items) => new Set(items.map((item) => item.id)).size === items.length, {
+        error: "Kies elk product één keer.",
+      }),
+  }),
+]);
 
 /** Ingredient names to propose a product for; a few per call, as each is a Picnic search. */
 export const picnicProposalsBody = z.strictObject({
