@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dave'
 created_date: '2026-12-31T15:58:18Z'
-updated_date: '2026-12-31T16:01:29Z'
+updated_date: '2026-12-31T16:02:31Z'
 labels:
   - weekmenu
 dependencies: []
@@ -32,4 +32,6 @@ Data side of the grouping per kind of product (Vera, 31 Dec; Jules' TASK-93 buil
 Migration 0029 adds shopping_categories (key = pantry key: lower case, no brackets; category checked against the six keys), seeded with a starting mapping of common names; a name without a row is 'other'. ShoppingLine gets category (recipe lines, pantry lines and fixed groceries, by name). PUT /api/menu/shopping/categories {name, category} (editor-only, under /api/menu) upserts it for the household, for every week and every line with that name ('Spinazie (diepvries)' follows 'spinazie'). shoppingCategories in shared/schema.ts holds the keys in display order (produce, dairy, protein, pantry, frozen, other); labels are Jules' in the UI (TASK-93).
 
 The name normalization (shoppingName, pantryKey) moved to shared/shopping.ts (Vera), so the app can use the same keys.
+
+Nora's review (ready): her suggestion and nit taken along on Vera's request: the mapping test now checks a truly unknown name ('water') is other, and the tests put the starting mapping of shopping_categories back before each test.
 <!-- SECTION:NOTES:END -->

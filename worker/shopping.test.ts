@@ -59,7 +59,25 @@ beforeAll(async () => {
       ?.split(";")[0] ?? "";
 });
 
+// The starting mapping of migration 0029, put back before each test.
+let categories: { key: string; category: string }[] = [];
+
 beforeEach(async () => {
+  if (categories.length === 0) {
+    categories = (
+      await env.DB.prepare("SELECT key, category FROM shopping_categories").all<{
+        key: string;
+        category: string;
+      }>()
+    ).results;
+  }
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM shopping_categories"),
+    env.DB.prepare(
+      `INSERT INTO shopping_categories (key, category)
+       SELECT j.value ->> 'key', j.value ->> 'category' FROM json_each(?) j`,
+    ).bind(JSON.stringify(categories)),
+  ]);
   await env.DB.exec("DELETE FROM menu_days");
   await env.DB.exec("DELETE FROM shopping_marks");
   await env.DB.exec("DELETE FROM freezer_items");
@@ -276,7 +294,11 @@ describe("the pantry", () => {
 
 describe("the kind of product", () => {
   it("comes with every line, from the starting mapping, and is other for an unknown name", async () => {
-    await plan(monday, [recipeDish("linzencurry"), recipeDish("tomatenpasta-met-basilicum")]);
+    await plan(monday, [
+      recipeDish("linzencurry"),
+      recipeDish("tomatenpasta-met-basilicum"),
+      recipeDish("appeltaartje"),
+    ]);
 
     const shopping = await list();
     const category = (name: string) =>
@@ -290,6 +312,7 @@ describe("the kind of product", () => {
     expect(category("currypasta")).toBe("pantry");
     expect(category("olijfolie")).toBe("pantry");
     expect(category("haverdrink")).toBe("dairy");
+    expect(category("water")).toBe("other");
     expect(shopping.lines.every((row) => shoppingCategories.includes(row.category))).toBe(true);
   });
 
