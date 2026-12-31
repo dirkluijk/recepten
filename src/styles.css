@@ -4339,6 +4339,12 @@ a.list-row-main {
   font-size: 15px;
 }
 
+/* Inside the 44px button, on the edge of the 34px initial. */
+.user-button .avatar-dot {
+  top: 3px;
+  right: 3px;
+}
+
 .user-button:hover .initial {
   background: var(--color-accent);
 }
