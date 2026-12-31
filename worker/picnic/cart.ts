@@ -49,23 +49,25 @@ function fromSearch(product: PicnicProduct): BasketProduct {
 
 type States = Map<string, Map<string, Exclude<CartState, null>>>;
 
-/**
- * A preview line from its products, each with a count: a fixed grocery its own count (up to 99);
- * a product with a count from the choice that one; a single product the packs the line needs;
- * one pack for each of several products.
- */
+/** A preview line from its products, each with a count. */
 function toBasketLine(
   line: ShoppingLine,
   products: { product: BasketProduct; count: number | null }[],
   source: BasketLine["source"],
   states: States,
 ): BasketLine {
+  const fixedCount = Math.min(99, Math.max(1, line.amount?.min ?? 1));
+  // A product's own count first; a single product without one follows the line (a fixed
+  // grocery's count, or the packs the amount needs); in a set of several, one pack.
   const items: BasketItem[] = products.map(({ product, count }) => ({
     product,
-    count: line.fixed
-      ? Math.min(99, Math.max(1, line.amount?.min ?? 1))
-      : (count ??
-        (products.length === 1 ? packCount(line.amount, line.unit, product.quantity) : 1)),
+    count:
+      count ??
+      (products.length > 1
+        ? 1
+        : line.fixed
+          ? fixedCount
+          : packCount(line.amount, line.unit, product.quantity)),
     cart: states.get(line.key)?.get(product.id) ?? null,
   }));
   return {
@@ -76,7 +78,7 @@ function toBasketLine(
     fixed: line.fixed,
     product: items[0]?.product ?? null,
     source,
-    count: items[0]?.count ?? (line.fixed ? Math.min(99, Math.max(1, line.amount?.min ?? 1)) : 1),
+    count: items[0]?.count ?? (line.fixed ? fixedCount : 1),
     inCart: line.inCart,
     cart: line.cart,
     items,

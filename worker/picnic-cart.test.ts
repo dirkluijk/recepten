@@ -311,6 +311,30 @@ describe("a line with several products", () => {
     expect(lentils.items.map((item) => item.count)).toEqual([2]);
   });
 
+  it("gives a fixed grocery with several products their own counts, and one pack for the rest", async () => {
+    await call("POST", "/api/menu/shopping/fixed", { name: "fruit", count: 4 });
+    await call("PUT", "/api/menu/picnic/products", {
+      name: "fruit",
+      products: [
+        { id: "a1", name: "Appels", brand: null, quantity: "1 kilo", count: 2 },
+        { id: "m1", name: "Mandarijnen", brand: null, quantity: "750 gram", count: null },
+      ],
+    });
+    await call("PUT", "/api/menu/picnic/products", {
+      name: "brood",
+      products: [{ id: "b1", name: "Brood", brand: null, quantity: "800 gram", count: null }],
+    });
+    await call("POST", "/api/menu/shopping/fixed", { name: "brood", count: 3 });
+
+    type WithItems = Line & { items: { count: number }[] };
+    const lines = (await basket()) as WithItems[];
+    const counts = (name: string) =>
+      (lines.find((line) => line.name === name)?.items ?? []).map((item) => item.count);
+    expect(counts("fruit")).toEqual([2, 1]);
+    expect(counts("brood")).toEqual([3]);
+    await env.DB.exec("DELETE FROM shopping_fixed WHERE name IN ('fruit', 'brood')");
+  });
+
   it("adds each product once, and the line is in the cart when all of them are", async () => {
     const added = fakeCart((productId) =>
       productId === "c1"
