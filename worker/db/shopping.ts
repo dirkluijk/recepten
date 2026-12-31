@@ -1,4 +1,5 @@
 import type { FixedGroceryBody, ShoppingCategory, ShoppingMarkBody } from "../../shared/schema.ts";
+import { pantryKey, shoppingName } from "../../shared/shopping.ts";
 import type {
   FixedGrocery,
   Recipe,
@@ -13,16 +14,6 @@ import { getRecipe } from "./recipes.ts";
 // The shopping list of a week (TASK-72). Only reached through /api/menu, which requires an editor
 // session. The list follows from the week menu; stored are the pantry flags, the fixed groceries
 // and per week what editors did with a line.
-
-/** The name lines are summed by: lower case, single spaces, one kind of apostrophe. */
-export function shoppingName(name: string): string {
-  return name.normalize("NFC").replace(/[‘’]/g, "'").toLowerCase().replace(/\s+/g, " ").trim();
-}
-
-/** The pantry flag ignores what is between brackets: "bouillonblokje (kip)" is "bouillonblokje". */
-export function pantryKey(name: string): string {
-  return shoppingName(name.replace(/\([^)]*\)/g, " "));
-}
 
 function checkWeek(week: string) {
   if (!parseIsoWeek(week)) {
