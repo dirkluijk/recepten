@@ -5,6 +5,7 @@ status: In Progress
 assignee:
   - '@dave'
 created_date: '2026-12-31T18:41:58Z'
+updated_date: '2026-12-31T18:44:35Z'
 labels:
   - weekmenu
 dependencies:
@@ -20,9 +21,15 @@ Smart linking (Vera, 31 Dec, Dirk approved): read the products of the household'
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Reading earlier deliveries uses Picnic's delivery summaries and a bounded number of deliveries per call, within the request budget
-- [ ] #2 Ingredient names (book and fixed groceries, by pantryKey) without a choice are matched to bought products by normalized text: whole words, Dutch plurals; a single or clearly most-bought candidate is sure
-- [ ] #3 Doubtful names (several candidates) go to the model in one call within the AI budget, which may only pick one of the candidates or none; without budget they are offered as doubtful
-- [ ] #4 The suggestions are returned, never stored; 'Leg vast' saves only the ticked ones, and never over an existing choice
-- [ ] #5 Editor-only endpoints with the kill switch, plain messages, no Picnic key to the client; tests use mocked Picnic and AI answers
+- [x] #1 Reading earlier deliveries uses Picnic's delivery summaries and a bounded number of deliveries per call, within the request budget
+- [x] #2 Ingredient names (book and fixed groceries, by pantryKey) without a choice are matched to bought products by normalized text: whole words, Dutch plurals; a single or clearly most-bought candidate is sure
+- [x] #3 Doubtful names (several candidates) go to the model in one call within the AI budget, which may only pick one of the candidates or none; without budget they are offered as doubtful
+- [x] #4 The suggestions are returned, never stored; 'Leg vast' saves only the ticked ones, and never over an existing choice
+- [x] #5 Editor-only endpoints with the kill switch, plain messages, no Picnic key to the client; tests use mocked Picnic and AI answers
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Build (Dave): Picnic calls through picnic-api's delivery service on the budgeted client (20 requests per call): POST /deliveries/summary with ['COMPLETED'], then GET /deliveries/<id> for the latest 8 (9 requests, plain JSON). Every distinct product id per delivery counts once (times bought). worker/picnic/match.ts: names are the book's ingredient names plus the fixed groceries by pantryKey, without the ones that have a choice; words without accents and case; each word of the name must be a whole word of the product name or its Dutch plural (+en, +s, +n, +eren for ei); one candidate, or a top one bought at least twice and twice as often as the next, is 'sure', else 'doubt' with up to 3 alternatives. Doubtful names (max 25) go in one call to the model of the step links (GLM-4.7-flash, tool pick_products), counted in the shared daily AI budget (reserve 20 neurons); it may only pick one of that name's candidates or none ('ai'); without budget, on a timeout or an error they stay 'doubt' and the call still answers. POST /api/menu/picnic/history/suggestions -> { deliveries, suggestions: [{ key, name, product {id, name, brand: null, quantity}, timesBought, confidence sure|ai|doubt, alternatives }] }, never stored. POST /api/menu/picnic/history/confirm { items (max 100) } -> { saved, skipped }: INSERT ... ON CONFLICT DO NOTHING per pantryKey, so an existing choice is never overwritten. budgetedClient and failure are now shared from products.ts. No changelog line until Jules' review list.
+<!-- SECTION:NOTES:END -->
