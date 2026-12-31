@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-31",
     items: [
       {
+        time: "20:03",
+        text: "Slim koppelen in Mijn › Boodschappen: de app kijkt in jullie laatste Picnic-bestellingen en stelt per ingrediënt het product voor dat jullie kochten. Vink aan wat klopt en leg het in één keer vast.",
+      },
+      {
         time: "19:41",
         text: "Met Naar Picnic zet je de boodschappen van de week in één keer in jullie Picnic-mandje. Je ziet eerst per regel het product en het aantal, en haalt weg wat niet hoeft. Bestellen doe je daarna zelf in Picnic.",
       },
