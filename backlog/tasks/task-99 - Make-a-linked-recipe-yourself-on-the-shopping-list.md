@@ -1,11 +1,11 @@
 ---
 id: TASK-99
 title: Make a linked recipe yourself on the shopping list
-status: In Progress
+status: Done
 assignee:
   - '@dave'
 created_date: '2026-12-31T20:00:32Z'
-updated_date: '2026-12-31T20:09:08Z'
+updated_date: '2026-12-31T20:17:04Z'
 labels:
   - weekmenu
 dependencies:
@@ -40,4 +40,6 @@ Review round 1 (Nora · picnic), belangrijk fixed: a link is now one row: key 'r
 Vera's decision after round 1 (replaces the per-row key of caca14a): per dish a linked recipe is expanded at most once, also when several rows link to it; those rows share one week switch with key 'r:<dish>:<linked recipe>'; its standard is make when at least one of the rows makes it, else buy; the week can override it. Make: one batch with that link on its lines and none of the rows as a line; buy: each row its own line with that link. AC #3 now says one switch per linked recipe per dish. Test: two rows to the same recipe, one make and one buy, give one batch, and with the week on buy both rows.
 
 Test added on Vera's request: the week's switch stays with the linked recipe when its rows are reordered or one of them is removed.
+
+Review rounds 2 and 3 (Nora · picnic): ready on 4bfda36 and 44eaad3. Live 31 Dec 21:16 (20:16 UTC) as 4bfda36 (run 53031037680, migration 0033_linked_recipe_mode applied). The run of 44eaad3 (a test only) was cancelled by CI; this push takes it along. Jules builds the editor choice and the switch on the line.
 <!-- SECTION:NOTES:END -->
