@@ -337,10 +337,18 @@ function ShoppingView({
           </div>
         </section>
       )}
+      {rest.length === 0 && (
+        <section className="shopping-empty" aria-labelledby={`${headingId}-empty`}>
+          <h2 id={`${headingId}-empty`}>Nog geen recepten op het menu voor deze week.</h2>
+          <Link
+            className="button"
+            to={list.week === isoWeekOf(today()) ? "/weekmenu" : `/weekmenu?week=${list.week}`}
+          >
+            Naar het weekmenu
+          </Link>
+        </section>
+      )}
       <div className="shopping-groups">
-        {rest.length === 0 && (
-          <p className="list-hint">Nog niets voor deze week. Zet recepten op het weekmenu.</p>
-        )}
         {groupLines(rest).map((group, index) => {
           const id = `${headingId}-${index}`;
           const done = group.lines.filter((line) => ticked.has(line.key)).length;

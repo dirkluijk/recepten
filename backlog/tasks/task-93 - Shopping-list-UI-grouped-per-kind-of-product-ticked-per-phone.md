@@ -35,4 +35,6 @@ Headings: groupLines in ShoppingPage.tsx puts the fixed groceries first (with 'W
 Follow-up (Vera, Dirk): 'voorraadkast' is 'vaste voorraad' in the UI (butter lives in the fridge; it is about what is always in the house): the switch 'In de vaste voorraad', the Even checken hint, the Mijn heading and sub, the aria labels and toasts. Code identifiers keep 'pantry'; older changelog lines stay as they were.
 
 Follow-up (Dirk, via Vera): 'Voeg toe' in Mijn > Boodschappen wrapped over two lines on an iPhone. The button now keeps its width and stays on one line, the name field gives way (min-width 0), and the placeholder is 'Bijv. brood' so it fits at 360 px. An e2e test checks those rules at 360 px dark, as Chromium shrinks inputs further than Safari and would not show the wrap itself.
+
+Follow-up (Dirk, dogfood): a week without recipes showed a narrow hint under the fixed groceries. It is now an empty state of its own over the full width of the list column: 'Nog geen recepten op het menu voor deze week.' with a button 'Naar het weekmenu' to that week.
 <!-- SECTION:NOTES:END -->

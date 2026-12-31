@@ -19,6 +19,10 @@ export const changelog: ChangelogDay[] = [
         text: "In Mijn › Boodschappen koppel je nu het Picnic-account van het huis, met je e-mailadres, wachtwoord en de code uit de sms. Het geldt voor iedereen hier. Het wachtwoord bewaart de app niet.",
       },
       {
+        time: "18:13",
+        text: "Staan er nog geen recepten op het menu, dan brengt de boodschappenlijst je met één knop naar die week in het weekmenu.",
+      },
+      {
         time: "17:42",
         text: "De voorraadkast heet nu vaste voorraad: alles wat altijd in huis is, ook als het in de koelkast of vriezer ligt.",
       },

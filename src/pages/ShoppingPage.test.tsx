@@ -193,6 +193,29 @@ describe("ShoppingPage", () => {
     );
   });
 
+  it("shows a calm empty state with a link to the week menu when no recipes are planned", async () => {
+    serve();
+    const later = addWeeks(nextWeek, 1);
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (url === `/api/menu/shopping/${later}`)
+        return Response.json({
+          ...shoppingList(later),
+          lines: shoppingList(later).lines.filter((line) => line.fixed),
+          check: [],
+        });
+      return Response.json([]);
+    });
+    renderApp(`/weekmenu/boodschappen?week=${later}`, undefined, { editor: "editor" });
+
+    const empty = await screen.findByRole("region", {
+      name: "Nog geen recepten op het menu voor deze week.",
+    });
+    expect(
+      within(empty).getByRole("link", { name: "Naar het weekmenu" }).getAttribute("href"),
+    ).toBe(`/weekmenu?week=${later}`);
+    expect(screen.getByText("haverdrink")).toBeDefined();
+  });
+
   it("switches to another week", async () => {
     const { calls } = serve();
     renderApp("/weekmenu/boodschappen", undefined, { editor: "editor" });
