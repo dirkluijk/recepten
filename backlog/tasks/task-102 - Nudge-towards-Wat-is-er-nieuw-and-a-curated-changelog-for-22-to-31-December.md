@@ -5,6 +5,7 @@ status: In Progress
 assignee:
   - '@jules'
 created_date: '2026-12-31T21:02:20Z'
+updated_date: '2026-12-31T21:06:54Z'
 labels:
   - app
 dependencies: []
@@ -24,4 +25,5 @@ Mira starts dogfooding and Wat is er nieuw is her starting point (Vera, 31 Dec, 
 - [ ] #3 Light and dark, 390 and 1280, no motion with reduced motion
 - [ ] #4 The changelog of 22 to 31 December bundles the lines per feature (shopping list; Picnic; make or buy) and drops pure fixes and internal changes; older days stay as they are; warm, short, Dutch, no names but Mira
 - [ ] #5 Tests for the dot, the card and its once-only behaviour
+- [ ] #6 A once-only welcome card on top of the shopping list per device: how the list comes about (week menu, fixed groceries, fixed stock), Naar Picnic, and Kies nu when Picnic is linked; Begrepen closes it for good (localStorage); light and dark
 <!-- AC:END -->

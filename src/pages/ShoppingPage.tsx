@@ -192,6 +192,7 @@ function Shopping() {
           Kopieer
         </button>
       </div>
+      {typeof load === "object" && <ShoppingWelcome picnic={picnic.linked} />}
       {load === "loading" && <RecipeSkeleton />}
       {load === "error" && <LoadFailed />}
       {typeof load === "object" && (
@@ -759,4 +760,51 @@ function CartTag({ line }: { line: ShoppingLine }) {
     return <small className="shopping-cart shopping-cart-unsure">Onzeker in Picnic</small>;
   }
   return null;
+}
+
+const welcomeKey = "recepten.shopping.welcome";
+
+/** Once per device, the first time the list opens: how it comes about, in three short lines. */
+function ShoppingWelcome({ picnic }: { picnic: boolean }) {
+  const [shown, setShown] = useState(() => {
+    try {
+      return localStorage.getItem(welcomeKey) === null;
+    } catch {
+      return false;
+    }
+  });
+  if (!shown) return null;
+  return (
+    <aside className="shopping-welcome" aria-label="Zo werkt de boodschappenlijst">
+      <p>
+        De lijst maakt zichzelf uit het weekmenu, met de vaste boodschappen erbij. Wat in de vaste
+        voorraad staat, check je bij Even checken.
+      </p>
+      {picnic ? (
+        <p>
+          <b>Naar Picnic</b> zet alles in één keer in jullie mandje. Heeft een regel nog geen
+          product, dan kies je het met <b>Kies nu</b>.
+        </p>
+      ) : (
+        <p>
+          Koppel Picnic in Mijn › Boodschappen, dan zet <b>Naar Picnic</b> alles in één keer in
+          jullie mandje.
+        </p>
+      )}
+      <button
+        type="button"
+        className="button small"
+        onClick={() => {
+          try {
+            localStorage.setItem(welcomeKey, "1");
+          } catch {
+            // Without storage the card comes back next time.
+          }
+          setShown(false);
+        }}
+      >
+        Begrepen
+      </button>
+    </aside>
+  );
 }

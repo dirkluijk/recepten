@@ -16,15 +16,11 @@ export const changelog: ChangelogDay[] = [
     items: [
       {
         time: "21:54",
-        text: "Op de boodschappenlijst zie je bij elke regel welk Picnic-product erbij hoort. Ontbreekt er een, dan kies je ze met Kies nu één voor één, en Naar Picnic vraagt er eerst naar.",
+        text: "Boodschappen met Picnic: koppel jullie account in Mijn › Boodschappen. Bij elke regel zie je het product; ontbreekt er een, dan kies je het met Kies nu, of laat Slim koppelen voorstellen wat jullie eerder kochten. Met Naar Picnic staat de week in jullie mandje; bestellen doe je zelf.",
       },
       {
         time: "21:14",
         text: "Staat er een saus of bijgerecht met een eigen recept in een gerecht, dan komen die ingrediënten ook op de lijst. Koop je hem liever kant-en-klaar, kies dat dan bij het recept of per week op de lijst.",
-      },
-      {
-        time: "21:09",
-        text: "Boodschappen met Picnic: koppel jullie account in Mijn › Boodschappen en kies per regel een product, of laat Slim koppelen voorstellen wat jullie eerder kochten. Met Naar Picnic staat de week in jullie mandje; bestellen doe je zelf.",
       },
       {
         time: "18:56",
