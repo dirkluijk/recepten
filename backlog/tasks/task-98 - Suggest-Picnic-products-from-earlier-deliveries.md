@@ -1,11 +1,11 @@
 ---
 id: TASK-98
 title: Suggest Picnic products from earlier deliveries
-status: In Progress
+status: Done
 assignee:
   - '@dave'
 created_date: '2026-12-31T18:41:58Z'
-updated_date: '2026-12-31T18:47:01Z'
+updated_date: '2026-12-31T18:58:33Z'
 labels:
   - weekmenu
 dependencies:
@@ -34,4 +34,6 @@ Smart linking (Vera, 31 Dec, Dirk approved): read the products of the household'
 Build (Dave): Picnic calls through picnic-api's delivery service on the budgeted client (20 requests per call): POST /deliveries/summary with ['COMPLETED'], then GET /deliveries/<id> for the latest 8 (9 requests, plain JSON). Every distinct product id per delivery counts once (times bought). worker/picnic/match.ts: names are the book's ingredient names plus the fixed groceries by pantryKey, without the ones that have a choice; words without accents and case; each word of the name must be a whole word of the product name or its Dutch plural (+en, +s, +n, +eren for ei); one candidate, or a top one bought at least twice and twice as often as the next, is 'sure', else 'doubt' with up to 3 alternatives. Doubtful names (max 25) go in one call to the model of the step links (GLM-4.7-flash, tool pick_products), counted in the shared daily AI budget (reserve 20 neurons); it may only pick one of that name's candidates or none ('ai'); without budget, on a timeout or an error they stay 'doubt' and the call still answers. POST /api/menu/picnic/history/suggestions -> { deliveries, suggestions: [{ key, name, product {id, name, brand: null, quantity}, timesBought, confidence sure|ai|doubt, alternatives }] }, never stored. POST /api/menu/picnic/history/confirm { items (max 100) } -> { saved, skipped }: INSERT ... ON CONFLICT DO NOTHING per pantryKey, so an existing choice is never overwritten. budgetedClient and failure are now shared from products.ts. No changelog line until Jules' review list.
 
 Review round 1 (Nora · picnic), belangrijk fixed: Dutch plurals with spelling changes, either way round: a long vowel before the last consonant loses a letter (tomaat/tomaten, winterpeen/winterpenen, boon/bonen), f and s become v and z (druif/druiven, kaas/kazen), a short vowel doubles the consonant (kip/kippen), and 's is read as s (paprika's/paprika). A word inside a compound still does not match (tomaat is not tomatenpuree). Tests for each.
+
+Review round 2 (Nora · picnic): ready. Live 31 Dec 19:58 (18:58 UTC) as fbc9fc4 (run 53019904156), no migration. Jules builds the review list in Mijn > Boodschappen.
 <!-- SECTION:NOTES:END -->
