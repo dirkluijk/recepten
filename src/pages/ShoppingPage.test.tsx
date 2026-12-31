@@ -34,6 +34,7 @@ function shoppingList(week: string): ShoppingList {
       row({
         key: "n:yoghurt|el",
         name: "yoghurt",
+        category: "dairy",
         amount: { min: 4, max: null },
         unit: "el",
         recipes: [
@@ -44,6 +45,7 @@ function shoppingList(week: string): ShoppingList {
       row({
         key: "n:rode linzen|g",
         name: "rode linzen",
+        category: "pantry",
         amount: { min: 250, max: null },
         unit: "g",
         recipes: [{ slug: "linzencurry", title: "Linzencurry" }],
@@ -94,6 +96,8 @@ function serve() {
       return Response.json({ key: body.name, pantry: body.pantry });
     }
     if (url === "/api/menu/shopping/pantry") return Response.json(pantry);
+    if (url === "/api/menu/shopping/categories")
+      return Response.json({ key: body.name, category: body.category });
     const marks = /\/api\/menu\/shopping\/([^/]+)\/marks$/.exec(url)?.[1];
     if (marks) return Response.json({ week: marks, key: body.key });
     const week = /\/api\/menu\/shopping\/([^/]+)$/.exec(url)?.[1];
@@ -112,8 +116,12 @@ afterEach(() => {
   localStorage.clear();
 });
 
-const listRows = () =>
-  within(screen.getByRole("region", { name: "Boodschappen" })).getAllByRole("listitem");
+const listRows = () => [
+  ...document.querySelectorAll<HTMLElement>(".shopping-group .shopping-line"),
+];
+
+const groups = () =>
+  [...document.querySelectorAll(".shopping-group h2")].map((heading) => heading.textContent);
 
 describe("ShoppingPage", () => {
   it("shows next week's list: the fixed groceries on top, then the dishes' lines with their recipes", async () => {
@@ -134,6 +142,50 @@ describe("ShoppingPage", () => {
     expect(screen.getByText("Kip uit de oven · Linzencurry")).toBeDefined();
     const check = screen.getByRole("region", { name: "Even checken" });
     expect(within(check).getByRole("button", { name: "komijn" })).toBeDefined();
+  });
+
+  it("puts the lines under their kind of product, in a fixed order", async () => {
+    serve();
+    renderApp("/weekmenu/boodschappen", undefined, { editor: "editor" });
+    await screen.findByText("yoghurt");
+
+    expect(groups()).toEqual(["Vaste boodschappen", "Zuivel, kaas en eieren", "Houdbaar"]);
+    const dairy = screen.getByRole("region", { name: "Zuivel, kaas en eieren" });
+    expect(within(dairy).getByText("yoghurt")).toBeDefined();
+  });
+
+  it("changes the kind of product of a name from its sheet", async () => {
+    const { calls } = serve();
+    renderApp("/weekmenu/boodschappen", undefined, { editor: "editor" });
+    await screen.findByText("yoghurt");
+
+    await userEvent.click(screen.getByRole("button", { name: "Meer over rode linzen" }));
+    const sheet = screen.getByRole("dialog", { name: "rode linzen" });
+    expect(
+      (within(sheet).getByRole("radio", { name: "Houdbaar" }) as HTMLInputElement).checked,
+    ).toBe(true);
+    await userEvent.click(within(sheet).getByRole("radio", { name: "Groente en fruit" }));
+
+    expect(calls.at(-1)).toMatchObject({
+      method: "PUT",
+      url: "/api/menu/shopping/categories",
+      body: { name: "rode linzen", category: "produce" },
+    });
+    expect(groups()).toEqual(["Vaste boodschappen", "Groente en fruit", "Zuivel, kaas en eieren"]);
+  });
+
+  it("copies the list per kind of product", async () => {
+    serve();
+    const writeText = vi.fn(async () => {});
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    renderApp("/weekmenu/boodschappen", undefined, { editor: "editor" });
+    await screen.findByText("yoghurt");
+
+    await userEvent.click(screen.getByRole("button", { name: "Kopieer lijst" }));
+
+    expect(writeText).toHaveBeenCalledWith(
+      "Vaste boodschappen\neieren\n2 haverdrink\n\nZuivel, kaas en eieren\n4 el yoghurt\n\nHoudbaar\n250 g rode linzen",
+    );
   });
 
   it("switches to another week", async () => {
@@ -190,7 +242,8 @@ describe("ShoppingPage", () => {
     await screen.findByText("yoghurt");
 
     await userEvent.click(screen.getByRole("button", { name: "Meer over yoghurt" }));
-    await userEvent.click(screen.getByRole("checkbox", { name: "In de voorraadkast" }));
+    const sheet = screen.getByRole("dialog", { name: "yoghurt" });
+    await userEvent.click(within(sheet).getByRole("switch", { name: "In de voorraadkast" }));
 
     expect(calls.find((call) => call.url === "/api/menu/shopping/pantry")?.body).toEqual({
       name: "yoghurt",
@@ -198,6 +251,137 @@ describe("ShoppingPage", () => {
     });
     const check = screen.getByRole("region", { name: "Even checken" });
     expect(within(check).getByRole("button", { name: "yoghurt" })).toBeDefined();
+  });
+
+  it("ticks a line off on this phone, per week, and keeps it after a reload", async () => {
+    const { calls } = serve();
+    const { unmount } = renderApp("/weekmenu/boodschappen", undefined, { editor: "editor" });
+    await screen.findByText("yoghurt");
+    const before = calls.length;
+
+    await userEvent.click(screen.getByRole("button", { name: "Vink yoghurt af" }));
+
+    expect(
+      screen.getByRole("button", { name: "Vink yoghurt af" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    // Ticking stays on the phone: nothing goes to the server.
+    expect(calls.length).toBe(before);
+    unmount();
+    renderApp("/weekmenu/boodschappen", undefined, { editor: "editor" });
+    await screen.findByText("yoghurt");
+    expect(
+      screen.getByRole("button", { name: "Vink yoghurt af" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+
+    await userEvent.click(screen.getByRole("button", { name: "Volgende week" }));
+    await waitFor(() =>
+      expect(calls.at(-1)?.url).toBe(`/api/menu/shopping/${addWeeks(nextWeek, 1)}`),
+    );
+    expect(
+      (await screen.findByRole("button", { name: "Vink yoghurt af" })).getAttribute("aria-pressed"),
+    ).toBe("false");
+  });
+
+  it("takes a line off for this week from its sheet", async () => {
+    const { calls } = serve();
+    renderApp("/weekmenu/boodschappen", undefined, { editor: "editor" });
+    await screen.findByText("yoghurt");
+
+    await userEvent.click(screen.getByRole("button", { name: "Meer over rode linzen" }));
+    const sheet = screen.getByRole("dialog", { name: "rode linzen" });
+    expect(within(sheet).getByText(/250 g · Linzencurry/)).toBeDefined();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Deze week niet" }));
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(calls.at(-1)?.body).toEqual({ key: "n:rode linzen|g", removed: true });
+  });
+
+  it("moves every line of a name into the pantry, whatever its unit or brackets", async () => {
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
+      if ((init.method ?? "GET") !== "GET") return Response.json({});
+      if (
+        /\/api\/menu\/shopping\/[^/]+$/.test(url) &&
+        !url.endsWith("pantry") &&
+        !url.endsWith("fixed")
+      )
+        return Response.json({
+          week: nextWeek,
+          lines: [
+            row({
+              key: "n:yoghurt|el",
+              name: "yoghurt",
+              amount: { min: 4, max: null },
+              unit: "el",
+            }),
+            row({
+              key: "n:yoghurt (grieks)|g",
+              name: "yoghurt (grieks)",
+              amount: { min: 200, max: null },
+              unit: "g",
+            }),
+            row({ key: "n:ui|", name: "ui", amount: { min: 1, max: null } }),
+          ],
+          check: [],
+        });
+      return Response.json([]);
+    });
+    renderApp("/weekmenu/boodschappen", undefined, { editor: "editor" });
+    await screen.findByText("ui");
+
+    await userEvent.click(screen.getByRole("button", { name: "Meer over yoghurt" }));
+    await userEvent.click(screen.getByRole("switch", { name: "In de voorraadkast" }));
+
+    expect(listRows().map((item) => item.querySelector(".shopping-text")?.textContent)).toEqual([
+      "1 ui",
+    ]);
+    const check = screen.getByRole("region", { name: "Even checken" });
+    expect(
+      within(check)
+        .getAllByRole("button")
+        .map((chip) => chip.textContent),
+    ).toEqual(["yoghurt", "yoghurt (grieks)"]);
+  });
+
+  it("returns a pantry line taken off the list to its chip, not to 'weggehaald'", async () => {
+    const { calls } = serve();
+    renderApp("/weekmenu/boodschappen", undefined, { editor: "editor" });
+    await screen.findByText("yoghurt");
+    const check = () => screen.getByRole("region", { name: "Even checken" });
+    await userEvent.click(within(check()).getByRole("button", { name: "komijn" }));
+
+    await userEvent.click(screen.getByRole("button", { name: "Haal komijn weg voor deze week" }));
+
+    expect(calls.at(-1)?.body).toEqual({ key: "n:komijn|tl", added: false });
+    expect(
+      within(check()).getByRole("button", { name: "komijn" }).getAttribute("aria-pressed"),
+    ).toBe("false");
+    expect(screen.queryByRole("button", { name: /weggehaald voor deze week/ })).toBeNull();
+  });
+
+  it("shows the list of the week it switched to last, even when an earlier answer comes late", async () => {
+    const answers = new Map<string, (list: ShoppingList) => void>();
+    vi.stubGlobal("fetch", (url: string) => {
+      const week = /\/api\/menu\/shopping\/([^/]+)$/.exec(url)?.[1];
+      if (!week || week === "pantry" || week === "fixed") return Promise.resolve(Response.json([]));
+      return new Promise<Response>((resolve) => {
+        answers.set(week, (list) => resolve(Response.json(list)));
+      });
+    });
+    renderApp("/weekmenu/boodschappen", undefined, { editor: "editor" });
+    await waitFor(() => expect(answers.has(nextWeek)).toBe(true));
+    await userEvent.click(screen.getByRole("button", { name: "Volgende week" }));
+    const later = addWeeks(nextWeek, 1);
+    await waitFor(() => expect(answers.has(later)).toBe(true));
+
+    answers.get(later)?.({
+      ...shoppingList(later),
+      lines: [row({ key: "n:prei|", name: "prei" })],
+    });
+    await screen.findByText("prei");
+    answers.get(nextWeek)?.(shoppingList(nextWeek));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.queryByText("yoghurt")).toBeNull();
+    expect(screen.getByText("prei")).toBeDefined();
   });
 
   it("copies the lines that are not taken off as plain text", async () => {
@@ -210,8 +394,34 @@ describe("ShoppingPage", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Kopieer lijst" }));
 
-    expect(writeText).toHaveBeenCalledWith("eieren\n2 haverdrink\n250 g rode linzen");
+    expect(writeText).toHaveBeenCalledWith(
+      "Vaste boodschappen\neieren\n2 haverdrink\n\nHoudbaar\n250 g rode linzen",
+    );
     expect(await screen.findByText("Lijst gekopieerd · 3 regels")).toBeDefined();
+  });
+
+  it("leaves the lines ticked off on this phone out of the copy", async () => {
+    serve();
+    const writeText = vi.fn(async () => {});
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    renderApp("/weekmenu/boodschappen", undefined, { editor: "editor" });
+    await screen.findByText("yoghurt");
+    await userEvent.click(screen.getByRole("button", { name: "Vink eieren af" }));
+
+    await userEvent.click(screen.getByRole("button", { name: "Kopieer lijst" }));
+
+    expect(writeText).toHaveBeenCalledWith(
+      "Vaste boodschappen\n2 haverdrink\n\nZuivel, kaas en eieren\n4 el yoghurt\n\nHoudbaar\n250 g rode linzen",
+    );
+  });
+
+  it("links the fixed groceries to Mijn to change them", async () => {
+    serve();
+    renderApp("/weekmenu/boodschappen", undefined, { editor: "editor" });
+    const fixed = await screen.findByRole("region", { name: "Vaste boodschappen" });
+    expect(within(fixed).getByRole("link", { name: "Wijzig" }).getAttribute("href")).toBe(
+      "/beheer/boodschappen",
+    );
   });
 });
 

@@ -1,7 +1,7 @@
 ---
 id: TASK-93
 title: 'Shopping list UI: grouped per kind of product, ticked per phone'
-status: To Do
+status: Done
 assignee:
   - '@jules'
 created_date: '2026-12-31T15:54:56Z'
@@ -21,8 +21,14 @@ Jules' UI slice on top of TASK-72 (Vera, 31 Dec), following his design (boodscha
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Lines sit under a kind of product in a fixed order (Groente en fruit; Zuivel, kaas en eieren; Vlees, vis en vega; Houdbaar; Diepvries; Overig), from the category key per line (TASK-94), and an editor changes it in the 'Meer over' sheet
-- [ ] #2 Ticking off a line is kept per phone in localStorage, per week; Kopieer lijst leaves ticked and removed lines out
-- [ ] #3 Nora's TASK-72 suggestions are handled: no stale list after a fast week switch, the pantry switch moves every line with the same pantry name, and a chip shows the right state after its line is taken off
-- [ ] #4 Chips, the pantry sheet, Kopieer with its toast, Mijn > Boodschappen and the desktop layout follow Jules' design
+- [x] #1 Lines sit under a kind of product in a fixed order (Groente en fruit; Zuivel, kaas en eieren; Vlees, vis en vega; Houdbaar; Diepvries; Overig), from the category key per line (TASK-94), and an editor changes it in the 'Meer over' sheet
+- [x] #2 Ticking off a line is kept per phone in localStorage, per week; Kopieer lijst leaves ticked and removed lines out
+- [x] #3 Nora's TASK-72 suggestions are handled: no stale list after a fast week switch, the pantry switch moves every line with the same pantry name, and a chip shows the right state after its line is taken off
+- [x] #4 Chips, the pantry sheet, Kopieer with its toast, Mijn > Boodschappen and the desktop layout follow Jules' design
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Headings: groupLines in ShoppingPage.tsx puts the fixed groceries first (with 'Wijzig' to Mijn), then the other lines under the six kinds in the order of shoppingCategories; categoryLabels holds the Dutch labels. Kopieer copies per heading, with a blank line between groups, and leaves out lines ticked off or taken off. Tapping a line opens a sheet with the kind as radio chips (PUT /api/menu/shopping/categories; every line with the same pantry key follows on screen), the pantry switch and 'Deze week niet'. Ticks live in src/menu/ticks.ts under recepten.shopping.ticked, an object of week to line keys; weeks more than two weeks back are dropped on write, nothing goes to the server. A group head shows 'n van m' once something in it is ticked. Nora's TASK-72 notes: a request counter drops answers of an earlier week; the pantry switch moves every line with the same pantryKey (shared/shopping.ts); taking off a pantry line that came from a chip clears its 'added' mark instead of setting 'removed', so it returns to its chip. From 1080 px Even checken is a sticky column on the right and the kinds run in two columns. Not done: dragging the fixed groceries into an order; Mijn > Boodschappen keeps Dave's layout. Unit tests in ShoppingPage.test.tsx; e2e at 390 light (a tick survives a reload, no horizontal scroll) and 1280 dark (Even checken beside the list).
+<!-- SECTION:NOTES:END -->

@@ -3,6 +3,7 @@ import type {
   FreezerItemBody,
   MenuDayBody,
   MenuIdeaBody,
+  ShoppingCategory,
   ShoppingMarkBody,
 } from "../../shared/schema.ts";
 import type {
@@ -196,6 +197,9 @@ export const markShopping = (week: string, mark: ShoppingMarkBody) =>
 
 export const setPantry = (name: string, pantry: boolean) =>
   send<unknown>("PUT", "/api/menu/shopping/pantry", { name, pantry }, "Opslaan lukt niet.");
+
+export const setCategory = (name: string, category: ShoppingCategory) =>
+  send<unknown>("PUT", "/api/menu/shopping/categories", { name, category }, "Opslaan lukt niet.");
 
 export const fetchPantry = () => readList<string[]>("/api/menu/shopping/pantry");
 

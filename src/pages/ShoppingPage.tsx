@@ -1,18 +1,23 @@
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Copy, X } from "lucide-react";
-import { useCallback, useEffect, useId, useState } from "react";
-import { useSearchParams } from "react-router";
+import { Check, ChevronLeft, ChevronRight, Copy, X } from "lucide-react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router";
+import { type ShoppingCategory, shoppingCategories } from "../../shared/schema.ts";
+import { pantryKey } from "../../shared/shopping.ts";
 import type { ShoppingLine, ShoppingList, Unit } from "../../shared/types.ts";
 import { addWeeks, isoWeekOf, parseIsoWeek, weekDates, weekNumber } from "../../shared/week.ts";
 import { iconProps } from "../components/icons.ts";
 import { LoadFailed, RecipeSkeleton } from "../components/States.tsx";
+import { Switch } from "../components/Switch.tsx";
 import { Toast } from "../components/Toast.tsx";
 import { useBook } from "../data/book.tsx";
 import { formatAmount } from "../lib/amount.ts";
+import { useSheetExit } from "../lib/motion.ts";
 import { unitLabel } from "../lib/units.ts";
 import { useMenuAccess } from "../menu/access.ts";
-import { fetchShopping, MenuError, markShopping, setPantry } from "../menu/api.ts";
+import { fetchShopping, MenuError, markShopping, setCategory, setPantry } from "../menu/api.ts";
 import { today, weekRange } from "../menu/format.ts";
 import { ListPage } from "../menu/ListParts.tsx";
+import { useTicks } from "../menu/ticks.ts";
 import { useOffline } from "../offline/context.ts";
 import { MenuLogin, MenuPage } from "./MenuPage.tsx";
 
@@ -34,6 +39,32 @@ export function lineAmount(line: ShoppingLine, units: Unit[]): string | null {
 const lineText = (line: ShoppingLine, units: Unit[]) =>
   [lineAmount(line, units), line.name].filter(Boolean).join(" ");
 
+/** The headings of the kinds of product; the order is the one of shoppingCategories. */
+export const categoryLabels: Record<ShoppingCategory, string> = {
+  produce: "Groente en fruit",
+  dairy: "Zuivel, kaas en eieren",
+  protein: "Vlees, vis en vega",
+  pantry: "Houdbaar",
+  frozen: "Diepvries",
+  other: "Overig",
+};
+
+interface Group {
+  title: string;
+  lines: ShoppingLine[];
+}
+
+/** The fixed groceries first, then the other lines under their kind of product. */
+export function groupLines(lines: ShoppingLine[]): Group[] {
+  const fixed = lines.filter((line) => line.fixed);
+  const groups: Group[] = fixed.length > 0 ? [{ title: "Vaste boodschappen", lines: fixed }] : [];
+  for (const category of shoppingCategories) {
+    const inGroup = lines.filter((line) => !line.fixed && line.category === category);
+    if (inGroup.length > 0) groups.push({ title: categoryLabels[category], lines: inGroup });
+  }
+  return groups;
+}
+
 const byName = (a: ShoppingLine, b: ShoppingLine) =>
   a.name.localeCompare(b.name, "nl", { sensitivity: "base" });
 
@@ -45,14 +76,20 @@ function Shopping() {
   const week = requested && parseIsoWeek(requested) ? requested : nextWeek;
   const [load, setLoad] = useState<Load>("loading");
   const [message, setMessage] = useState<{ text: string; id: number }>({ text: "", id: 0 });
+  const [ticked, toggleTick] = useTicks(week);
+  const latest = useRef(0);
   const { online } = useOffline();
   const book = useBook();
   const units = book.status === "ready" ? book.units : [];
 
   const reload = useCallback(async () => {
+    // A quick double switch of week can answer out of order; only the last request counts.
+    const request = ++latest.current;
     try {
-      setLoad(await fetchShopping(week));
+      const list = await fetchShopping(week);
+      if (request === latest.current) setLoad(list);
     } catch (error) {
+      if (request !== latest.current) return;
       setLoad(error instanceof MenuError && error.unauthorized ? "unauthorized" : "error");
     }
   }, [week]);
@@ -77,6 +114,19 @@ function Shopping() {
     });
   };
 
+  const copy = async (list: ShoppingList) => {
+    const lines = list.lines.filter((line) => !line.removed && !ticked.has(line.key));
+    const text = groupLines(lines)
+      .map((group) => [group.title, ...group.lines.map((line) => lineText(line, units))].join("\n"))
+      .join("\n\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      show(`Lijst gekopieerd · ${lines.length} ${lines.length === 1 ? "regel" : "regels"}`);
+    } catch {
+      show("Kopiëren lukt niet op dit apparaat.");
+    }
+  };
+
   const relative =
     week === thisWeek
       ? "Deze week"
@@ -95,8 +145,9 @@ function Shopping() {
         >
           <ChevronLeft {...iconProps} size={20} />
         </button>
-        <p className="menu-range">
-          {relative} · {weekRange(weekDates(week))}
+        <p className="shopping-range">
+          <strong>{relative}</strong>
+          <span>{weekRange(weekDates(week))}</span>
         </p>
         <button
           type="button"
@@ -106,11 +157,28 @@ function Shopping() {
         >
           <ChevronRight {...iconProps} size={20} />
         </button>
+        <button
+          type="button"
+          className="shopping-copy"
+          disabled={typeof load !== "object"}
+          aria-label="Kopieer lijst"
+          onClick={() => typeof load === "object" && void copy(load)}
+        >
+          <Copy {...iconProps} size={15} />
+          Kopieer
+        </button>
       </div>
       {load === "loading" && <RecipeSkeleton />}
       {load === "error" && <LoadFailed />}
       {typeof load === "object" && (
-        <ShoppingView list={load} units={units} online={online} onCopied={show} onChange={change} />
+        <ShoppingView
+          list={load}
+          units={units}
+          online={online}
+          ticked={ticked}
+          onTick={toggleTick}
+          onChange={change}
+        />
       )}
       <Toast message={message.text || null} id={message.id} />
     </ListPage>
@@ -121,23 +189,29 @@ function ShoppingView({
   list,
   units,
   online,
-  onCopied,
+  ticked,
+  onTick,
   onChange,
 }: {
   list: ShoppingList;
   units: Unit[];
   online: boolean;
-  onCopied: (text: string) => void;
+  ticked: Set<string>;
+  onTick: (key: string) => void;
   onChange: (next: ShoppingList, save: () => Promise<unknown>) => void;
 }) {
   const [showRemoved, setShowRemoved] = useState(false);
+  const [sheet, setSheet] = useState<string | null>(null);
   const headingId = useId();
   const open = list.lines.filter((line) => !line.removed);
+  const fixed = open.filter((line) => line.fixed);
+  const rest = open.filter((line) => !line.fixed);
   const removed = list.lines.filter((line) => line.removed);
   // The pantry ingredients of the week; the ones put on this week's list get a check mark.
   const chips = [...list.check, ...list.lines.filter((line) => line.pantry && !line.fixed)].sort(
     byName,
   );
+  const sheetLine = sheet ? list.lines.find((line) => line.key === sheet) : undefined;
 
   const update = (key: string, patch: Partial<ShoppingLine>): ShoppingList => ({
     ...list,
@@ -150,62 +224,99 @@ function ShoppingView({
     next: ShoppingList,
   ) => onChange(next, () => markShopping(list.week, { key: line.key, ...state }));
 
+  const withLines = (lines: ShoppingLine[]) => [
+    ...lines.filter((other) => other.fixed),
+    ...lines.filter((other) => !other.fixed).sort(byName),
+  ];
+
   const toggleChip = (line: ShoppingLine) => {
     const added = !list.lines.some((other) => other.key === line.key);
     const next: ShoppingList = added
       ? {
           ...list,
           check: list.check.filter((other) => other.key !== line.key),
-          lines: [
-            ...list.lines.filter((other) => other.fixed),
-            ...[...list.lines.filter((other) => !other.fixed), line].sort(byName),
-          ],
+          lines: withLines([...list.lines, line]),
         }
       : {
           ...list,
           lines: list.lines.filter((other) => other.key !== line.key),
-          check: [...list.check, line].sort(byName),
+          check: [...list.check, { ...line, removed: false }].sort(byName),
         };
     mark(line, { added }, next);
   };
 
+  /** A pantry line put on the list goes back to its chip; any other line is taken off this week. */
+  const takeOff = (line: ShoppingLine) => {
+    if (line.pantry && !line.fixed) toggleChip(line);
+    else mark(line, { removed: true }, update(line.key, { removed: true }));
+  };
+
+  // The flag belongs to the name without brackets, so every line of that name moves with it.
   const togglePantry = (line: ShoppingLine, pantry: boolean) => {
+    const key = pantryKey(line.name);
+    const same = (other: ShoppingLine) => !other.fixed && pantryKey(other.name) === key;
     const next: ShoppingList = pantry
       ? {
           ...list,
-          lines: list.lines.filter((other) => other.key !== line.key),
-          check: [...list.check, { ...line, pantry: true }].sort(byName),
+          lines: list.lines.filter((other) => !same(other)),
+          check: [
+            ...list.check,
+            ...list.lines.filter(same).map((other) => ({ ...other, pantry: true, removed: false })),
+          ].sort(byName),
         }
-      : update(line.key, { pantry: false });
+      : {
+          ...list,
+          lines: withLines(
+            list.lines
+              .map((other) => (same(other) ? { ...other, pantry: false } : other))
+              .concat(list.check.filter(same).map((other) => ({ ...other, pantry: false }))),
+          ),
+          check: list.check.filter((other) => !same(other)),
+        };
+    if (pantry) setSheet(null);
     onChange(next, () => setPantry(line.name, pantry));
   };
 
-  const copy = async () => {
-    const lines = open;
-    try {
-      await navigator.clipboard.writeText(lines.map((line) => lineText(line, units)).join("\n"));
-      onCopied(`Lijst gekopieerd · ${lines.length} ${lines.length === 1 ? "regel" : "regels"}`);
-    } catch {
-      onCopied("Kopiëren lukt niet op dit apparaat.");
-    }
+  // The kind belongs to the name without brackets, like the pantry flag.
+  const changeCategory = (line: ShoppingLine, category: ShoppingCategory) => {
+    const key = pantryKey(line.name);
+    const set = (other: ShoppingLine) =>
+      pantryKey(other.name) === key ? { ...other, category } : other;
+    onChange({ ...list, lines: list.lines.map(set), check: list.check.map(set) }, () =>
+      setCategory(line.name, category),
+    );
   };
 
+  const row = (line: ShoppingLine) => (
+    <ShoppingRow
+      key={line.key}
+      line={line}
+      units={units}
+      online={online}
+      ticked={ticked.has(line.key)}
+      onTick={() => onTick(line.key)}
+      onOpen={() => setSheet(line.key)}
+      onRemove={() => takeOff(line)}
+    />
+  );
+
   return (
-    <>
-      <div className="shopping-actions">
-        <button type="button" className="text-button" onClick={() => void copy()}>
-          <Copy {...iconProps} size={16} />
-          Kopieer lijst
-        </button>
-      </div>
-      {chips.length > 0 && (
-        <section className="list-section shopping-check" aria-labelledby={`${headingId}-check`}>
-          <div className="list-head">
-            <h2 id={`${headingId}-check`}>Even checken</h2>
+    <div className="shopping-layout">
+      {fixed.length > 0 && (
+        <section className="shopping-group shopping-fixed" aria-labelledby={`${headingId}-fixed`}>
+          <div className="shopping-head">
+            <h2 id={`${headingId}-fixed`}>Vaste boodschappen</h2>
+            <Link to="/beheer/boodschappen" className="shopping-edit">
+              Wijzig
+            </Link>
           </div>
-          <p className="list-hint">
-            Uit de voorraadkast. Bijna op? Tik erop, dan komt het op de lijst.
-          </p>
+          <ul className="shopping-list">{fixed.map(row)}</ul>
+        </section>
+      )}
+      {chips.length > 0 && (
+        <section className="shopping-check" aria-labelledby={`${headingId}-check`}>
+          <h2 id={`${headingId}-check`}>Even checken</h2>
+          <p>Uit de voorraadkast. Bijna op? Tik erop, dan komt het op de lijst.</p>
           <div className="chips">
             {chips.map((line) => {
               const added = list.lines.some((other) => other.key === line.key);
@@ -226,35 +337,38 @@ function ShoppingView({
           </div>
         </section>
       )}
-      <section className="list-section" aria-labelledby={headingId}>
-        <div className="list-head">
-          <h2 id={headingId}>Boodschappen</h2>
-          <span className="list-count">{open.length}</span>
-        </div>
-        {open.length === 0 ? (
+      <div className="shopping-groups">
+        {rest.length === 0 && (
           <p className="list-hint">Nog niets voor deze week. Zet recepten op het weekmenu.</p>
-        ) : (
-          <ul className="shopping-list">
-            {open.map((line) => (
-              <ShoppingRow
-                key={line.key}
-                line={line}
-                units={units}
-                online={online}
-                onRemove={() => mark(line, { removed: true }, update(line.key, { removed: true }))}
-                onPantry={(pantry) => togglePantry(line, pantry)}
-              />
-            ))}
-          </ul>
         )}
+        {groupLines(rest).map((group, index) => {
+          const id = `${headingId}-${index}`;
+          const done = group.lines.filter((line) => ticked.has(line.key)).length;
+          return (
+            <section key={group.title} className="shopping-group" aria-labelledby={id}>
+              <div className="shopping-head">
+                <h2 id={id}>{group.title}</h2>
+                {done > 0 && (
+                  <span className="shopping-count">
+                    {done} van {group.lines.length}
+                  </span>
+                )}
+              </div>
+              <ul className="shopping-list">{group.lines.map(row)}</ul>
+            </section>
+          );
+        })}
+      </div>
+      <div className="shopping-rest">
         {removed.length > 0 && (
           <div className="shopping-removed">
             <button
               type="button"
-              className="text-button"
+              className="shopping-removed-toggle"
               aria-expanded={showRemoved}
               onClick={() => setShowRemoved(!showRemoved)}
             >
+              <X {...iconProps} size={14} aria-hidden="true" />
               {removed.length} weggehaald voor deze week
             </button>
             {showRemoved && (
@@ -279,8 +393,22 @@ function ShoppingView({
             )}
           </div>
         )}
-      </section>
-    </>
+      </div>
+      {sheetLine && (
+        <LineSheet
+          line={sheetLine}
+          units={units}
+          online={online}
+          onPantry={(pantry) => togglePantry(sheetLine, pantry)}
+          onCategory={(category) => changeCategory(sheetLine, category)}
+          onRemove={() => {
+            setSheet(null);
+            takeOff(sheetLine);
+          }}
+          onClose={() => setSheet(null)}
+        />
+      )}
+    </div>
   );
 }
 
@@ -288,56 +416,61 @@ function ShoppingRow({
   line,
   units,
   online,
+  ticked,
+  onTick,
+  onOpen,
   onRemove,
-  onPantry,
 }: {
   line: ShoppingLine;
   units: Unit[];
   online: boolean;
+  ticked: boolean;
+  onTick: () => void;
+  onOpen: () => void;
   onRemove: () => void;
-  onPantry: (pantry: boolean) => void;
 }) {
-  const [open, setOpen] = useState(false);
   const amount = lineAmount(line, units);
+  const text = (
+    <>
+      <span className="shopping-text">
+        {amount && <span className="amount">{amount}</span>}
+        {amount && " "}
+        <span className="name">{line.name}</span>
+      </span>
+      {line.recipes.length > 0 && (
+        <small className="shopping-from">
+          {line.recipes.map((recipe) => recipe.title).join(" · ")}
+        </small>
+      )}
+    </>
+  );
   return (
-    <li className="shopping-line">
-      <div className="shopping-body">
-        <span className="shopping-text">
-          {amount && <span className="amount">{amount}</span>}
-          {amount && " "}
-          <span className="name">{line.name}</span>
-        </span>
-        {line.recipes.length > 0 && (
-          <small className="shopping-from">
-            {line.recipes.map((recipe) => recipe.title).join(" · ")}
-          </small>
-        )}
-        {open && (
-          <label className="shopping-pantry">
-            <input
-              type="checkbox"
-              checked={line.pantry}
-              disabled={!online}
-              onChange={(event) => onPantry(event.target.checked)}
-            />
-            In de voorraadkast
-          </label>
-        )}
-      </div>
-      {!line.fixed && (
+    <li className="shopping-line" data-ticked={ticked || undefined}>
+      <button
+        type="button"
+        className="shopping-tick"
+        aria-label={`Vink ${line.name} af`}
+        aria-pressed={ticked}
+        onClick={onTick}
+      >
+        <Check {...iconProps} size={15} strokeWidth={2.6} aria-hidden="true" />
+      </button>
+      {line.fixed ? (
+        <div className="shopping-body">{text}</div>
+      ) : (
         <button
           type="button"
-          className="icon-button"
+          className="shopping-body"
           aria-label={`Meer over ${line.name}`}
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
+          aria-haspopup="dialog"
+          onClick={onOpen}
         >
-          <ChevronDown {...iconProps} size={16} />
+          {text}
         </button>
       )}
       <button
         type="button"
-        className="icon-button"
+        className="icon-button shopping-remove"
         aria-label={`Haal ${line.name} weg voor deze week`}
         disabled={!online}
         onClick={onRemove}
@@ -345,5 +478,81 @@ function ShoppingRow({
         <X {...iconProps} size={16} />
       </button>
     </li>
+  );
+}
+
+function LineSheet({
+  line,
+  units,
+  online,
+  onPantry,
+  onCategory,
+  onRemove,
+  onClose,
+}: {
+  line: ShoppingLine;
+  units: Unit[];
+  online: boolean;
+  onPantry: (pantry: boolean) => void;
+  onCategory: (category: ShoppingCategory) => void;
+  onRemove: () => void;
+  onClose: () => void;
+}) {
+  const [layerRef, close] = useSheetExit(onClose);
+  const titleId = useId();
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && close();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [close]);
+
+  const meta = [lineAmount(line, units), line.recipes.map((recipe) => recipe.title).join(" · ")]
+    .filter(Boolean)
+    .join(" · ");
+
+  return (
+    <div className="sheet-layer" ref={layerRef}>
+      <button type="button" className="sheet-backdrop" aria-label="Sluit" onClick={close} />
+      <div className="sheet line-sheet" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+        <h2 id={titleId}>{line.name}</h2>
+        {meta && <p className="line-sheet-meta">{meta}</p>}
+        <fieldset className="line-sheet-kinds">
+          <legend className="visually-hidden">Soort product</legend>
+          {shoppingCategories.map((category) => (
+            <label key={category} className="chip" data-checked={line.category === category}>
+              <input
+                type="radio"
+                className="visually-hidden"
+                name={`${titleId}-kind`}
+                checked={line.category === category}
+                disabled={!online}
+                onChange={() => onCategory(category)}
+              />
+              {line.category === category && <Check {...iconProps} size={14} aria-hidden="true" />}
+              {categoryLabels[category]}
+            </label>
+          ))}
+        </fieldset>
+        <div className="line-sheet-option">
+          <Switch
+            label="In de voorraadkast"
+            checked={line.pantry}
+            disabled={!online}
+            onChange={onPantry}
+          />
+          <p>Komt dan bij Even checken, ook in andere weken.</p>
+        </div>
+        <button
+          type="button"
+          className="line-sheet-option line-sheet-remove"
+          disabled={!online}
+          onClick={onRemove}
+        >
+          <X {...iconProps} size={18} aria-hidden="true" />
+          Deze week niet
+        </button>
+      </div>
+    </div>
   );
 }

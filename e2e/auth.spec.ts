@@ -1828,3 +1828,47 @@ test("back on a recipe returns to where you came from", async ({ page, context, 
     );
   }
 });
+
+// TASK-93: ticking off stays on the phone through a reload; on a computer Even checken sits on
+// the right of the list.
+test("the shopping list ticks off per phone and puts Even checken beside the list on a computer", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  const monday = new Date();
+  monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7) + 7);
+  const date = monday.toISOString().slice(0, 10);
+  sql(
+    `DELETE FROM "user"; DELETE FROM menu_days; DELETE FROM shopping_marks;
+     INSERT OR IGNORE INTO shopping_pantry (key) VALUES ('kokosmelk');
+     INSERT INTO menu_days (date) VALUES ('${date}');
+     INSERT INTO menu_dishes (date, position, recipe_id, text)
+       SELECT '${date}', 0, id, title FROM recipes WHERE slug = 'linzencurry';`,
+  );
+  await addAuthenticator(context, page);
+  await page.goto(createInvite("editor@example.test", baseURL ?? ""));
+  await page.getByRole("button", { name: "Maak passkey" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/weekmenu/boodschappen");
+  const tick = page.getByRole("button", { name: "Vink rode linzen af" });
+  await tick.click();
+  await expect(tick).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Vink rode linzen af" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  const width = await page.evaluate<number>("document.documentElement.scrollWidth");
+  expect(width).toBeLessThanOrEqual(390);
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  const list = await page.locator(".shopping-groups").boundingBox();
+  const check = await page.getByRole("region", { name: "Even checken" }).boundingBox();
+  expect(check?.x ?? 0).toBeGreaterThan((list?.x ?? 0) + (list?.width ?? 0));
+  sql("DELETE FROM shopping_pantry WHERE key = 'kokosmelk';");
+});

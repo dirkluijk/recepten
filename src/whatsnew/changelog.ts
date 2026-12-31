@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-31",
     items: [
       {
+        time: "17:28",
+        text: "De boodschappenlijst staat nu per soort product, zoals groente en fruit of zuivel. Afvinken in de winkel doe je op je eigen telefoon. Tik op een regel om de soort te kiezen, hem in de voorraadkast te zetten of deze week over te slaan.",
+      },
+      {
         time: "17:11",
         text: "Ga je vanuit het weekmenu naar een recept en weer terug, dan sta je weer precies waar je was, ook als vandaag onderaan de week staat.",
       },
