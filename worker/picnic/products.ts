@@ -13,6 +13,14 @@ import { expireKey, linkedKey } from "./link.ts";
 const boughtBeforeMax = 6;
 const resultsMax = 12;
 
+/**
+ * The most requests one call of ours may make to Picnic. picnic-api fetches the page, the bootstrap,
+ * every client chunk of the search component (in parallel, as many as the page lists) and the
+ * action; Workers Free allows 50 subrequests per call. Found action ids are cached per isolate, so
+ * later searches need far fewer.
+ */
+export const picnicRequestBudget = 20;
+
 type Tile = {
   id: string;
   name: string;
@@ -33,8 +41,22 @@ type Catalog = {
 
 /** Where the search comes from; tests replace it, so they never reach Picnic. */
 export const picnicCatalog = {
+  /** A catalog whose client makes at most picnicRequestBudget requests to Picnic. */
   open(options: { countryCode: "NL"; authKey: string; deviceId: string }): Catalog {
-    return new PicnicClient(options).catalog as unknown as Catalog;
+    const client = new PicnicClient({ ...options, timeout: 10_000 });
+    // Every request of picnic-api goes through fetchResponse; past the budget it fails before
+    // anything is sent.
+    const http = client as unknown as {
+      fetchResponse: (...args: unknown[]) => Promise<Response>;
+    };
+    const send = http.fetchResponse.bind(client);
+    let used = 0;
+    http.fetchResponse = (...args) => {
+      if (used >= picnicRequestBudget) return Promise.reject(new PicnicError("down"));
+      used += 1;
+      return send(...args);
+    };
+    return client.catalog as unknown as Catalog;
   },
 };
 
@@ -70,16 +92,17 @@ function toProduct(tile: Tile, catalog: Catalog): PicnicProduct {
   };
 }
 
+type Link = Awaited<ReturnType<typeof linkedKey>>;
+
+const openCatalog = (link: Link) =>
+  picnicCatalog.open({ countryCode: "NL", authKey: link.key, deviceId: link.deviceId });
+
 async function runSearch(
   env: Env,
   query: string,
-  link: Awaited<ReturnType<typeof linkedKey>>,
+  link: Link,
+  catalog: Catalog,
 ): Promise<PicnicSearch> {
-  const catalog = picnicCatalog.open({
-    countryCode: "NL",
-    authKey: link.key,
-    deviceId: link.deviceId,
-  });
   let found: Awaited<ReturnType<Catalog["getSearchResults"]>>;
   try {
     found = await catalog.getSearchResults(query);
@@ -87,12 +110,13 @@ async function runSearch(
     throw await failure(env, error, link.stored);
   }
   const sections = found.products?.sections ?? [];
-  const boughtBefore = sections
+  // Every product bought before counts for the proposal; only the list is cut short.
+  const allBoughtBefore = sections
     .filter((section) => section.type === "RFY")
     .flatMap((section) => section.products)
     .filter((tile, index, all) => all.findIndex((other) => other.id === tile.id) === index)
-    .slice(0, boughtBeforeMax)
     .map((tile) => toProduct(tile, catalog));
+  const boughtBefore = allBoughtBefore.slice(0, boughtBeforeMax);
   const seen = new Set(boughtBefore.map((product) => product.id));
   const results: PicnicProduct[] = [];
   for (const tile of sections
@@ -103,7 +127,7 @@ async function runSearch(
     seen.add(tile.id);
     results.push(toProduct(tile, catalog));
   }
-  const available = boughtBefore.filter((product) => product.available);
+  const available = allBoughtBefore.filter((product) => product.available);
   return {
     query,
     boughtBefore,
@@ -117,7 +141,8 @@ export async function searchPicnic(env: Env, query: string): Promise<PicnicSearc
   if (!trimmed || trimmed.length > 100) {
     throw new InputError("Zoek op een woord of een paar woorden.");
   }
-  return runSearch(env, trimmed, await linkedKey(env));
+  const link = await linkedKey(env);
+  return runSearch(env, trimmed, link, openCatalog(link));
 }
 
 interface ChoiceRow {
@@ -189,8 +214,10 @@ export async function proposeProducts(
     .all<{ key: string }>();
   const chosen = new Set(results.map((row) => row.key));
   const proposals: Record<string, PicnicProduct | null> = {};
+  // One client for all names, so they share one request budget.
+  const catalog = openCatalog(link);
   for (const key of keys.filter((candidate) => !chosen.has(candidate))) {
-    proposals[key] = (await runSearch(env, key, link)).proposal;
+    proposals[key] = (await runSearch(env, key, link, catalog)).proposal;
   }
   return proposals;
 }

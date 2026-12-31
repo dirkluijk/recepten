@@ -1,7 +1,7 @@
 import { env, exports } from "cloudflare:workers";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { hashInviteCode } from "./auth/invite-code.ts";
-import { picnicCatalog } from "./picnic/products.ts";
+import { picnicCatalog, picnicRequestBudget } from "./picnic/products.ts";
 import { seal } from "./picnic/secret.ts";
 
 // Picnic's search (an RSC page and a server action) is faked where picnic-api is opened, so no
@@ -220,6 +220,47 @@ describe("searching Picnic", () => {
     ).toBeNull();
   });
 
+  it("proposes nothing when more than six available products were bought before", async () => {
+    await link();
+    search.results.mockResolvedValue(
+      results(
+        [
+          ...Array.from({ length: 6 }, (_, index) =>
+            tile(`u${index}`, `Kwark ${index}`, { isUnavailable: true }),
+          ),
+          tile("a1", "Kwark a"),
+          tile("a2", "Kwark b"),
+        ],
+        [],
+      ),
+    );
+    const body = (await (await call("GET", "/api/menu/picnic/search?q=kwark")).json()) as {
+      boughtBefore: unknown[];
+      proposal: unknown;
+    };
+    expect(body.boughtBefore).toHaveLength(6);
+    expect(body.proposal).toBeNull();
+
+    search.results.mockResolvedValue(
+      results(
+        [
+          ...Array.from({ length: 7 }, (_, index) =>
+            tile(`u${index}`, `Kwark ${index}`, { isUnavailable: true }),
+          ),
+          tile("a1", "Kwark a"),
+        ],
+        [],
+      ),
+    );
+    expect(
+      (
+        (await (await call("GET", "/api/menu/picnic/search?q=kwark")).json()) as {
+          proposal: { id: string } | null;
+        }
+      ).proposal?.id,
+    ).toBe("a1");
+  });
+
   it("caps the results", async () => {
     await link();
     search.results.mockResolvedValue(
@@ -280,6 +321,35 @@ describe("searching Picnic", () => {
     );
     expect(response.status).toBe(503);
     expect(search.results).not.toHaveBeenCalled();
+  });
+});
+
+describe("the requests to Picnic", () => {
+  it("are capped per call, whatever picnic-api asks for, also in parallel", async () => {
+    vi.mocked(picnicCatalog.open).mockRestore();
+    const fetches = vi.mocked(globalThis.fetch);
+    fetches.mockImplementation(async () => new Response("{}", { status: 200 }));
+    const catalog = picnicCatalog.open({ countryCode: "NL", authKey: "k", deviceId: "D" });
+    const http = (
+      catalog as unknown as { http: { sendRequest(m: string, p: string): Promise<unknown> } }
+    ).http;
+
+    const done = await Promise.allSettled(
+      Array.from({ length: picnicRequestBudget + 15 }, (_, index) =>
+        http.sendRequest("GET", `/chunk-${index}`),
+      ),
+    );
+
+    expect(fetches).toHaveBeenCalledTimes(picnicRequestBudget);
+    expect(done.filter((result) => result.status === "rejected")).toHaveLength(15);
+  });
+
+  it("share one cap across the names of a proposal call", async () => {
+    await link();
+    const opened = vi.mocked(picnicCatalog.open);
+    search.results.mockResolvedValue(results([], []));
+    await call("POST", "/api/menu/picnic/proposals", { names: ["a", "b", "c"] });
+    expect(opened).toHaveBeenCalledTimes(1);
   });
 });
 
