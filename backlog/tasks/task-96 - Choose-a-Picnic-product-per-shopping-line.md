@@ -1,11 +1,11 @@
 ---
 id: TASK-96
 title: Choose a Picnic product per shopping line
-status: In Progress
+status: Done
 assignee:
   - '@dave'
 created_date: '2026-12-31T17:39:09Z'
-updated_date: '2026-12-31T17:46:17Z'
+updated_date: '2026-12-31T17:55:06Z'
 labels:
   - weekmenu
 dependencies:
@@ -37,4 +37,6 @@ Build (Dave): Picnic's product search is an RSC page plus a server action (searc
 On Jules' request: every line of GET /api/menu/shopping/:week now carries product (the household's PicnicChoice for its pantryKey, or null), read from D1 only, no Picnic call. Whether Picnic is linked comes from GET /api/menu/picnic (state). Jules' other wishes map to the existing names: quantity (not unitQuantity), imageUrl null when absent, PUT /api/menu/picnic/products (not /api/menu/shopping/products).
 
 Review round 1 (Nora · picnic), two belangrijk fixed: (1) the proposal now looks at every available product bought before, the list of six is only cut for display (test with more than six); (2) Picnic requests are capped for real: every request of picnic-api goes through its HttpClient.fetchResponse, which the catalog wraps with a budget of 20 per call of ours (requests past it fail before anything is sent, also the parallel chunk downloads), and a proposals call uses one client for all names, so they share that budget. Client timeout 10 s. Tests on the real picnic-api class with a faked fetch.
+
+Review round 2 (Nora · picnic): ready. Live 31 Dec 18:54 (17:54 UTC) as c79d599 (run 53011329551), migration 0031_picnic_products applied. Jules builds the product sheet on this API.
 <!-- SECTION:NOTES:END -->
