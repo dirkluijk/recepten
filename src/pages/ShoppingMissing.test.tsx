@@ -30,6 +30,7 @@ const chosen = (key: string, name: string, quantity: string): PicnicChoice => ({
   quantity,
   chosenAt: "2026-12-31T18:00:00Z",
   chosenBy: "Mira",
+  products: [{ id: `s-${key}`, name, brand: null, quantity, count: null }],
 });
 
 const row = (line: Partial<ShoppingLine> & Pick<ShoppingLine, "key" | "name">): ShoppingLine => ({

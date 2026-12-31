@@ -47,6 +47,7 @@ const picked = (key: string) => ({
   quantity: "1",
   chosenAt: "2026-12-31T18:00:00Z",
   chosenBy: "Mira",
+  products: [{ id: `s-${key}`, name: key, brand: null, quantity: "1", count: null }],
 });
 
 const list: ShoppingList = {
