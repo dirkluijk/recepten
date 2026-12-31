@@ -32,6 +32,7 @@ import {
   ProductSheet,
   usePicnicChoices,
 } from "../menu/PicnicProduct.tsx";
+import { backfillImages } from "../menu/picnic.ts";
 import { useTicks } from "../menu/ticks.ts";
 import { useOffline } from "../offline/context.ts";
 import { MenuLogin, MenuPage } from "./MenuPage.tsx";
@@ -135,6 +136,19 @@ function Shopping() {
       setLoad(error instanceof MenuError && error.unauthorized ? "unauthorized" : "error");
     }
   }, [week]);
+
+  // TASK-109: once per visit, photos for products chosen before they were kept; the list is read
+  // again when some came in.
+  const askedPhotos = useRef(false);
+  useEffect(() => {
+    if (!picnic.linked || askedPhotos.current || typeof load !== "object") return;
+    const missing = load.lines.some((line) =>
+      (line.product?.products ?? []).some((product) => !product.imageUrl),
+    );
+    if (!missing) return;
+    askedPhotos.current = true;
+    void backfillImages(() => void reload());
+  }, [picnic.linked, load, reload]);
 
   useEffect(() => {
     setLoad("loading");

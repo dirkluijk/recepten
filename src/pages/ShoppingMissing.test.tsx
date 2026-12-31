@@ -298,3 +298,39 @@ describe("the photo of the Picnic product", () => {
     expect(line("bosui").querySelector(".shopping-thumbs")).toBeNull();
   });
 });
+
+describe("photos for products chosen before", () => {
+  it("asks for them once on opening and reads the list again when some came in", async () => {
+    const calls = serve();
+    let reads = 0;
+    let rounds = 0;
+    const fetcher = globalThis.fetch;
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      if (url === "/api/menu/picnic/products/images") {
+        calls.push({ method: "POST", url, body: undefined });
+        rounds += 1;
+        return Response.json(rounds === 1 ? { found: 5, left: 1 } : { found: 1, left: 0 });
+      }
+      if (url === `/api/menu/shopping/${nextWeek}`) reads += 1;
+      return fetcher(url, init);
+    });
+    renderApp("/weekmenu/boodschappen", undefined, { editor: "editor" });
+    await screen.findByText("bosui");
+
+    await waitFor(() => expect(reads).toBe(2));
+    expect(calls.filter((call) => call.url === "/api/menu/picnic/products/images")).toHaveLength(2);
+  });
+
+  it("keeps the list as it is when Picnic does not give them", async () => {
+    serve();
+    const fetcher = globalThis.fetch;
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) =>
+      url === "/api/menu/picnic/products/images"
+        ? Response.json({ error: "Picnic doet het nu niet." }, { status: 502 })
+        : fetcher(url, init),
+    );
+    renderApp("/weekmenu/boodschappen", undefined, { editor: "editor" });
+    expect(await screen.findByText("bosui")).toBeDefined();
+    expect(screen.queryByText("Picnic doet het nu niet.")).toBeNull();
+  });
+});

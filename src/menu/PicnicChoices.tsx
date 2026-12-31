@@ -3,7 +3,7 @@ import { useEffect, useId, useState } from "react";
 import type { PicnicChoice } from "../../shared/types.ts";
 import { iconProps } from "../components/icons.ts";
 import { ProductSheet } from "./PicnicProduct.tsx";
-import { chooseProduct, fetchChoices, restoreChoice } from "./picnic.ts";
+import { backfillImages, chooseProduct, fetchChoices, restoreChoice } from "./picnic.ts";
 
 // Gekoppelde producten: every Picnic product the household remembered for an ingredient name,
 // to check, change or forget in one place.
@@ -21,8 +21,19 @@ export function PicnicChoices({ online }: { online: boolean }) {
 
   useEffect(() => {
     let active = true;
-    fetchChoices()
-      .then((loaded) => active && setChoices(Object.values(loaded ?? {}).sort(byKey)))
+    const read = () =>
+      fetchChoices().then((loaded) => {
+        const list = Object.values(loaded ?? {}).sort(byKey);
+        if (active) setChoices(list);
+        return list;
+      });
+    read()
+      .then((list) => {
+        // TASK-109: photos for products chosen before they were kept, then read again.
+        if (list.some((choice) => (choice.products ?? []).some((product) => !product.imageUrl))) {
+          void backfillImages(() => void read().catch(() => undefined));
+        }
+      })
       .catch(() => active && setChoices([]));
     return () => {
       active = false;

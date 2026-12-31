@@ -113,6 +113,27 @@ export const confirmSuggestions = (
   items: { name: string; product: { id: string; name: string; brand: null; quantity: string } }[],
 ) => call<{ saved: string[]; skipped: string[] }>("POST", "/history/confirm", { items });
 
+export const fetchImages = () => call<{ found: number; left: number }>("POST", "/products/images");
+
+/**
+ * TASK-109: photos for products chosen before they were kept. Once per page, while some are
+ * missing, a few calls one after another; any failure stops quietly and the list works on.
+ */
+export async function backfillImages(onFound: () => void, calls = 8): Promise<void> {
+  let found = 0;
+  for (let call = 0; call < calls; call += 1) {
+    let answer: { found: number; left: number };
+    try {
+      answer = await fetchImages();
+    } catch {
+      break;
+    }
+    found += answer.found;
+    if (answer.left === 0 || answer.found === 0) break;
+  }
+  if (found > 0) onFound();
+}
+
 /** Picnic's own link to the basket; it opens the app on a phone that has it. */
 export const picnicCartUrl = "https://picnic.app/nl/link/cart";
 
