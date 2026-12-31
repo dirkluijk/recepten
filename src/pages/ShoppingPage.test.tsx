@@ -21,7 +21,6 @@ const row = (line: Partial<ShoppingLine> & Pick<ShoppingLine, "key" | "name">): 
   fixed: false,
   pantry: false,
   removed: false,
-  ticked: false,
   ...line,
 });
 
@@ -148,23 +147,6 @@ describe("ShoppingPage", () => {
     );
   });
 
-  it("ticks a line off and keeps that for the household", async () => {
-    const { calls } = serve();
-    renderApp("/weekmenu/boodschappen", undefined, { editor: "editor" });
-    await screen.findByText("yoghurt");
-
-    await userEvent.click(screen.getByRole("button", { name: "Vink yoghurt af" }));
-
-    expect(
-      screen.getByRole("button", { name: "Vink yoghurt af" }).getAttribute("aria-pressed"),
-    ).toBe("true");
-    expect(calls.at(-1)).toEqual({
-      method: "PUT",
-      url: `/api/menu/shopping/${nextWeek}/marks`,
-      body: { key: "n:yoghurt|el", ticked: true },
-    });
-  });
-
   it("takes a line off for this week and puts it back", async () => {
     const { calls } = serve();
     renderApp("/weekmenu/boodschappen", undefined, { editor: "editor" });
@@ -217,13 +199,13 @@ describe("ShoppingPage", () => {
     expect(within(check).getByRole("button", { name: "yoghurt" })).toBeDefined();
   });
 
-  it("copies the open lines as plain text", async () => {
+  it("copies the lines that are not taken off as plain text", async () => {
     serve();
     const writeText = vi.fn(async () => {});
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     renderApp("/weekmenu/boodschappen", undefined, { editor: "editor" });
     await screen.findByText("yoghurt");
-    await userEvent.click(screen.getByRole("button", { name: "Vink yoghurt af" }));
+    await userEvent.click(screen.getByRole("button", { name: "Haal yoghurt weg voor deze week" }));
 
     await userEvent.click(screen.getByRole("button", { name: "Kopieer lijst" }));
 

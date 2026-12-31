@@ -75,7 +75,6 @@ async function recipeLines(env: Env, week: string): Promise<ShoppingLine[]> {
           fixed: false,
           pantry: false,
           removed: false,
-          ticked: false,
         },
         min: 0,
         max: 0,
@@ -111,20 +110,19 @@ export async function getShoppingList(env: Env, week: string): Promise<ShoppingL
   checkWeek(week);
   const [pantry, marks, fixed] = await env.DB.batch<unknown>([
     env.DB.prepare("SELECT key FROM shopping_pantry"),
-    env.DB.prepare("SELECT key, removed, ticked, added FROM shopping_marks WHERE week = ?").bind(
-      week,
-    ),
+    env.DB.prepare("SELECT key, removed, added FROM shopping_marks WHERE week = ?").bind(week),
     env.DB.prepare("SELECT id, name, count FROM shopping_fixed ORDER BY id"),
   ]);
   const pantryKeys = new Set(((pantry?.results ?? []) as { key: string }[]).map((row) => row.key));
   const markOf = new Map(
-    (
-      (marks?.results ?? []) as { key: string; removed: number; ticked: number; added: number }[]
-    ).map((row) => [row.key, row]),
+    ((marks?.results ?? []) as { key: string; removed: number; added: number }[]).map((row) => [
+      row.key,
+      row,
+    ]),
   );
   const withMarks = (line: ShoppingLine): ShoppingLine => {
     const mark = markOf.get(line.key);
-    return { ...line, removed: mark?.removed === 1, ticked: mark?.ticked === 1 };
+    return { ...line, removed: mark?.removed === 1 };
   };
   const fixedLines = ((fixed?.results ?? []) as FixedGrocery[]).map(
     (item): ShoppingLine =>
@@ -137,7 +135,6 @@ export async function getShoppingList(env: Env, week: string): Promise<ShoppingL
         fixed: true,
         pantry: false,
         removed: false,
-        ticked: false,
       }),
   );
   const lines: ShoppingLine[] = [];
@@ -154,13 +151,13 @@ export async function markLine(env: Env, week: string, mark: ShoppingMarkBody, e
   checkWeek(week);
   const flag = (value: boolean | undefined) => (value === undefined ? null : value ? 1 : 0);
   await env.DB.prepare(
-    `INSERT INTO shopping_marks (week, key, removed, ticked, added, updated_by)
-     VALUES (?1, ?2, coalesce(?3, 0), coalesce(?4, 0), coalesce(?5, 0), ?6)
+    `INSERT INTO shopping_marks (week, key, removed, added, updated_by)
+     VALUES (?1, ?2, coalesce(?3, 0), coalesce(?4, 0), ?5)
      ON CONFLICT (week, key) DO UPDATE SET
-       removed = coalesce(?3, removed), ticked = coalesce(?4, ticked), added = coalesce(?5, added),
-       updated_by = ?6, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`,
+       removed = coalesce(?3, removed), added = coalesce(?4, added),
+       updated_by = ?5, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`,
   )
-    .bind(week, mark.key, flag(mark.removed), flag(mark.ticked), flag(mark.added), editor)
+    .bind(week, mark.key, flag(mark.removed), flag(mark.added), editor)
     .run();
 }
 

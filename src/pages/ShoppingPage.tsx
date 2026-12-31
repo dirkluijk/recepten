@@ -134,7 +134,7 @@ function ShoppingView({
   const headingId = useId();
   const open = list.lines.filter((line) => !line.removed);
   const removed = list.lines.filter((line) => line.removed);
-  // The pantry ingredients of the week; the ones put on this week's list are ticked.
+  // The pantry ingredients of the week; the ones put on this week's list get a check mark.
   const chips = [...list.check, ...list.lines.filter((line) => line.pantry && !line.fixed)].sort(
     byName,
   );
@@ -146,7 +146,7 @@ function ShoppingView({
   });
   const mark = (
     line: ShoppingLine,
-    state: { removed?: boolean; ticked?: boolean; added?: boolean },
+    state: { removed?: boolean; added?: boolean },
     next: ShoppingList,
   ) => onChange(next, () => markShopping(list.week, { key: line.key, ...state }));
 
@@ -181,7 +181,7 @@ function ShoppingView({
   };
 
   const copy = async () => {
-    const lines = open.filter((line) => !line.ticked);
+    const lines = open;
     try {
       await navigator.clipboard.writeText(lines.map((line) => lineText(line, units)).join("\n"));
       onCopied(`Lijst gekopieerd · ${lines.length} ${lines.length === 1 ? "regel" : "regels"}`);
@@ -241,9 +241,6 @@ function ShoppingView({
                 line={line}
                 units={units}
                 online={online}
-                onTick={() =>
-                  mark(line, { ticked: !line.ticked }, update(line.key, { ticked: !line.ticked }))
-                }
                 onRemove={() => mark(line, { removed: true }, update(line.key, { removed: true }))}
                 onPantry={(pantry) => togglePantry(line, pantry)}
               />
@@ -291,31 +288,19 @@ function ShoppingRow({
   line,
   units,
   online,
-  onTick,
   onRemove,
   onPantry,
 }: {
   line: ShoppingLine;
   units: Unit[];
   online: boolean;
-  onTick: () => void;
   onRemove: () => void;
   onPantry: (pantry: boolean) => void;
 }) {
   const [open, setOpen] = useState(false);
   const amount = lineAmount(line, units);
   return (
-    <li className="shopping-line" data-ticked={line.ticked || undefined}>
-      <button
-        type="button"
-        className="shopping-tick"
-        aria-label={`Vink ${line.name} af`}
-        aria-pressed={line.ticked}
-        disabled={!online}
-        onClick={onTick}
-      >
-        <Check {...iconProps} size={16} />
-      </button>
+    <li className="shopping-line">
       <div className="shopping-body">
         <span className="shopping-text">
           {amount && <span className="amount">{amount}</span>}

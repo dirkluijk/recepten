@@ -33,13 +33,12 @@ CREATE TABLE shopping_fixed (
 
 INSERT INTO shopping_fixed (name) VALUES ('eieren'), ('haverdrink'), ('kwark');
 
--- Per ISO week and line: taken off for this week, ticked while shopping, or a pantry line put on
--- this week's list. `key` is the line's key from the API ("n:<name>|<unit>" or "f:<id>").
+-- Per ISO week and line: taken off for this week, or a pantry line put on this week's list.
+-- Ticking off while shopping stays on the phone. `key` is the line's key from the API ("n:<name>|<unit>" or "f:<id>").
 CREATE TABLE shopping_marks (
   week TEXT NOT NULL,
   key TEXT NOT NULL,
   removed INTEGER NOT NULL DEFAULT 0,
-  ticked INTEGER NOT NULL DEFAULT 0,
   added INTEGER NOT NULL DEFAULT 0,
   updated_by TEXT,
   updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),

@@ -279,13 +279,11 @@ export const shoppingMarkBody = z
   .strictObject({
     key: z.string().min(1).max(300),
     removed: z.boolean().optional(),
-    ticked: z.boolean().optional(),
     added: z.boolean().optional(),
   })
-  .refine(
-    (mark) => mark.removed !== undefined || mark.ticked !== undefined || mark.added !== undefined,
-    { error: "Geef aan wat er met de regel gebeurt." },
-  );
+  .refine((mark) => mark.removed !== undefined || mark.added !== undefined, {
+    error: "Geef aan wat er met de regel gebeurt.",
+  });
 export type ShoppingMarkBody = z.infer<typeof shoppingMarkBody>;
 
 /** One or more pasted freezer lines, added at once. */

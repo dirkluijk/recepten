@@ -1058,8 +1058,7 @@ test("today keeps its outline on every side on the board", async ({ page, contex
   }
 });
 
-// TASK-74: on a narrow phone a planned freezer row with a stepper keeps room for its name.
-test("the shopping list of next week is shared and its tabs fit a narrow phone", async ({
+test("lines taken off next week's shopping list stay off and its tabs fit a narrow phone", async ({
   page,
   context,
   baseURL,
@@ -1089,19 +1088,15 @@ test("the shopping list of next week is shared and its tabs fit a narrow phone",
   const last = await tabs.last().boundingBox();
   expect((last?.x ?? 0) + (last?.width ?? 0)).toBeLessThanOrEqual(360);
 
-  await page.getByRole("button", { name: "Vink rode linzen af" }).click();
-  await expect(page.getByRole("button", { name: "Vink rode linzen af" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await page.getByRole("button", { name: "Haal rode linzen weg voor deze week" }).click();
+  await expect(page.getByRole("button", { name: "1 weggehaald voor deze week" })).toBeVisible();
   await page.waitForLoadState("networkidle");
   await page.reload();
-  await expect(page.getByRole("button", { name: "Vink rode linzen af" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await expect(page.getByRole("button", { name: "1 weggehaald voor deze week" })).toBeVisible();
+  await expect(page.getByText("rode linzen")).toHaveCount(0);
 });
 
+// TASK-74: on a narrow phone a planned freezer row with a stepper keeps room for its name.
 test("freezer rows keep their names readable on a narrow phone", async ({
   page,
   context,

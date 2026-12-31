@@ -5787,7 +5787,7 @@ a.list-row-main {
   color: var(--accent);
 }
 
-/* Boodschappen (TASK-72). Jules polishes this after the first version. */
+/* Boodschappen (TASK-72). Jules polishes this, and adds ticking off per phone. */
 .shopping-week {
   display: flex;
   align-items: center;
@@ -5830,25 +5830,6 @@ a.list-row-main {
   border-bottom: 1px solid var(--color-border);
 }
 
-.shopping-tick {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  margin-top: 1px;
-  border-radius: 50%;
-  border: 1.5px solid var(--color-border-strong);
-  background: var(--color-surface);
-  color: transparent;
-}
-
-.shopping-tick[aria-pressed="true"] {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-  color: var(--color-on-accent);
-}
-
 .shopping-body {
   flex: 1;
   min-width: 0;
@@ -5859,11 +5840,6 @@ a.list-row-main {
 
 .shopping-text .amount {
   font-weight: 600;
-}
-
-.shopping-line[data-ticked] .shopping-text {
-  color: var(--color-text-subtle);
-  text-decoration: line-through;
 }
 
 .shopping-from {

@@ -78,7 +78,7 @@ describe("shopping list access", () => {
       });
     expect((await anonymous("GET", `/api/menu/shopping/${week}`)).status).toBe(401);
     expect(
-      (await anonymous("PUT", `/api/menu/shopping/${week}/marks`, { key: "x", ticked: true }))
+      (await anonymous("PUT", `/api/menu/shopping/${week}/marks`, { key: "x", removed: true }))
         .status,
     ).toBe(401);
     expect(
@@ -117,7 +117,6 @@ describe("the shopping list of a week", () => {
       fixed: false,
       pantry: false,
       removed: false,
-      ticked: false,
     });
     expect(line(shopping, "currypasta")?.amount).toEqual({ min: 2, max: 3 });
     expect(line(shopping, "krieltjes")?.amount).toEqual({ min: 500, max: 750 });
@@ -314,28 +313,35 @@ describe("fixed groceries", () => {
   });
 });
 
-describe("ticks and removed lines", () => {
+describe("removed lines", () => {
   it("are kept per week and shared between editors", async () => {
     await plan(monday, [recipeDish("linzencurry")]);
     const key = line(await list(), "rode linzen")?.key;
-
-    await call("PUT", `/api/menu/shopping/${week}/marks`, { key, ticked: true });
     const eggs = line(await list(), "eieren")?.key;
+
+    await call("PUT", `/api/menu/shopping/${week}/marks`, { key, removed: true });
     await call("PUT", `/api/menu/shopping/${week}/marks`, { key: eggs, removed: true });
 
     const shopping = await list();
-    expect(line(shopping, "rode linzen")).toMatchObject({ ticked: true, removed: false });
+    expect(line(shopping, "rode linzen")?.removed).toBe(true);
     expect(line(shopping, "eieren")?.removed).toBe(true);
     expect(line(await list("2027-W03"), "eieren")?.removed).toBe(false);
 
-    await call("PUT", `/api/menu/shopping/${week}/marks`, { key, ticked: false });
-    expect(line(await list(), "rode linzen")?.ticked).toBe(false);
+    await call("PUT", `/api/menu/shopping/${week}/marks`, { key, removed: false });
+    expect(line(await list(), "rode linzen")?.removed).toBe(false);
+  });
+
+  it("never stores a tick: ticking off stays on the phone", async () => {
+    expect(
+      (await call("PUT", `/api/menu/shopping/${week}/marks`, { key: "n:x|", ticked: true })).status,
+    ).toBe(400);
   });
 
   it("refuses a mark without a key or a state", async () => {
     expect((await call("PUT", `/api/menu/shopping/${week}/marks`, { key: "" })).status).toBe(400);
     expect(
-      (await call("PUT", `/api/menu/shopping/${week}/marks`, { key: "n:x|", ticked: "ja" })).status,
+      (await call("PUT", `/api/menu/shopping/${week}/marks`, { key: "n:x|", removed: "ja" }))
+        .status,
     ).toBe(400);
   });
 });

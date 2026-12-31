@@ -195,7 +195,6 @@ export interface ShoppingLine {
   pantry: boolean;
   /** Taken off the list for this week. */
   removed: boolean;
-  ticked: boolean;
 }
 
 export interface ShoppingList {
