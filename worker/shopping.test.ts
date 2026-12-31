@@ -312,6 +312,16 @@ describe("a row linked to another recipe", () => {
     expect(line(shopping, "Griekse yoghurt")).toBeUndefined();
     expect(line(shopping, "spinazie")?.links).toEqual([{ ...link, mode: "buy", standard: "make" }]);
     expect(line(shopping, "yoghurt")?.links).toEqual([{ ...link, mode: "buy", standard: "make" }]);
+
+    // The week's switch belongs to the recipe, not a row: reordering or removing rows keeps it.
+    await env.DB.exec(
+      "UPDATE ingredients SET position = 100 - position WHERE name IN ('spinazie', 'yoghurt')",
+    );
+    expect(line(await list(), "spinazie")?.links[0]?.mode).toBe("buy");
+    await env.DB.exec("DELETE FROM ingredients WHERE name = 'yoghurt'");
+    shopping = await list();
+    expect(line(shopping, "spinazie")?.links).toEqual([{ ...link, mode: "buy", standard: "make" }]);
+    expect(line(shopping, "Griekse yoghurt")).toBeUndefined();
   });
 
   it("is not expanded again when the linked recipe is planned itself, and never deeper", async () => {

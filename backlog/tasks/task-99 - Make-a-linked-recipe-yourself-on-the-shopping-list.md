@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dave'
 created_date: '2026-12-31T20:00:32Z'
-updated_date: '2026-12-31T20:08:15Z'
+updated_date: '2026-12-31T20:09:08Z'
 labels:
   - weekmenu
 dependencies:
@@ -38,4 +38,6 @@ Build (Dave), data and API; Jules builds the switch on the line and the editor c
 Review round 1 (Nora · picnic), belangrijk fixed: a link is now one row: key 'r:<dish>:<linked recipe>:<n>', n counting the rows of that dish that link to that recipe in recipe order (stable while the rows keep their order; reordering them can move a week's switch to the other row). Each row has its own make/buy for the week. A linked recipe is made once per planned dish however many of its rows make it (one batch); its lines carry every make link; a bought row stays its own line. Test with two rows of one dish to the same recipe.
 
 Vera's decision after round 1 (replaces the per-row key of caca14a): per dish a linked recipe is expanded at most once, also when several rows link to it; those rows share one week switch with key 'r:<dish>:<linked recipe>'; its standard is make when at least one of the rows makes it, else buy; the week can override it. Make: one batch with that link on its lines and none of the rows as a line; buy: each row its own line with that link. AC #3 now says one switch per linked recipe per dish. Test: two rows to the same recipe, one make and one buy, give one batch, and with the week on buy both rows.
+
+Test added on Vera's request: the week's switch stays with the linked recipe when its rows are reordered or one of them is removed.
 <!-- SECTION:NOTES:END -->
