@@ -70,6 +70,7 @@ async function recipeLines(env: Env, week: string): Promise<ShoppingLine[]> {
           category: "other",
           product: null,
           inCart: false,
+          cart: null,
         },
         min: 0,
         max: 0,
@@ -111,12 +112,16 @@ export async function getShoppingList(env: Env, week: string): Promise<ShoppingL
   ]);
   // The chosen Picnic products are household data in D1: no call to Picnic here.
   const products = await listChoices(env);
+  // An add that ran two minutes without an outcome is as uncertain as one that got no answer.
   const { results: carted } = await env.DB.prepare(
-    "SELECT line_key FROM picnic_cart WHERE week = ? AND state = 'added'",
+    `SELECT line_key,
+       CASE WHEN state = 'adding' AND added_at < ? THEN 'uncertain'
+            WHEN state = 'unknown' THEN 'uncertain' ELSE state END AS cart
+     FROM picnic_cart WHERE week = ?`,
   )
-    .bind(week)
-    .all<{ line_key: string }>();
-  const inCart = new Set(carted.map((row) => row.line_key));
+    .bind(new Date(Date.now() - 2 * 60_000).toISOString(), week)
+    .all<{ line_key: string; cart: "added" | "adding" | "uncertain" }>();
+  const cartOf = new Map(carted.map((row) => [row.line_key, row.cart]));
   const categoryOf = new Map(
     ((categories?.results ?? []) as { key: string; category: ShoppingCategory }[]).map((row) => [
       row.key,
@@ -137,7 +142,8 @@ export async function getShoppingList(env: Env, week: string): Promise<ShoppingL
       removed: mark?.removed === 1,
       category: categoryOf.get(pantryKey(line.name)) ?? "other",
       product: products[pantryKey(line.name)] ?? null,
-      inCart: inCart.has(line.key),
+      inCart: cartOf.get(line.key) === "added",
+      cart: cartOf.get(line.key) ?? null,
     };
   };
   const fixedLines = ((fixed?.results ?? []) as FixedGrocery[]).map(
@@ -154,6 +160,7 @@ export async function getShoppingList(env: Env, week: string): Promise<ShoppingL
         category: "other",
         product: null,
         inCart: false,
+        cart: null,
       }),
   );
   const lines: ShoppingLine[] = [];

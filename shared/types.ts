@@ -201,6 +201,11 @@ export interface ShoppingLine {
   product: PicnicChoice | null;
   /** Added to the household's Picnic cart for this week (TASK-97). */
   inCart: boolean;
+  /**
+   * The line's Picnic cart state this week: "added"; "adding" while an add runs; "uncertain" when an
+   * add may have reached Picnic without a known outcome (check Picnic, or add again with force).
+   */
+  cart: CartState;
 }
 
 export interface ShoppingList {
@@ -340,7 +345,11 @@ export interface BasketLine {
   /** Packs to add, at least one. */
   count: number;
   inCart: boolean;
+  cart: CartState;
 }
+
+/** See ShoppingLine.cart. */
+export type CartState = "added" | "adding" | "uncertain" | null;
 
 /** What adding one line to the cart did. */
 export interface CartResult {

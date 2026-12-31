@@ -508,6 +508,32 @@ describe("adding to the Picnic cart", () => {
     expect(added).toHaveLength(1);
   });
 
+  it("shows per line on the list and in the preview whether it is in the cart or uncertain", async () => {
+    await env.DB.prepare(
+      `INSERT INTO picnic_cart (week, line_key, product_id, count, state, added_by, added_at) VALUES
+         (?1, 'n:rode linzen|g', 's-linzen', 2, 'added', 'e', '2026-12-31T18:00:00.000Z'),
+         (?1, 'n:kokosmelk|ml', 'k1', 1, 'unknown', 'e', '2026-12-31T18:00:00.000Z'),
+         (?1, 'n:yoghurt|el', 'y1', 1, 'adding', 'e', '2000-01-01T00:00:00.000Z'),
+         (?1, 'n:currypasta|el', 'c1', 1, 'adding', 'e', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`,
+    )
+      .bind(week)
+      .run();
+
+    const shopping = (await (await call("GET", `/api/menu/shopping/${week}`)).json()) as {
+      lines: { name: string; inCart: boolean; cart: string | null }[];
+    };
+    const state = (name: string) => shopping.lines.find((line) => line.name === name);
+    expect(state("rode linzen")).toMatchObject({ inCart: true, cart: "added" });
+    expect(state("kokosmelk")).toMatchObject({ inCart: false, cart: "uncertain" });
+    expect(state("yoghurt")).toMatchObject({ inCart: false, cart: "uncertain" });
+    expect(state("currypasta")).toMatchObject({ inCart: false, cart: "adding" });
+    expect(state("spinazie")).toMatchObject({ inCart: false, cart: null });
+
+    const lines = (await basket()) as (Line & { cart: string | null })[];
+    expect(byName(lines, "kokosmelk")).toMatchObject({ cart: "uncertain" });
+    expect(byName(lines, "rode linzen")).toMatchObject({ cart: "added", inCart: true });
+  });
+
   it("does not add again after a claim that ran out without an outcome, unless asked", async () => {
     const added = fakeCart();
     await env.DB.prepare(

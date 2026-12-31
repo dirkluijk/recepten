@@ -66,6 +66,7 @@ function toBasketLine(
     source,
     count,
     inCart: line.inCart,
+    cart: line.cart,
   };
 }
 

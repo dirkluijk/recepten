@@ -24,6 +24,7 @@ const row = (line: Partial<ShoppingLine> & Pick<ShoppingLine, "key" | "name">): 
   category: "other",
   product: null,
   inCart: false,
+  cart: null,
   ...line,
 });
 

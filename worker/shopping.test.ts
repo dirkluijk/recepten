@@ -139,6 +139,7 @@ describe("the shopping list of a week", () => {
       category: "dairy",
       product: null,
       inCart: false,
+      cart: null,
     });
     expect(line(shopping, "currypasta")?.amount).toEqual({ min: 2, max: 3 });
     expect(line(shopping, "krieltjes")?.amount).toEqual({ min: 500, max: 750 });
