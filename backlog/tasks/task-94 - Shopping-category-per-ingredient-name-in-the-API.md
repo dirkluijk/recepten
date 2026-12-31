@@ -1,11 +1,11 @@
 ---
 id: TASK-94
 title: Shopping category per ingredient name in the API
-status: In Progress
+status: Done
 assignee:
   - '@dave'
 created_date: '2026-12-31T15:58:18Z'
-updated_date: '2026-12-31T16:02:31Z'
+updated_date: '2026-12-31T16:28:58Z'
 labels:
   - weekmenu
 dependencies: []
@@ -34,4 +34,6 @@ Migration 0029 adds shopping_categories (key = pantry key: lower case, no bracke
 The name normalization (shoppingName, pantryKey) moved to shared/shopping.ts (Vera), so the app can use the same keys.
 
 Nora's review (ready): her suggestion and nit taken along on Vera's request: the mapping test now checks a truly unknown name ('water') is other, and the tests put the starting mapping of shopping_categories back before each test.
+
+Live 31 Dec 17:28 (16:28 UTC) as 9a6f2eb (run 52998901429), migration 0029_shopping_category applied.
 <!-- SECTION:NOTES:END -->

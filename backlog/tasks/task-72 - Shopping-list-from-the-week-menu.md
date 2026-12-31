@@ -1,11 +1,11 @@
 ---
 id: TASK-72
 title: Shopping list from the week menu
-status: In Progress
+status: Done
 assignee:
   - '@dave'
 created_date: '2026-12-15T16:27:50Z'
-updated_date: '2026-12-31T15:55:06Z'
+updated_date: '2026-12-31T16:28:58Z'
 labels:
   - weekmenu
 dependencies: []
@@ -42,4 +42,6 @@ Build (Dave): migration 0028 adds shopping_pantry (key = name in lower case with
 Vera's decision (31 Dec, before live): no shared ticking in D1. Removed the ticked column from migration 0028, the ticked field from the line and the mark body (a tick is refused with 400), and the tick button from the page; Kopieer lijst copies every line that is not taken off. Ticking off per phone (localStorage, per week) comes in Jules' UI slice. Nora's review of d129b60 (ready), noted, not fixed: (1) a fast double week switch can show the previous week's list under the new heading (MenuPage has the same pattern; marks still go to the right week); (2) switching 'In de voorraadkast' on moves only that row on screen, other rows with the same pantry name (another unit) follow after a reload; (3) a pantry line put on the list and then taken off keeps its chip pressed, and putting it back via the chip lands it under 'weggehaald' because the removed mark stays. Her nit on the misplaced TASK-74 comment in e2e/auth.spec.ts is fixed (the test moved above it). Local e2e: 'back on a recipe returns to where you came from' fails here, also on origin/main 955df1b without this slice.
 
 Dirk's choices (31 Dec, via Vera): 1 grouping per kind of product, split off as TASK-93 (needs a category per ingredient name); 2 'deze week niet' shared per week on the server (as built), ticking off per phone in localStorage per week (Jules' UI slice); 3 fixed groceries on by default with the cross (as built); 4 'Open Picnic' after adding, for later.
+
+Live 31 Dec 17:22 (16:22 UTC) with main 9679ae3 (run 52997849941), migration 0028_shopping_list applied. The first deploy (b1110d8) was held back by an unrelated e2e failure that slice 8 fixed.
 <!-- SECTION:NOTES:END -->
