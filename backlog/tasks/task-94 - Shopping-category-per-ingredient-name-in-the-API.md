@@ -5,6 +5,7 @@ status: In Progress
 assignee:
   - '@dave'
 created_date: '2026-12-31T15:58:18Z'
+updated_date: '2026-12-31T16:00:06Z'
 labels:
   - weekmenu
 dependencies: []
@@ -19,8 +20,14 @@ Data side of the grouping per kind of product (Vera, 31 Dec; Jules' TASK-93 buil
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Every shopping line (recipe lines, pantry lines and fixed groceries) has a category: produce, dairy, protein, pantry, frozen or other
-- [ ] #2 The category is stored per normalized ingredient name for the household, starts from a mapping of common names, and unknown names are other
-- [ ] #3 An editor changes the category of a name through an editor-only endpoint; it applies to every week and every line with that name
-- [ ] #4 The keys are one shared constant, in the display order, so the UI can use them
+- [x] #1 Every shopping line (recipe lines, pantry lines and fixed groceries) has a category: produce, dairy, protein, pantry, frozen or other
+- [x] #2 The category is stored per normalized ingredient name for the household, starts from a mapping of common names, and unknown names are other
+- [x] #3 An editor changes the category of a name through an editor-only endpoint; it applies to every week and every line with that name
+- [x] #4 The keys are one shared constant, in the display order, so the UI can use them
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Migration 0029 adds shopping_categories (key = pantry key: lower case, no brackets; category checked against the six keys), seeded with a starting mapping of common names; a name without a row is 'other'. ShoppingLine gets category (recipe lines, pantry lines and fixed groceries, by name). PUT /api/menu/shopping/categories {name, category} (editor-only, under /api/menu) upserts it for the household, for every week and every line with that name ('Spinazie (diepvries)' follows 'spinazie'). shoppingCategories in shared/schema.ts holds the keys in display order (produce, dairy, protein, pantry, frozen, other); labels are Jules' in the UI (TASK-93).
+<!-- SECTION:NOTES:END -->

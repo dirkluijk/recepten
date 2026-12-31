@@ -260,6 +260,24 @@ export const freezerItemBody = z
   });
 export type FreezerItemBody = z.infer<typeof freezerItemBody>;
 
+/** The kinds of product of a shopping line, in the order the list shows them (TASK-94). */
+export const shoppingCategories = [
+  "produce",
+  "dairy",
+  "protein",
+  "pantry",
+  "frozen",
+  "other",
+] as const;
+export type ShoppingCategory = (typeof shoppingCategories)[number];
+
+/** The kind of product of an ingredient name, set from the shopping list. */
+export const shoppingCategoryBody = z.strictObject({
+  name: z.string().trim().min(1).max(200),
+  category: z.enum(shoppingCategories),
+});
+export type ShoppingCategoryBody = z.infer<typeof shoppingCategoryBody>;
+
 /** A grocery on every week's list (TASK-72). */
 export const fixedGroceryBody = z.strictObject({
   name: z.string().trim().min(1, "Vul een naam in.").max(100),

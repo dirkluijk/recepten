@@ -1,4 +1,4 @@
-import type { ChapterMode, ChapterMoment } from "./schema.ts";
+import type { ChapterMode, ChapterMoment, ShoppingCategory } from "./schema.ts";
 
 export interface Chapter {
   id: number;
@@ -195,6 +195,8 @@ export interface ShoppingLine {
   pantry: boolean;
   /** Taken off the list for this week. */
   removed: boolean;
+  /** The kind of product, for the headings of the list; "other" when not known. */
+  category: ShoppingCategory;
 }
 
 export interface ShoppingList {

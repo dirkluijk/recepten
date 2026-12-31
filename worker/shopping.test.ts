@@ -2,6 +2,7 @@ import { env, exports } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { fixtureRecipes } from "../fixtures/recipes.ts";
 import type { MenuDayBody } from "../shared/schema.ts";
+import { shoppingCategories } from "../shared/schema.ts";
 import type { FreezerItem, ShoppingLine, ShoppingList } from "../shared/types.ts";
 import { hashInviteCode } from "./auth/invite-code.ts";
 import { insertRecipe } from "./db/recipes.ts";
@@ -117,6 +118,7 @@ describe("the shopping list of a week", () => {
       fixed: false,
       pantry: false,
       removed: false,
+      category: "dairy",
     });
     expect(line(shopping, "currypasta")?.amount).toEqual({ min: 2, max: 3 });
     expect(line(shopping, "krieltjes")?.amount).toEqual({ min: 500, max: 750 });
@@ -269,6 +271,90 @@ describe("the pantry", () => {
 
     await call("PUT", `/api/menu/shopping/${week}/marks`, { key: bloem?.key, added: false });
     expect(line(await list(), "bloem")).toBeUndefined();
+  });
+});
+
+describe("the kind of product", () => {
+  it("comes with every line, from the starting mapping, and is other for an unknown name", async () => {
+    await plan(monday, [recipeDish("linzencurry"), recipeDish("tomatenpasta-met-basilicum")]);
+
+    const shopping = await list();
+    const category = (name: string) =>
+      [...shopping.lines, ...shopping.check].find((row) => row.name === name)?.category;
+
+    expect(category("spinazie")).toBe("produce");
+    expect(category("tomaten")).toBe("produce");
+    expect(category("kokosmelk")).toBe("pantry");
+    expect(category("spaghetti")).toBe("pantry");
+    expect(category("eieren")).toBe("dairy");
+    expect(category("currypasta")).toBe("pantry");
+    expect(category("olijfolie")).toBe("pantry");
+    expect(category("haverdrink")).toBe("dairy");
+    expect(shopping.lines.every((row) => shoppingCategories.includes(row.category))).toBe(true);
+  });
+
+  it("is changed per name by an editor, for every line and week with that name", async () => {
+    await insertRecipe(env.DB, {
+      ...(fixtureRecipes.find(
+        (recipe) => recipe.slug === "linzencurry",
+      ) as (typeof fixtureRecipes)[number]),
+      slug: "spinazie-test",
+      title: "Spinazie test",
+      number: null,
+      ingredientGroups: [
+        {
+          name: null,
+          ingredients: [
+            {
+              amount: { min: 1, max: null },
+              unit: "zak",
+              name: "Spinazie (diepvries)",
+              note: null,
+            },
+          ],
+        },
+      ],
+      stepLinks: [],
+    });
+    await plan(monday, [recipeDish("linzencurry"), recipeDish("spinazie-test")]);
+
+    const response = await call("PUT", "/api/menu/shopping/categories", {
+      name: "spinazie",
+      category: "frozen",
+    });
+    expect(response.status).toBe(200);
+
+    const spinach = (await list()).lines.filter((row) => row.key.startsWith("n:spinazie"));
+    expect(spinach.map((row) => row.category)).toEqual(["frozen", "frozen"]);
+    await plan("2027-01-18", [recipeDish("linzencurry")]);
+    expect(line(await list("2027-W03"), "spinazie")?.category).toBe("frozen");
+
+    await call("PUT", "/api/menu/shopping/categories", { name: "spinazie", category: "produce" });
+    expect(line(await list(), "spinazie")?.category).toBe("produce");
+  });
+
+  it("gives an unknown name a kind from an editor, and refuses a kind that does not exist", async () => {
+    await call("PUT", "/api/menu/shopping/categories", { name: "Kwark", category: "frozen" });
+    expect(line(await list(), "kwark")?.category).toBe("frozen");
+    await call("PUT", "/api/menu/shopping/categories", { name: "kwark", category: "dairy" });
+
+    expect(
+      (await call("PUT", "/api/menu/shopping/categories", { name: "kwark", category: "snoep" }))
+        .status,
+    ).toBe(400);
+    expect(
+      (await call("PUT", "/api/menu/shopping/categories", { name: "  ", category: "other" }))
+        .status,
+    ).toBe(400);
+  });
+
+  it("is private", async () => {
+    const response = await exports.default.fetch(`${base}/api/menu/shopping/categories`, {
+      method: "PUT",
+      headers: { origin: base, "content-type": "application/json" },
+      body: JSON.stringify({ name: "kwark", category: "dairy" }),
+    });
+    expect(response.status).toBe(401);
   });
 });
 

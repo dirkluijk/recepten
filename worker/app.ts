@@ -19,6 +19,7 @@ import {
   pushDeviceBody,
   pushEndpointBody,
   recipeBody,
+  shoppingCategoryBody,
   shoppingMarkBody,
   unitBody,
   unitOrder,
@@ -88,6 +89,7 @@ import {
   listFixed,
   listPantry,
   markLine,
+  setCategory,
   setPantry,
   updateFixed,
 } from "./db/shopping.ts";
@@ -305,6 +307,11 @@ app.delete("/menu/shopping/fixed/:id{[0-9]+}", async (c) => {
   const id = Number(c.req.param("id"));
   await deleteFixed(c.env, id);
   return c.json({ id });
+});
+
+app.put("/menu/shopping/categories", async (c) => {
+  const { name, category } = await parse(c.req.raw, shoppingCategoryBody);
+  return c.json({ key: await setCategory(c.env, name, category), category });
 });
 
 app.get("/menu/shopping/pantry", async (c) => c.json(await listPantry(c.env)));

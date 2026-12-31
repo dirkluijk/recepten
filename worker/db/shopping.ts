@@ -1,4 +1,4 @@
-import type { FixedGroceryBody, ShoppingMarkBody } from "../../shared/schema.ts";
+import type { FixedGroceryBody, ShoppingCategory, ShoppingMarkBody } from "../../shared/schema.ts";
 import type {
   FixedGrocery,
   Recipe,
@@ -75,6 +75,7 @@ async function recipeLines(env: Env, week: string): Promise<ShoppingLine[]> {
           fixed: false,
           pantry: false,
           removed: false,
+          category: "other",
         },
         min: 0,
         max: 0,
@@ -108,11 +109,18 @@ async function recipeLines(env: Env, week: string): Promise<ShoppingLine[]> {
 
 export async function getShoppingList(env: Env, week: string): Promise<ShoppingList> {
   checkWeek(week);
-  const [pantry, marks, fixed] = await env.DB.batch<unknown>([
+  const [pantry, marks, fixed, categories] = await env.DB.batch<unknown>([
     env.DB.prepare("SELECT key FROM shopping_pantry"),
     env.DB.prepare("SELECT key, removed, added FROM shopping_marks WHERE week = ?").bind(week),
     env.DB.prepare("SELECT id, name, count FROM shopping_fixed ORDER BY id"),
+    env.DB.prepare("SELECT key, category FROM shopping_categories"),
   ]);
+  const categoryOf = new Map(
+    ((categories?.results ?? []) as { key: string; category: ShoppingCategory }[]).map((row) => [
+      row.key,
+      row.category,
+    ]),
+  );
   const pantryKeys = new Set(((pantry?.results ?? []) as { key: string }[]).map((row) => row.key));
   const markOf = new Map(
     ((marks?.results ?? []) as { key: string; removed: number; added: number }[]).map((row) => [
@@ -122,7 +130,11 @@ export async function getShoppingList(env: Env, week: string): Promise<ShoppingL
   );
   const withMarks = (line: ShoppingLine): ShoppingLine => {
     const mark = markOf.get(line.key);
-    return { ...line, removed: mark?.removed === 1 };
+    return {
+      ...line,
+      removed: mark?.removed === 1,
+      category: categoryOf.get(pantryKey(line.name)) ?? "other",
+    };
   };
   const fixedLines = ((fixed?.results ?? []) as FixedGrocery[]).map(
     (item): ShoppingLine =>
@@ -135,6 +147,7 @@ export async function getShoppingList(env: Env, week: string): Promise<ShoppingL
         fixed: true,
         pantry: false,
         removed: false,
+        category: "other",
       }),
   );
   const lines: ShoppingLine[] = [];
@@ -170,6 +183,19 @@ export async function setPantry(env: Env, name: string, pantry: boolean) {
       : "DELETE FROM shopping_pantry WHERE key = ?",
   )
     .bind(key)
+    .run();
+  return key;
+}
+
+export async function setCategory(env: Env, name: string, category: ShoppingCategory) {
+  const key = pantryKey(name);
+  if (!key) throw new InputError("Vul een naam in.");
+  await env.DB.prepare(
+    `INSERT INTO shopping_categories (key, category) VALUES (?, ?)
+     ON CONFLICT (key) DO UPDATE SET category = excluded.category,
+       updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`,
+  )
+    .bind(key, category)
     .run();
   return key;
 }
