@@ -88,7 +88,7 @@ export function ManageShopping({ online, run }: { online: boolean; run: Run }) {
           <input
             className="input"
             aria-label="Nieuwe vaste boodschap"
-            placeholder="Bijvoorbeeld brood"
+            placeholder="Bijv. brood"
             maxLength={100}
             value={name}
             onChange={(event) => setName(event.target.value)}

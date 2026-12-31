@@ -5826,10 +5826,6 @@ a.list-row-main {
   color: var(--color-text);
 }
 
-.fixed-add .button {
-  white-space: nowrap;
-}
-
 .shopping-copy {
   display: inline-flex;
   align-items: center;
@@ -6156,6 +6152,16 @@ a.list-row-main {
   display: flex;
   gap: 8px;
   margin-top: 8px;
+}
+
+.fixed-add .input:not(.fixed-count) {
+  flex: 1;
+  min-width: 0;
+}
+
+.fixed-add .button {
+  flex: none;
+  white-space: nowrap;
 }
 
 .fixed-count {

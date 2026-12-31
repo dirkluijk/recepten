@@ -1872,3 +1872,31 @@ test("the shopping list ticks off per phone and puts Even checken beside the lis
   expect(check?.x ?? 0).toBeGreaterThan((list?.x ?? 0) + (list?.width ?? 0));
   sql("DELETE FROM shopping_pantry WHERE key = 'kokosmelk';");
 });
+
+// The add button of the fixed groceries in Mijn stays on one line on a narrow phone.
+test("the add button of the fixed groceries never wraps", async ({ page, context, baseURL }) => {
+  sql('DELETE FROM "user";');
+  await addAuthenticator(context, page);
+  await page.goto(createInvite("editor@example.test", baseURL ?? ""));
+  await page.getByRole("button", { name: "Maak passkey" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/beheer/boodschappen");
+  const button = page.getByRole("button", { name: "Voeg toe" });
+  await expect(button).toBeVisible();
+  // Safari keeps an input wider than Chromium does, so the layout is checked by its rules too:
+  // the button keeps its width and its text on one line, the name field gives way.
+  const rules = await page.evaluate<string[]>(`(() => {
+    const button = getComputedStyle(document.querySelector(".fixed-add button"));
+    const name = getComputedStyle(document.querySelector(".fixed-add .input:not(.fixed-count)"));
+    return [button.whiteSpace, button.flexShrink, name.minWidth, name.flexGrow];
+  })()`);
+  expect(rules).toEqual(["nowrap", "0", "0px", "1"]);
+  const box = await button.boundingBox();
+  const field = await page.getByRole("textbox", { name: "Nieuwe vaste boodschap" }).boundingBox();
+  expect(box?.height).toBe(field?.height);
+  const width = await page.evaluate<number>("document.documentElement.scrollWidth");
+  expect(width).toBeLessThanOrEqual(360);
+});
