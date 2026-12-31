@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from "react";
 import type { PicnicStatus } from "../../shared/types.ts";
 import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
 import { MenuError } from "../menu/api.ts";
+import { PicnicHistory } from "../menu/PicnicHistory.tsx";
 
 /** "31 december om 20:05", in Dutch time. */
 const when = (iso: string) => {
@@ -113,6 +114,7 @@ export function ManagePicnic({ online }: { online: boolean }) {
           >
             Ontkoppel
           </button>
+          <PicnicHistory online={online} />
           {confirming && (
             <ConfirmDialog
               title="Picnic ontkoppelen?"

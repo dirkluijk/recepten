@@ -362,3 +362,13 @@ export interface CartResult {
   /** A plain message when it failed. */
   error?: string;
 }
+
+/** A product suggested for an ingredient name from earlier Picnic deliveries (TASK-98). */
+export interface HistorySuggestion {
+  key: string;
+  name: string;
+  product: { id: string; name: string; brand: null; quantity: string };
+  timesBought: number;
+  confidence: "sure" | "ai" | "doubt";
+  alternatives: { id: string; name: string; quantity: string }[];
+}
