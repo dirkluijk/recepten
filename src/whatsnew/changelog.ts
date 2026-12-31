@@ -12,6 +12,15 @@ export interface ChangelogDay {
 
 export const changelog: ChangelogDay[] = [
   {
+    date: "2027-01-01",
+    items: [
+      {
+        time: "00:27",
+        text: "Naar Picnic onthoudt nu wat je zelf aanpast terwijl de producten nog binnenkomen, en een ander product krijgt meteen het juiste aantal. Ongedaan maken zet ook een set van producten helemaal terug.",
+      },
+    ],
+  },
+  {
     date: "2026-12-31",
     items: [
       {

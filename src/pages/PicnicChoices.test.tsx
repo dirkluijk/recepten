@@ -43,13 +43,15 @@ function serve(choices: Record<string, PicnicChoice> = many) {
       return Response.json(linked);
     if (url === "/api/menu/picnic/products" && method === "GET") return Response.json(current);
     if (url === "/api/menu/picnic/products") {
-      if (!body.product) {
+      const first = body.products?.[0] ?? body.product;
+      if (!first) {
         delete current[body.name];
         return Response.json(null);
       }
       const saved = {
-        ...choice(body.name, body.product.name, body.product.quantity),
-        productId: body.product.id,
+        ...choice(body.name, first.name, first.quantity),
+        productId: first.id,
+        products: body.products ?? [{ ...first, count: null }],
       };
       current[body.name] = saved;
       return Response.json(saved);
@@ -66,7 +68,7 @@ afterEach(() => {
 async function open() {
   renderApp("/beheer/boodschappen", undefined, { editor: "editor" });
   await userEvent.click(
-    await screen.findByRole("button", { name: "Toon 12 gekoppelde producten" }),
+    await screen.findByRole("button", { name: /^Toon \d+ gekoppelde producten$/ }),
   );
   return screen.getByRole("region", { name: "Gekoppelde producten" });
 }
@@ -108,11 +110,35 @@ describe("Gekoppelde producten", () => {
 
     expect(calls.at(-1)?.body).toEqual({
       name: "kokosmelk",
-      product: { id: "s-kokosmelk", name: "Picnic kokosmelk", brand: null, quantity: "400 ml" },
+      products: [
+        {
+          id: "s-kokosmelk",
+          name: "Picnic kokosmelk",
+          brand: null,
+          quantity: "400 ml",
+          count: null,
+        },
+      ],
     });
     await waitFor(() =>
       expect(within(list).getByRole("listitem", { name: "kokosmelk" })).toBeDefined(),
     );
+  });
+
+  it("puts a whole set back with Ongedaan maken, with its counts", async () => {
+    const set: PicnicChoice = {
+      ...choice("groente", "Paprika rood", "Per stuk"),
+      products: [
+        { id: "p1", name: "Paprika rood", brand: null, quantity: "Per stuk", count: 2 },
+        { id: "c1", name: "Courgette", brand: "Picnic", quantity: "Per stuk", count: null },
+      ],
+    };
+    const calls = serve({ ...many, groente: set });
+    const list = await open();
+    await userEvent.click(within(list).getByRole("button", { name: "Wis groente" }));
+    await userEvent.click(within(list).getByRole("button", { name: "Ongedaan maken" }));
+
+    expect(calls.at(-1)?.body).toEqual({ name: "groente", products: set.products });
   });
 
   it("offers nothing to show when there are no products yet", async () => {

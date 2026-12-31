@@ -52,16 +52,22 @@ export const searchPicnic = (query: string) =>
 
 export const fetchChoices = () => call<Record<string, PicnicChoice>>("GET", "/products");
 
-/** Puts a remembered choice back as it was, such as after 'Ongedaan maken'. */
+/** Puts a remembered choice back as it was, such as after 'Ongedaan maken': the whole set. */
 export const restoreChoice = (choice: PicnicChoice) =>
   call<PicnicChoice | null>("PUT", "/products", {
     name: choice.key,
-    product: {
-      id: choice.productId,
-      name: choice.name,
-      brand: choice.brand,
-      quantity: choice.quantity,
-    },
+    products:
+      choice.products.length > 0
+        ? choice.products
+        : [
+            {
+              id: choice.productId,
+              name: choice.name,
+              brand: choice.brand,
+              quantity: choice.quantity,
+              count: null,
+            },
+          ],
   });
 
 /** Remembers one or more products for a name (TASK-101); an empty list forgets it. */

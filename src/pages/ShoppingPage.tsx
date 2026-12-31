@@ -277,9 +277,14 @@ function ShoppingView({
   const wantsProduct = (line: ShoppingLine) =>
     picnic.linked && !line.pantry && !line.removed && !ticked.has(line.key);
   const missing = open.filter((line) => wantsProduct(line) && !picnic.choiceFor(line));
-  const [queue, setQueue] = useState<{ keys: string[]; index: number; after?: () => void } | null>(
-    null,
-  );
+  // A walk (Kies nu, Naar Picnic) can skip a line, also when it is the only one; a line's own
+  // 'Kies product' opens the chooser on its own.
+  const [queue, setQueue] = useState<{
+    keys: string[];
+    index: number;
+    walk?: boolean;
+    after?: () => void;
+  } | null>(null);
   const queueLine = queue
     ? list.lines.find((line) => line.key === queue.keys[queue.index])
     : undefined;
@@ -292,7 +297,7 @@ function ShoppingView({
     });
   const goToPicnic = () => {
     if (missing.length > 0) {
-      setQueue({ keys: missing.map((line) => line.key), index: 0, after: onPicnic });
+      setQueue({ keys: missing.map((line) => line.key), index: 0, walk: true, after: onPicnic });
     } else onPicnic();
   };
   // The pantry ingredients of the week; the ones put on this week's list get a check mark.
@@ -422,7 +427,9 @@ function ShoppingView({
             type="button"
             className="button small"
             disabled={!online}
-            onClick={() => setQueue({ keys: missing.map((line) => line.key), index: 0 })}
+            onClick={() =>
+              setQueue({ keys: missing.map((line) => line.key), index: 0, walk: true })
+            }
           >
             Kies nu
           </button>
@@ -549,7 +556,7 @@ function ShoppingView({
           choice={picnic.choiceFor(queueLine)}
           online={online}
           step={
-            queue.keys.length > 1
+            queue.walk
               ? { index: queue.index, total: queue.keys.length, onSkip: advance }
               : undefined
           }

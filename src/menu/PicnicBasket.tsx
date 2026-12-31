@@ -1,6 +1,6 @@
 import { Check, ExternalLink, Minus, Plus, RotateCcw, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import type { BasketLine, BasketProduct, CartResult } from "../../shared/types.ts";
+import type { BasketItem, BasketLine, BasketProduct, CartResult } from "../../shared/types.ts";
 import { iconProps } from "../components/icons.ts";
 import { formatAmount } from "../lib/amount.ts";
 import { useSheetExit } from "../lib/motion.ts";
@@ -20,6 +20,10 @@ interface Row {
   on: boolean;
   /** How many products its line has. */
   parts: number;
+  /** Packs or the cross were changed by hand: a late answer keeps those (TASK-106). */
+  edited?: boolean;
+  /** Chosen anew with Wissel: only the answer asked for after the swap replaces it. */
+  swapped?: boolean;
 }
 
 /** "vast + 4 voor Pannenkoeken": a fixed grocery that recipes need too (TASK-103). */
@@ -41,36 +45,76 @@ const needsLabel = (line: BasketLine) =>
 const rowLabel = (row: Row) =>
   row.parts > 1 ? (row.line.product?.name ?? row.line.name) : row.line.name;
 
-/** The rows of a line: one per product, or one for a line with one product or none. */
-function expand(line: BasketLine, on: boolean): Row[] {
-  const items =
-    line.items && line.items.length > 0
-      ? line.items
-      : line.product
-        ? [{ product: line.product, count: line.count, cart: line.cart }]
-        : [];
-  if (items.length <= 1) {
-    return [{ id: line.key, line, on: on && line.product !== null, parts: 1 }];
+type CartPart = BasketItem["cart"];
+
+/** The products of a line with where each stands with the basket. */
+function itemsOf(line: BasketLine): BasketItem[] {
+  if (line.items && line.items.length > 0) {
+    return line.items.map((item) => ({ ...item, cart: item.cart ?? null }));
   }
-  return items
-    .filter((item) => item.cart !== "added")
-    .map((item) => ({
-      id: `${line.key}|${item.product.id}`,
-      line: { ...line, product: item.product, count: item.count },
-      on,
-      parts: items.length,
-    }));
+  if (!line.product) return [];
+  return [
+    { product: line.product, count: line.count, cart: line.cart ?? (line.inCart ? "added" : null) },
+  ];
 }
 
-/** Replaces the rows of the given lines, in place. */
-const replaceLines = (rows: Row[], lines: BasketLine[], on: (line: BasketLine) => boolean) =>
-  rows.flatMap((row, index) => {
+/** Where a line without products stands, from the line itself. */
+const lineState = (line: BasketLine): CartPart => line.cart ?? (line.inCart ? "added" : null);
+
+/**
+ * The rows of a line: one per product, or one for a line with one product or none. `which` picks
+ * the products still to add, or the ones an earlier try may have put in the basket.
+ */
+function expand(line: BasketLine, on: boolean, which: "open" | "uncertain" = "open"): Row[] {
+  const all = itemsOf(line);
+  const wanted = (cart: CartPart) => (which === "open" ? cart === null : cart === "uncertain");
+  if (all.length === 0) {
+    return wanted(lineState(line)) && which === "open"
+      ? [{ id: line.key, line, on: false, parts: 1 }]
+      : [];
+  }
+  const items = all.filter((item) => wanted(item.cart));
+  if (all.length === 1) {
+    return items.length > 0 ? [{ id: line.key, line, on, parts: 1 }] : [];
+  }
+  return items.map((item) => ({
+    id: `${line.key}|${item.product.id}`,
+    line: { ...line, product: item.product, count: item.count },
+    on,
+    parts: all.length,
+  }));
+}
+
+/**
+ * Replaces the rows of the given lines, in place. A late answer keeps what was changed by hand
+ * (packs, the cross) and leaves a line chosen anew with Wissel alone; `fresh` replaces it all.
+ */
+function replaceLines(
+  rows: Row[],
+  lines: BasketLine[],
+  on: (line: BasketLine) => boolean,
+  fresh = false,
+): Row[] {
+  return rows.flatMap((row, index) => {
     const line = lines.find((other) => other.key === row.line.key);
     if (!line) return [row];
     // Only the first row of a line is replaced by all of the line's new rows.
     const first = rows.findIndex((other) => other.line.key === row.line.key) === index;
-    return first ? expand(line, on(line)) : [];
+    if (!first) return [];
+    const old = rows.filter((other) => other.line.key === line.key);
+    if (!fresh && old.some((other) => other.swapped)) return old;
+    return expand(line, on(line)).map((next) => {
+      const before = old.find((other) => other.id === next.id);
+      if (fresh || !before?.edited) return next;
+      return {
+        ...next,
+        on: before.on,
+        edited: true,
+        line: { ...next.line, count: before.line.count },
+      };
+    });
   });
+}
 
 type Stage =
   | { kind: "loading" }
@@ -110,7 +154,7 @@ export function BasketSheet({
   const [inCart, setInCart] = useState(0);
   const [busy, setBusy] = useState(0);
   // Lines an earlier try may have put in the basket: only added again on purpose.
-  const [unsure, setUnsure] = useState<BasketLine[]>([]);
+  const [unsure, setUnsure] = useState<Row[]>([]);
   const [stage, setStage] = useState<Stage>({ kind: "loading" });
   const [choosing, setChoosing] = useState<string | null>(null);
 
@@ -121,9 +165,14 @@ export function BasketSheet({
   }, [close, choosing]);
 
   const place = useCallback(
-    (lines: BasketLine[]) =>
+    (lines: BasketLine[], fresh = false) =>
       setRows((current) =>
-        replaceLines(current, lines, (line) => line.product !== null && !ticked.has(line.key)),
+        replaceLines(
+          current,
+          lines,
+          (line) => line.product !== null && !ticked.has(line.key),
+          fresh,
+        ),
       ),
     [ticked],
   );
@@ -132,12 +181,17 @@ export function BasketSheet({
     setStage({ kind: "loading" });
     try {
       const { lines } = await fetchBasket(week);
-      const state = (line: BasketLine) => line.cart ?? (line.inCart ? "added" : null);
-      const open = lines.filter((line) => state(line) === null);
-      setInCart(lines.filter((line) => state(line) === "added").length);
-      setBusy(lines.filter((line) => state(line) === "adding").length);
-      setUnsure(lines.filter((line) => state(line) === "uncertain" && line.product));
-      setRows(open.flatMap((line) => expand(line, !ticked.has(line.key))));
+      // Per product of a line: in the basket, being added, maybe added, or still to add.
+      const parts = (line: BasketLine) => {
+        const items = itemsOf(line);
+        return items.length > 0 ? items.map((item) => item.cart) : [lineState(line)];
+      };
+      setInCart(lines.filter((line) => parts(line).every((cart) => cart === "added")).length);
+      setBusy(lines.filter((line) => parts(line).some((cart) => cart === "adding")).length);
+      setUnsure(lines.flatMap((line) => expand(line, true, "uncertain")));
+      const rowsNow = lines.flatMap((line) => expand(line, !ticked.has(line.key)));
+      setRows(rowsNow);
+      const open = lines.filter((line) => rowsNow.some((row) => row.line.key === line.key));
       setStage({ kind: "ready" });
       // Picnic is asked a few lines at a time; the rest show 'Zoeken' meanwhile.
       // Lines ticked off on this phone are not looked up unless someone takes them along.
@@ -232,6 +286,16 @@ export function BasketSheet({
     // What is left keeps its row on, for 'Probeer opnieuw' or 'Toch toevoegen'.
     const left = new Set([...unsure, ...failed].map((row) => row.id));
     setRows((current) => current.map((row) => ({ ...row, on: left.has(row.id) })));
+    // What went in leaves the Onzeker block too.
+    const done = new Set(
+      items
+        .filter((row) => {
+          const result = of(row);
+          return result === "added" || result === "already";
+        })
+        .map((row) => row.id),
+    );
+    setUnsure((current) => current.filter((row) => !done.has(row.id)));
     setStage({
       kind: "done",
       added,
@@ -245,7 +309,7 @@ export function BasketSheet({
     update(row.id, (current) => ({ ...current, on: true }));
     try {
       const found = (await resolveBasket(week, [row.line.key])).lines;
-      setRows((current) => replaceLines(current, found, (line) => line.product !== null));
+      setRows((current) => replaceLines(current, found, (line) => line.product !== null, true));
     } catch {
       update(row.id, (current) => ({
         ...current,
@@ -364,7 +428,7 @@ export function BasketSheet({
                 <h3 id={`${titleId}-unsure`}>Onzeker</h3>
                 <p>
                   Misschien {plural(unsure.length, "staat", "staan")}{" "}
-                  {together(unsure.map((line) => line.name))} al in je mandje.
+                  {together(unsure.map(rowLabel))} al in je mandje.
                 </p>
                 <div className="basket-unsure-actions">
                   <a className="button small" href={picnicCartUrl} target="_blank" rel="noreferrer">
@@ -375,12 +439,7 @@ export function BasketSheet({
                     type="button"
                     className="button small"
                     disabled={stage.kind !== "ready"}
-                    onClick={() =>
-                      void add(
-                        unsure.flatMap((line) => expand(line, true)),
-                        true,
-                      )
-                    }
+                    onClick={() => void add(unsure, true)}
                   >
                     Toch toevoegen
                   </button>
@@ -393,10 +452,13 @@ export function BasketSheet({
                 <BasketRow
                   key={row.id}
                   row={row}
-                  onToggle={() => update(row.id, (current) => ({ ...current, on: !current.on }))}
+                  onToggle={() =>
+                    update(row.id, (current) => ({ ...current, on: !current.on, edited: true }))
+                  }
                   onCount={(count) =>
                     update(row.id, (current) => ({
                       ...current,
+                      edited: true,
                       line: { ...current.line, count },
                     }))
                   }
@@ -467,8 +529,18 @@ export function BasketSheet({
               count: items[0]?.count ?? choosingRow.line.count,
               items,
             };
-            setRows((current) => replaceLines(current, [line], () => items.length > 0));
+            setRows((current) =>
+              replaceLines(current, [line], () => items.length > 0, true).map((row) =>
+                row.line.key === line.key ? { ...row, swapped: true } : row,
+              ),
+            );
             setChoosing(null);
+            // The packs follow the new product's pack size: the server works them out again.
+            if (items.length > 0) {
+              void resolveBasket(week, [line.key])
+                .then(({ lines }) => place(lines, true))
+                .catch(() => undefined);
+            }
           }}
           onClose={() => setChoosing(null)}
         />

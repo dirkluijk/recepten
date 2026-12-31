@@ -449,6 +449,160 @@ describe("Naar Picnic", () => {
     expect(await within(sheet).findByText("Spitskool lukte niet.")).toBeDefined();
   });
 
+  it("keeps the packs and the cross set by hand when a late search answer comes in", async () => {
+    const calls = serve();
+    let answer: (response: Response) => void = () => {};
+    const fetcher = globalThis.fetch;
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      if (url === "/api/menu/picnic/basket/resolve") {
+        const keys = JSON.parse(String(init?.body)).keys as string[];
+        if (keys.includes("f:1")) {
+          return new Promise<Response>((resolve) => {
+            answer = resolve;
+          });
+        }
+      }
+      return fetcher(url, init);
+    });
+    renderApp("/weekmenu/boodschappen", undefined, { editor: "editor" });
+    await userEvent.click(await screen.findByRole("button", { name: /^Naar Picnic/ }));
+    const sheet = screen.getByRole("dialog", { name: /toevoegen aan je volgende bestelling\?$/ });
+    const eggs = await within(sheet).findByRole("listitem", { name: "eieren" });
+    await userEvent.click(within(eggs).getByRole("button", { name: "Een meer" }));
+    await userEvent.click(within(sheet).getByRole("button", { name: "Laat eieren weg" }));
+
+    answer(
+      Response.json({
+        lines: [
+          basket("f:1", {
+            name: "eieren",
+            fixed: true,
+            source: "chosen",
+            count: 1,
+            product: product("s1", "Picnic boerderij-eitjes", { quantity: "10 stuks", price: 329 }),
+          }),
+        ],
+      }),
+    );
+    // The price comes in, the hand-made changes stay.
+    expect(await within(sheet).findByText(/€ 3,29/)).toBeDefined();
+    const row = within(sheet).getByRole("listitem", { name: "eieren" });
+    expect(within(row).getByRole("button", { name: "Neem eieren mee" })).toBeDefined();
+    await userEvent.click(within(row).getByRole("button", { name: "Neem eieren mee" }));
+    await userEvent.click(within(sheet).getByRole("button", { name: /^Voeg \d+ toe$/ }));
+    const cart = calls.filter((call) => call.url === "/api/menu/picnic/cart").at(-1);
+    expect(cart?.body?.items).toContainEqual({ key: "f:1", productId: "s1", count: 2 });
+  });
+
+  it("works out the packs again for a product chosen with Wissel", async () => {
+    const calls = serve();
+    const fetcher = globalThis.fetch;
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      if (url.startsWith("/api/menu/picnic/search")) {
+        return Response.json({
+          query: "bosui",
+          boughtBefore: [],
+          results: [
+            {
+              id: "s9",
+              name: "Bosui groot",
+              brand: null,
+              quantity: "2 bos",
+              price: 149,
+              unitPrice: null,
+              available: true,
+              imageUrl: null,
+            },
+          ],
+          proposal: null,
+        });
+      }
+      if (url === "/api/menu/picnic/products") {
+        const body = JSON.parse(String(init?.body));
+        const first = body.products[0];
+        return Response.json({
+          key: body.name,
+          productId: first.id,
+          name: first.name,
+          brand: null,
+          quantity: first.quantity,
+          chosenAt: "",
+          chosenBy: "Dirk",
+          products: body.products,
+        });
+      }
+      if (url === "/api/menu/picnic/basket/resolve") {
+        const keys = JSON.parse(String(init?.body)).keys as string[];
+        if (keys.length === 1 && keys[0] === "n:bosui|bos") {
+          calls.push({ method: "POST", url: "resolve-after-swap", body: { keys } });
+          return Response.json({
+            lines: [
+              basket("n:bosui|bos", {
+                source: "chosen",
+                count: 1,
+                product: product("s9", "Bosui groot", { quantity: "2 bos", price: 149 }),
+              }),
+            ],
+          });
+        }
+      }
+      return fetcher(url, init);
+    });
+    const sheet = await openProposal();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Wissel bosui" }));
+    const chooser = screen.getByRole("dialog", { name: "Kies product" });
+    await userEvent.click(await within(chooser).findByRole("button", { name: /Bosui groot/ }));
+    await userEvent.click(within(chooser).getByRole("button", { name: "Bewaar" }));
+
+    await waitFor(() => expect(calls.some((call) => call.url === "resolve-after-swap")).toBe(true));
+    const row = await within(sheet).findByRole("listitem", { name: "bosui" });
+    await waitFor(() => expect(within(row).getByText("Bosui groot")).toBeDefined());
+    // Two bunches per pack: one pack, not the two of the old product.
+    expect(within(row).getByText("1")).toBeDefined();
+  });
+
+  it("offers only the uncertain product of a set again, with force", async () => {
+    const calls = serve();
+    const set = basket("n:witte kool|g", {
+      source: "chosen",
+      product: product("s2", "Picnic bio witte kool"),
+      items: [
+        { product: product("s2", "Picnic bio witte kool"), count: 1, cart: "added" },
+        { product: product("s7", "Spitskool"), count: 2, cart: "uncertain" },
+      ],
+    });
+    const fetcher = globalThis.fetch;
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      if (url === "/api/menu/picnic/basket") {
+        return Response.json({
+          week: nextWeek,
+          lines: pending.map((line) => (line.key === "n:witte kool|g" ? set : line)),
+        });
+      }
+      if (url === "/api/menu/picnic/basket/resolve") {
+        const keys = JSON.parse(String(init?.body)).keys as string[];
+        return Response.json({
+          lines: keys
+            .map((key) => (key === "n:witte kool|g" ? set : resolved[key]))
+            .filter(Boolean),
+        });
+      }
+      return fetcher(url, init);
+    });
+    const sheet = await openProposal();
+
+    const unsure = within(sheet).getByRole("region", { name: "Onzeker" });
+    expect(within(unsure).getByText("Misschien staat Spitskool al in je mandje.")).toBeDefined();
+    expect(within(sheet).queryByRole("listitem", { name: "Spitskool" })).toBeNull();
+    expect(within(sheet).queryByRole("listitem", { name: "Picnic bio witte kool" })).toBeNull();
+
+    await userEvent.click(within(unsure).getByRole("button", { name: "Toch toevoegen" }));
+    const cart = calls.filter((call) => call.url === "/api/menu/picnic/cart").at(-1);
+    expect(cart?.body?.items).toEqual([
+      { key: "n:witte kool|g", productId: "s7", count: 2, force: true },
+    ]);
+  });
+
   it("says plainly when Picnic does not work, and offers to copy the list", async () => {
     serve({ cart: () => Response.json({ error: "Picnic doet het nu niet." }, { status: 502 }) });
     const sheet = await openProposal();

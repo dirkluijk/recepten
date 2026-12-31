@@ -170,6 +170,24 @@ describe("the Picnic product on each line", () => {
     expect(within(line("bosui")).getByText("Picnic bosui")).toBeDefined();
   });
 
+  it("offers Overslaan in the walk also for a single line, but not from a line's own label", async () => {
+    localStorage.setItem(
+      "recepten.shopping.ticked",
+      JSON.stringify({ [nextWeek]: ["n:kool|", "n:witlof|"] }),
+    );
+    serve();
+    renderApp("/weekmenu/boodschappen", undefined, { editor: "editor" });
+    await userEvent.click(await screen.findByRole("button", { name: "Kies nu" }));
+    let sheet = screen.getByRole("dialog", { name: "Kies product" });
+    expect(within(sheet).getByText("1 van 1")).toBeDefined();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Overslaan" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    await userEvent.click(screen.getByRole("button", { name: "Kies product voor bosui" }));
+    sheet = screen.getByRole("dialog", { name: "Kies product" });
+    expect(within(sheet).queryByRole("button", { name: "Overslaan" })).toBeNull();
+  });
+
   it("asks for the missing products first when going to Picnic", async () => {
     serve();
     renderApp("/weekmenu/boodschappen", undefined, { editor: "editor" });
