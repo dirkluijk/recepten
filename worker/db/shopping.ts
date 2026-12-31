@@ -106,21 +106,26 @@ async function recipeLines(env: Env, week: string): Promise<ShoppingLine[]> {
     const recipe = recipes.get(slug);
     if (!recipe) continue;
     const source: ShoppingSource = { slug: recipe.slug, title: recipe.title };
-    // Per linked recipe of this dish: the links that make it. It is made once, however many
-    // rows ask for it.
-    const made = new Map<string, { target: Recipe; links: ShoppingLink[] }>();
-    const seen = new Map<string, number>();
+    // Per linked recipe of this dish one link and one switch for the week, however many rows
+    // link to it: made (once) when any of those rows makes it, unless the week says otherwise.
+    const linked = new Map<
+      string,
+      { target: Recipe; rows: Ingredient[]; standard: "make" | "buy" }
+    >();
     for (const ingredient of recipe.ingredientGroups.flatMap((group) => group.ingredients)) {
       const target = ingredient.recipe ? await load(ingredient.recipe) : null;
       if (!target) {
         add(ingredient, source, []);
         continue;
       }
-      // The n-th row of this dish that links to this recipe: its own switch for the week.
-      const occurrence = (seen.get(target.slug) ?? 0) + 1;
-      seen.set(target.slug, occurrence);
-      const key = `r:${recipe.slug}:${target.slug}:${occurrence}`;
-      const standard = ingredient.recipeMode === "buy" ? "buy" : "make";
+      const entry = linked.get(target.slug) ?? { target, rows: [], standard: "buy" };
+      entry.rows.push(ingredient);
+      if (ingredient.recipeMode !== "buy") entry.standard = "make";
+      linked.set(target.slug, entry);
+    }
+    const made: { target: Recipe; links: ShoppingLink[] }[] = [];
+    for (const { target, rows, standard } of linked.values()) {
+      const key = `r:${recipe.slug}:${target.slug}`;
       const link: ShoppingLink = {
         key,
         dish: { slug: recipe.slug, title: recipe.title },
@@ -129,14 +134,12 @@ async function recipeLines(env: Env, week: string): Promise<ShoppingLine[]> {
         standard,
       };
       if (link.mode === "buy") {
-        add(ingredient, source, [link]);
-        continue;
+        for (const row of rows) add(row, source, [link]);
+      } else {
+        made.push({ target, links: [link] });
       }
-      const entry = made.get(target.slug) ?? { target, links: [] };
-      entry.links.push(link);
-      made.set(target.slug, entry);
     }
-    for (const { target, links } of made.values()) {
+    for (const { target, links } of made) {
       // Made: its own dish this week already brings the ingredients, so not twice.
       if (planned.has(target.slug)) continue;
       // One batch of the linked recipe; its own links stay rows (no deeper expansion).
