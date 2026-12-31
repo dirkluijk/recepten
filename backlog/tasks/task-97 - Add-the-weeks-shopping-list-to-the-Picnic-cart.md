@@ -5,6 +5,7 @@ status: In Progress
 assignee:
   - '@dave'
 created_date: '2026-12-31T18:11:51Z'
+updated_date: '2026-12-31T18:14:29Z'
 labels:
   - weekmenu
 dependencies:
@@ -20,10 +21,16 @@ Picnic step 3, the one button (Vera, 31 Dec, Dirk): 'Naar Picnic' builds a previ
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A preview lists every open line of the week with a product and a source: chosen, bought before, guess or none; lines with a choice need no Picnic call, the others are resolved a few per call within the request budget
-- [ ] #2 The count of packs is rounded up from amount and unit against the pack size for grams, kilos, millilitres, litres and pieces, else 1; fixed groceries use their own count
-- [ ] #3 Adding sends add-to-cart per product id and count, nothing else (no checkout, order or payment), with a result per line (added, already, failed), a bounded number of products per call
-- [ ] #4 Adding is idempotent per week and line, also when two editors tap at once; a failed add can be tried again
-- [ ] #5 Lines that were added carry 'in cart' on the week's list for every editor
-- [ ] #6 The kill switch, an unlinked or expired account and Picnic's failures give plain messages; no key reaches the client; tests use mocked Picnic responses
+- [x] #1 A preview lists every open line of the week with a product and a source: chosen, bought before, guess or none; lines with a choice need no Picnic call, the others are resolved a few per call within the request budget
+- [x] #2 The count of packs is rounded up from amount and unit against the pack size for grams, kilos, millilitres, litres and pieces, else 1; fixed groceries use their own count
+- [x] #3 Adding sends add-to-cart per product id and count, nothing else (no checkout, order or payment), with a result per line (added, already, failed), a bounded number of products per call
+- [x] #4 Adding is idempotent per week and line, also when two editors tap at once; a failed add can be tried again
+- [x] #5 Lines that were added carry 'in cart' on the week's list for every editor
+- [x] #6 The kill switch, an unlinked or expired account and Picnic's failures give plain messages; no key reaches the client; tests use mocked Picnic responses
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Build (Dave): migration 0032 adds picnic_cart (week, line key, product id, count, state adding|added, added by, added at). Endpoints under /api/menu/picnic (editor-only, origin check, no-store, kill switch): POST basket {week} -> {week, lines: BasketLine[]} for every open line (not taken off) in list order, with the chosen product ('chosen') or 'pending', no Picnic call; POST basket/resolve {week, keys (max 3)} searches pending lines through the TASK-96 search with one budgeted client per call and gives 'bought-before' (the only available one), 'guess' (the first available product, bought before first, as Picnic orders them) or 'none'; a swap in the preview goes through PUT products and is remembered. Count (worker/picnic/packs.ts): packs rounded up from the line's amount (the upper end of a range) and unit against the pack text for g/kg, ml/cl/dl/l and pieces ('Per stuk', 'N stuks', '2 x 125 gram'), else 1, at most 20; fixed groceries their own count. POST cart {week, items: [{key, productId, count}] (max 10)} -> {results: [{key, status added|already|failed, error?}]}: per item a claim in picnic_cart (INSERT ... ON CONFLICT DO UPDATE only for an 'adding' claim older than two minutes), so a second tap or a second editor gets 'already'; then POST /cart/add_product {product_id, count} through the TASK-95 fetch adapter (not the library); success marks 'added', a failure frees the claim, an expired key is marked (conditional) and stops the rest, as does a block. ShoppingLine gets inCart (state 'added' for that week). Only add-to-cart: no remove, clear, checkout, order or payment. Jules builds the preview sheet; no changelog line until then.
+<!-- SECTION:NOTES:END -->
