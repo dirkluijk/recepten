@@ -5,6 +5,7 @@ status: In Progress
 assignee:
   - '@dave'
 created_date: '2026-12-31T17:39:09Z'
+updated_date: '2026-12-31T17:42:02Z'
 labels:
   - weekmenu
 dependencies:
@@ -20,10 +21,16 @@ Picnic step 2 (Vera, 31 Dec): with the household's Picnic account linked (TASK-9
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 An editor-only search under /api/menu/picnic/ returns products with id, name, brand, pack size, price, availability and an image URL only when Picnic gives one (shown, never stored), with products bought before (Picnic's RFY section) as a separate group on top
-- [ ] #2 A chosen product (id, name, pack size, when and by whom) is stored per normalized ingredient name for the household and can be cleared
-- [ ] #3 For a name without a choice, the proposal is the only available product bought before, otherwise none
-- [ ] #4 No cart, order or payment calls; the kill switch and an unlinked or expired account turn the endpoints off with a plain message; no Picnic key reaches the client
-- [ ] #5 Each call makes a bounded number of Picnic requests (proposals for a few names per call)
-- [ ] #6 Tests use mocked Picnic responses
+- [x] #1 An editor-only search under /api/menu/picnic/ returns products with id, name, brand, pack size, price, availability and an image URL only when Picnic gives one (shown, never stored), with products bought before (Picnic's RFY section) as a separate group on top
+- [x] #2 A chosen product (id, name, pack size, when and by whom) is stored per normalized ingredient name for the household and can be cleared
+- [x] #3 For a name without a choice, the proposal is the only available product bought before, otherwise none
+- [x] #4 No cart, order or payment calls; the kill switch and an unlinked or expired account turn the endpoints off with a plain message; no Picnic key reaches the client
+- [x] #5 Each call makes a bounded number of Picnic requests (proposals for a few names per call)
+- [x] #6 Tests use mocked Picnic responses
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Build (Dave): Picnic's product search is an RSC page plus a server action (search-page-results, fetchSearchResults), which needs the page's chunks to find the action id. Rebuilding that by hand would copy most of picnic-api, so search goes through picnic-api 5.13.0 (pinned; no dependencies; runs on Workers: its node:crypto MD5 works in workerd, and the Worker bundle grows about 75 KB gzipped). Linking (TASK-95) keeps its own fetch adapter. The library also contains cart, checkout and payment code; this app only calls catalog.getSearchResults and getImageUrl. One search is a few requests to Picnic (page, chunks, action); proposals take at most 3 names per call and stop at the first failure. Endpoints under /api/menu/picnic (editor-only, origin check on writes, no-store, kill switch): GET search?q= (1..100 chars) -> { query, boughtBefore (RFY, max 6), results (max 12, no doubles), proposal (the only available RFY product, else null) }; GET products -> { [pantryKey]: PicnicChoice }; PUT products { name, product | null } stores or clears per pantryKey (product id, name, brand, pack, chosen by, chosen at), works without a live link (no Picnic call); POST proposals { names (max 3) } -> { [pantryKey]: product | null } for names without a choice. Search and proposals need a linked account (409 'Koppel eerst Picnic in Mijn › Boodschappen.'); a 401/403 from Picnic marks the read key expired (conditional, as in TASK-95); errors are plain messages, never logged. Image URLs come from Picnic's static host and are only returned, never stored (migration 0031 has no image column). Types in shared/types.ts (PicnicProduct, PicnicSearch, PicnicChoice). Tests fake the catalog where picnic-api is opened (picnicCatalog.open) and refuse any fetch. No changelog line: nothing visible until Jules' product sheet.
+<!-- SECTION:NOTES:END -->
