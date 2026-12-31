@@ -12,6 +12,15 @@ export interface ChangelogDay {
 
 export const changelog: ChangelogDay[] = [
   {
+    date: "2026-12-31",
+    items: [
+      {
+        time: "17:30",
+        text: "Nieuw onder Weekmenu: Boodschappen. De lijst voor een week komt uit de recepten op het menu, opgeteld per ingrediënt. Vaste boodschappen staan elke week bovenaan, wat in de voorraadkast staat zie je bij Even checken. Afvinken en weghalen doe je samen, en met Kopieer lijst plak je hem waar je wilt. Vaste boodschappen en de voorraadkast pas je aan in Mijn.",
+      },
+    ],
+  },
+  {
     date: "2026-12-28",
     items: [
       {

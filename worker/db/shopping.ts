@@ -177,6 +177,13 @@ export async function setPantry(env: Env, name: string, pantry: boolean) {
   return key;
 }
 
+export async function listPantry(env: Env): Promise<string[]> {
+  const { results } = await env.DB.prepare("SELECT key FROM shopping_pantry").all<{
+    key: string;
+  }>();
+  return results.map((row) => row.key).sort((a, b) => a.localeCompare(b, "nl"));
+}
+
 export async function listFixed(env: Env): Promise<FixedGrocery[]> {
   const { results } = await env.DB.prepare(
     "SELECT id, name, count FROM shopping_fixed ORDER BY id",

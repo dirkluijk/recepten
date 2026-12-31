@@ -85,6 +85,7 @@ describe("shopping list access", () => {
       (await anonymous("PUT", "/api/menu/shopping/pantry", { name: "zout", pantry: false })).status,
     ).toBe(401);
     expect((await anonymous("GET", "/api/menu/shopping/fixed")).status).toBe(401);
+    expect((await anonymous("GET", "/api/menu/shopping/pantry")).status).toBe(401);
     expect(
       (await anonymous("POST", "/api/menu/shopping/fixed", { name: "brood", count: null })).status,
     ).toBe(401);
@@ -236,6 +237,14 @@ describe("the pantry", () => {
     expect(line(shopping, "olijfolie")?.pantry).toBe(false);
     expect(line(shopping, "spaghetti")).toBeDefined();
     await call("PUT", "/api/menu/shopping/pantry", { name: "olijfolie", pantry: true });
+  });
+
+  it("lists the pantry names for Mijn, in alphabetical order", async () => {
+    const response = await call("GET", "/api/menu/shopping/pantry");
+    const names = (await response.json()) as string[];
+    expect(names).toEqual(expect.arrayContaining(["bloem", "rijst", "zout", "couscous"]));
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, "nl")));
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
   });
 
   it("matches a pantry name without what is between brackets", async () => {

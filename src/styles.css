@@ -5786,3 +5786,148 @@ a.list-row-main {
   height: 44px;
   color: var(--accent);
 }
+
+/* Boodschappen (TASK-72). Jules polishes this after the first version. */
+.shopping-week {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.shopping-week .menu-range {
+  margin: 0;
+  text-align: center;
+}
+
+.shopping-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-3);
+}
+
+.shopping-actions .text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.shopping-check .chips {
+  flex-wrap: wrap;
+}
+
+.shopping-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.shopping-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.shopping-tick {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-top: 1px;
+  border-radius: 50%;
+  border: 1.5px solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: transparent;
+}
+
+.shopping-tick[aria-pressed="true"] {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.shopping-body {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  padding-top: 4px;
+}
+
+.shopping-text .amount {
+  font-weight: 600;
+}
+
+.shopping-line[data-ticked] .shopping-text {
+  color: var(--color-text-subtle);
+  text-decoration: line-through;
+}
+
+.shopping-from {
+  font-size: var(--text-xs);
+  color: var(--color-text-subtle);
+}
+
+.shopping-pantry {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: var(--text-sm);
+}
+
+.shopping-removed {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.shopping-removed ul {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+
+.shopping-removed li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.manage-shopping + .manage-shopping {
+  margin-top: var(--space-6);
+}
+
+.fixed-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.fixed-add {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.fixed-count {
+  width: 5em;
+  flex: none;
+}
+
+.manage-shopping .chips {
+  flex-wrap: wrap;
+}
+
+.pantry-chip {
+  padding-right: 4px;
+}
+
+.pantry-chip .icon-button {
+  width: 28px;
+  height: 28px;
+}

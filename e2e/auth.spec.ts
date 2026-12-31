@@ -1059,6 +1059,49 @@ test("today keeps its outline on every side on the board", async ({ page, contex
 });
 
 // TASK-74: on a narrow phone a planned freezer row with a stepper keeps room for its name.
+test("the shopping list of next week is shared and its tabs fit a narrow phone", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  const monday = new Date();
+  monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7) + 7);
+  const date = monday.toISOString().slice(0, 10);
+  sql(
+    `DELETE FROM "user"; DELETE FROM menu_days; DELETE FROM shopping_marks;
+     INSERT INTO menu_days (date) VALUES ('${date}');
+     INSERT INTO menu_dishes (date, position, recipe_id, text)
+       SELECT '${date}', 0, id, title FROM recipes WHERE slug = 'linzencurry';`,
+  );
+  await addAuthenticator(context, page);
+  await page.goto(createInvite("editor@example.test", baseURL ?? ""));
+  await page.getByRole("button", { name: "Maak passkey" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/weekmenu/boodschappen");
+  await expect(page.getByText("rode linzen")).toBeVisible();
+  const tabs = page.getByRole("navigation", { name: "Weekmenu" }).getByRole("link");
+  const tops = await tabs.evaluateAll((links) =>
+    links.map((link) => Math.round(link.getBoundingClientRect().top)),
+  );
+  expect(new Set(tops).size).toBe(1);
+  const last = await tabs.last().boundingBox();
+  expect((last?.x ?? 0) + (last?.width ?? 0)).toBeLessThanOrEqual(360);
+
+  await page.getByRole("button", { name: "Vink rode linzen af" }).click();
+  await expect(page.getByRole("button", { name: "Vink rode linzen af" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.waitForLoadState("networkidle");
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Vink rode linzen af" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});
+
 test("freezer rows keep their names readable on a narrow phone", async ({
   page,
   context,

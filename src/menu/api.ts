@@ -1,10 +1,18 @@
-import type { FreezerItemBody, MenuDayBody, MenuIdeaBody } from "../../shared/schema.ts";
 import type {
+  FixedGroceryBody,
+  FreezerItemBody,
+  MenuDayBody,
+  MenuIdeaBody,
+  ShoppingMarkBody,
+} from "../../shared/schema.ts";
+import type {
+  FixedGrocery,
   FreezerItem,
   HouseholdMember,
   MenuDay,
   MenuIdea,
   MenuWeek,
+  ShoppingList,
 } from "../../shared/types.ts";
 import { menuCache } from "./cache.ts";
 import { today } from "./format.ts";
@@ -178,6 +186,26 @@ export const saveFreezerItem = (id: number, item: FreezerItemBody) =>
 
 export const removeFreezerItem = (id: number) =>
   send<unknown>("DELETE", `/api/menu/freezer/${id}`, undefined, "Verwijderen lukt niet.");
+
+// Boodschappen (TASK-72).
+
+export const fetchShopping = (week: string) => readList<ShoppingList>(`/api/menu/shopping/${week}`);
+
+export const markShopping = (week: string, mark: ShoppingMarkBody) =>
+  send<unknown>("PUT", `/api/menu/shopping/${week}/marks`, mark, "Opslaan lukt niet.");
+
+export const setPantry = (name: string, pantry: boolean) =>
+  send<unknown>("PUT", "/api/menu/shopping/pantry", { name, pantry }, "Opslaan lukt niet.");
+
+export const fetchPantry = () => readList<string[]>("/api/menu/shopping/pantry");
+
+export const fetchFixed = () => readList<FixedGrocery[]>("/api/menu/shopping/fixed");
+
+export const addFixed = (item: FixedGroceryBody) =>
+  send<FixedGrocery>("POST", "/api/menu/shopping/fixed", item, "Toevoegen lukt niet.");
+
+export const removeFixed = (id: number) =>
+  send<unknown>("DELETE", `/api/menu/shopping/fixed/${id}`, undefined, "Verwijderen lukt niet.");
 
 const themesKey = "recepten-menu-themes";
 

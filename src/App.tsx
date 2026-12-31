@@ -18,6 +18,7 @@ import { Overview } from "./pages/Overview.tsx";
 import { PlanPage } from "./pages/PlanPage.tsx";
 import { RecipeHistoryPage } from "./pages/RecipeHistoryPage.tsx";
 import { RecipePage } from "./pages/RecipePage.tsx";
+import { ShoppingPage } from "./pages/ShoppingPage.tsx";
 import { WelcomePage } from "./pages/WelcomePage.tsx";
 import { WhatsNewPage } from "./whatsnew/WhatsNew.tsx";
 
@@ -43,6 +44,7 @@ export function App() {
         <Route path="/weekmenu/geschiedenis" element={<HistoryPage />} />
         <Route path="/weekmenu/inspiratie" element={<InspirationPage />} />
         <Route path="/weekmenu/vriezer" element={<FreezerPage />} />
+        <Route path="/weekmenu/boodschappen" element={<ShoppingPage />} />
         <Route path="/welkom" element={<WelcomePage />} />
         <Route path="/inloggen" element={<LoginPage />} />
         <Route path="/account" element={<AccountPage />} />

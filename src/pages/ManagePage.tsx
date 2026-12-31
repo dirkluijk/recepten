@@ -10,6 +10,7 @@ import {
   ListOrdered,
   Plus,
   Scale,
+  ShoppingBasket,
   Tags,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
@@ -47,6 +48,7 @@ import { ManageLinks, recipesWithLoose } from "./ManageLinks.tsx";
 import { ManageOrder } from "./ManageOrder.tsx";
 import { ManagePhotos } from "./ManagePhotos.tsx";
 import { ManageReminders } from "./ManageReminders.tsx";
+import { ManageShopping } from "./ManageShopping.tsx";
 import { ManageThemes } from "./ManageThemes.tsx";
 import { ManageUnits } from "./ManageUnits.tsx";
 import { NotFound } from "./NotFound.tsx";
@@ -219,6 +221,12 @@ export function ManagePage() {
                 sub={count(book.units.length, "eenheid", "eenheden")}
               />
               <MenuRow
+                to="/beheer/boodschappen"
+                icon={ShoppingBasket}
+                title="Boodschappen"
+                sub="Vaste boodschappen en de voorraadkast"
+              />
+              <MenuRow
                 to="/beheer/dagthemas"
                 icon={CalendarDays}
                 title="Dagthema's"
@@ -296,6 +304,10 @@ const sections: Record<string, { title: string; render: (context: ManageContext)
     render: ({ book, online, run }) => (
       <ManageUnits units={book.units} online={online} send={send} run={run} />
     ),
+  },
+  boodschappen: {
+    title: "Boodschappen",
+    render: ({ online, run }) => <ManageShopping online={online} run={run} />,
   },
   dagthemas: {
     title: "Dagthema's",

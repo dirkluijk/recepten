@@ -86,6 +86,7 @@ import {
   deleteFixed,
   getShoppingList,
   listFixed,
+  listPantry,
   markLine,
   setPantry,
   updateFixed,
@@ -305,6 +306,8 @@ app.delete("/menu/shopping/fixed/:id{[0-9]+}", async (c) => {
   await deleteFixed(c.env, id);
   return c.json({ id });
 });
+
+app.get("/menu/shopping/pantry", async (c) => c.json(await listPantry(c.env)));
 
 app.put("/menu/shopping/pantry", async (c) => {
   const { name, pantry } = await parse(c.req.raw, pantryBody);

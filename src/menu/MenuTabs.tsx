@@ -1,6 +1,6 @@
 import { NavLink } from "react-router";
 
-/** Week, Inspiratie and Vriezer under the Weekmenu title. */
+/** Week, Inspiratie, Vriezer and Boodschappen under the Weekmenu title. */
 export function MenuTabs() {
   return (
     <nav className="menu-tabs" aria-label="Weekmenu">
@@ -9,6 +9,7 @@ export function MenuTabs() {
       </NavLink>
       <NavLink to="/weekmenu/inspiratie">Inspiratie</NavLink>
       <NavLink to="/weekmenu/vriezer">Vriezer</NavLink>
+      <NavLink to="/weekmenu/boodschappen">Boodschappen</NavLink>
     </nav>
   );
 }
