@@ -1,0 +1,384 @@
+import { env, exports } from "cloudflare:workers";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { fixtureRecipes } from "../fixtures/recipes.ts";
+import type { MenuDayBody } from "../shared/schema.ts";
+import type { ShoppingList } from "../shared/types.ts";
+import { hashInviteCode } from "./auth/invite-code.ts";
+import { insertRecipe } from "./db/recipes.ts";
+import { picnicApi } from "./picnic/client.ts";
+import { picnicCatalog } from "./picnic/products.ts";
+import { seal } from "./picnic/secret.ts";
+
+const base = "http://localhost:5173";
+const week = "2027-W02";
+const monday = "2027-01-11";
+let cookie = "";
+
+function call(method: string, path: string, body?: unknown) {
+  return exports.default.fetch(`${base}${path}`, {
+    method,
+    headers: { origin: base, "content-type": "application/json", cookie },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+}
+
+const search = { results: vi.fn() };
+
+const tile = (id: string, name: string, extra: Record<string, unknown> = {}) => ({
+  id,
+  name,
+  brand: "Picnic",
+  imageId: null,
+  displayPrice: 199,
+  unitPrice: null,
+  unitQuantity: "250 gram",
+  isUnavailable: false,
+  ...extra,
+});
+
+const found = (rfy: ReturnType<typeof tile>[], other: ReturnType<typeof tile>[]) => ({
+  products: {
+    sections: [
+      { type: "RFY", products: rfy },
+      { type: "VISUAL", products: other },
+    ],
+  },
+});
+
+/** Picnic's cart: what was added, and an answer per product id. */
+function fakeCart(answer: (productId: string) => Response = () => Response.json({ items: [] })) {
+  const added: { productId: string; count: number; headers: Headers }[] = [];
+  vi.mocked(globalThis.fetch).mockImplementation(async (input, init) => {
+    const request = new Request(input as RequestInfo, init);
+    if (request.url !== `${picnicApi}/cart/add_product`)
+      throw new Error(`Unexpected ${request.url}`);
+    const body = (await request.json()) as { product_id: string; count: number };
+    added.push({ productId: body.product_id, count: body.count, headers: request.headers });
+    return answer(body.product_id);
+  });
+  return added;
+}
+
+const recipeDish = (recipe: string): MenuDayBody["dishes"][number] => ({
+  recipe,
+  text: "",
+  url: null,
+  source: null,
+});
+
+interface Line {
+  key: string;
+  name: string;
+  source: string;
+  count: number;
+  inCart: boolean;
+  product: { id: string; name: string } | null;
+}
+
+const basket = async () =>
+  ((await (await call("POST", "/api/menu/picnic/basket", { week })).json()) as { lines: Line[] })
+    .lines;
+
+const byName = (lines: Line[], name: string) => lines.find((line) => line.name === name);
+
+beforeAll(async () => {
+  await env.DB.prepare("DELETE FROM invites").run();
+  await env.DB.prepare("INSERT INTO invites (code_hash, email, expires_at) VALUES (?, ?, ?)")
+    .bind(await hashInviteCode("picnic-cart-1"), "editor@example.test", "2999-01-01T00:00:00.000Z")
+    .run();
+  const response = await exports.default.fetch(`${base}/api/auth/invite/redeem`, {
+    method: "POST",
+    headers: { origin: base, "content-type": "application/json" },
+    body: JSON.stringify({ code: "picnic-cart-1" }),
+  });
+  cookie =
+    response.headers
+      .getSetCookie()
+      .find((value) => value.startsWith("better-auth.session_token="))
+      ?.split(";")[0] ?? "";
+});
+
+beforeEach(async () => {
+  for (const table of [
+    "picnic_link",
+    "picnic_products",
+    "picnic_cart",
+    "menu_days",
+    "shopping_marks",
+  ]) {
+    await env.DB.exec(`DELETE FROM ${table}`);
+  }
+  await env.DB.exec("DELETE FROM recipes");
+  for (const recipe of fixtureRecipes) await insertRecipe(env.DB, recipe);
+  const { cipher, iv } = await seal(env.PICNIC_KEY_SECRET, "key-1");
+  await env.DB.prepare(
+    `INSERT INTO picnic_link (id, state, auth_key, auth_iv, device_id, email, linked_by, linked_at)
+     VALUES (1, 'linked', ?, ?, 'ABCDEF0123456789', 'huis@example.test', 'editor@example.test', '2026-12-31T17:36:00.000Z')`,
+  )
+    .bind(cipher, iv)
+    .run();
+  // Monday: linzencurry (250 g rode linzen, 400 ml kokosmelk, 2-3 el currypasta, 150 g spinazie, 2 el yoghurt).
+  await call("PUT", `/api/menu/days/${monday}`, {
+    away: [],
+    guests: 0,
+    dishes: [recipeDish("linzencurry")],
+  });
+  await call("PUT", "/api/menu/picnic/products", {
+    name: "rode linzen",
+    product: { id: "s-linzen", name: "Rode linzen", brand: "Picnic", quantity: "200 gram" },
+  });
+  search.results.mockReset();
+  vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("no Picnic in tests"));
+  vi.spyOn(picnicCatalog, "open").mockImplementation(() => ({
+    getSearchResults: (query: string) => search.results(query),
+    getImageUrl: (id: string) => `https://picnic.test/${id}.png`,
+  }));
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("the preview", () => {
+  it("lists every open line with its chosen product and pack count, without calling Picnic", async () => {
+    await call("PUT", `/api/menu/shopping/${week}/marks`, { key: "n:spinazie|g", removed: true });
+
+    const lines = await basket();
+
+    expect(search.results).not.toHaveBeenCalled();
+    expect(lines.map((line) => line.name)).toEqual([
+      "eieren",
+      "haverdrink",
+      "kwark",
+      "currypasta",
+      "kokosmelk",
+      "rode linzen",
+      "yoghurt",
+    ]);
+    expect(byName(lines, "rode linzen")).toMatchObject({
+      source: "chosen",
+      count: 2,
+      inCart: false,
+      product: { id: "s-linzen", name: "Rode linzen", quantity: "200 gram", price: null },
+    });
+    expect(byName(lines, "kokosmelk")).toMatchObject({
+      source: "pending",
+      product: null,
+      count: 1,
+    });
+  });
+
+  it("resolves pending lines a few at a time: bought before, else a guess, else none", async () => {
+    search.results.mockImplementation(async (query: string) =>
+      query === "kokosmelk"
+        ? found([tile("k1", "Kokosmelk", { unitQuantity: "400 ml" })], [])
+        : query === "currypasta"
+          ? found(
+              [tile("c1", "Rode curry", { isUnavailable: true })],
+              [tile("c2", "Currypasta groen", { isUnavailable: true }), tile("c3", "Currypasta")],
+            )
+          : found([], []),
+    );
+
+    const response = await call("POST", "/api/menu/picnic/basket/resolve", {
+      week,
+      keys: ["n:kokosmelk|ml", "n:currypasta|el", "n:yoghurt|el"],
+    });
+    const lines = ((await response.json()) as { lines: Line[] }).lines;
+
+    expect(byName(lines, "kokosmelk")).toMatchObject({
+      source: "bought-before",
+      count: 1,
+      product: { id: "k1", available: true },
+    });
+    expect(byName(lines, "currypasta")).toMatchObject({ source: "guess", product: { id: "c3" } });
+    expect(byName(lines, "yoghurt")).toMatchObject({ source: "none", product: null });
+    expect(search.results).toHaveBeenCalledTimes(3);
+    expect(
+      (
+        await call("POST", "/api/menu/picnic/basket/resolve", {
+          week,
+          keys: ["a", "b", "c", "d"],
+        })
+      ).status,
+    ).toBe(400);
+  });
+
+  it("uses the count of a fixed grocery", async () => {
+    await call("POST", "/api/menu/shopping/fixed", { name: "brood", count: 2 });
+    await call("PUT", "/api/menu/picnic/products", {
+      name: "brood",
+      product: { id: "b1", name: "Brood", brand: null, quantity: "800 gram" },
+    });
+    expect(byName(await basket(), "brood")).toMatchObject({ source: "chosen", count: 2 });
+    await env.DB.exec("DELETE FROM shopping_fixed WHERE name = 'brood'");
+  });
+});
+
+describe("adding to the Picnic cart", () => {
+  it("adds each product with its count and marks the lines for the week", async () => {
+    const added = fakeCart();
+
+    const response = await call("POST", "/api/menu/picnic/cart", {
+      week,
+      items: [
+        { key: "n:rode linzen|g", productId: "s-linzen", count: 2 },
+        { key: "n:kokosmelk|ml", productId: "k1", count: 1 },
+      ],
+    });
+
+    expect(await response.json()).toEqual({
+      results: [
+        { key: "n:rode linzen|g", status: "added" },
+        { key: "n:kokosmelk|ml", status: "added" },
+      ],
+    });
+    expect(added.map(({ productId, count }) => [productId, count])).toEqual([
+      ["s-linzen", 2],
+      ["k1", 1],
+    ]);
+    expect(added[0]?.headers.get("x-picnic-auth")).toBe("key-1");
+    const shopping = (await (
+      await call("GET", `/api/menu/shopping/${week}`)
+    ).json()) as ShoppingList;
+    expect(shopping.lines.find((line) => line.name === "rode linzen")?.inCart).toBe(true);
+    expect(shopping.lines.find((line) => line.name === "yoghurt")?.inCart).toBe(false);
+    expect(byName(await basket(), "rode linzen")?.inCart).toBe(true);
+    const next = (await (await call("GET", "/api/menu/shopping/2027-W03")).json()) as ShoppingList;
+    expect(next.lines.some((line) => line.inCart)).toBe(false);
+  });
+
+  it("never adds a line twice in a week, also when two editors tap at once", async () => {
+    const added = fakeCart();
+    const body = { week, items: [{ key: "n:rode linzen|g", productId: "s-linzen", count: 2 }] };
+
+    const [first, second] = await Promise.all([
+      call("POST", "/api/menu/picnic/cart", body),
+      call("POST", "/api/menu/picnic/cart", body),
+    ]);
+    const statuses = [
+      ...((await first.json()) as { results: { status: string }[] }).results,
+      ...((await second.json()) as { results: { status: string }[] }).results,
+    ].map((result) => result.status);
+
+    expect(statuses.sort()).toEqual(["added", "already"]);
+    expect(added).toHaveLength(1);
+    const again = await call("POST", "/api/menu/picnic/cart", body);
+    expect(((await again.json()) as { results: { status: string }[] }).results[0]?.status).toBe(
+      "already",
+    );
+    expect(added).toHaveLength(1);
+  });
+
+  it("reports a product Picnic refuses, and lets it be tried again", async () => {
+    let refuse = true;
+    const added = fakeCart((productId) =>
+      productId === "k1" && refuse
+        ? Response.json({ error: { code: "PRODUCT_UNAVAILABLE" } }, { status: 400 })
+        : Response.json({}),
+    );
+    const body = {
+      week,
+      items: [
+        { key: "n:kokosmelk|ml", productId: "k1", count: 1 },
+        { key: "n:rode linzen|g", productId: "s-linzen", count: 2 },
+      ],
+    };
+
+    const results = (
+      (await (await call("POST", "/api/menu/picnic/cart", body)).json()) as {
+        results: { key: string; status: string; error?: string }[];
+      }
+    ).results;
+    expect(results).toEqual([
+      {
+        key: "n:kokosmelk|ml",
+        status: "failed",
+        error: "Picnic doet het nu niet. Probeer het later nog eens.",
+      },
+      { key: "n:rode linzen|g", status: "added" },
+    ]);
+    expect(byName(await basket(), "kokosmelk")?.inCart).toBe(false);
+
+    refuse = false;
+    const retry = (
+      (await (await call("POST", "/api/menu/picnic/cart", body)).json()) as {
+        results: { status: string }[];
+      }
+    ).results.map((result) => result.status);
+    expect(retry).toEqual(["added", "already"]);
+    expect(added.filter((item) => item.productId === "k1")).toHaveLength(2);
+  });
+
+  it("stops at an expired key, marks it, and leaves the rest open", async () => {
+    const added = fakeCart(() => Response.json({ error: { code: "AUTH_ERROR" } }, { status: 401 }));
+    const results = (
+      (await (
+        await call("POST", "/api/menu/picnic/cart", {
+          week,
+          items: [
+            { key: "n:kokosmelk|ml", productId: "k1", count: 1 },
+            { key: "n:rode linzen|g", productId: "s-linzen", count: 2 },
+          ],
+        })
+      ).json()) as { results: { status: string; error?: string }[] }
+    ).results;
+
+    expect(results.map((result) => result.status)).toEqual(["failed", "failed"]);
+    expect(results[0]?.error).toBe("De koppeling met Picnic is verlopen. Koppel opnieuw.");
+    expect(added).toHaveLength(1);
+    expect(await env.DB.prepare("SELECT state FROM picnic_link").first("state")).toBe("expired");
+    expect(await env.DB.prepare("SELECT count(*) AS n FROM picnic_cart").first("n")).toBe(0);
+  });
+
+  it("takes at most ten products per call and checks them", async () => {
+    const items = Array.from({ length: 11 }, (_, index) => ({
+      key: `n:x${index}|`,
+      productId: `p${index}`,
+      count: 1,
+    }));
+    expect((await call("POST", "/api/menu/picnic/cart", { week, items })).status).toBe(400);
+    expect(
+      (
+        await call("POST", "/api/menu/picnic/cart", {
+          week,
+          items: [{ key: "n:x|", productId: "p", count: 0 }],
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await call("POST", "/api/menu/picnic/cart", {
+          week: "2027-W60",
+          items: [{ key: "n:x|", productId: "p", count: 1 }],
+        })
+      ).status,
+    ).toBe(400);
+  });
+
+  it("is private and off with the kill switch", async () => {
+    for (const path of [
+      "/api/menu/picnic/basket",
+      "/api/menu/picnic/basket/resolve",
+      "/api/menu/picnic/cart",
+    ]) {
+      const response = await exports.default.fetch(`${base}${path}`, {
+        method: "POST",
+        headers: { origin: base, "content-type": "application/json" },
+        body: "{}",
+      });
+      expect(response.status).toBe(401);
+    }
+    const { app } = await import("./app.ts");
+    const off = await app.request(
+      `${base}/api/menu/picnic/cart`,
+      {
+        method: "POST",
+        headers: { origin: base, "content-type": "application/json", cookie },
+        body: JSON.stringify({ week, items: [{ key: "n:x|", productId: "p", count: 1 }] }),
+      },
+      { ...env, PICNIC_ENABLED: "false" },
+    );
+    expect(off.status).toBe(503);
+  });
+});

@@ -69,6 +69,7 @@ async function recipeLines(env: Env, week: string): Promise<ShoppingLine[]> {
           removed: false,
           category: "other",
           product: null,
+          inCart: false,
         },
         min: 0,
         max: 0,
@@ -110,6 +111,12 @@ export async function getShoppingList(env: Env, week: string): Promise<ShoppingL
   ]);
   // The chosen Picnic products are household data in D1: no call to Picnic here.
   const products = await listChoices(env);
+  const { results: carted } = await env.DB.prepare(
+    "SELECT line_key FROM picnic_cart WHERE week = ? AND state = 'added'",
+  )
+    .bind(week)
+    .all<{ line_key: string }>();
+  const inCart = new Set(carted.map((row) => row.line_key));
   const categoryOf = new Map(
     ((categories?.results ?? []) as { key: string; category: ShoppingCategory }[]).map((row) => [
       row.key,
@@ -130,6 +137,7 @@ export async function getShoppingList(env: Env, week: string): Promise<ShoppingL
       removed: mark?.removed === 1,
       category: categoryOf.get(pantryKey(line.name)) ?? "other",
       product: products[pantryKey(line.name)] ?? null,
+      inCart: inCart.has(line.key),
     };
   };
   const fixedLines = ((fixed?.results ?? []) as FixedGrocery[]).map(
@@ -145,6 +153,7 @@ export async function getShoppingList(env: Env, week: string): Promise<ShoppingL
         removed: false,
         category: "other",
         product: null,
+        inCart: false,
       }),
   );
   const lines: ShoppingLine[] = [];

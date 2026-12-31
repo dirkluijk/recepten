@@ -2,8 +2,8 @@ import { InputError } from "../db/editing.ts";
 
 // A small client for Picnic's app API, which Picnic does not publish or support (TASK-95). It
 // follows the community client MRVDH/picnic-api (v5.13.0) for the host, the headers and the login.
-// Only what linking needs is here: login, the SMS code, logout and reading the user; nothing that
-// orders. Errors never carry the key, the password or Picnic's response body.
+// Only what linking and filling the cart need: login, the SMS code, logout, reading the user and
+// adding a product to the cart; nothing that orders. Errors never carry the key, the password or Picnic's response body.
 
 export const picnicApi = "https://storefront-prod.nl.picnicinternational.com/api/15";
 const agent = "30100;1.255.0-15640;";
@@ -130,6 +130,22 @@ export async function readUser(key: string, deviceId: string): Promise<{ email: 
   const response = await send({ method: "GET", path: "/user", key, deviceId });
   const body = (await response.json().catch(() => ({}))) as { contact_email?: string };
   return { email: body.contact_email?.trim().toLowerCase() || null };
+}
+
+/** Adds packs of one product to the cart; Picnic answers with the cart, which is not needed. */
+export async function addToCart(
+  key: string,
+  deviceId: string,
+  productId: string,
+  count: number,
+): Promise<void> {
+  await send({
+    method: "POST",
+    path: "/cart/add_product",
+    body: { product_id: productId, count },
+    key,
+    deviceId,
+  });
 }
 
 export async function logout(key: string, deviceId: string): Promise<void> {

@@ -390,3 +390,27 @@ export const picnicChoiceBody = z.strictObject({
 export const picnicProposalsBody = z.strictObject({
   names: z.array(z.string().trim().min(1).max(200)).min(1).max(3),
 });
+
+/** The week of the "Naar Picnic" preview. */
+export const basketBody = z.strictObject({ week: z.string().regex(/^\d{4}-W\d{2}$/) });
+
+/** Lines of the preview to find a product for; a few per call, as each is a Picnic search. */
+export const basketResolveBody = z.strictObject({
+  week: z.string().regex(/^\d{4}-W\d{2}$/),
+  keys: z.array(z.string().min(1).max(300)).min(1).max(3),
+});
+
+/** Products to add to the household's Picnic cart, a bounded number per call. */
+export const cartAddBody = z.strictObject({
+  week: z.string().regex(/^\d{4}-W\d{2}$/),
+  items: z
+    .array(
+      z.strictObject({
+        key: z.string().min(1).max(300),
+        productId: z.string().trim().min(1).max(100),
+        count: z.number().int().min(1).max(20),
+      }),
+    )
+    .min(1)
+    .max(10),
+});

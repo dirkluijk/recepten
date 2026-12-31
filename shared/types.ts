@@ -199,6 +199,8 @@ export interface ShoppingLine {
   category: ShoppingCategory;
   /** The Picnic product the household chose for this name (TASK-96), or null. */
   product: PicnicChoice | null;
+  /** Added to the household's Picnic cart for this week (TASK-97). */
+  inCart: boolean;
 }
 
 export interface ShoppingList {
@@ -311,4 +313,39 @@ export interface PicnicChoice {
   chosenAt: string;
   /** The name of the editor who chose it. */
   chosenBy: string;
+}
+
+/** A product in the "Naar Picnic" preview (TASK-97); price, image and availability only from a search. */
+export interface BasketProduct {
+  id: string;
+  name: string;
+  brand: string | null;
+  quantity: string;
+  price: number | null;
+  imageUrl: string | null;
+  available: boolean | null;
+}
+
+/** An open line of the week in the "Naar Picnic" preview. */
+export interface BasketLine {
+  /** The shopping line's key. */
+  key: string;
+  name: string;
+  amount: Amount | null;
+  unit: string | null;
+  fixed: boolean;
+  product: BasketProduct | null;
+  /** Where the product comes from; "pending" until the line is resolved, "none" when nothing fits. */
+  source: "chosen" | "bought-before" | "guess" | "none" | "pending";
+  /** Packs to add, at least one. */
+  count: number;
+  inCart: boolean;
+}
+
+/** What adding one line to the cart did. */
+export interface CartResult {
+  key: string;
+  status: "added" | "already" | "failed";
+  /** A plain message when it failed. */
+  error?: string;
 }

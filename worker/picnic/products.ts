@@ -94,10 +94,10 @@ function toProduct(tile: Tile, catalog: Catalog): PicnicProduct {
 
 type Link = Awaited<ReturnType<typeof linkedKey>>;
 
-const openCatalog = (link: Link) =>
+export const openCatalog = (link: Link) =>
   picnicCatalog.open({ countryCode: "NL", authKey: link.key, deviceId: link.deviceId });
 
-async function runSearch(
+export async function runSearch(
   env: Env,
   query: string,
   link: Link,

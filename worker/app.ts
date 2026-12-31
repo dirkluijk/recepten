@@ -2,6 +2,9 @@ import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import { z } from "zod";
 import {
+  basketBody,
+  basketResolveBody,
+  cartAddBody,
   chapterBody,
   chapterOrderBody,
   dayThemeBody,
@@ -104,6 +107,7 @@ import { importFromLink, importLinkBody } from "./import-link.ts";
 import { addAiLinks, removeAiLinks, suggestBody, suggestLinks } from "./links.ts";
 import { bookPdf, recipePdf } from "./pdf.ts";
 import { removePhoto, servePhoto, storePhoto } from "./photos.ts";
+import { addToPicnicCart, basket, resolveBasket } from "./picnic/cart.ts";
 import {
   checkPicnic,
   confirmPicnicCode,
@@ -379,6 +383,22 @@ app.get("/menu/picnic/products", async (c) => c.json(await listChoices(c.env)));
 app.put("/menu/picnic/products", async (c) => {
   const { name, product } = await parse(c.req.raw, picnicChoiceBody);
   return c.json(await chooseProduct(c.env, name, product, c.get("editor").email));
+});
+
+// "Naar Picnic": the preview of the week and adding it to the cart (TASK-97).
+app.post("/menu/picnic/basket", async (c) => {
+  const { week } = await parse(c.req.raw, basketBody);
+  return c.json({ week, lines: await basket(c.env, week) });
+});
+
+app.post("/menu/picnic/basket/resolve", async (c) => {
+  const { week, keys } = await parse(c.req.raw, basketResolveBody);
+  return c.json({ lines: await resolveBasket(c.env, week, keys) });
+});
+
+app.post("/menu/picnic/cart", async (c) => {
+  const { week, items } = await parse(c.req.raw, cartAddBody);
+  return c.json({ results: await addToPicnicCart(c.env, week, items, c.get("editor").email) });
 });
 
 app.post("/menu/picnic/proposals", async (c) => {
