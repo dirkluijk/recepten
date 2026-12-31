@@ -49,6 +49,20 @@ export const fetchPicnicStatus = () => call<PicnicStatus>("GET", "");
 export const searchPicnic = (query: string) =>
   call<PicnicSearch>("GET", `/search?q=${encodeURIComponent(query)}`);
 
+export const fetchChoices = () => call<Record<string, PicnicChoice>>("GET", "/products");
+
+/** Puts a remembered choice back as it was, such as after 'Ongedaan maken'. */
+export const restoreChoice = (choice: PicnicChoice) =>
+  call<PicnicChoice | null>("PUT", "/products", {
+    name: choice.key,
+    product: {
+      id: choice.productId,
+      name: choice.name,
+      brand: choice.brand,
+      quantity: choice.quantity,
+    },
+  });
+
 export const chooseProduct = (name: string, product: PicnicProduct | null) =>
   call<PicnicChoice | null>(
     "PUT",

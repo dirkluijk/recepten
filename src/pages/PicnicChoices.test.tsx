@@ -1,0 +1,123 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { PicnicChoice, PicnicStatus } from "../../shared/types.ts";
+import { renderApp } from "../test/render.tsx";
+
+const linked: PicnicStatus = {
+  enabled: true,
+  state: "linked",
+  email: "huis@example.test",
+  linkedBy: "Dirk",
+  linkedAt: "2026-12-31T19:05:00.000Z",
+};
+
+const choice = (key: string, name: string, quantity = "1 stuk"): PicnicChoice => ({
+  key,
+  productId: `s-${key}`,
+  name,
+  brand: null,
+  quantity,
+  chosenAt: "2026-12-31T19:10:00.000Z",
+  chosenBy: "Mira",
+});
+
+const many: Record<string, PicnicChoice> = Object.fromEntries(
+  [
+    choice("eieren", "Picnic boerderij-eitjes M/L", "10 stuks"),
+    choice("kokosmelk", "Picnic kokosmelk", "400 ml"),
+    choice("haverdrink", "Picnic haverdrink ongezoet", "1 liter"),
+    ...Array.from({ length: 9 }, (_, index) => choice(`kruid ${index + 1}`, `Kruid ${index + 1}`)),
+  ].map((item) => [item.key, item]),
+);
+
+function serve(choices: Record<string, PicnicChoice> = many) {
+  const calls: { method: string; url: string; body: unknown }[] = [];
+  const current = { ...choices };
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
+    const method = init.method ?? "GET";
+    const body = init.body ? JSON.parse(String(init.body)) : undefined;
+    calls.push({ method, url, body });
+    if (url === "/api/menu/picnic" || url === "/api/menu/picnic/check")
+      return Response.json(linked);
+    if (url === "/api/menu/picnic/products" && method === "GET") return Response.json(current);
+    if (url === "/api/menu/picnic/products") {
+      if (!body.product) {
+        delete current[body.name];
+        return Response.json(null);
+      }
+      const saved = {
+        ...choice(body.name, body.product.name, body.product.quantity),
+        productId: body.product.id,
+      };
+      current[body.name] = saved;
+      return Response.json(saved);
+    }
+    return Response.json([]);
+  });
+  return calls;
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+async function open() {
+  renderApp("/beheer/boodschappen", undefined, { editor: "editor" });
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Toon 12 gekoppelde producten" }),
+  );
+  return screen.getByRole("region", { name: "Gekoppelde producten" });
+}
+
+describe("Gekoppelde producten", () => {
+  it("lists every remembered product by ingredient, A to Z", async () => {
+    serve();
+    const list = await open();
+    const rows = within(list).getAllByRole("listitem");
+    expect(rows).toHaveLength(12);
+    expect(rows[0]?.getAttribute("aria-label")).toBe("eieren");
+    expect(within(rows[0] as HTMLElement).getByText("Picnic boerderij-eitjes M/L")).toBeDefined();
+    expect(within(rows[0] as HTMLElement).getByText("10 stuks")).toBeDefined();
+  });
+
+  it("filters on ingredient or product", async () => {
+    serve();
+    const list = await open();
+    await userEvent.type(within(list).getByRole("searchbox", { name: "Zoek" }), "melk");
+    expect(
+      within(list)
+        .getAllByRole("listitem")
+        .map((row) => row.getAttribute("aria-label")),
+    ).toEqual(["kokosmelk"]);
+  });
+
+  it("forgets a product, and puts it back with Ongedaan maken", async () => {
+    const calls = serve();
+    const list = await open();
+    await userEvent.click(within(list).getByRole("button", { name: "Wis kokosmelk" }));
+
+    expect(calls.at(-1)).toMatchObject({
+      method: "PUT",
+      url: "/api/menu/picnic/products",
+      body: { name: "kokosmelk", product: null },
+    });
+    expect(within(list).queryByRole("listitem", { name: "kokosmelk" })).toBeNull();
+    await userEvent.click(within(list).getByRole("button", { name: "Ongedaan maken" }));
+
+    expect(calls.at(-1)?.body).toEqual({
+      name: "kokosmelk",
+      product: { id: "s-kokosmelk", name: "Picnic kokosmelk", brand: null, quantity: "400 ml" },
+    });
+    await waitFor(() =>
+      expect(within(list).getByRole("listitem", { name: "kokosmelk" })).toBeDefined(),
+    );
+  });
+
+  it("offers nothing to show when there are no products yet", async () => {
+    serve({});
+    renderApp("/beheer/boodschappen", undefined, { editor: "editor" });
+    await screen.findByRole("button", { name: "Slim koppelen" });
+    expect(screen.queryByRole("button", { name: /gekoppelde producten$/ })).toBeNull();
+  });
+});

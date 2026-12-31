@@ -6246,6 +6246,65 @@ a.list-row-main {
   color: var(--color-text-subtle);
 }
 
+.picnic-choices {
+  display: grid;
+  justify-items: stretch;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.picnic-choices-toggle {
+  justify-self: start;
+  font-weight: 600;
+  color: var(--color-accent);
+}
+
+.picnic-choices .product-search {
+  width: 100%;
+}
+
+.choice-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.choice-actions {
+  display: inline-flex;
+  flex: none;
+  gap: 14px;
+}
+
+.choice-actions button {
+  flex: none;
+  white-space: nowrap;
+  min-height: var(--tap-min);
+  padding: 0 2px;
+}
+
+.choice-actions .choice-forget {
+  color: var(--color-text-muted);
+}
+
+.choices-undo .text-button {
+  font-size: 14px;
+}
+
+.choices-undo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--color-surface-sunken);
+  font-size: 14px;
+}
+
 .basket-sheet {
   display: flex;
   flex-direction: column;

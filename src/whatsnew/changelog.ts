@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-31",
     items: [
       {
+        time: "21:09",
+        text: "In Mijn › Boodschappen zie je onder Picnic alle gekoppelde producten op een rij. Je kunt er zoeken, een product wisselen of een koppeling wissen, en dat weer ongedaan maken.",
+      },
+      {
         time: "21:05",
         text: "Staat er een saus met een eigen recept in een gerecht, dan komen de ingrediënten van die saus nu op de boodschappenlijst. Koop je hem liever kant-en-klaar, dan blijft het één regel.",
       },
