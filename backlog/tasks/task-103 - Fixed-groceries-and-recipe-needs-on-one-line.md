@@ -37,4 +37,6 @@ Before (checked): a fixed grocery and the same ingredient from a recipe were two
 On Jules' request: a fixed line also carries fixedCount, its standard count from Mijn (null: one pack), so the sheet can say 'standaard 10'.
 
 Review round 1 (Nora · picnic, via Vera), belangrijk fixed: pack counts are no longer cut to 20 per need (packsFor and packCount count every pack); the preview sums them in full and only cuts an item's total to 99, the most one add takes, with capped: true on the item and on the line (optional in the type so app code that builds items keeps compiling; the API always sends it). Tests: 6 fixed and 126 needed eggs in packs of 6 give 22; 1000 give 99 with capped.
+
+UI (Jules): a fixed grocery with needs shows 'vast · 4 voor Pannenkoeken' under its name (built from needs per unit), and Kopieer adds the needs in brackets. Fixed lines open the line sheet too, with 'Deze week' - / + against 'standaard <fixedCount ?? 1>' and 'Terug naar standaard' (PUT marks { key, count }, null back to the standard); kinds and the pantry switch are left out there. In the Picnic proposal the product shows 'vast + 4 voor Pannenkoeken', and 'max. 99' when capped.
 <!-- SECTION:NOTES:END -->

@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-31",
     items: [
       {
+        time: "23:40",
+        text: "Staat een vaste boodschap ook in een recept, dan zie je het op één regel, zoals 'vast · 4 voor Pannenkoeken'. Tik op een vaste boodschap om het aantal voor deze week te veranderen.",
+      },
+      {
         time: "23:30",
         text: "Staat een vaste boodschap ook in een recept van de week, zoals eieren in pannenkoeken, dan is het nu één regel op de lijst. Naar Picnic telt het vaste pak en wat het recept nodig heeft bij elkaar op.",
       },
