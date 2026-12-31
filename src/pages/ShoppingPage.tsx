@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ChevronRight, Copy, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Copy, Minus, Plus, X } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { type ShoppingCategory, shoppingCategories } from "../../shared/schema.ts";
@@ -51,8 +51,24 @@ export function lineAmount(line: ShoppingLine, units: Unit[]): string | null {
   return line.unit ? `${amount} ${unitLabel(line.unit, line.amount, units)}` : amount;
 }
 
-const lineText = (line: ShoppingLine, units: Unit[]) =>
-  [lineAmount(line, units), line.name].filter(Boolean).join(" ");
+/** "4 voor Pannenkoeken · 2 el voor Wentelteefjes": what the recipes need of a fixed grocery. */
+export function needsText(line: ShoppingLine, units: Unit[]): string | null {
+  const needs = line.needs ?? [];
+  if (needs.length === 0) return null;
+  return needs
+    .map((need) => {
+      const amount = lineAmount({ ...line, amount: need.amount, unit: need.unit }, units);
+      const titles = need.recipes.map((recipe) => recipe.title).join(", ");
+      return [amount, `voor ${titles}`].filter(Boolean).join(" ");
+    })
+    .join(" · ");
+}
+
+const lineText = (line: ShoppingLine, units: Unit[]) => {
+  const text = [lineAmount(line, units), line.name].filter(Boolean).join(" ");
+  const needs = needsText(line, units);
+  return needs ? `${text} (+ ${needs})` : text;
+};
 
 /** The headings of the kinds of product; the order is the one of shoppingCategories. */
 export const categoryLabels: Record<ShoppingCategory, string> = {
@@ -358,6 +374,18 @@ function ShoppingView({
     });
   };
 
+  // A fixed grocery's packs for this week; null goes back to the number set in Mijn.
+  const changeCount = (line: ShoppingLine, count: number | null) => {
+    const packs = count ?? line.fixedCount ?? null;
+    onChange(
+      update(line.key, {
+        weekCount: count,
+        amount: packs === null ? null : { min: packs, max: null },
+      }),
+      () => markShopping(list.week, { key: line.key, count }),
+    );
+  };
+
   // The kind belongs to the name without brackets, like the pantry flag.
   const changeCategory = (line: ShoppingLine, category: ShoppingCategory) => {
     const key = pantryKey(line.name);
@@ -556,6 +584,7 @@ function ShoppingView({
           }
           onPantry={(pantry) => togglePantry(sheetLine, pantry)}
           onCategory={(category) => changeCategory(sheetLine, category)}
+          onCount={(count) => changeCount(sheetLine, count)}
           onLink={changeLink}
           onRemove={() => {
             setSheet(null);
@@ -598,7 +627,11 @@ function ShoppingRow({
         {amount && " "}
         <span className="name">{line.name}</span>
       </span>
-      {line.recipes.length > 0 && <small className="shopping-from">{lineSources(line)}</small>}
+      {line.fixed
+        ? needsText(line, units) && (
+            <small className="shopping-from">vast · {needsText(line, units)}</small>
+          )
+        : line.recipes.length > 0 && <small className="shopping-from">{lineSources(line)}</small>}
       <CartTag line={line} />
     </>
   );
@@ -613,19 +646,15 @@ function ShoppingRow({
       >
         <Check {...iconProps} size={15} strokeWidth={2.6} aria-hidden="true" />
       </button>
-      {line.fixed ? (
-        <div className="shopping-body">{text}</div>
-      ) : (
-        <button
-          type="button"
-          className="shopping-body"
-          aria-label={`Meer over ${line.name}`}
-          aria-haspopup="dialog"
-          onClick={onOpen}
-        >
-          {text}
-        </button>
-      )}
+      <button
+        type="button"
+        className="shopping-body"
+        aria-label={`Meer over ${line.name}`}
+        aria-haspopup="dialog"
+        onClick={onOpen}
+      >
+        {text}
+      </button>
       {product === null ? (
         <button
           type="button"
@@ -664,6 +693,7 @@ function LineSheet({
   picnic,
   onPantry,
   onCategory,
+  onCount,
   onLink,
   onRemove,
   onClose,
@@ -674,6 +704,7 @@ function LineSheet({
   picnic: ReactNode;
   onPantry: (pantry: boolean) => void;
   onCategory: (category: ShoppingCategory) => void;
+  onCount: (count: number | null) => void;
   onLink: (link: ShoppingLink, mode: "make" | "buy") => void;
   onRemove: () => void;
   onClose: () => void;
@@ -689,7 +720,16 @@ function LineSheet({
 
   // One switch per linked recipe in a dish, even when two rows of that dish point to it.
   const links = [...new Map((line.links ?? []).map((link) => [link.key, link])).values()];
-  const meta = [lineAmount(line, units), lineSources(line)].filter(Boolean).join(" · ");
+  const meta = [
+    lineAmount(line, units),
+    line.fixed
+      ? needsText(line, units)
+        ? `vast · ${needsText(line, units)}`
+        : null
+      : lineSources(line),
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <div className="sheet-layer" ref={layerRef}>
@@ -698,23 +738,28 @@ function LineSheet({
         <h2 id={titleId}>{line.name}</h2>
         {meta && <p className="line-sheet-meta">{meta}</p>}
         {picnic}
-        <fieldset className="line-sheet-kinds">
-          <legend className="visually-hidden">Soort product</legend>
-          {shoppingCategories.map((category) => (
-            <label key={category} className="chip" data-checked={line.category === category}>
-              <input
-                type="radio"
-                className="visually-hidden"
-                name={`${titleId}-kind`}
-                checked={line.category === category}
-                disabled={!online}
-                onChange={() => onCategory(category)}
-              />
-              {line.category === category && <Check {...iconProps} size={14} aria-hidden="true" />}
-              {categoryLabels[category]}
-            </label>
-          ))}
-        </fieldset>
+        {line.fixed && <WeekCount line={line} online={online} onCount={onCount} />}
+        {!line.fixed && (
+          <fieldset className="line-sheet-kinds">
+            <legend className="visually-hidden">Soort product</legend>
+            {shoppingCategories.map((category) => (
+              <label key={category} className="chip" data-checked={line.category === category}>
+                <input
+                  type="radio"
+                  className="visually-hidden"
+                  name={`${titleId}-kind`}
+                  checked={line.category === category}
+                  disabled={!online}
+                  onChange={() => onCategory(category)}
+                />
+                {line.category === category && (
+                  <Check {...iconProps} size={14} aria-hidden="true" />
+                )}
+                {categoryLabels[category]}
+              </label>
+            ))}
+          </fieldset>
+        )}
         {links.map((link) => (
           <div key={link.key} className="line-sheet-option">
             <Switch
@@ -730,15 +775,17 @@ function LineSheet({
             </p>
           </div>
         ))}
-        <div className="line-sheet-option">
-          <Switch
-            label="In de vaste voorraad"
-            checked={line.pantry}
-            disabled={!online}
-            onChange={onPantry}
-          />
-          <p>Komt dan bij Even checken, ook in andere weken.</p>
-        </div>
+        {!line.fixed && (
+          <div className="line-sheet-option">
+            <Switch
+              label="In de vaste voorraad"
+              checked={line.pantry}
+              disabled={!online}
+              onChange={onPantry}
+            />
+            <p>Komt dan bij Even checken, ook in andere weken.</p>
+          </div>
+        )}
         <button
           type="button"
           className="line-sheet-option line-sheet-remove"
@@ -750,6 +797,56 @@ function LineSheet({
         </button>
       </div>
     </div>
+  );
+}
+
+/** The packs of a fixed grocery for this week, against the number set in Mijn (TASK-103). */
+function WeekCount({
+  line,
+  online,
+  onCount,
+}: {
+  line: ShoppingLine;
+  online: boolean;
+  onCount: (count: number | null) => void;
+}) {
+  // The number set in Mijn; without one a fixed grocery is one pack.
+  const standard = line.fixedCount ?? 1;
+  const count = line.weekCount ?? standard ?? 1;
+  return (
+    <fieldset className="line-sheet-option week-count">
+      <legend className="week-count-label">Deze week</legend>
+      <span className="basket-count">
+        <button
+          type="button"
+          aria-label="Een minder"
+          disabled={!online || count <= 1}
+          onClick={() => onCount(count - 1 === standard ? null : count - 1)}
+        >
+          <Minus {...iconProps} size={14} />
+        </button>
+        <span aria-live="polite">{count}</span>
+        <button
+          type="button"
+          aria-label="Een meer"
+          disabled={!online || count >= 99}
+          onClick={() => onCount(count + 1 === standard ? null : count + 1)}
+        >
+          <Plus {...iconProps} size={14} />
+        </button>
+      </span>
+      <small>standaard {standard}</small>
+      {line.weekCount != null && (
+        <button
+          type="button"
+          className="basket-swap"
+          disabled={!online}
+          onClick={() => onCount(null)}
+        >
+          Terug naar standaard
+        </button>
+      )}
+    </fieldset>
   );
 }
 

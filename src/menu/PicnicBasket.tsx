@@ -2,6 +2,7 @@ import { Check, ExternalLink, Minus, Plus, RotateCcw, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { BasketLine, BasketProduct, CartResult } from "../../shared/types.ts";
 import { iconProps } from "../components/icons.ts";
+import { formatAmount } from "../lib/amount.ts";
 import { useSheetExit } from "../lib/motion.ts";
 import { ProductSheet } from "./PicnicProduct.tsx";
 import { addToCart, fetchBasket, formatPrice, picnicCartUrl, resolveBasket } from "./picnic.ts";
@@ -20,6 +21,22 @@ interface Row {
   /** How many products its line has. */
   parts: number;
 }
+
+/** "vast + 4 voor Pannenkoeken": a fixed grocery that recipes need too (TASK-103). */
+const needsLabel = (line: BasketLine) =>
+  line.needs && line.needs.length > 0
+    ? `vast + ${line.needs
+        .map((need) =>
+          [
+            need.amount ? formatAmount(need.amount, need.unit) : null,
+            need.unit,
+            `voor ${need.recipes.map((recipe) => recipe.title).join(", ")}`,
+          ]
+            .filter(Boolean)
+            .join(" "),
+        )
+        .join(" + ")}`
+    : null;
 
 const rowLabel = (row: Row) =>
   row.parts > 1 ? (row.line.product?.name ?? row.line.name) : row.line.name;
@@ -510,9 +527,11 @@ function BasketRow({
               {line.source === "guess" && <span className="basket-guess">Gok</span>}
               {[
                 line.source === "guess" || row.parts > 1 ? `voor ${line.name}` : null,
+                needsLabel(line),
                 product.quantity,
                 product.price !== null ? formatPrice(product.price) : null,
                 product.available === false ? "niet leverbaar" : null,
+                line.capped ? "max. 99" : null,
               ]
                 .filter(Boolean)
                 .join(" · ")}
