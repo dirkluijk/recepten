@@ -1,7 +1,7 @@
 ---
 id: TASK-109
 title: Photos for Picnic products chosen before TASK-105
-status: In Progress
+status: Done
 assignee:
   - '@jules'
 created_date: '2026-12-31T23:52:31Z'
@@ -33,4 +33,5 @@ Choices made before TASK-105 kept no image id, so Dirk sees no photos. A one-off
 <!-- SECTION:NOTES:BEGIN -->
 backfillImages (worker/picnic/products.ts) picks five picnic_product_items with image_id NULL, runs searchAll on each item's name with one budgeted client, and stores picnicImageId of the tile with the same id, or "" when none fits (readChoices shows no photo for ""). A failing search stops the loop; those items stay NULL for a next visit. The client (backfillImages in src/menu/picnic.ts) calls it up to eight times in a row per visit while it finds photos and some are left, and on any success reads the list or the choices again; errors are swallowed. A background start was chosen over a button: it costs one call per visit once everything has a photo or was looked for, and Dirk sees the photos without doing anything.
 Nora · picnic round 1 (not ready), fixed: the update also matches the product id that was looked up and image_id IS NULL, and a photo only counts as found when a row changed, so a choice replaced during the search keeps its own state (test added).
+Nora · picnic round 2: ready on 69dea04..f0b30a4.
 <!-- SECTION:NOTES:END -->
