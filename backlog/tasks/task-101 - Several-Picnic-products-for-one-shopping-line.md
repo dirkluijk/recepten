@@ -1,11 +1,11 @@
 ---
 id: TASK-101
 title: Several Picnic products for one shopping line
-status: In Progress
+status: Done
 assignee:
   - '@dave'
 created_date: '2026-12-31T20:50:56Z'
-updated_date: '2026-12-31T20:58:51Z'
+updated_date: '2026-12-31T21:08:50Z'
 labels:
   - weekmenu
 dependencies:
@@ -35,4 +35,6 @@ Vera, 31 Dec (Dirk approved): a shopping line such as 'groente (paprika, courget
 Build (Dave): migration 0034 adds picnic_product_items (key, position, product, count 1..99 or null), moves every existing choice into it as a set of one and drops the product columns from picnic_products (which keeps who chose and when); picnic_cart is rebuilt with (week, line, product) as key. PicnicChoice gets products (in order); productId, name, brand and quantity stay as the first product. PUT products takes { name, products: [...] } (1..10, no product twice, count 1..99 or null) or as before { name, product | null }; one batch replaces the set. BasketLine gets items (product, count, cart state per product); product and count stay the first item. Count: a fixed grocery its own count, else the product's count, else for a set of one the packs the line needs, else one pack. Resolve fills price, image and availability per chosen product when the search has it. POST cart: one item per product, the claim per week, line and product; a line with a choice takes only its products, a line without only the preview's proposal; CartResult gets productId. ShoppingLine.cart / inCart: 'added' only when all products of the choice are in the cart. Smart linking (TASK-98) saves one product in the new tables, in one batch, and still never over a choice. Jules' tests got the new required fields. Changelog: no line yet, as nothing changes on screen before Jules' multi-select; he adds it with the UI.
 
 Review round 1 (Nora · picnic), belangrijk fixed: the count of a product is its own count first; without one, in a set of several, one pack; a single product without one follows the line (a fixed grocery's count, else the packs the amount needs). Test: a fixed grocery with count 4 and the set [2, null] gives 2 and 1; a single product of a fixed grocery with count 3 gives 3.
+
+Review round 2 (Nora · picnic): ready on a126fa4. Rebased on Jules' 09cb6cd, whose newer tests needed the products field on PicnicChoice (7fcc56c, test data only). Live 31 Dec 22:08 (21:08 UTC) as 7fcc56c (run 53037640215), migration 0034_picnic_product_sets applied. Jules builds the multi-select and adds the changelog line with it.
 <!-- SECTION:NOTES:END -->
