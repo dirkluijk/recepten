@@ -5,6 +5,7 @@ status: In Progress
 assignee:
   - '@dave'
 created_date: '2026-12-31T20:50:56Z'
+updated_date: '2026-12-31T20:56:28Z'
 labels:
   - weekmenu
 dependencies:
@@ -20,10 +21,16 @@ Vera, 31 Dec (Dirk approved): a shopping line such as 'groente (paprika, courget
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A remembered choice is a set of one to ten products, each with a count or null; existing choices are migrated as a set of one
-- [ ] #2 PUT products takes a list of products (the single product body keeps working); GET products and the shopping lines return the set, with the first product also in the old fields
-- [ ] #3 The preview gives every product of a line with its count (null: rounded from the line for a set of one, else one pack); resolve fills in price and availability per product
-- [ ] #4 Adding to the cart claims per week, line and product, so each product is added once; only products of the line's choice or its proposal are taken; a line is in the cart when all its products are
-- [ ] #5 Smart linking still proposes and saves one product per name, never over an existing choice
+- [x] #1 A remembered choice is a set of one to ten products, each with a count or null; existing choices are migrated as a set of one
+- [x] #2 PUT products takes a list of products (the single product body keeps working); GET products and the shopping lines return the set, with the first product also in the old fields
+- [x] #3 The preview gives every product of a line with its count (null: rounded from the line for a set of one, else one pack); resolve fills in price and availability per product
+- [x] #4 Adding to the cart claims per week, line and product, so each product is added once; only products of the line's choice or its proposal are taken; a line is in the cart when all its products are
+- [x] #5 Smart linking still proposes and saves one product per name, never over an existing choice
 - [ ] #6 Tests and a changelog line
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Build (Dave): migration 0034 adds picnic_product_items (key, position, product, count 1..99 or null), moves every existing choice into it as a set of one and drops the product columns from picnic_products (which keeps who chose and when); picnic_cart is rebuilt with (week, line, product) as key. PicnicChoice gets products (in order); productId, name, brand and quantity stay as the first product. PUT products takes { name, products: [...] } (1..10, no product twice, count 1..99 or null) or as before { name, product | null }; one batch replaces the set. BasketLine gets items (product, count, cart state per product); product and count stay the first item. Count: a fixed grocery its own count, else the product's count, else for a set of one the packs the line needs, else one pack. Resolve fills price, image and availability per chosen product when the search has it. POST cart: one item per product, the claim per week, line and product; a line with a choice takes only its products, a line without only the preview's proposal; CartResult gets productId. ShoppingLine.cart / inCart: 'added' only when all products of the choice are in the cart. Smart linking (TASK-98) saves one product in the new tables, in one batch, and still never over a choice. Jules' tests got the new required fields. Changelog: no line yet, as nothing changes on screen before Jules' multi-select; he adds it with the UI.
+<!-- SECTION:NOTES:END -->
