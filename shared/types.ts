@@ -171,6 +171,48 @@ export interface MenuIdea {
   } | null;
 }
 
+/** A recipe a shopping line came from. */
+export interface ShoppingSource {
+  slug: string;
+  title: string;
+}
+
+/**
+ * A line of a week's shopping list (TASK-72): plain data, so an export (such as a future Picnic
+ * adapter) can work from it.
+ */
+export interface ShoppingLine {
+  /** "n:<name>|<unit>" for an ingredient, "f:<id>" for a fixed grocery; stable within a week. */
+  key: string;
+  name: string;
+  /** The sum of the recipes' amounts in one unit; null when none of them has an amount. */
+  amount: Amount | null;
+  unit: string | null;
+  /** The planned recipes it came from, each once; empty for a fixed grocery. */
+  recipes: ShoppingSource[];
+  fixed: boolean;
+  /** The name carries the household's pantry flag. */
+  pantry: boolean;
+  /** Taken off the list for this week. */
+  removed: boolean;
+  ticked: boolean;
+}
+
+export interface ShoppingList {
+  week: string;
+  /** The fixed groceries first, then the ingredients in alphabetical order. */
+  lines: ShoppingLine[];
+  /** Pantry ingredients the week's recipes use, to check at home ("Even checken"). */
+  check: ShoppingLine[];
+}
+
+/** A grocery on every week's list, set in Mijn. */
+export interface FixedGrocery {
+  id: number;
+  name: string;
+  count: number | null;
+}
+
 export interface FreezerItem {
   id: number;
   name: string;

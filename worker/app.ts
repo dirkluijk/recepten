@@ -5,6 +5,7 @@ import {
   chapterBody,
   chapterOrderBody,
   dayThemeBody,
+  fixedGroceryBody,
   freezerItemBody,
   freezerItemsBody,
   labelBody,
@@ -14,9 +15,11 @@ import {
   menuIdeaPinBody,
   menuIdeasBody,
   menuWeekBody,
+  pantryBody,
   pushDeviceBody,
   pushEndpointBody,
   recipeBody,
+  shoppingMarkBody,
   unitBody,
   unitOrder,
 } from "../shared/schema.ts";
@@ -78,6 +81,15 @@ import {
 } from "./db/menu.ts";
 import { deleteDevice, deleteDeviceById, findDevice, findSettings, saveDevice } from "./db/push.ts";
 import { getRecipe, listChapters, listLabels, listRecipes } from "./db/recipes.ts";
+import {
+  addFixed,
+  deleteFixed,
+  getShoppingList,
+  listFixed,
+  markLine,
+  setPantry,
+  updateFixed,
+} from "./db/shopping.ts";
 import { createUnit, deleteUnit, listUnits, reorderUnits, updateUnit } from "./db/units.ts";
 import { listVersions, restoreVersion } from "./db/versions.ts";
 import { isAllowedHost } from "./host.ts";
@@ -273,6 +285,41 @@ app.delete("/menu/freezer/:id{[0-9]+}", async (c) => {
   const id = Number(c.req.param("id"));
   await deleteFreezerItem(c.env, id);
   return c.json({ id });
+});
+
+// The shopping list of a week (TASK-72).
+app.get("/menu/shopping/fixed", async (c) => c.json(await listFixed(c.env)));
+
+app.post("/menu/shopping/fixed", async (c) =>
+  c.json(await addFixed(c.env, await parse(c.req.raw, fixedGroceryBody)), 201),
+);
+
+app.put("/menu/shopping/fixed/:id{[0-9]+}", async (c) => {
+  const id = Number(c.req.param("id"));
+  await updateFixed(c.env, id, await parse(c.req.raw, fixedGroceryBody));
+  return c.json({ id });
+});
+
+app.delete("/menu/shopping/fixed/:id{[0-9]+}", async (c) => {
+  const id = Number(c.req.param("id"));
+  await deleteFixed(c.env, id);
+  return c.json({ id });
+});
+
+app.put("/menu/shopping/pantry", async (c) => {
+  const { name, pantry } = await parse(c.req.raw, pantryBody);
+  return c.json({ key: await setPantry(c.env, name, pantry), pantry });
+});
+
+app.get("/menu/shopping/:week", async (c) =>
+  c.json(await getShoppingList(c.env, c.req.param("week"))),
+);
+
+app.put("/menu/shopping/:week/marks", async (c) => {
+  const week = c.req.param("week");
+  const mark = await parse(c.req.raw, shoppingMarkBody);
+  await markLine(c.env, week, mark, c.get("editor").email);
+  return c.json({ week, key: mark.key });
 });
 
 // Freezer reminders per device. Endpoints are secret capability URLs, so they travel in bodies

@@ -260,6 +260,34 @@ export const freezerItemBody = z
   });
 export type FreezerItemBody = z.infer<typeof freezerItemBody>;
 
+/** A grocery on every week's list (TASK-72). */
+export const fixedGroceryBody = z.strictObject({
+  name: z.string().trim().min(1, "Vul een naam in.").max(100),
+  count: z.number().int().min(1).max(99).nullable().default(null),
+});
+export type FixedGroceryBody = z.infer<typeof fixedGroceryBody>;
+
+/** The pantry flag of an ingredient name, from the shopping list. */
+export const pantryBody = z.strictObject({
+  name: z.string().trim().min(1).max(200),
+  pantry: z.boolean(),
+});
+export type PantryBody = z.infer<typeof pantryBody>;
+
+/** What an editor did with one line of a week's list; only the given states change. */
+export const shoppingMarkBody = z
+  .strictObject({
+    key: z.string().min(1).max(300),
+    removed: z.boolean().optional(),
+    ticked: z.boolean().optional(),
+    added: z.boolean().optional(),
+  })
+  .refine(
+    (mark) => mark.removed !== undefined || mark.ticked !== undefined || mark.added !== undefined,
+    { error: "Geef aan wat er met de regel gebeurt." },
+  );
+export type ShoppingMarkBody = z.infer<typeof shoppingMarkBody>;
+
 /** One or more pasted freezer lines, added at once. */
 export const freezerItemsBody = z.strictObject({
   items: z.array(freezerItemBody).min(1).max(100),

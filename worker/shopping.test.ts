@@ -1,0 +1,332 @@
+import { env, exports } from "cloudflare:workers";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { fixtureRecipes } from "../fixtures/recipes.ts";
+import type { MenuDayBody } from "../shared/schema.ts";
+import type { FreezerItem, ShoppingLine, ShoppingList } from "../shared/types.ts";
+import { hashInviteCode } from "./auth/invite-code.ts";
+import { insertRecipe } from "./db/recipes.ts";
+
+const base = "http://localhost:5173";
+let cookie = "";
+
+function call(method: string, path: string, body?: unknown) {
+  return exports.default.fetch(`${base}${path}`, {
+    method,
+    headers: { origin: base, "content-type": "application/json", cookie },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+}
+
+const week = "2027-W02";
+const monday = "2027-01-11";
+const tuesday = "2027-01-12";
+
+const list = async (id = week) =>
+  (await (await call("GET", `/api/menu/shopping/${id}`)).json()) as ShoppingList;
+
+const line = (shopping: ShoppingList, name: string): ShoppingLine | undefined =>
+  shopping.lines.find((candidate) => candidate.name === name);
+
+const plan = (date: string, dishes: MenuDayBody["dishes"]) =>
+  call("PUT", `/api/menu/days/${date}`, { away: [], guests: 0, dishes });
+
+const recipeDish = (recipe: string): MenuDayBody["dishes"][number] => ({
+  recipe,
+  text: "",
+  url: null,
+  source: null,
+});
+
+beforeAll(async () => {
+  await env.DB.prepare("DELETE FROM invites").run();
+  await env.DB.prepare("INSERT INTO invites (code_hash, email, expires_at) VALUES (?, ?, ?)")
+    .bind(
+      await hashInviteCode("shopping-tests-1"),
+      "editor@example.test",
+      "2999-01-01T00:00:00.000Z",
+    )
+    .run();
+  const response = await exports.default.fetch(`${base}/api/auth/invite/redeem`, {
+    method: "POST",
+    headers: { origin: base, "content-type": "application/json" },
+    body: JSON.stringify({ code: "shopping-tests-1" }),
+  });
+  cookie =
+    response.headers
+      .getSetCookie()
+      .find((value) => value.startsWith("better-auth.session_token="))
+      ?.split(";")[0] ?? "";
+});
+
+beforeEach(async () => {
+  await env.DB.exec("DELETE FROM menu_days");
+  await env.DB.exec("DELETE FROM shopping_marks");
+  await env.DB.exec("DELETE FROM freezer_items");
+  await env.DB.exec("DELETE FROM recipes");
+  for (const recipe of fixtureRecipes) {
+    await insertRecipe(env.DB, recipe);
+  }
+});
+
+describe("shopping list access", () => {
+  it("is private: anonymous visitors get 401 for every part", async () => {
+    const anonymous = (method: string, path: string, body?: unknown) =>
+      exports.default.fetch(`${base}${path}`, {
+        method,
+        headers: { origin: base, "content-type": "application/json" },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      });
+    expect((await anonymous("GET", `/api/menu/shopping/${week}`)).status).toBe(401);
+    expect(
+      (await anonymous("PUT", `/api/menu/shopping/${week}/marks`, { key: "x", ticked: true }))
+        .status,
+    ).toBe(401);
+    expect(
+      (await anonymous("PUT", "/api/menu/shopping/pantry", { name: "zout", pantry: false })).status,
+    ).toBe(401);
+    expect((await anonymous("GET", "/api/menu/shopping/fixed")).status).toBe(401);
+    expect(
+      (await anonymous("POST", "/api/menu/shopping/fixed", { name: "brood", count: null })).status,
+    ).toBe(401);
+  });
+
+  it("is never cached and refuses an unknown week", async () => {
+    const response = await call("GET", `/api/menu/shopping/${week}`);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect((await call("GET", "/api/menu/shopping/2027-W60")).status).toBe(400);
+  });
+});
+
+describe("the shopping list of a week", () => {
+  it("sums the ingredients of the planned recipes per name and unit, with their recipes", async () => {
+    await plan(monday, [recipeDish("kip-uit-de-oven")]);
+    await plan(tuesday, [recipeDish("linzencurry"), recipeDish("kruidenyoghurtsaus")]);
+
+    const shopping = await list();
+
+    expect(line(shopping, "yoghurt")).toEqual({
+      key: "n:yoghurt|el",
+      name: "yoghurt",
+      amount: { min: 4, max: null },
+      unit: "el",
+      recipes: [
+        { slug: "kip-uit-de-oven", title: "Kip uit de oven" },
+        { slug: "linzencurry", title: "Linzencurry" },
+      ],
+      fixed: false,
+      pantry: false,
+      removed: false,
+      ticked: false,
+    });
+    expect(line(shopping, "currypasta")?.amount).toEqual({ min: 2, max: 3 });
+    expect(line(shopping, "krieltjes")?.amount).toEqual({ min: 500, max: 750 });
+    expect(line(shopping, "verse munt")).toMatchObject({ amount: null, unit: null });
+    const names = shopping.lines.filter((row) => !row.fixed).map((row) => row.name);
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, "nl")));
+  });
+
+  it("keeps different units apart and sums names that only differ in case or spaces", async () => {
+    const twin = {
+      ...fixtureRecipes.find((recipe) => recipe.slug === "linzencurry"),
+      slug: "linzen-test",
+      title: "Linzen test",
+      number: null,
+      ingredientGroups: [
+        {
+          name: null,
+          ingredients: [
+            { amount: { min: 1, max: null }, unit: "dl", name: "Kokosmelk ", note: null },
+            { amount: { min: 100, max: null }, unit: "ml", name: "kokosmelk", note: "light" },
+          ],
+        },
+      ],
+      stepLinks: [],
+    } as (typeof fixtureRecipes)[number];
+    await insertRecipe(env.DB, twin);
+    await plan(monday, [recipeDish("linzencurry"), recipeDish("linzen-test")]);
+
+    const kokos = (await list()).lines.filter((row) => row.key.startsWith("n:kokosmelk|"));
+
+    expect(kokos.map((row) => [row.unit, row.amount])).toEqual([
+      ["dl", { min: 1, max: null }],
+      ["ml", { min: 500, max: null }],
+    ]);
+  });
+
+  it("counts a recipe planned twice twice and leaves out freezer dishes and free text", async () => {
+    const freezer = (await (
+      await call("POST", "/api/menu/freezer", {
+        items: [{ name: "Linzencurry", count: null, unit: null, forWhom: null }],
+      })
+    ).json()) as FreezerItem[];
+    await plan(monday, [
+      recipeDish("kip-uit-de-oven"),
+      {
+        recipe: "linzencurry",
+        text: "",
+        url: null,
+        source: { kind: "freezer", id: freezer[0]?.id ?? 0, amount: null },
+      },
+      { recipe: null, text: "Pizza halen", url: null, source: null },
+    ]);
+    await plan(tuesday, [recipeDish("kip-uit-de-oven")]);
+
+    const shopping = await list();
+
+    expect(line(shopping, "kippendijen")?.amount).toEqual({ min: 1200, max: null });
+    expect(line(shopping, "kippendijen")?.recipes).toHaveLength(1);
+    expect(line(shopping, "rode linzen")).toBeUndefined();
+  });
+
+  it("only looks at the days of the chosen week", async () => {
+    await plan("2027-01-17", [recipeDish("pompoensoep")]);
+    await plan("2027-01-18", [recipeDish("linzencurry")]);
+
+    const shopping = await list();
+
+    expect(line(shopping, "flespompoen")).toBeDefined();
+    expect(line(shopping, "rode linzen")).toBeUndefined();
+  });
+
+  it("lists a row linked to another recipe, unless that recipe is planned in the week itself", async () => {
+    await env.DB.prepare(
+      `UPDATE ingredients SET recipe_id = (SELECT id FROM recipes WHERE slug = 'kruidenyoghurtsaus'),
+         recipe_slug = 'kruidenyoghurtsaus'
+       WHERE name = 'spinazie'`,
+    ).run();
+    await plan(monday, [recipeDish("linzencurry")]);
+    expect(line(await list(), "spinazie")).toBeDefined();
+    expect(line(await list(), "Griekse yoghurt")).toBeUndefined();
+
+    await plan(tuesday, [recipeDish("kruidenyoghurtsaus")]);
+    const shopping = await list();
+    expect(line(shopping, "spinazie")).toBeUndefined();
+    expect(line(shopping, "Griekse yoghurt")).toBeDefined();
+  });
+});
+
+describe("the pantry", () => {
+  it("puts pantry ingredients in 'Even checken' instead of on the list", async () => {
+    await plan(monday, [recipeDish("tomatenpasta-met-basilicum"), recipeDish("appeltaartje")]);
+
+    const shopping = await list();
+
+    expect(shopping.check.map((row) => row.name)).toEqual(
+      expect.arrayContaining(["bloem", "olijfolie", "suiker", "zout", "zout en peper", "kaneel"]),
+    );
+    expect(shopping.check.every((row) => row.pantry)).toBe(true);
+    expect(line(shopping, "bloem")).toBeUndefined();
+    expect(line(shopping, "spaghetti")).toBeDefined();
+  });
+
+  it("is switched on and off per ingredient name by an editor, for every week", async () => {
+    await plan(monday, [recipeDish("tomatenpasta-met-basilicum")]);
+
+    expect(
+      (await call("PUT", "/api/menu/shopping/pantry", { name: "Spaghetti", pantry: true })).status,
+    ).toBe(200);
+    expect((await list()).check.map((row) => row.name)).toContain("spaghetti");
+    expect((await list("2027-W03")).lines).not.toContainEqual(
+      expect.objectContaining({ name: "spaghetti" }),
+    );
+
+    await call("PUT", "/api/menu/shopping/pantry", { name: "olijfolie", pantry: false });
+    await call("PUT", "/api/menu/shopping/pantry", { name: "spaghetti", pantry: false });
+    const shopping = await list();
+    expect(line(shopping, "olijfolie")?.pantry).toBe(false);
+    expect(line(shopping, "spaghetti")).toBeDefined();
+    await call("PUT", "/api/menu/shopping/pantry", { name: "olijfolie", pantry: true });
+  });
+
+  it("matches a pantry name without what is between brackets", async () => {
+    await call("PUT", "/api/menu/shopping/pantry", { name: "kippendijen (vers)", pantry: true });
+    await plan(monday, [recipeDish("kip-uit-de-oven")]);
+    expect((await list()).check.map((row) => row.name)).toContain("kippendijen");
+    await call("PUT", "/api/menu/shopping/pantry", { name: "kippendijen", pantry: false });
+  });
+
+  it("puts a pantry line on this week's list on request, and back", async () => {
+    await plan(monday, [recipeDish("appeltaartje")]);
+    const bloem = (await list()).check.find((row) => row.name === "bloem");
+
+    await call("PUT", `/api/menu/shopping/${week}/marks`, { key: bloem?.key, added: true });
+    expect(line(await list(), "bloem")).toMatchObject({
+      pantry: true,
+      amount: { min: 200, max: null },
+    });
+    expect((await list()).check.map((row) => row.name)).not.toContain("bloem");
+    expect((await list("2027-W03")).lines).toEqual(
+      expect.not.arrayContaining([expect.objectContaining({ name: "bloem" })]),
+    );
+
+    await call("PUT", `/api/menu/shopping/${week}/marks`, { key: bloem?.key, added: false });
+    expect(line(await list(), "bloem")).toBeUndefined();
+  });
+});
+
+describe("fixed groceries", () => {
+  it("start with eieren, haverdrink and kwark and stand on top of every week's list", async () => {
+    const fixed = (await (await call("GET", "/api/menu/shopping/fixed")).json()) as {
+      name: string;
+    }[];
+    expect(fixed.map((item) => item.name)).toEqual(["eieren", "haverdrink", "kwark"]);
+
+    await plan(monday, [recipeDish("linzencurry")]);
+    const shopping = await list();
+    expect(shopping.lines.slice(0, 3).map((row) => [row.name, row.fixed])).toEqual([
+      ["eieren", true],
+      ["haverdrink", true],
+      ["kwark", true],
+    ]);
+    expect((await list("2030-W10")).lines.filter((row) => row.fixed)).toHaveLength(3);
+  });
+
+  it("are added, changed and removed in Mijn", async () => {
+    const created = await call("POST", "/api/menu/shopping/fixed", { name: " Brood ", count: 2 });
+    expect(created.status).toBe(201);
+    const { id } = (await created.json()) as { id: number };
+    expect(line(await list(), "Brood")).toMatchObject({
+      key: `f:${id}`,
+      amount: { min: 2, max: null },
+      fixed: true,
+    });
+
+    await call("PUT", `/api/menu/shopping/fixed/${id}`, { name: "Volkorenbrood", count: null });
+    expect(line(await list(), "Volkorenbrood")?.amount).toBeNull();
+
+    await call("DELETE", `/api/menu/shopping/fixed/${id}`);
+    expect(line(await list(), "Volkorenbrood")).toBeUndefined();
+    expect(
+      (await call("PUT", `/api/menu/shopping/fixed/${id}`, { name: "x", count: null })).status,
+    ).toBe(404);
+    expect((await call("POST", "/api/menu/shopping/fixed", { name: "", count: null })).status).toBe(
+      400,
+    );
+  });
+});
+
+describe("ticks and removed lines", () => {
+  it("are kept per week and shared between editors", async () => {
+    await plan(monday, [recipeDish("linzencurry")]);
+    const key = line(await list(), "rode linzen")?.key;
+
+    await call("PUT", `/api/menu/shopping/${week}/marks`, { key, ticked: true });
+    const eggs = line(await list(), "eieren")?.key;
+    await call("PUT", `/api/menu/shopping/${week}/marks`, { key: eggs, removed: true });
+
+    const shopping = await list();
+    expect(line(shopping, "rode linzen")).toMatchObject({ ticked: true, removed: false });
+    expect(line(shopping, "eieren")?.removed).toBe(true);
+    expect(line(await list("2027-W03"), "eieren")?.removed).toBe(false);
+
+    await call("PUT", `/api/menu/shopping/${week}/marks`, { key, ticked: false });
+    expect(line(await list(), "rode linzen")?.ticked).toBe(false);
+  });
+
+  it("refuses a mark without a key or a state", async () => {
+    expect((await call("PUT", `/api/menu/shopping/${week}/marks`, { key: "" })).status).toBe(400);
+    expect(
+      (await call("PUT", `/api/menu/shopping/${week}/marks`, { key: "n:x|", ticked: "ja" })).status,
+    ).toBe(400);
+  });
+});

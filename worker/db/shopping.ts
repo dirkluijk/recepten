@@ -1,0 +1,213 @@
+import type { FixedGroceryBody, ShoppingMarkBody } from "../../shared/schema.ts";
+import type {
+  FixedGrocery,
+  Recipe,
+  ShoppingLine,
+  ShoppingList,
+  ShoppingSource,
+} from "../../shared/types.ts";
+import { parseIsoWeek, weekDates } from "../../shared/week.ts";
+import { InputError } from "./editing.ts";
+import { getRecipe } from "./recipes.ts";
+
+// The shopping list of a week (TASK-72). Only reached through /api/menu, which requires an editor
+// session. The list follows from the week menu; stored are the pantry flags, the fixed groceries
+// and per week what editors did with a line.
+
+/** The name lines are summed by: lower case, single spaces, one kind of apostrophe. */
+export function shoppingName(name: string): string {
+  return name.normalize("NFC").replace(/[‘’]/g, "'").toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+/** The pantry flag ignores what is between brackets: "bouillonblokje (kip)" is "bouillonblokje". */
+export function pantryKey(name: string): string {
+  return shoppingName(name.replace(/\([^)]*\)/g, " "));
+}
+
+function checkWeek(week: string) {
+  if (!parseIsoWeek(week)) {
+    throw new InputError(`Onbekende week: ${week}`);
+  }
+}
+
+interface Sum {
+  line: ShoppingLine;
+  min: number;
+  max: number;
+  ranged: boolean;
+  measured: boolean;
+}
+
+/** The ingredients of the recipes planned in the week, summed per name and unit. */
+async function recipeLines(env: Env, week: string): Promise<ShoppingLine[]> {
+  const dates = weekDates(week);
+  // Freezer dishes are already made, and free text has no ingredients.
+  const { results } = await env.DB.prepare(
+    `SELECT r.slug FROM menu_dishes d JOIN recipes r ON r.id = d.recipe_id
+     WHERE d.date BETWEEN ? AND ? AND (d.source IS NULL OR d.source <> 'freezer')
+     ORDER BY d.date, d.position`,
+  )
+    .bind(dates[0] ?? "", dates[6] ?? "")
+    .all<{ slug: string }>();
+  const planned = new Map<string, Recipe>();
+  for (const slug of new Set(results.map((row) => row.slug))) {
+    const recipe = await getRecipe(env.DB, slug);
+    if (recipe) planned.set(slug, recipe);
+  }
+  const sums = new Map<string, Sum>();
+  for (const { slug } of results) {
+    const recipe = planned.get(slug);
+    if (!recipe) continue;
+    const source: ShoppingSource = { slug: recipe.slug, title: recipe.title };
+    for (const ingredient of recipe.ingredientGroups.flatMap((group) => group.ingredients)) {
+      // A sauce with its own recipe that is planned too: its ingredients are on the list instead.
+      if (ingredient.recipe && planned.has(ingredient.recipe)) continue;
+      const name = ingredient.name.trim();
+      const unit = ingredient.unit?.trim() || null;
+      const key = `n:${shoppingName(name)}|${unit ? shoppingName(unit) : ""}`;
+      const sum = sums.get(key) ?? {
+        line: {
+          key,
+          name,
+          amount: null,
+          unit,
+          recipes: [],
+          fixed: false,
+          pantry: false,
+          removed: false,
+          ticked: false,
+        },
+        min: 0,
+        max: 0,
+        ranged: false,
+        measured: false,
+      };
+      if (ingredient.amount) {
+        sum.measured = true;
+        sum.min += ingredient.amount.min;
+        sum.max += ingredient.amount.max ?? ingredient.amount.min;
+        sum.ranged ||= ingredient.amount.max !== null;
+      }
+      if (!sum.line.recipes.some((known) => known.slug === source.slug)) {
+        sum.line.recipes.push(source);
+      }
+      sums.set(key, sum);
+    }
+  }
+  const round = (value: number) => Math.round(value * 1000) / 1000;
+  return [...sums.values()]
+    .map(({ line, min, max, ranged, measured }) => ({
+      ...line,
+      amount: measured ? { min: round(min), max: ranged ? round(max) : null } : null,
+    }))
+    .sort(
+      (a, b) =>
+        a.name.localeCompare(b.name, "nl", { sensitivity: "base" }) ||
+        (a.unit ?? "").localeCompare(b.unit ?? "", "nl"),
+    );
+}
+
+export async function getShoppingList(env: Env, week: string): Promise<ShoppingList> {
+  checkWeek(week);
+  const [pantry, marks, fixed] = await env.DB.batch<unknown>([
+    env.DB.prepare("SELECT key FROM shopping_pantry"),
+    env.DB.prepare("SELECT key, removed, ticked, added FROM shopping_marks WHERE week = ?").bind(
+      week,
+    ),
+    env.DB.prepare("SELECT id, name, count FROM shopping_fixed ORDER BY id"),
+  ]);
+  const pantryKeys = new Set(((pantry?.results ?? []) as { key: string }[]).map((row) => row.key));
+  const markOf = new Map(
+    (
+      (marks?.results ?? []) as { key: string; removed: number; ticked: number; added: number }[]
+    ).map((row) => [row.key, row]),
+  );
+  const withMarks = (line: ShoppingLine): ShoppingLine => {
+    const mark = markOf.get(line.key);
+    return { ...line, removed: mark?.removed === 1, ticked: mark?.ticked === 1 };
+  };
+  const fixedLines = ((fixed?.results ?? []) as FixedGrocery[]).map(
+    (item): ShoppingLine =>
+      withMarks({
+        key: `f:${item.id}`,
+        name: item.name,
+        amount: item.count === null ? null : { min: item.count, max: null },
+        unit: null,
+        recipes: [],
+        fixed: true,
+        pantry: false,
+        removed: false,
+        ticked: false,
+      }),
+  );
+  const lines: ShoppingLine[] = [];
+  const check: ShoppingLine[] = [];
+  for (const line of await recipeLines(env, week)) {
+    const flagged = withMarks({ ...line, pantry: pantryKeys.has(pantryKey(line.name)) });
+    if (flagged.pantry && markOf.get(line.key)?.added !== 1) check.push(flagged);
+    else lines.push(flagged);
+  }
+  return { week, lines: [...fixedLines, ...lines], check };
+}
+
+export async function markLine(env: Env, week: string, mark: ShoppingMarkBody, editor: string) {
+  checkWeek(week);
+  const flag = (value: boolean | undefined) => (value === undefined ? null : value ? 1 : 0);
+  await env.DB.prepare(
+    `INSERT INTO shopping_marks (week, key, removed, ticked, added, updated_by)
+     VALUES (?1, ?2, coalesce(?3, 0), coalesce(?4, 0), coalesce(?5, 0), ?6)
+     ON CONFLICT (week, key) DO UPDATE SET
+       removed = coalesce(?3, removed), ticked = coalesce(?4, ticked), added = coalesce(?5, added),
+       updated_by = ?6, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`,
+  )
+    .bind(week, mark.key, flag(mark.removed), flag(mark.ticked), flag(mark.added), editor)
+    .run();
+}
+
+export async function setPantry(env: Env, name: string, pantry: boolean) {
+  const key = pantryKey(name);
+  if (!key) throw new InputError("Vul een naam in.");
+  await env.DB.prepare(
+    pantry
+      ? "INSERT INTO shopping_pantry (key) VALUES (?) ON CONFLICT (key) DO NOTHING"
+      : "DELETE FROM shopping_pantry WHERE key = ?",
+  )
+    .bind(key)
+    .run();
+  return key;
+}
+
+export async function listFixed(env: Env): Promise<FixedGrocery[]> {
+  const { results } = await env.DB.prepare(
+    "SELECT id, name, count FROM shopping_fixed ORDER BY id",
+  ).all<FixedGrocery>();
+  return results;
+}
+
+export async function addFixed(env: Env, body: FixedGroceryBody): Promise<FixedGrocery> {
+  const row = await env.DB.prepare(
+    "INSERT INTO shopping_fixed (name, count) VALUES (?, ?) RETURNING id, name, count",
+  )
+    .bind(body.name, body.count)
+    .first<FixedGrocery>();
+  if (!row) throw new Error("Insert returned no row");
+  return row;
+}
+
+export async function updateFixed(env: Env, id: number, body: FixedGroceryBody) {
+  const { meta } = await env.DB.prepare(
+    "UPDATE shopping_fixed SET name = ?, count = ? WHERE id = ?",
+  )
+    .bind(body.name, body.count, id)
+    .run();
+  if (meta.changes === 0) {
+    throw new InputError("Deze vaste boodschap bestaat niet (meer).", 404);
+  }
+}
+
+export async function deleteFixed(env: Env, id: number) {
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM shopping_fixed WHERE id = ?").bind(id),
+    env.DB.prepare("DELETE FROM shopping_marks WHERE key = ?").bind(`f:${id}`),
+  ]);
+}
