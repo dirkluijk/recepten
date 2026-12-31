@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-31",
     items: [
       {
+        time: "21:14",
+        text: "Bij een gekoppeld recept kies je in de editor zelf maken of kant-en-klaar. Op de boodschappenlijst staat bij die ingrediënten voor welk recept ze zijn, en zet je het per week om.",
+      },
+      {
         time: "21:09",
         text: "In Mijn › Boodschappen zie je onder Picnic alle gekoppelde producten op een rij. Je kunt er zoeken, een product wisselen of een koppeling wissen, en dat weer ongedaan maken.",
       },

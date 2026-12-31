@@ -42,4 +42,6 @@ Vera's decision after round 1 (replaces the per-row key of caca14a): per dish a 
 Test added on Vera's request: the week's switch stays with the linked recipe when its rows are reordered or one of them is removed.
 
 Review rounds 2 and 3 (Nora · picnic): ready on 4bfda36 and 44eaad3. Live 31 Dec 21:16 (20:16 UTC) as 4bfda36 (run 53031037680, migration 0033_linked_recipe_mode applied). The run of 44eaad3 (a test only) was cancelled by CI; this push takes it along. Jules builds the editor choice and the switch on the line.
+
+UI (Jules): the editor shows 'Zelf maken' / 'Kant-en-klaar' under 'Recept: X' (sends recipeMode 'buy', leaves it out for make). On the shopping list a source with via reads 'voor Tzatziki'; the line sheet has a switch '<recipe> zelf maken' per link, one per linked recipe in a dish (with the dish in brackets when a line has links from more dishes), which sends the week's mark with mode, or null when it is back to the recipe's standard, and then reads the list again.
 <!-- SECTION:NOTES:END -->
