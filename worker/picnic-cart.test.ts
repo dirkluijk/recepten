@@ -310,6 +310,126 @@ describe("adding to the Picnic cart", () => {
     expect(added.filter((item) => item.productId === "k1")).toHaveLength(2);
   });
 
+  it("keeps a line that Picnic took as added, also when saving that fails at first", async () => {
+    const added = fakeCart();
+    const { addToPicnicCart } = await import("./picnic/cart.ts");
+    let failures = 1;
+    const flaky = new Proxy(env.DB, {
+      get(target, property, receiver) {
+        if (property !== "prepare") return Reflect.get(target, property, receiver);
+        return (sql: string) => {
+          if (sql.includes("SET state = 'added'") && failures-- > 0) {
+            throw new Error("D1 hiccup");
+          }
+          return target.prepare(sql);
+        };
+      },
+    });
+
+    const results = await addToPicnicCart(
+      { ...env, DB: flaky },
+      week,
+      [{ key: "n:rode linzen|g", productId: "s-linzen", count: 2 }],
+      "editor@example.test",
+    );
+
+    expect(results).toEqual([{ key: "n:rode linzen|g", status: "added" }]);
+    expect(await env.DB.prepare("SELECT state FROM picnic_cart").first("state")).toBe("added");
+    const again = (
+      (await (
+        await call("POST", "/api/menu/picnic/cart", {
+          week,
+          items: [{ key: "n:rode linzen|g", productId: "s-linzen", count: 2 }],
+        })
+      ).json()) as { results: { status: string }[] }
+    ).results;
+    expect(again[0]?.status).toBe("already");
+    expect(added).toHaveLength(1);
+  });
+
+  it("never frees a line whose add Picnic may have taken; that line is uncertain", async () => {
+    const added = fakeCart();
+    vi.mocked(globalThis.fetch).mockImplementationOnce(async () => {
+      throw new TypeError("connection reset");
+    });
+    const body = { week, items: [{ key: "n:rode linzen|g", productId: "s-linzen", count: 2 }] };
+
+    const first = (
+      (await (await call("POST", "/api/menu/picnic/cart", body)).json()) as {
+        results: { status: string; error?: string }[];
+      }
+    ).results[0];
+    expect(first).toEqual({
+      key: "n:rode linzen|g",
+      status: "uncertain",
+      error: "Misschien staat dit al in je Picnic-mandje. Kijk in Picnic of voeg het toch toe.",
+    });
+
+    const again = (
+      (await (await call("POST", "/api/menu/picnic/cart", body)).json()) as {
+        results: { status: string }[];
+      }
+    ).results[0];
+    expect(again?.status).toBe("uncertain");
+    expect(added).toHaveLength(0);
+
+    const forced = (
+      (await (
+        await call("POST", "/api/menu/picnic/cart", {
+          week,
+          items: [{ ...body.items[0], force: true }],
+        })
+      ).json()) as { results: { status: string }[] }
+    ).results[0];
+    expect(forced?.status).toBe("added");
+    expect(added).toHaveLength(1);
+  });
+
+  it("does not add again after a claim that ran out without an outcome, unless asked", async () => {
+    const added = fakeCart();
+    await env.DB.prepare(
+      `INSERT INTO picnic_cart (week, line_key, product_id, count, state, added_by, added_at)
+       VALUES (?, 'n:rode linzen|g', 's-linzen', 2, 'adding', 'editor@example.test', '2000-01-01T00:00:00.000Z')`,
+    )
+      .bind(week)
+      .run();
+    const body = { week, items: [{ key: "n:rode linzen|g", productId: "s-linzen", count: 2 }] };
+
+    const result = (
+      (await (await call("POST", "/api/menu/picnic/cart", body)).json()) as {
+        results: { status: string }[];
+      }
+    ).results[0];
+    expect(result?.status).toBe("uncertain");
+    expect(added).toHaveLength(0);
+    expect(byName(await basket(), "rode linzen")?.inCart).toBe(false);
+
+    await call("POST", "/api/menu/picnic/cart", {
+      week,
+      items: [{ ...body.items[0], force: true }],
+    });
+    expect(added).toHaveLength(1);
+  });
+
+  it("answers 'already' while another editor's add of the line is still running", async () => {
+    fakeCart();
+    await env.DB.prepare(
+      `INSERT INTO picnic_cart (week, line_key, product_id, count, state, added_by)
+       VALUES (?, 'n:rode linzen|g', 's-linzen', 2, 'adding', 'editor@example.test')`,
+    )
+      .bind(week)
+      .run();
+    const result = (
+      (await (
+        await call("POST", "/api/menu/picnic/cart", {
+          week,
+          items: [{ key: "n:rode linzen|g", productId: "s-linzen", count: 2, force: true }],
+        })
+      ).json()) as { results: { status: string }[] }
+    ).results[0];
+    expect(result?.status).toBe("already");
+  });
+
   it("stops at an expired key, marks it, and leaves the rest open", async () => {
     const added = fakeCart(() => Response.json({ error: { code: "AUTH_ERROR" } }, { status: 401 }));
     const results = (

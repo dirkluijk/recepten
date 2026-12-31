@@ -345,7 +345,8 @@ export interface BasketLine {
 /** What adding one line to the cart did. */
 export interface CartResult {
   key: string;
-  status: "added" | "already" | "failed";
+  /** "uncertain": an earlier add may have reached Picnic; adding again needs force. */
+  status: "added" | "already" | "failed" | "uncertain";
   /** A plain message when it failed. */
   error?: string;
 }

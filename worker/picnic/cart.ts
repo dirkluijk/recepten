@@ -111,15 +111,77 @@ export async function resolveBasket(env: Env, week: string, keys: string[]): Pro
   return resolved;
 }
 
+const uncertain =
+  "Misschien staat dit al in je Picnic-mandje. Kijk in Picnic of voeg het toch toe.";
+
+interface Claim {
+  state: "adding" | "added" | "unknown";
+  added_at: string;
+}
+
+/**
+ * Claims the line for this add. Null with the answer for the editor when it must not be added now:
+ * already in the cart, being added right now, or an earlier add with no known outcome (then only
+ * with force).
+ */
+async function claim(
+  env: Env,
+  week: string,
+  item: { key: string; productId: string; count: number; force?: boolean | undefined },
+  editor: string,
+): Promise<CartResult | null> {
+  const existing = await env.DB.prepare(
+    "SELECT state, added_at FROM picnic_cart WHERE week = ? AND line_key = ?",
+  )
+    .bind(week, item.key)
+    .first<Claim>();
+  const staleBefore = new Date(Date.now() - claimMinutes * 60_000).toISOString();
+  if (existing) {
+    const open = existing.state === "unknown" || existing.added_at < staleBefore;
+    if (existing.state === "added" || !open) return { key: item.key, status: "already" };
+    if (!item.force) return { key: item.key, status: "uncertain", error: uncertain };
+    // Take it over only as it was read, so two editors who both force it add it once.
+    const { meta } = await env.DB.prepare(
+      `UPDATE picnic_cart SET state = 'adding', product_id = ?, count = ?, added_by = ?,
+         added_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+       WHERE week = ? AND line_key = ? AND state = ? AND added_at = ?`,
+    )
+      .bind(item.productId, item.count, editor, week, item.key, existing.state, existing.added_at)
+      .run();
+    return meta.changes === 0 ? { key: item.key, status: "already" } : null;
+  }
+  const { meta } = await env.DB.prepare(
+    `INSERT INTO picnic_cart (week, line_key, product_id, count, state, added_by)
+     VALUES (?, ?, ?, ?, 'adding', ?) ON CONFLICT (week, line_key) DO NOTHING`,
+  )
+    .bind(week, item.key, item.productId, item.count, editor)
+    .run();
+  return meta.changes === 0 ? { key: item.key, status: "already" } : null;
+}
+
+/** Records that Picnic took the add. A few tries; a claim left 'adding' is never added blindly. */
+async function markAdded(env: Env, week: string, key: string) {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      await env.DB.prepare("UPDATE picnic_cart SET state = 'added' WHERE week = ? AND line_key = ?")
+        .bind(week, key)
+        .run();
+      return;
+    } catch {
+      // Picnic has it; try to write it down again.
+    }
+  }
+}
+
 /**
  * Adds the products to the cart, one Picnic call each. A line is claimed for the week first, so a
- * second tap, or another editor at the same time, adds nothing twice. A failed add frees the line
- * again; an expired key stops the rest.
+ * second tap, or another editor at the same time, adds nothing twice. Only an add Picnic refused
+ * frees the line; one without an answer becomes 'unknown'. An expired key or a block stops the rest.
  */
 export async function addToPicnicCart(
   env: Env,
   week: string,
-  items: { key: string; productId: string; count: number }[],
+  items: { key: string; productId: string; count: number; force?: boolean | undefined }[],
   editor: string,
 ): Promise<CartResult[]> {
   if (!/^\d{4}-W(0[1-9]|[1-4]\d|5[0-3])$/.test(week)) {
@@ -133,43 +195,36 @@ export async function addToPicnicCart(
       results.push({ key: item.key, status: "failed", error: stop.message });
       continue;
     }
-    const { meta } = await env.DB.prepare(
-      `INSERT INTO picnic_cart (week, line_key, product_id, count, state, added_by)
-       VALUES (?1, ?2, ?3, ?4, 'adding', ?5)
-       ON CONFLICT (week, line_key) DO UPDATE SET product_id = ?3, count = ?4, added_by = ?5,
-         added_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-       WHERE state = 'adding' AND added_at < ?6`,
-    )
-      .bind(
-        week,
-        item.key,
-        item.productId,
-        item.count,
-        editor,
-        new Date(Date.now() - claimMinutes * 60_000).toISOString(),
-      )
-      .run();
-    if (meta.changes === 0) {
-      results.push({ key: item.key, status: "already" });
+    const refused = await claim(env, week, item, editor);
+    if (refused) {
+      results.push(refused);
       continue;
     }
     try {
       await addToCart(link.key, link.deviceId, item.productId, item.count);
-      await env.DB.prepare("UPDATE picnic_cart SET state = 'added' WHERE week = ? AND line_key = ?")
-        .bind(week, item.key)
-        .run();
-      results.push({ key: item.key, status: "added" });
     } catch (error) {
-      await env.DB.prepare(
-        "DELETE FROM picnic_cart WHERE week = ? AND line_key = ? AND state = 'adding'",
-      )
-        .bind(week, item.key)
-        .run();
-      const failure = error instanceof PicnicError ? error : new PicnicError("down");
+      const failure = error instanceof PicnicError ? error : new PicnicError("down", false);
+      if (failure.answered) {
+        await env.DB.prepare(
+          "DELETE FROM picnic_cart WHERE week = ? AND line_key = ? AND state = 'adding'",
+        )
+          .bind(week, item.key)
+          .run();
+        results.push({ key: item.key, status: "failed", error: failure.message });
+      } else {
+        await env.DB.prepare(
+          "UPDATE picnic_cart SET state = 'unknown' WHERE week = ? AND line_key = ? AND state = 'adding'",
+        )
+          .bind(week, item.key)
+          .run();
+        results.push({ key: item.key, status: "uncertain", error: uncertain });
+      }
       if (failure.failure === "expired") await expireKey(env, link.stored);
       if (failure.failure === "expired" || failure.failure === "blocked") stop = failure;
-      results.push({ key: item.key, status: "failed", error: failure.message });
+      continue;
     }
+    await markAdded(env, week, item.key);
+    results.push({ key: item.key, status: "added" });
   }
   return results;
 }

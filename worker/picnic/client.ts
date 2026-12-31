@@ -25,10 +25,13 @@ const messages: Record<PicnicFailure, { text: string; status: 400 | 502 | 504 }>
 /** A failed Picnic call, with a plain message for the editor. */
 export class PicnicError extends InputError {
   failure: PicnicFailure;
+  /** False when no answer came (network, timeout): Picnic may have done it all the same. */
+  answered: boolean;
 
-  constructor(failure: PicnicFailure) {
+  constructor(failure: PicnicFailure, answered = true) {
     super(messages[failure].text, messages[failure].status);
     this.failure = failure;
+    this.answered = answered;
   }
 }
 
@@ -57,7 +60,7 @@ async function send({ method, path, body, key, deviceId }: Call): Promise<Respon
       signal: AbortSignal.timeout(timeout),
     });
   } catch {
-    throw new PicnicError("down");
+    throw new PicnicError("down", false);
   }
   if (response.ok) return response;
   const text = await response.text().catch(() => "");
