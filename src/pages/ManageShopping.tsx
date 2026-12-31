@@ -99,7 +99,7 @@ export function ManageShopping({ online, run }: { online: boolean; run: Run }) {
         </form>
       </section>
       <section className="manage-shopping" aria-labelledby="manage-pantry">
-        <h2 id="manage-pantry">Voorraadkast</h2>
+        <h2 id="manage-pantry">Vaste voorraad</h2>
         <p className="hint">
           Heb je altijd in huis. Staat het in een recept van de week, dan zie je het bij Even
           checken in plaats van op de lijst. Zet er iets bij vanuit de boodschappenlijst.
@@ -111,13 +111,13 @@ export function ManageShopping({ online, run }: { online: boolean; run: Run }) {
               <button
                 type="button"
                 className="icon-button"
-                aria-label={`Haal ${key} uit de voorraadkast`}
+                aria-label={`Haal ${key} uit de vaste voorraad`}
                 disabled={!online}
                 onClick={() =>
                   run(async () => {
                     await setPantry(key, false);
                     setPantryNames((names) => (names ?? []).filter((other) => other !== key));
-                  }, "Uit de voorraadkast gehaald.")
+                  }, "Uit de vaste voorraad gehaald.")
                 }
               >
                 <X {...iconProps} size={14} />

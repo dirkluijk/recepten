@@ -224,7 +224,7 @@ export function ManagePage() {
                 to="/beheer/boodschappen"
                 icon={ShoppingBasket}
                 title="Boodschappen"
-                sub="Vaste boodschappen en de voorraadkast"
+                sub="Vaste boodschappen en de vaste voorraad"
               />
               <MenuRow
                 to="/beheer/dagthemas"

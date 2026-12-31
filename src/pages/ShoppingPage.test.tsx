@@ -142,6 +142,11 @@ describe("ShoppingPage", () => {
     expect(screen.getByText("Kip uit de oven · Linzencurry")).toBeDefined();
     const check = screen.getByRole("region", { name: "Even checken" });
     expect(within(check).getByRole("button", { name: "komijn" })).toBeDefined();
+    expect(
+      within(check).getByText(
+        "Uit de vaste voorraad. Bijna op? Tik erop, dan komt het op de lijst.",
+      ),
+    ).toBeDefined();
   });
 
   it("puts the lines under their kind of product, in a fixed order", async () => {
@@ -243,7 +248,7 @@ describe("ShoppingPage", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Meer over yoghurt" }));
     const sheet = screen.getByRole("dialog", { name: "yoghurt" });
-    await userEvent.click(within(sheet).getByRole("switch", { name: "In de voorraadkast" }));
+    await userEvent.click(within(sheet).getByRole("switch", { name: "In de vaste voorraad" }));
 
     expect(calls.find((call) => call.url === "/api/menu/shopping/pantry")?.body).toEqual({
       name: "yoghurt",
@@ -329,7 +334,7 @@ describe("ShoppingPage", () => {
     await screen.findByText("ui");
 
     await userEvent.click(screen.getByRole("button", { name: "Meer over yoghurt" }));
-    await userEvent.click(screen.getByRole("switch", { name: "In de voorraadkast" }));
+    await userEvent.click(screen.getByRole("switch", { name: "In de vaste voorraad" }));
 
     expect(listRows().map((item) => item.querySelector(".shopping-text")?.textContent)).toEqual([
       "1 ui",
@@ -443,11 +448,18 @@ describe("Boodschappen in Mijn", () => {
     await userEvent.click(screen.getByRole("button", { name: "Haal eieren weg" }));
     expect(calls.at(-1)).toMatchObject({ method: "DELETE", url: "/api/menu/shopping/fixed/1" });
 
-    const pantry = screen.getByRole("region", { name: "Voorraadkast" });
+    const pantry = screen.getByRole("region", { name: "Vaste voorraad" });
     await userEvent.click(
-      within(pantry).getByRole("button", { name: "Haal komijn uit de voorraadkast" }),
+      within(pantry).getByRole("button", { name: "Haal komijn uit de vaste voorraad" }),
     );
     expect(calls.at(-1)?.body).toEqual({ name: "komijn", pantry: false });
     expect(within(pantry).queryByText("komijn")).toBeNull();
+    expect(await screen.findByText("Uit de vaste voorraad gehaald.")).toBeDefined();
+  });
+
+  it("names Boodschappen in Mijn after the fixed groceries and the fixed stock", async () => {
+    serve();
+    renderApp("/beheer", undefined, { editor: "editor" });
+    expect(await screen.findByText("Vaste boodschappen en de vaste voorraad")).toBeDefined();
   });
 });

@@ -316,7 +316,7 @@ function ShoppingView({
       {chips.length > 0 && (
         <section className="shopping-check" aria-labelledby={`${headingId}-check`}>
           <h2 id={`${headingId}-check`}>Even checken</h2>
-          <p>Uit de voorraadkast. Bijna op? Tik erop, dan komt het op de lijst.</p>
+          <p>Uit de vaste voorraad. Bijna op? Tik erop, dan komt het op de lijst.</p>
           <div className="chips">
             {chips.map((line) => {
               const added = list.lines.some((other) => other.key === line.key);
@@ -536,7 +536,7 @@ function LineSheet({
         </fieldset>
         <div className="line-sheet-option">
           <Switch
-            label="In de voorraadkast"
+            label="In de vaste voorraad"
             checked={line.pantry}
             disabled={!online}
             onChange={onPantry}
