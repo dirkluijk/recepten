@@ -5,6 +5,7 @@ status: In Progress
 assignee:
   - '@dave'
 created_date: '2026-12-31T20:00:32Z'
+updated_date: '2026-12-31T20:04:13Z'
 labels:
   - weekmenu
 dependencies:
@@ -21,10 +22,16 @@ Vera, 31 Dec (Dirk approved): an ingredient row linked to another recipe (TASK-9
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Ingredients that link to a recipe store make or buy (default make); the editor, versions, import and export carry it; migration
-- [ ] #2 On the shopping list a make link is replaced by the linked recipe's ingredients, one batch, summed with the rest, with the source showing which recipe they are for and the dish; a buy link stays one line
-- [ ] #3 Each link can be switched between make and buy for one week, shared between editors, back to the recipe's default as well
-- [ ] #4 No recursion and no double counting: links inside the linked recipe are not expanded; a make link to a recipe that is planned itself that week is left out
-- [ ] #5 Pantry, categories, Picnic choices and the cart work on expanded lines like on other lines
-- [ ] #6 Tests and a changelog line
+- [x] #1 Ingredients that link to a recipe store make or buy (default make); the editor, versions, import and export carry it; migration
+- [x] #2 On the shopping list a make link is replaced by the linked recipe's ingredients, one batch, summed with the rest, with the source showing which recipe they are for and the dish; a buy link stays one line
+- [x] #3 Each link can be switched between make and buy for one week, shared between editors, back to the recipe's default as well
+- [x] #4 No recursion and no double counting: links inside the linked recipe are not expanded; a make link to a recipe that is planned itself that week is left out
+- [x] #5 Pantry, categories, Picnic choices and the cart work on expanded lines like on other lines
+- [x] #6 Tests and a changelog line
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Build (Dave), data and API; Jules builds the switch on the line and the editor choice. Migration 0033: ingredients.recipe_mode ('make' default, or 'buy') and shopping_marks.mode. Ingredient.recipeMode is in the API only as 'buy' (and only with recipe), so existing data and tests stay as they were; the editor draft keeps it, versions, import and export carry it (docs/data-model.md). Shopping list (worker/db/shopping.ts): per planned dish, a row linking to an existing recipe is a ShoppingLink with key 'r:<dish>:<linked recipe>', mode (the week's switch or else the row's standard) and standard. Buy: the row is one line with that link. Make: when the linked recipe is planned itself that week the row is left out (its dish brings the ingredients, as before); otherwise one batch of its ingredients, summed with the rest, with source { dish, via: linked recipe }, each carrying the link; links inside the linked recipe stay rows (no recursion). A link to a recipe that is gone is a plain row. PUT /api/menu/shopping/:week/marks { key: 'r:...', mode: 'make' | 'buy' | null } switches it for the week (null back to the standard; only for 'r:' keys). ShoppingLine gets links (empty for most lines); ShoppingSource gets an optional via. Changelog line at 21:05.
+<!-- SECTION:NOTES:END -->
