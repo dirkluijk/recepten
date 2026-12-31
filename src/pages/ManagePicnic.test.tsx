@@ -154,15 +154,22 @@ describe("Picnic in Mijn › Boodschappen", () => {
 
   it("unlinks after asking", async () => {
     const calls = serve(linked, { "DELETE /api/menu/picnic": () => Response.json(unlinked) });
-    vi.stubGlobal(
-      "confirm",
-      vi.fn(() => true),
-    );
     renderApp("/beheer/boodschappen", undefined, { editor: "editor" });
     const picnic = await section();
     await within(picnic).findByText("huis@example.test");
+    const unlink = within(picnic).getByRole("button", { name: "Ontkoppel" });
+    // A calm, outlined button: not the red primary one.
+    expect(unlink.className).toBe("button small");
 
-    await userEvent.click(within(picnic).getByRole("button", { name: "Ontkoppel" }));
+    await userEvent.click(unlink);
+    const dialog = screen.getByRole("alertdialog", { name: "Picnic ontkoppelen?" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Annuleer" }));
+    expect(calls.some((call) => call.method === "DELETE")).toBe(false);
+
+    await userEvent.click(unlink);
+    await userEvent.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Ontkoppel" }),
+    );
 
     expect(calls.at(-1)).toMatchObject({ method: "DELETE", url: "/api/menu/picnic" });
     expect(await within(picnic).findByText(/Nog niet gekoppeld/)).toBeDefined();

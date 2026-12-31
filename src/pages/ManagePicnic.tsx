@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from "react";
 import type { PicnicStatus } from "../../shared/types.ts";
+import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
 import { MenuError } from "../menu/api.ts";
 
 /** "31 december om 20:05", in Dutch time. */
@@ -47,6 +48,7 @@ export function ManagePicnic({ online }: { online: boolean }) {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
   const id = useId();
 
   useEffect(() => {
@@ -105,16 +107,25 @@ export function ManagePicnic({ online }: { online: boolean }) {
           )}
           <button
             type="button"
-            className="button danger"
+            className="button small"
             disabled={disabled}
-            onClick={() => {
-              if (window.confirm("Picnic ontkoppelen? Jullie loggen dan uit op deze koppeling.")) {
-                void act(() => picnic("DELETE", ""));
-              }
-            }}
+            onClick={() => setConfirming(true)}
           >
             Ontkoppel
           </button>
+          {confirming && (
+            <ConfirmDialog
+              title="Picnic ontkoppelen?"
+              body="De lijst werkt gewoon door. Koppelen kan later weer."
+              confirm="Ontkoppel"
+              danger
+              onCancel={() => setConfirming(false)}
+              onConfirm={() => {
+                setConfirming(false);
+                void act(() => picnic("DELETE", ""));
+              }}
+            />
+          )}
         </>
       ) : status.state === "code" ? (
         <form
