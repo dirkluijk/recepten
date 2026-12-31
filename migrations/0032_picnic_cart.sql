@@ -14,3 +14,13 @@ CREATE TABLE picnic_cart (
   added_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   PRIMARY KEY (week, line_key)
 );
+
+-- The product the "Naar Picnic" preview proposed per week and line (the only one bought before, or
+-- a guess). Adding takes only that product or the line's remembered choice.
+CREATE TABLE picnic_proposals (
+  week TEXT NOT NULL,
+  line_key TEXT NOT NULL,
+  product_id TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  PRIMARY KEY (week, line_key)
+);

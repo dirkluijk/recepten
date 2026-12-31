@@ -25,7 +25,10 @@ const messages: Record<PicnicFailure, { text: string; status: 400 | 502 | 504 }>
 /** A failed Picnic call, with a plain message for the editor. */
 export class PicnicError extends InputError {
   failure: PicnicFailure;
-  /** False when no answer came (network, timeout): Picnic may have done it all the same. */
+  /**
+   * True only when Picnic clearly turned the call down (a 4xx before doing it); false after no
+   * answer, a timeout or a server error, when Picnic may have done it all the same.
+   */
   answered: boolean;
 
   constructor(failure: PicnicFailure, answered = true) {
@@ -64,6 +67,8 @@ async function send({ method, path, body, key, deviceId }: Call): Promise<Respon
   }
   if (response.ok) return response;
   const text = await response.text().catch(() => "");
+  // A server error or a timeout says nothing about whether Picnic did it.
+  if (response.status >= 500 || response.status === 408) throw new PicnicError("down", false);
   if (response.status === 403 && /<html[\s>]/i.test(text)) throw new PicnicError("blocked");
   const code = errorCode(text);
   if (code === "AUTH_INVALID_CRED") throw new PicnicError("credentials");

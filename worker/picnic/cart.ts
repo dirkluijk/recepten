@@ -114,6 +114,7 @@ export async function resolveBasket(env: Env, week: string, keys: string[]): Pro
       continue;
     }
     const guess = [...found.boughtBefore, ...found.results].find((product) => product.available);
+    const proposed = found.proposal ?? guess ?? null;
     resolved.push(
       found.proposal
         ? toBasketLine(line, fromSearch(found.proposal), "bought-before")
@@ -121,6 +122,16 @@ export async function resolveBasket(env: Env, week: string, keys: string[]): Pro
           ? toBasketLine(line, fromSearch(guess), "guess")
           : toBasketLine(line, null, "none"),
     );
+    // Adding takes only this product or the remembered choice.
+    if (proposed) {
+      await env.DB.prepare(
+        `INSERT INTO picnic_proposals (week, line_key, product_id) VALUES (?, ?, ?)
+         ON CONFLICT (week, line_key) DO UPDATE SET product_id = excluded.product_id,
+           created_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`,
+      )
+        .bind(week, line.key, proposed.id)
+        .run();
+    }
   }
   return resolved;
 }
@@ -202,18 +213,34 @@ export async function addToPicnicCart(
     throw new InputError(`Onbekende week: ${week}`);
   }
   const link = await linkedKey(env);
-  // Only lines that are on the week's list and not taken off: no made-up or removed keys.
-  const openKeys = new Set(
-    (await getShoppingList(env, week)).lines.filter(open).map((line) => line.key),
+  // Only lines that are on the week's list and not taken off: no made-up or removed keys. And only
+  // the product the household chose for the line, or the one the preview proposed for it.
+  const openLines = new Map(
+    (await getShoppingList(env, week)).lines.filter(open).map((line) => [line.key, line]),
   );
+  const { results: proposalRows } = await env.DB.prepare(
+    "SELECT line_key, product_id FROM picnic_proposals WHERE week = ?",
+  )
+    .bind(week)
+    .all<{ line_key: string; product_id: string }>();
+  const proposals = new Map(proposalRows.map((row) => [row.line_key, row.product_id]));
   const results: CartResult[] = [];
   let stop: PicnicError | null = null;
   for (const item of items) {
-    if (!openKeys.has(item.key)) {
+    const line = openLines.get(item.key);
+    if (!line) {
       results.push({
         key: item.key,
         status: "failed",
         error: "Deze regel staat niet (meer) op de lijst.",
+      });
+      continue;
+    }
+    if (line.product?.productId !== item.productId && proposals.get(item.key) !== item.productId) {
+      results.push({
+        key: item.key,
+        status: "failed",
+        error: "Kies eerst een product voor deze regel.",
       });
       continue;
     }

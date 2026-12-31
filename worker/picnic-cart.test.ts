@@ -103,6 +103,7 @@ beforeEach(async () => {
     "picnic_link",
     "picnic_products",
     "picnic_cart",
+    "picnic_proposals",
     "menu_days",
     "shopping_marks",
   ]) {
@@ -127,6 +128,12 @@ beforeEach(async () => {
     name: "rode linzen",
     product: { id: "s-linzen", name: "Rode linzen", brand: "Picnic", quantity: "200 gram" },
   });
+  // As if the preview proposed k1 for the kokosmelk line.
+  await env.DB.prepare(
+    "INSERT INTO picnic_proposals (week, line_key, product_id) VALUES (?, 'n:kokosmelk|ml', 'k1')",
+  )
+    .bind(week)
+    .run();
   search.results.mockReset();
   vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("no Picnic in tests"));
   vi.spyOn(picnicCatalog, "open").mockImplementation(() => ({
@@ -490,6 +497,53 @@ describe("adding to the Picnic cart", () => {
     expect(result?.status).toBe("already");
   });
 
+  it("keeps a line uncertain after a server error or a timeout from Picnic", async () => {
+    const answers: (() => Response)[] = [
+      () => new Response("oops", { status: 500 }),
+      () => new Response("gateway", { status: 504 }),
+      () => {
+        throw new DOMException("The operation timed out.", "TimeoutError");
+      },
+    ];
+    for (const answer of answers) {
+      await env.DB.exec("DELETE FROM picnic_cart");
+      const added = fakeCart(answer);
+      const body = { week, items: [{ key: "n:rode linzen|g", productId: "s-linzen", count: 2 }] };
+
+      const first = (
+        (await (await call("POST", "/api/menu/picnic/cart", body)).json()) as {
+          results: { status: string }[];
+        }
+      ).results[0];
+      const again = (
+        (await (await call("POST", "/api/menu/picnic/cart", body)).json()) as {
+          results: { status: string }[];
+        }
+      ).results[0];
+
+      expect([first?.status, again?.status]).toEqual(["uncertain", "uncertain"]);
+      expect(added.length).toBeLessThanOrEqual(1);
+      expect(await env.DB.prepare("SELECT state FROM picnic_cart").first("state")).toBe("unknown");
+    }
+  });
+
+  it("frees a line Picnic clearly refused, so it can be tried again", async () => {
+    for (const status of [400, 404, 409, 422, 429]) {
+      await env.DB.exec("DELETE FROM picnic_cart");
+      fakeCart(() => Response.json({ error: { code: "NOPE" } }, { status }));
+      const result = (
+        (await (
+          await call("POST", "/api/menu/picnic/cart", {
+            week,
+            items: [{ key: "n:rode linzen|g", productId: "s-linzen", count: 2 }],
+          })
+        ).json()) as { results: { status: string }[] }
+      ).results[0];
+      expect(result?.status).toBe("failed");
+      expect(await env.DB.prepare("SELECT count(*) AS n FROM picnic_cart").first("n")).toBe(0);
+    }
+  });
+
   it("stops at an expired key, marks it, and leaves the rest open", async () => {
     const added = fakeCart(() => Response.json({ error: { code: "AUTH_ERROR" } }, { status: 401 }));
     const results = (
@@ -509,6 +563,52 @@ describe("adding to the Picnic cart", () => {
     expect(added).toHaveLength(1);
     expect(await env.DB.prepare("SELECT state FROM picnic_link").first("state")).toBe("expired");
     expect(await env.DB.prepare("SELECT count(*) AS n FROM picnic_cart").first("n")).toBe(0);
+  });
+
+  it("only adds the chosen product of a line, or the one the preview proposed", async () => {
+    await env.DB.exec("DELETE FROM picnic_proposals");
+    const added = fakeCart();
+    search.results.mockImplementation(async (query: string) =>
+      query === "kokosmelk" ? found([], [tile("k1", "Kokosmelk")]) : found([], []),
+    );
+    const unknown = (
+      (await (
+        await call("POST", "/api/menu/picnic/cart", {
+          week,
+          items: [
+            { key: "n:kokosmelk|ml", productId: "k1", count: 1 },
+            { key: "n:rode linzen|g", productId: "iets-anders", count: 1 },
+          ],
+        })
+      ).json()) as { results: { status: string; error?: string }[] }
+    ).results;
+    expect(unknown).toEqual([
+      {
+        key: "n:kokosmelk|ml",
+        status: "failed",
+        error: "Kies eerst een product voor deze regel.",
+      },
+      {
+        key: "n:rode linzen|g",
+        status: "failed",
+        error: "Kies eerst een product voor deze regel.",
+      },
+    ]);
+    expect(added).toHaveLength(0);
+
+    await call("POST", "/api/menu/picnic/basket/resolve", { week, keys: ["n:kokosmelk|ml"] });
+    const proposed = (
+      (await (
+        await call("POST", "/api/menu/picnic/cart", {
+          week,
+          items: [
+            { key: "n:kokosmelk|ml", productId: "k1", count: 1 },
+            { key: "n:rode linzen|g", productId: "s-linzen", count: 2 },
+          ],
+        })
+      ).json()) as { results: { status: string }[] }
+    ).results.map((result) => result.status);
+    expect(proposed).toEqual(["added", "added"]);
   });
 
   it("only adds open lines of that week's list", async () => {

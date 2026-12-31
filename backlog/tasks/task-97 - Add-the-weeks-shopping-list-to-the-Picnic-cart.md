@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dave'
 created_date: '2026-12-31T18:11:51Z'
-updated_date: '2026-12-31T18:19:02Z'
+updated_date: '2026-12-31T18:21:27Z'
 labels:
   - weekmenu
 dependencies:
@@ -37,4 +37,6 @@ Build (Dave): migration 0032 adds picnic_cart (week, line key, product id, count
 Nora · picnic flagged a blocker ahead of her full verdict: a failed D1 update after a successful add freed the claim, and a claim taken over after two minutes could add twice. Fixed in 7fb2f60: the claim is read first; an add Picnic took is never freed (marking 'added' is tried three times, and a claim left 'adding' is never added blindly); only an add Picnic answered with an error frees the line; an add without an answer (network, timeout) becomes 'unknown'. An 'unknown' line or an 'adding' claim older than two minutes answers 'uncertain' ('Misschien staat dit al in je Picnic-mandje. Kijk in Picnic of voeg het toch toe.') and is only added again with force: true, taken over conditionally on the state and time read, so two forcing editors add once; a fresh 'adding' claim answers 'already'. Tests: D1 failing after an add, no answer from Picnic, a stale claim, a running claim. On Jules' request: basket/resolve also takes chosen lines and fills in price, image and availability from the search when the chosen product is in it (source stays 'chosen'; not found leaves them null).
 
 Nora · picnic's full verdict (round 1): the blocker is the one fixed in 7fb2f60. Two belangrijk fixed: (1) POST cart checks every key against the open lines of that week's list (not taken off); a made-up or removed key fails with 'Deze regel staat niet (meer) op de lijst.' and nothing goes to Picnic; (2) a fixed grocery keeps its own count up to 99 (as Mijn allows) instead of being cut to 20, and the cart takes counts up to 99; only computed pack counts stop at 20, which the editor sees and can change in the preview.
+
+Round 2 (Vera relaying Nora · picnic): (1) only a clear refusal frees a line: a 4xx Picnic answers before doing it (400, 404, 409, 422, 429, and 401/403); a 5xx, 408, a timeout or no answer is 'unknown', kept and shown as uncertain, never repeated without force (tests for 500, 504 and a timeout); (2) adding takes per line only the remembered choice or the product the preview proposed for it: basket/resolve stores its proposal per week and line in picnic_proposals (migration 0032), a swap in the preview goes through PUT products and so becomes the choice; anything else fails with 'Kies eerst een product voor deze regel.' before a claim or a Picnic call; together with the open-line check and the claim (already in the cart answers 'already'); (3) counts up to 99 as before (fixed groceries keep theirs).
 <!-- SECTION:NOTES:END -->
