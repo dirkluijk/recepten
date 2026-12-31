@@ -6265,6 +6265,7 @@ a.list-row-main {
 .shopping-thumbs {
   display: inline-flex;
   flex: none;
+  margin-left: 4px;
 }
 
 .shopping-thumbs img {
