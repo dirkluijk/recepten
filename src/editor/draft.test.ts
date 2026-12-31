@@ -38,6 +38,28 @@ describe("draft", () => {
     }
   });
 
+  it("keeps a bought linked recipe as bought through the editor", () => {
+    const recipe = must(linkedRecipes.find((candidate) => candidate.slug === "linzencurry"));
+    const bought = {
+      ...recipe,
+      ingredientGroups: recipe.ingredientGroups.map((group, index) =>
+        index === 0
+          ? {
+              ...group,
+              ingredients: group.ingredients.map((row, rowIndex) =>
+                rowIndex === 0 ? { ...row, recipeMode: "buy" as const } : row,
+              ),
+            }
+          : group,
+      ),
+    };
+    const draft = recipeToDraft(bought);
+    expect(draft.groups[0]?.ingredients[0]?.recipeMode).toBe("buy");
+    const rows = draftToBody(draft, labels, units).ingredientGroups[0]?.ingredients;
+    expect(rows?.[0]).toMatchObject({ recipe: "kruidenyoghurtsaus", recipeMode: "buy" });
+    expect(rows?.[1]).not.toHaveProperty("recipeMode");
+  });
+
   it("keeps an ingredient's link to another recipe, and sends none for a row without one", () => {
     const draft = recipeToDraft(
       must(linkedRecipes.find((recipe) => recipe.slug === "linzencurry")),

@@ -59,6 +59,7 @@ interface IngredientRow {
   note: string | null;
   /** The linked recipe's slug, also while that recipe is gone (it links again when it is back). */
   recipe: string | null;
+  recipe_mode: "make" | "buy";
 }
 
 interface StepRow {
@@ -130,7 +131,8 @@ export async function listRecipes(db: D1Database): Promise<Recipe[]> {
     ),
     db.prepare("SELECT id, recipe_id, name FROM ingredient_groups ORDER BY position"),
     db.prepare(
-      `SELECT i.id, i.group_id, i.amount_min, i.amount_max, i.unit, i.name, i.note, coalesce(t.slug, i.recipe_slug) AS recipe
+      `SELECT i.id, i.group_id, i.amount_min, i.amount_max, i.unit, i.name, i.note, coalesce(t.slug, i.recipe_slug) AS recipe,
+         i.recipe_mode
        FROM ingredients i LEFT JOIN recipes t ON t.id = i.recipe_id ORDER BY i.position`,
     ),
     db.prepare("SELECT recipe_id, text FROM steps ORDER BY position"),
@@ -171,7 +173,8 @@ export async function getRecipe(db: D1Database, slug: string): Promise<Recipe | 
       .bind(recipe.id),
     db
       .prepare(
-        `SELECT i.id, i.group_id, i.amount_min, i.amount_max, i.unit, i.name, i.note, coalesce(t.slug, i.recipe_slug) AS recipe
+        `SELECT i.id, i.group_id, i.amount_min, i.amount_max, i.unit, i.name, i.note, coalesce(t.slug, i.recipe_slug) AS recipe,
+         i.recipe_mode
          FROM ingredients i JOIN ingredient_groups g ON g.id = i.group_id
          LEFT JOIN recipes t ON t.id = i.recipe_id
          WHERE g.recipe_id = ? ORDER BY i.position`,
@@ -279,6 +282,7 @@ function toIngredient(row: IngredientRow): Ingredient {
     name: row.name,
     note: row.note,
     ...(row.recipe ? { recipe: row.recipe } : {}),
+    ...(row.recipe && row.recipe_mode === "buy" ? { recipeMode: "buy" as const } : {}),
   };
 }
 
@@ -378,9 +382,10 @@ export function childStatements(
         db
           .prepare(
             `INSERT INTO ingredients
-               (group_id, position, amount_min, amount_max, unit, name, note, recipe_id, recipe_slug)
+               (group_id, position, amount_min, amount_max, unit, name, note, recipe_id, recipe_slug,
+                recipe_mode)
              VALUES ((SELECT id FROM ingredient_groups WHERE recipe_id = ${recipeId} AND position = ?),
-               ?, ?, ?, ?, ?, ?, (SELECT id FROM recipes WHERE slug = ?), ?)`,
+               ?, ?, ?, ?, ?, ?, (SELECT id FROM recipes WHERE slug = ?), ?, ?)`,
           )
           .bind(
             slug,
@@ -395,6 +400,7 @@ export function childStatements(
             ...Array(2).fill(
               ingredient.recipe && ingredient.recipe !== slug ? ingredient.recipe : null,
             ),
+            ingredient.recipe && ingredient.recipeMode === "buy" ? "buy" : "make",
           ),
       );
     });

@@ -16,6 +16,8 @@ export interface DraftIngredient {
   check?: string;
   /** The slug of another recipe this row is (TASK-90). */
   recipe?: string;
+  /** "buy" when that recipe is bought ready-made (TASK-99); absent means made. */
+  recipeMode?: "buy";
 }
 
 export interface DraftGroup {
@@ -120,6 +122,9 @@ export function recipeToDraft(recipe: Recipe): Draft {
       name: ingredient.name,
       note: ingredient.note ?? "",
       ...(ingredient.recipe ? { recipe: ingredient.recipe } : {}),
+      ...(ingredient.recipe && ingredient.recipeMode === "buy"
+        ? { recipeMode: "buy" as const }
+        : {}),
     })),
   }));
   const steps = recipe.steps.map((text) => ({ key: newKey(), text }));
@@ -178,6 +183,7 @@ export function draftToBody(draft: Draft, labels: Label[], units: Unit[]): Recip
             name: row.name.trim(),
             note: orNull(row.note),
             ...(row.recipe ? { recipe: row.recipe } : {}),
+            ...(row.recipe && row.recipeMode === "buy" ? { recipeMode: "buy" as const } : {}),
           };
         }),
     }))

@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-31",
     items: [
       {
+        time: "21:05",
+        text: "Staat er een saus met een eigen recept in een gerecht, dan komen de ingrediënten van die saus nu op de boodschappenlijst. Koop je hem liever kant-en-klaar, dan blijft het één regel.",
+      },
+      {
         time: "20:03",
         text: "Slim koppelen in Mijn › Boodschappen: de app kijkt in jullie laatste Picnic-bestellingen en stelt per ingrediënt het product voor dat jullie kochten. Vink aan wat klopt en leg het in één keer vast.",
       },

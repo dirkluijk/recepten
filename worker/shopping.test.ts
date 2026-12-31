@@ -133,6 +133,7 @@ describe("the shopping list of a week", () => {
         { slug: "kip-uit-de-oven", title: "Kip uit de oven" },
         { slug: "linzencurry", title: "Linzencurry" },
       ],
+      links: [],
       fixed: false,
       pantry: false,
       removed: false,
@@ -210,21 +211,105 @@ describe("the shopping list of a week", () => {
     expect(line(shopping, "flespompoen")).toBeDefined();
     expect(line(shopping, "rode linzen")).toBeUndefined();
   });
+});
 
-  it("lists a row linked to another recipe, unless that recipe is planned in the week itself", async () => {
-    await env.DB.prepare(
+describe("a row linked to another recipe", () => {
+  const linkSpinach = (mode: "make" | "buy" = "make") =>
+    env.DB.prepare(
       `UPDATE ingredients SET recipe_id = (SELECT id FROM recipes WHERE slug = 'kruidenyoghurtsaus'),
-         recipe_slug = 'kruidenyoghurtsaus'
+         recipe_slug = 'kruidenyoghurtsaus', recipe_mode = ?
        WHERE name = 'spinazie'`,
+    )
+      .bind(mode)
+      .run();
+  const link = {
+    key: "r:linzencurry:kruidenyoghurtsaus",
+    dish: { slug: "linzencurry", title: "Linzencurry" },
+    recipe: { slug: "kruidenyoghurtsaus", title: "Kruidenyoghurtsaus" },
+  };
+
+  it("brings the linked recipe's ingredients when it is made, one batch, with where they are for", async () => {
+    await linkSpinach();
+    await plan(monday, [recipeDish("linzencurry"), recipeDish("tomatenpasta-met-basilicum")]);
+
+    const shopping = await list();
+
+    expect(line(shopping, "spinazie")).toBeUndefined();
+    expect(line(shopping, "Griekse yoghurt")).toMatchObject({
+      amount: { min: 250, max: null },
+      unit: "g",
+      recipes: [
+        {
+          slug: "linzencurry",
+          title: "Linzencurry",
+          via: { slug: "kruidenyoghurtsaus", title: "Kruidenyoghurtsaus" },
+        },
+      ],
+      links: [{ ...link, mode: "make", standard: "make" }],
+    });
+    // Summed with the pasta's garlic: 2 + 1 cloves.
+    expect(line(shopping, "knoflook")).toMatchObject({ amount: { min: 3, max: null } });
+    expect(line(shopping, "knoflook")?.recipes).toHaveLength(2);
+    expect(line(shopping, "rode linzen")?.links).toEqual([]);
+  });
+
+  it("keeps a bought one as one line", async () => {
+    await linkSpinach("buy");
+    await plan(monday, [recipeDish("linzencurry")]);
+
+    const shopping = await list();
+
+    expect(line(shopping, "Griekse yoghurt")).toBeUndefined();
+    expect(line(shopping, "spinazie")).toMatchObject({
+      amount: { min: 150, max: null },
+      links: [{ ...link, mode: "buy", standard: "buy" }],
+    });
+  });
+
+  it("switches per week, shared, and back to the recipe's standard", async () => {
+    await linkSpinach();
+    await plan(monday, [recipeDish("linzencurry")]);
+    await plan("2027-01-18", [recipeDish("linzencurry")]);
+
+    const response = await call("PUT", `/api/menu/shopping/${week}/marks`, {
+      key: link.key,
+      mode: "buy",
+    });
+    expect(response.status).toBe(200);
+    expect(line(await list(), "spinazie")?.links).toEqual([
+      { ...link, mode: "buy", standard: "make" },
+    ]);
+    expect(line(await list(), "Griekse yoghurt")).toBeUndefined();
+    expect(line(await list("2027-W03"), "Griekse yoghurt")).toBeDefined();
+
+    await call("PUT", `/api/menu/shopping/${week}/marks`, { key: link.key, mode: null });
+    expect(line(await list(), "Griekse yoghurt")).toBeDefined();
+    expect(
+      (await call("PUT", `/api/menu/shopping/${week}/marks`, { key: "n:x|", mode: "buy" })).status,
+    ).toBe(400);
+  });
+
+  it("is not expanded again when the linked recipe is planned itself, and never deeper", async () => {
+    await linkSpinach();
+    await env.DB.prepare(
+      `UPDATE ingredients SET recipe_id = (SELECT id FROM recipes WHERE slug = 'pompoensoep'),
+         recipe_slug = 'pompoensoep', recipe_mode = 'make'
+       WHERE name = 'knoflook' AND group_id IN (SELECT g.id FROM ingredient_groups g
+         JOIN recipes r ON r.id = g.recipe_id WHERE r.slug = 'kruidenyoghurtsaus')`,
     ).run();
     await plan(monday, [recipeDish("linzencurry")]);
-    expect(line(await list(), "spinazie")).toBeDefined();
-    expect(line(await list(), "Griekse yoghurt")).toBeUndefined();
+
+    let shopping = await list();
+    expect(line(shopping, "knoflook")).toMatchObject({ amount: { min: 1, max: null } });
+    expect(line(shopping, "flespompoen")).toBeUndefined();
 
     await plan(tuesday, [recipeDish("kruidenyoghurtsaus")]);
-    const shopping = await list();
+    shopping = await list();
     expect(line(shopping, "spinazie")).toBeUndefined();
-    expect(line(shopping, "Griekse yoghurt")).toBeDefined();
+    expect(line(shopping, "Griekse yoghurt")?.amount).toEqual({ min: 250, max: null });
+    expect(line(shopping, "Griekse yoghurt")?.recipes).toEqual([
+      { slug: "kruidenyoghurtsaus", title: "Kruidenyoghurtsaus" },
+    ]);
   });
 });
 

@@ -137,6 +137,38 @@ describe("importStatements", () => {
     ).toBe("test-saus");
   });
 
+  it("imports whether a linked recipe is bought", async () => {
+    const dish: RecipeInput = {
+      ...recipe,
+      slug: "test-schotel",
+      title: "Test schotel",
+      ingredientGroups: [
+        {
+          name: null,
+          ingredients: [
+            {
+              amount: null,
+              unit: null,
+              name: "test saus",
+              note: null,
+              recipe: "test-saus",
+              recipeMode: "buy",
+            },
+          ],
+        },
+      ],
+      stepLinks: [],
+    };
+    const sauce: RecipeInput = { ...recipe, slug: "test-saus", title: "Test saus", stepLinks: [] };
+    await run(await importStatements([dish, sauce], { replace: [] }));
+    expect(
+      (await getRecipe(env.DB, "test-schotel"))?.ingredientGroups[0]?.ingredients[0],
+    ).toMatchObject({
+      recipe: "test-saus",
+      recipeMode: "buy",
+    });
+  });
+
   it("rejects an ingredient that links to its own recipe", () => {
     const own = {
       ...recipe,

@@ -18,6 +18,7 @@ const row = (line: Partial<ShoppingLine> & Pick<ShoppingLine, "key" | "name">): 
   amount: null,
   unit: null,
   recipes: [],
+  links: [],
   fixed: false,
   pantry: false,
   removed: false,

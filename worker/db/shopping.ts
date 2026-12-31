@@ -2,8 +2,10 @@ import type { FixedGroceryBody, ShoppingCategory, ShoppingMarkBody } from "../..
 import { pantryKey, shoppingName } from "../../shared/shopping.ts";
 import type {
   FixedGrocery,
+  Ingredient,
   Recipe,
   ShoppingLine,
+  ShoppingLink,
   ShoppingList,
   ShoppingSource,
 } from "../../shared/types.ts";
@@ -34,59 +36,101 @@ interface Sum {
 async function recipeLines(env: Env, week: string): Promise<ShoppingLine[]> {
   const dates = weekDates(week);
   // Freezer dishes are already made, and free text has no ingredients.
-  const { results } = await env.DB.prepare(
-    `SELECT r.slug FROM menu_dishes d JOIN recipes r ON r.id = d.recipe_id
-     WHERE d.date BETWEEN ? AND ? AND (d.source IS NULL OR d.source <> 'freezer')
-     ORDER BY d.date, d.position`,
-  )
-    .bind(dates[0] ?? "", dates[6] ?? "")
-    .all<{ slug: string }>();
-  const planned = new Map<string, Recipe>();
-  for (const slug of new Set(results.map((row) => row.slug))) {
-    const recipe = await getRecipe(env.DB, slug);
-    if (recipe) planned.set(slug, recipe);
-  }
+  const [dishes, modes] = await env.DB.batch<unknown>([
+    env.DB.prepare(
+      `SELECT r.slug FROM menu_dishes d JOIN recipes r ON r.id = d.recipe_id
+       WHERE d.date BETWEEN ? AND ? AND (d.source IS NULL OR d.source <> 'freezer')
+       ORDER BY d.date, d.position`,
+    ).bind(dates[0] ?? "", dates[6] ?? ""),
+    env.DB.prepare(
+      "SELECT key, mode FROM shopping_marks WHERE week = ? AND key LIKE 'r:%' AND mode IS NOT NULL",
+    ).bind(week),
+  ]);
+  const results = (dishes?.results ?? []) as { slug: string }[];
+  const weekMode = new Map(
+    ((modes?.results ?? []) as { key: string; mode: "make" | "buy" }[]).map((row) => [
+      row.key,
+      row.mode,
+    ]),
+  );
+  const recipes = new Map<string, Recipe | null>();
+  const load = async (slug: string) => {
+    if (!recipes.has(slug)) recipes.set(slug, await getRecipe(env.DB, slug));
+    return recipes.get(slug) ?? null;
+  };
+  const planned = new Set<string>();
+  for (const { slug } of results) if (await load(slug)) planned.add(slug);
+
   const sums = new Map<string, Sum>();
+  const add = (ingredient: Ingredient, source: ShoppingSource, link: ShoppingLink | null) => {
+    const name = ingredient.name.trim();
+    const unit = ingredient.unit?.trim() || null;
+    const key = `n:${shoppingName(name)}|${unit ? shoppingName(unit) : ""}`;
+    const sum = sums.get(key) ?? {
+      line: {
+        key,
+        name,
+        amount: null,
+        unit,
+        recipes: [],
+        links: [],
+        fixed: false,
+        pantry: false,
+        removed: false,
+        category: "other",
+        product: null,
+        inCart: false,
+        cart: null,
+      },
+      min: 0,
+      max: 0,
+      ranged: false,
+      measured: false,
+    };
+    if (ingredient.amount) {
+      sum.measured = true;
+      sum.min += ingredient.amount.min;
+      sum.max += ingredient.amount.max ?? ingredient.amount.min;
+      sum.ranged ||= ingredient.amount.max !== null;
+    }
+    const same = (known: ShoppingSource) =>
+      known.slug === source.slug && known.via?.slug === source.via?.slug;
+    if (!sum.line.recipes.some(same)) sum.line.recipes.push(source);
+    if (link && !sum.line.links.some((known) => known.key === link.key)) sum.line.links.push(link);
+    sums.set(key, sum);
+  };
+
   for (const { slug } of results) {
-    const recipe = planned.get(slug);
+    const recipe = recipes.get(slug);
     if (!recipe) continue;
     const source: ShoppingSource = { slug: recipe.slug, title: recipe.title };
     for (const ingredient of recipe.ingredientGroups.flatMap((group) => group.ingredients)) {
-      // A sauce with its own recipe that is planned too: its ingredients are on the list instead.
-      if (ingredient.recipe && planned.has(ingredient.recipe)) continue;
-      const name = ingredient.name.trim();
-      const unit = ingredient.unit?.trim() || null;
-      const key = `n:${shoppingName(name)}|${unit ? shoppingName(unit) : ""}`;
-      const sum = sums.get(key) ?? {
-        line: {
-          key,
-          name,
-          amount: null,
-          unit,
-          recipes: [],
-          fixed: false,
-          pantry: false,
-          removed: false,
-          category: "other",
-          product: null,
-          inCart: false,
-          cart: null,
-        },
-        min: 0,
-        max: 0,
-        ranged: false,
-        measured: false,
+      const target = ingredient.recipe ? await load(ingredient.recipe) : null;
+      if (!target) {
+        add(ingredient, source, null);
+        continue;
+      }
+      const key = `r:${recipe.slug}:${target.slug}`;
+      const standard = ingredient.recipeMode === "buy" ? "buy" : "make";
+      const mode = weekMode.get(key) ?? standard;
+      const link: ShoppingLink = {
+        key,
+        dish: { slug: recipe.slug, title: recipe.title },
+        recipe: { slug: target.slug, title: target.title },
+        mode,
+        standard,
       };
-      if (ingredient.amount) {
-        sum.measured = true;
-        sum.min += ingredient.amount.min;
-        sum.max += ingredient.amount.max ?? ingredient.amount.min;
-        sum.ranged ||= ingredient.amount.max !== null;
+      if (mode === "buy") {
+        add(ingredient, source, link);
+        continue;
       }
-      if (!sum.line.recipes.some((known) => known.slug === source.slug)) {
-        sum.line.recipes.push(source);
+      // Made: its own dish this week already brings the ingredients, so not twice.
+      if (planned.has(target.slug)) continue;
+      // One batch of the linked recipe; its own links stay rows (no deeper expansion).
+      const via = { ...source, via: { slug: target.slug, title: target.title } };
+      for (const part of target.ingredientGroups.flatMap((group) => group.ingredients)) {
+        add(part, via, link);
       }
-      sums.set(key, sum);
     }
   }
   const round = (value: number) => Math.round(value * 1000) / 1000;
@@ -154,6 +198,7 @@ export async function getShoppingList(env: Env, week: string): Promise<ShoppingL
         amount: item.count === null ? null : { min: item.count, max: null },
         unit: null,
         recipes: [],
+        links: [],
         fixed: true,
         pantry: false,
         removed: false,
@@ -175,15 +220,28 @@ export async function getShoppingList(env: Env, week: string): Promise<ShoppingL
 
 export async function markLine(env: Env, week: string, mark: ShoppingMarkBody, editor: string) {
   checkWeek(week);
+  if (mark.mode !== undefined && !mark.key.startsWith("r:")) {
+    throw new InputError("Alleen een gekoppeld recept kun je zelf maken of kopen.");
+  }
   const flag = (value: boolean | undefined) => (value === undefined ? null : value ? 1 : 0);
+  // A mode of null goes back to the recipe's own choice; undefined leaves it as it is.
   await env.DB.prepare(
-    `INSERT INTO shopping_marks (week, key, removed, added, updated_by)
-     VALUES (?1, ?2, coalesce(?3, 0), coalesce(?4, 0), ?5)
+    `INSERT INTO shopping_marks (week, key, removed, added, mode, updated_by)
+     VALUES (?1, ?2, coalesce(?3, 0), coalesce(?4, 0), ?6, ?5)
      ON CONFLICT (week, key) DO UPDATE SET
        removed = coalesce(?3, removed), added = coalesce(?4, added),
+       mode = CASE WHEN ?7 THEN ?6 ELSE mode END,
        updated_by = ?5, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`,
   )
-    .bind(week, mark.key, flag(mark.removed), flag(mark.added), editor)
+    .bind(
+      week,
+      mark.key,
+      flag(mark.removed),
+      flag(mark.added),
+      editor,
+      mark.mode ?? null,
+      mark.mode === undefined ? 0 : 1,
+    )
     .run();
 }
 

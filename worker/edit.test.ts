@@ -182,6 +182,57 @@ describe("recipes", () => {
     expect(JSON.stringify(versions)).toContain('"recipe":"kruidenyoghurtsaus"');
   });
 
+  it("keep whether a linked recipe is made or bought, made when not said", async () => {
+    const body = (mode?: "make" | "buy") => ({
+      ...draft,
+      ingredientGroups: [
+        {
+          name: null,
+          ingredients: [
+            {
+              amount: null,
+              unit: null,
+              name: "saus",
+              note: null,
+              recipe: "kruidenyoghurtsaus",
+              ...(mode ? { recipeMode: mode } : {}),
+            },
+          ],
+        },
+      ],
+    });
+    const { slug } = (await (await call("POST", "/api/edit/recipes", body("buy"))).json()) as {
+      slug: string;
+    };
+    const row = async () => (await getRecipe(slug)).ingredientGroups[0]?.ingredients[0];
+    expect(await row()).toMatchObject({ recipe: "kruidenyoghurtsaus", recipeMode: "buy" });
+
+    await call("PUT", `/api/edit/recipes/${slug}`, body("make"));
+    expect(await row()).not.toHaveProperty("recipeMode");
+    await call("PUT", `/api/edit/recipes/${slug}`, body("buy"));
+    await call("PUT", `/api/edit/recipes/${slug}`, body());
+    expect(await row()).not.toHaveProperty("recipeMode");
+    const versions = (await (
+      await call("GET", `/api/edit/recipes/${slug}/versions`)
+    ).json()) as unknown[];
+    expect(JSON.stringify(versions)).toContain('"recipeMode":"buy"');
+    expect(
+      (
+        await call("POST", "/api/edit/recipes", {
+          ...body(),
+          ingredientGroups: [
+            {
+              name: null,
+              ingredients: [
+                { amount: null, unit: null, name: "x", note: null, recipeMode: "kopen" },
+              ],
+            },
+          ],
+        })
+      ).status,
+    ).toBe(400);
+  });
+
   it("never link an ingredient to its own recipe", async () => {
     const own = {
       ...draft,

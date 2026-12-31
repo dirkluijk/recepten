@@ -53,6 +53,8 @@ export interface Ingredient {
   note: string | null;
   /** The slug of another recipe this row is, such as a sauce with its own recipe; absent for none. */
   recipe?: string | null | undefined;
+  /** "buy" when that recipe is bought ready-made; absent means it is made (TASK-99). */
+  recipeMode?: "make" | "buy" | undefined;
 }
 
 export interface IngredientGroup {
@@ -175,6 +177,20 @@ export interface MenuIdea {
 export interface ShoppingSource {
   slug: string;
   title: string;
+  /** For an ingredient of a linked recipe that is made: that recipe ("voor Tzatziki"). */
+  via?: { slug: string; title: string };
+}
+
+/** A row of a planned dish that links to another recipe (TASK-99), switchable per week. */
+export interface ShoppingLink {
+  /** "r:<dish slug>:<linked recipe slug>", the key to switch it for the week. */
+  key: string;
+  dish: { slug: string; title: string };
+  recipe: { slug: string; title: string };
+  /** This week: made (its ingredients are on the list) or bought (one line). */
+  mode: "make" | "buy";
+  /** The recipe's own choice, which the week falls back to. */
+  standard: "make" | "buy";
 }
 
 /**
@@ -190,6 +206,8 @@ export interface ShoppingLine {
   unit: string | null;
   /** The planned recipes it came from, each once; empty for a fixed grocery. */
   recipes: ShoppingSource[];
+  /** The links this line comes from: the made recipe's ingredients, or the bought row. */
+  links: ShoppingLink[];
   fixed: boolean;
   /** The name carries the household's pantry flag. */
   pantry: boolean;

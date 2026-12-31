@@ -82,6 +82,7 @@ const recipeFields = z.strictObject({
               )
               .nullable()
               .optional(),
+            recipeMode: z.enum(["make", "buy"]).optional(),
           }),
         ),
       }),
@@ -298,10 +299,15 @@ export const shoppingMarkBody = z
     key: z.string().min(1).max(300),
     removed: z.boolean().optional(),
     added: z.boolean().optional(),
+    /** For a link ("r:" key): make or buy this week; null goes back to the recipe's own. */
+    mode: z.enum(["make", "buy"]).nullable().optional(),
   })
-  .refine((mark) => mark.removed !== undefined || mark.added !== undefined, {
-    error: "Geef aan wat er met de regel gebeurt.",
-  });
+  .refine(
+    (mark) => mark.removed !== undefined || mark.added !== undefined || mark.mode !== undefined,
+    {
+      error: "Geef aan wat er met de regel gebeurt.",
+    },
+  );
 export type ShoppingMarkBody = z.infer<typeof shoppingMarkBody>;
 
 /** One or more pasted freezer lines, added at once. */
