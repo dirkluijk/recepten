@@ -71,6 +71,22 @@ describe("matchBought", () => {
     expect(matchBought(["ei"], bought)[0]?.product).toEqual(bought[2]?.product);
   });
 
+  it("knows Dutch plurals with a shorter vowel, a doubled or changed consonant, both ways", () => {
+    const one = (name: string, productName: string) =>
+      matchBought([name], [{ product: product("p", productName), times: 1 }])[0]?.product.id ??
+      null;
+    expect(one("tomaat", "Picnic tomaten")).toBe("p");
+    expect(one("winterpeen", "Winterpenen")).toBe("p");
+    expect(one("sperzieboon", "Sperziebonen")).toBe("p");
+    expect(one("kip", "Kippen bouten")).toBe("p");
+    expect(one("druif", "Witte druiven")).toBe("p");
+    expect(one("kaas", "Geraspte kazen mix")).toBe("p");
+    expect(one("tomaten", "Tomaat")).toBe("p");
+    expect(one("paprika", "Zoete puntpaprika's")).toBeNull();
+    expect(one("paprika's", "Rode paprika")).toBe("p");
+    expect(one("tomaat", "Tomatenpuree")).toBeNull();
+  });
+
   it("ignores accents and case", () => {
     expect(
       matchBought(

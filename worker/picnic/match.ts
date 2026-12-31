@@ -1,6 +1,7 @@
 // Matching products the household bought on Picnic to the ingredient names of the book (TASK-98).
 // Plain text first: every word of the name must be a whole word of the product name, or its Dutch
-// plural ("ui" and "uien", "ei" and "eieren"). One candidate, or one bought at least twice as often
+// plural ("ui" and "uien", "tomaat" and "tomaten", "kip" and "kippen", "druif" and "druiven"), either
+// way round. One candidate, or one bought at least twice as often
 // as the next, is sure; several close candidates are doubtful and can go to the model.
 
 export interface BoughtProduct {
@@ -26,13 +27,36 @@ const words = (text: string) =>
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")
     .toLowerCase()
+    .replace(/['’]s\b/g, "s")
     .split(/[^a-z0-9]+/)
     .filter(Boolean);
 
-const forms = (word: string) => [word, `${word}en`, `${word}s`, `${word}eren`, `${word}n`];
+const vowels = "aeiou";
+
+/** The word and its Dutch plurals: -en, -s, -n, -eren, and the spelling changes before -en. */
+function forms(word: string): string[] {
+  const all = [word, `${word}en`, `${word}s`, `${word}n`, `${word}eren`];
+  const last = word.at(-1) ?? "";
+  const stem = word.slice(0, -1);
+  // f and s turn into v and z: druif, druiven; kaas, kazen.
+  const voiced = last === "f" ? "v" : last === "s" ? "z" : last;
+  // A long vowel before the last consonant loses a letter: tomaat, tomaten; boon, bonen.
+  const long = /(aa|ee|oo|uu)$/.exec(stem);
+  if (long && !vowels.includes(last)) {
+    all.push(`${stem.slice(0, -1)}${voiced}en`);
+  } else if (/[^aeiou][aeiou]$/.test(stem) && !vowels.includes(last)) {
+    // A short vowel keeps its sound with a doubled consonant: kip, kippen; bes, bessen.
+    all.push(`${word}${last}en`);
+  }
+  if (voiced !== last) all.push(`${stem}${voiced}en`);
+  return all;
+}
+
+/** Whether two words are the same word or one is a plural of the other. */
+const same = (a: string, b: string) => forms(a).includes(b) || forms(b).includes(a);
 
 function fits(name: string[], product: Set<string>): boolean {
-  return name.every((word) => forms(word).some((form) => product.has(form)));
+  return name.every((word) => [...product].some((other) => same(word, other)));
 }
 
 export function matchBought(
