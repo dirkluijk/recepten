@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-31",
     items: [
       {
+        time: "19:41",
+        text: "Met Naar Picnic zet je de boodschappen van de week in één keer in jullie Picnic-mandje. Je ziet eerst per regel het product en het aantal, en haalt weg wat niet hoeft. Bestellen doe je daarna zelf in Picnic.",
+      },
+      {
         time: "18:56",
         text: "Tik op een regel in de boodschappen en kies het Picnic-product dat erbij hoort. Wat jullie eerder kochten staat bovenaan. De keuze geldt voor jullie allebei, elke week.",
       },
