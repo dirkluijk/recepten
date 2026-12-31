@@ -785,7 +785,7 @@ function ShoppingWelcome({ picnic }: { picnic: boolean }) {
       {picnic ? (
         <p>
           <b>Naar Picnic</b> zet alles in één keer in jullie mandje. Heeft een regel nog geen
-          product, dan kies je het met <b>Kies nu</b>.
+          product, dan kies je het met <b>Kies nu</b> bovenaan.
         </p>
       ) : (
         <p>

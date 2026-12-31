@@ -46,7 +46,7 @@ describe("the welcome card on the shopping list", () => {
     expect(card.textContent).toContain("vaste boodschappen");
     expect(card.textContent).toContain("vaste voorraad");
     expect(await within(card).findByText(/Naar Picnic/)).toBeDefined();
-    expect(within(card).getByText(/Kies nu/)).toBeDefined();
+    expect(card.textContent).toContain("Kies nu bovenaan");
 
     await userEvent.click(within(card).getByRole("button", { name: "Begrepen" }));
     expect(welcome()).toBeNull();
