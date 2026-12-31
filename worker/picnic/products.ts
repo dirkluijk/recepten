@@ -343,12 +343,14 @@ export async function backfillImages(env: Env): Promise<{ found: number; left: n
       break;
     }
     const image = picnicImageId(all.find((product) => product.id === row.product_id)?.imageUrl);
-    await env.DB.prepare(
-      "UPDATE picnic_product_items SET image_id = ? WHERE key = ? AND position = ?",
+    // Only the product that was looked up: a choice replaced meanwhile keeps its own state.
+    const { meta } = await env.DB.prepare(
+      `UPDATE picnic_product_items SET image_id = ?
+       WHERE key = ? AND position = ? AND product_id = ? AND image_id IS NULL`,
     )
-      .bind(image ?? "", row.key, row.position)
+      .bind(image ?? "", row.key, row.position, row.product_id)
       .run();
-    if (image) found += 1;
+    if (image && meta.changes > 0) found += 1;
   }
   const left = await env.DB.prepare(
     "SELECT COUNT(*) AS left FROM picnic_product_items WHERE image_id IS NULL",

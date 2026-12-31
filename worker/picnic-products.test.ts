@@ -606,6 +606,24 @@ describe("photos for products chosen before", () => {
     expect(search.results).toHaveBeenCalledTimes(5);
   });
 
+  it("leaves a choice alone that was replaced while its photo was looked up", async () => {
+    await link();
+    await put("kwark", "s1", "Magere kwark");
+    search.results.mockImplementation(async () => {
+      // Someone chooses another product for kwark during the search.
+      await env.DB.prepare(
+        "UPDATE picnic_product_items SET product_id = 's8', name = 'Volle kwark' WHERE key = 'kwark'",
+      ).run();
+      return results([], [tile("s1", "Magere kwark", { imageId: "kw4rk" })]);
+    });
+
+    expect(await (await call("POST", "/api/menu/picnic/products/images")).json()).toEqual({
+      found: 0,
+      left: 1,
+    });
+    expect(await imageIds()).toEqual([{ key: "kwark", image_id: null }]);
+  });
+
   it("keeps the rest for later when Picnic fails, and marks nothing as looked for", async () => {
     await link();
     await put("kwark", "s1", "Magere kwark");
