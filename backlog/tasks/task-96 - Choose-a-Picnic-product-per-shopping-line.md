@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dave'
 created_date: '2026-12-31T17:39:09Z'
-updated_date: '2026-12-31T17:42:02Z'
+updated_date: '2026-12-31T17:44:34Z'
 labels:
   - weekmenu
 dependencies:
@@ -33,4 +33,6 @@ Picnic step 2 (Vera, 31 Dec): with the household's Picnic account linked (TASK-9
 
 <!-- SECTION:NOTES:BEGIN -->
 Build (Dave): Picnic's product search is an RSC page plus a server action (search-page-results, fetchSearchResults), which needs the page's chunks to find the action id. Rebuilding that by hand would copy most of picnic-api, so search goes through picnic-api 5.13.0 (pinned; no dependencies; runs on Workers: its node:crypto MD5 works in workerd, and the Worker bundle grows about 75 KB gzipped). Linking (TASK-95) keeps its own fetch adapter. The library also contains cart, checkout and payment code; this app only calls catalog.getSearchResults and getImageUrl. One search is a few requests to Picnic (page, chunks, action); proposals take at most 3 names per call and stop at the first failure. Endpoints under /api/menu/picnic (editor-only, origin check on writes, no-store, kill switch): GET search?q= (1..100 chars) -> { query, boughtBefore (RFY, max 6), results (max 12, no doubles), proposal (the only available RFY product, else null) }; GET products -> { [pantryKey]: PicnicChoice }; PUT products { name, product | null } stores or clears per pantryKey (product id, name, brand, pack, chosen by, chosen at), works without a live link (no Picnic call); POST proposals { names (max 3) } -> { [pantryKey]: product | null } for names without a choice. Search and proposals need a linked account (409 'Koppel eerst Picnic in Mijn › Boodschappen.'); a 401/403 from Picnic marks the read key expired (conditional, as in TASK-95); errors are plain messages, never logged. Image URLs come from Picnic's static host and are only returned, never stored (migration 0031 has no image column). Types in shared/types.ts (PicnicProduct, PicnicSearch, PicnicChoice). Tests fake the catalog where picnic-api is opened (picnicCatalog.open) and refuse any fetch. No changelog line: nothing visible until Jules' product sheet.
+
+On Jules' request: every line of GET /api/menu/shopping/:week now carries product (the household's PicnicChoice for its pantryKey, or null), read from D1 only, no Picnic call. Whether Picnic is linked comes from GET /api/menu/picnic (state). Jules' other wishes map to the existing names: quantity (not unitQuantity), imageUrl null when absent, PUT /api/menu/picnic/products (not /api/menu/shopping/products).
 <!-- SECTION:NOTES:END -->

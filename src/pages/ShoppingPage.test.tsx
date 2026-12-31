@@ -22,6 +22,7 @@ const row = (line: Partial<ShoppingLine> & Pick<ShoppingLine, "key" | "name">): 
   pantry: false,
   removed: false,
   category: "other",
+  product: null,
   ...line,
 });
 

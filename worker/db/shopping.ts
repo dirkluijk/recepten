@@ -8,6 +8,7 @@ import type {
   ShoppingSource,
 } from "../../shared/types.ts";
 import { parseIsoWeek, weekDates } from "../../shared/week.ts";
+import { listChoices } from "../picnic/products.ts";
 import { InputError } from "./editing.ts";
 import { getRecipe } from "./recipes.ts";
 
@@ -67,6 +68,7 @@ async function recipeLines(env: Env, week: string): Promise<ShoppingLine[]> {
           pantry: false,
           removed: false,
           category: "other",
+          product: null,
         },
         min: 0,
         max: 0,
@@ -106,6 +108,8 @@ export async function getShoppingList(env: Env, week: string): Promise<ShoppingL
     env.DB.prepare("SELECT id, name, count FROM shopping_fixed ORDER BY id"),
     env.DB.prepare("SELECT key, category FROM shopping_categories"),
   ]);
+  // The chosen Picnic products are household data in D1: no call to Picnic here.
+  const products = await listChoices(env);
   const categoryOf = new Map(
     ((categories?.results ?? []) as { key: string; category: ShoppingCategory }[]).map((row) => [
       row.key,
@@ -125,6 +129,7 @@ export async function getShoppingList(env: Env, week: string): Promise<ShoppingL
       ...line,
       removed: mark?.removed === 1,
       category: categoryOf.get(pantryKey(line.name)) ?? "other",
+      product: products[pantryKey(line.name)] ?? null,
     };
   };
   const fixedLines = ((fixed?.results ?? []) as FixedGrocery[]).map(
@@ -139,6 +144,7 @@ export async function getShoppingList(env: Env, week: string): Promise<ShoppingL
         pantry: false,
         removed: false,
         category: "other",
+        product: null,
       }),
   );
   const lines: ShoppingLine[] = [];

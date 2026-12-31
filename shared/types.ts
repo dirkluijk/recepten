@@ -197,6 +197,8 @@ export interface ShoppingLine {
   removed: boolean;
   /** The kind of product, for the headings of the list; "other" when not known. */
   category: ShoppingCategory;
+  /** The Picnic product the household chose for this name (TASK-96), or null. */
+  product: PicnicChoice | null;
 }
 
 export interface ShoppingList {

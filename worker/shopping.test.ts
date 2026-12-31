@@ -137,6 +137,7 @@ describe("the shopping list of a week", () => {
       pantry: false,
       removed: false,
       category: "dairy",
+      product: null,
     });
     expect(line(shopping, "currypasta")?.amount).toEqual({ min: 2, max: 3 });
     expect(line(shopping, "krieltjes")?.amount).toEqual({ min: 500, max: 750 });
@@ -378,6 +379,33 @@ describe("the kind of product", () => {
       body: JSON.stringify({ name: "kwark", category: "dairy" }),
     });
     expect(response.status).toBe(401);
+  });
+});
+
+describe("the chosen Picnic product", () => {
+  it("comes with every line whose name has one", async () => {
+    await env.DB.exec("DELETE FROM picnic_products");
+    await env.DB.prepare(
+      `INSERT INTO picnic_products (key, product_id, name, brand, quantity, chosen_by, chosen_at)
+       VALUES ('rode linzen', 's7', 'Rode linzen', 'Picnic', '500 gram', 'editor@example.test', '2026-12-31T18:00:00.000Z'),
+              ('eieren', 'e1', 'Eieren', NULL, '10 stuks', 'editor@example.test', '2026-12-31T18:00:00.000Z')`,
+    ).run();
+    await plan(monday, [recipeDish("linzencurry")]);
+
+    const shopping = await list();
+
+    expect(line(shopping, "rode linzen")?.product).toEqual({
+      key: "rode linzen",
+      productId: "s7",
+      name: "Rode linzen",
+      brand: "Picnic",
+      quantity: "500 gram",
+      chosenAt: "2026-12-31T18:00:00.000Z",
+      chosenBy: expect.not.stringContaining("@"),
+    });
+    expect(line(shopping, "eieren")?.product?.productId).toBe("e1");
+    expect(line(shopping, "kokosmelk")?.product).toBeNull();
+    await env.DB.exec("DELETE FROM picnic_products");
   });
 });
 
