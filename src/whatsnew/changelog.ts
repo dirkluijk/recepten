@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-31",
     items: [
       {
+        time: "22:06",
+        text: "Bij een boodschap kun je nu meer dan één Picnic-product kiezen, elk met een eigen aantal. In Naar Picnic staat elk product dan op een eigen regel.",
+      },
+      {
         time: "21:54",
         text: "Boodschappen met Picnic: koppel jullie account in Mijn › Boodschappen. Bij elke regel zie je het product; ontbreekt er een, dan kies je het met Kies nu, of laat Slim koppelen voorstellen wat jullie eerder kochten. Met Naar Picnic staat de week in jullie mandje; bestellen doe je zelf.",
       },
