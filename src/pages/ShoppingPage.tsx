@@ -674,10 +674,13 @@ function ShoppingRow({
         </button>
       ) : (
         product && (
-          <span className="shopping-product">
-            <span>{choiceTitle(product)}</span>
-            <small>{choiceDetail(product)}</small>
-          </span>
+          <>
+            <span className="shopping-product" data-photo={hasPhoto(product) || undefined}>
+              <span>{choiceTitle(product)}</span>
+              <small>{choiceDetail(product)}</small>
+            </span>
+            <ProductThumbs choice={product} />
+          </>
         )
       )}
       <button
@@ -854,6 +857,28 @@ function WeekCount({
         </button>
       )}
     </fieldset>
+  );
+}
+
+/**
+ * TASK-105: a tiny photo of the Picnic product, or of the first two of a set as a small stack.
+ * Without photos nothing shows, so there is no empty frame.
+ */
+const hasPhoto = (choice: PicnicChoice) =>
+  (choice.products ?? []).some((product) => Boolean(product.imageUrl));
+
+function ProductThumbs({ choice }: { choice: PicnicChoice }) {
+  const urls = (choice.products ?? [])
+    .map((product) => product.imageUrl)
+    .filter((url): url is string => Boolean(url))
+    .slice(0, 2);
+  if (urls.length === 0) return null;
+  return (
+    <span className="shopping-thumbs" data-stack={urls.length > 1 || undefined} aria-hidden="true">
+      {urls.map((url) => (
+        <img key={url} src={url} alt="" width={30} height={30} loading="lazy" decoding="async" />
+      ))}
+    </span>
   );
 }
 

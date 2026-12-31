@@ -217,3 +217,84 @@ describe("the Picnic product on each line", () => {
     expect(screen.queryByRole("region", { name: /zonder product/ })).toBeNull();
   });
 });
+
+describe("the photo of the Picnic product", () => {
+  it("shows a small photo, a stack of two for a set, and nothing without photos", async () => {
+    const photo = (id: string) =>
+      `https://storefront-prod.nl.picnicinternational.com/static/images/${id}/small.png`;
+    const withPhotos: ShoppingList = {
+      ...list,
+      lines: [
+        row({
+          key: "f:1",
+          name: "eieren",
+          fixed: true,
+          product: {
+            ...chosen("eieren", "Picnic eitjes", "10 stuks"),
+            products: [
+              {
+                id: "s-eieren",
+                name: "Picnic eitjes",
+                brand: null,
+                quantity: "10 stuks",
+                count: null,
+                imageUrl: photo("ei"),
+              },
+            ],
+          },
+        }),
+        row({
+          key: "n:kool|",
+          name: "kool",
+          product: {
+            ...chosen("kool", "Witte kool", "1 stuk"),
+            products: [
+              {
+                id: "a",
+                name: "Witte kool",
+                brand: null,
+                quantity: "1 stuk",
+                count: null,
+                imageUrl: photo("a"),
+              },
+              {
+                id: "b",
+                name: "Spitskool",
+                brand: null,
+                quantity: "1 stuk",
+                count: null,
+                imageUrl: photo("b"),
+              },
+              {
+                id: "c",
+                name: "Rode kool",
+                brand: null,
+                quantity: "1 stuk",
+                count: null,
+                imageUrl: photo("c"),
+              },
+            ],
+          },
+        }),
+        row({ key: "n:bosui|", name: "bosui", product: chosen("bosui", "Bosui", "1 bos") }),
+      ],
+    };
+    serve();
+    const fetcher = globalThis.fetch;
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) =>
+      url === `/api/menu/shopping/${nextWeek}` ? Response.json(withPhotos) : fetcher(url, init),
+    );
+    renderApp("/weekmenu/boodschappen", undefined, { editor: "editor" });
+    await screen.findByText("bosui");
+
+    const images = (name: string) =>
+      [...line(name).querySelectorAll<HTMLImageElement>(".shopping-thumbs img")].map((img) => [
+        img.getAttribute("src"),
+        img.getAttribute("loading"),
+        img.getAttribute("width"),
+      ]);
+    expect(images("eieren")).toEqual([[photo("ei"), "lazy", "30"]]);
+    expect(images("kool").map(([src]) => src)).toEqual([photo("a"), photo("b")]);
+    expect(line("bosui").querySelector(".shopping-thumbs")).toBeNull();
+  });
+});

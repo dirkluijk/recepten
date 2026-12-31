@@ -220,6 +220,7 @@ export function ProductSheet({
               brand: product.brand,
               quantity: product.quantity,
               count: null,
+              ...(product.imageUrl ? { imageUrl: product.imageUrl } : {}),
             },
           ].slice(0, 10),
     );

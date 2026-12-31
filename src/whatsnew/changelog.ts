@@ -18,6 +18,10 @@ export const changelog: ChangelogDay[] = [
         time: "00:27",
         text: "Naar Picnic onthoudt nu wat je zelf aanpast terwijl de producten nog binnenkomen, en een ander product krijgt meteen het juiste aantal. Ongedaan maken zet ook een set van producten helemaal terug.",
       },
+      {
+        time: "00:23",
+        text: "Op de boodschappenlijst staat een klein fotootje van het Picnic-product bij de regel. Kies je een product opnieuw, dan komt de foto erbij.",
+      },
     ],
   },
   {
