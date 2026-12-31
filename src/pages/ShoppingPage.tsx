@@ -1,5 +1,5 @@
 import { Check, ChevronLeft, ChevronRight, Copy, X } from "lucide-react";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { type ShoppingCategory, shoppingCategories } from "../../shared/schema.ts";
 import { pantryKey } from "../../shared/shopping.ts";
@@ -17,6 +17,12 @@ import { useMenuAccess } from "../menu/access.ts";
 import { fetchShopping, MenuError, markShopping, setCategory, setPantry } from "../menu/api.ts";
 import { today, weekRange } from "../menu/format.ts";
 import { ListPage } from "../menu/ListParts.tsx";
+import {
+  type PicnicChoices,
+  PicnicPart,
+  ProductSheet,
+  usePicnicChoices,
+} from "../menu/PicnicProduct.tsx";
 import { useTicks } from "../menu/ticks.ts";
 import { useOffline } from "../offline/context.ts";
 import { MenuLogin, MenuPage } from "./MenuPage.tsx";
@@ -77,6 +83,7 @@ function Shopping() {
   const [load, setLoad] = useState<Load>("loading");
   const [message, setMessage] = useState<{ text: string; id: number }>({ text: "", id: 0 });
   const [ticked, toggleTick] = useTicks(week);
+  const picnic = usePicnicChoices();
   const latest = useRef(0);
   const { online } = useOffline();
   const book = useBook();
@@ -177,6 +184,7 @@ function Shopping() {
           online={online}
           ticked={ticked}
           onTick={toggleTick}
+          picnic={picnic}
           onChange={change}
         />
       )}
@@ -191,6 +199,7 @@ function ShoppingView({
   online,
   ticked,
   onTick,
+  picnic,
   onChange,
 }: {
   list: ShoppingList;
@@ -198,10 +207,12 @@ function ShoppingView({
   online: boolean;
   ticked: Set<string>;
   onTick: (key: string) => void;
+  picnic: PicnicChoices;
   onChange: (next: ShoppingList, save: () => Promise<unknown>) => void;
 }) {
   const [showRemoved, setShowRemoved] = useState(false);
   const [sheet, setSheet] = useState<string | null>(null);
+  const [choosing, setChoosing] = useState(false);
   const headingId = useId();
   const open = list.lines.filter((line) => !line.removed);
   const fixed = open.filter((line) => line.fixed);
@@ -402,11 +413,28 @@ function ShoppingView({
           </div>
         )}
       </div>
-      {sheetLine && (
+      {sheetLine && choosing && (
+        <ProductSheet
+          name={sheetLine.name}
+          choice={picnic.choiceFor(sheetLine)}
+          online={online}
+          onChosen={(choice) => {
+            picnic.remember(sheetLine.name, choice);
+            setChoosing(false);
+          }}
+          onClose={() => setChoosing(false)}
+        />
+      )}
+      {sheetLine && !choosing && (
         <LineSheet
           line={sheetLine}
           units={units}
           online={online}
+          picnic={
+            picnic.linked ? (
+              <PicnicPart choice={picnic.choiceFor(sheetLine)} onChoose={() => setChoosing(true)} />
+            ) : null
+          }
           onPantry={(pantry) => togglePantry(sheetLine, pantry)}
           onCategory={(category) => changeCategory(sheetLine, category)}
           onRemove={() => {
@@ -493,6 +521,7 @@ function LineSheet({
   line,
   units,
   online,
+  picnic,
   onPantry,
   onCategory,
   onRemove,
@@ -501,6 +530,7 @@ function LineSheet({
   line: ShoppingLine;
   units: Unit[];
   online: boolean;
+  picnic: ReactNode;
   onPantry: (pantry: boolean) => void;
   onCategory: (category: ShoppingCategory) => void;
   onRemove: () => void;
@@ -525,6 +555,7 @@ function LineSheet({
       <div className="sheet line-sheet" role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <h2 id={titleId}>{line.name}</h2>
         {meta && <p className="line-sheet-meta">{meta}</p>}
+        {picnic}
         <fieldset className="line-sheet-kinds">
           <legend className="visually-hidden">Soort product</legend>
           {shoppingCategories.map((category) => (

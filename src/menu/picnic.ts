@@ -1,0 +1,68 @@
+import type {
+  PicnicChoice,
+  PicnicProduct,
+  PicnicSearch,
+  PicnicStatus,
+} from "../../shared/types.ts";
+
+// The Picnic product per shopping line (TASK-96). Picnic can be off, unlinked or down; then the
+// list keeps working and only the Picnic part of a line says so.
+
+export class PicnicError extends Error {
+  /** The link expired or is gone: someone links again in Mijn. */
+  unlinked: boolean;
+
+  constructor(message: string, unlinked = false) {
+    super(message);
+    this.unlinked = unlinked;
+  }
+}
+
+async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`/api/menu/picnic${path}`, {
+      method,
+      headers: { "content-type": "application/json", accept: "application/json" },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+  } catch {
+    throw new PicnicError("Picnic doet het nu niet.");
+  }
+  if (!response.ok) {
+    // The server's own Dutch sentence when it has one.
+    const data = (await response.json().catch(() => null)) as { error?: unknown } | null;
+    const said = typeof data?.error === "string" ? data.error : null;
+    if (response.status === 409) {
+      throw new PicnicError(said ?? "De koppeling met Picnic is verlopen.", true);
+    }
+    throw new PicnicError(said ?? "Picnic doet het nu niet.");
+  }
+  return (await response.json()) as T;
+}
+
+export const fetchPicnicStatus = () => call<PicnicStatus>("GET", "");
+
+export const searchPicnic = (query: string) =>
+  call<PicnicSearch>("GET", `/search?q=${encodeURIComponent(query)}`);
+
+export const chooseProduct = (name: string, product: PicnicProduct | null) =>
+  call<PicnicChoice | null>(
+    "PUT",
+    "/products",
+    product === null
+      ? { name, product: null }
+      : {
+          name,
+          product: {
+            id: product.id,
+            name: product.name,
+            brand: product.brand,
+            quantity: product.quantity,
+          },
+        },
+  );
+
+/** "€ 2,49" */
+export const formatPrice = (cents: number) =>
+  new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" }).format(cents / 100);
