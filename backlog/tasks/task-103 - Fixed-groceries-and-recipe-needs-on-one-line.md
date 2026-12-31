@@ -1,11 +1,11 @@
 ---
 id: TASK-103
 title: Fixed groceries and recipe needs on one line
-status: In Progress
+status: Done
 assignee:
   - '@dave'
 created_date: '2026-12-31T22:26:05Z'
-updated_date: '2026-12-31T22:34:03Z'
+updated_date: '2026-12-31T22:46:42Z'
 labels:
   - weekmenu
 dependencies:
@@ -39,4 +39,6 @@ On Jules' request: a fixed line also carries fixedCount, its standard count from
 Review round 1 (Nora · picnic, via Vera), belangrijk fixed: pack counts are no longer cut to 20 per need (packsFor and packCount count every pack); the preview sums them in full and only cuts an item's total to 99, the most one add takes, with capped: true on the item and on the line (optional in the type so app code that builds items keeps compiling; the API always sends it). Tests: 6 fixed and 126 needed eggs in packs of 6 give 22; 1000 give 99 with capped.
 
 UI (Jules): a fixed grocery with needs shows 'vast · 4 voor Pannenkoeken' under its name (built from needs per unit), and Kopieer adds the needs in brackets. Fixed lines open the line sheet too, with 'Deze week' - / + against 'standaard <fixedCount ?? 1>' and 'Terug naar standaard' (PUT marks { key, count }, null back to the standard); kinds and the pantry switch are left out there. In the Picnic proposal the product shows 'vast + 4 voor Pannenkoeken', and 'max. 99' when capped.
+
+Review round 2 (Nora · picnic): ready on 2cd2575. Live 31 Dec 23:46 (22:46 UTC) as 9360e1a (run 53049531968), migration 0035_fixed_week_count applied. Jules builds the line text, the week count in the sheet and the needs in the proposal.
 <!-- SECTION:NOTES:END -->
