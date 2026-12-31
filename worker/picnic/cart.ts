@@ -137,6 +137,13 @@ export async function resolveBasket(env: Env, week: string, keys: string[]): Pro
   return resolved;
 }
 
+/** Another add of the line is running right now. */
+const running = (key: string): CartResult => ({
+  key,
+  status: "adding",
+  error: "Dit wordt nu al toegevoegd. Kijk zo nog eens.",
+});
+
 const uncertain =
   "Misschien staat dit al in je Picnic-mandje. Kijk in Picnic of voeg het toch toe.";
 
@@ -164,7 +171,8 @@ async function claim(
   const staleBefore = new Date(Date.now() - claimMinutes * 60_000).toISOString();
   if (existing) {
     const open = existing.state === "unknown" || existing.added_at < staleBefore;
-    if (existing.state === "added" || !open) return { key: item.key, status: "already" };
+    if (existing.state === "added") return { key: item.key, status: "already" };
+    if (!open) return running(item.key);
     if (!item.force) return { key: item.key, status: "uncertain", error: uncertain };
     // Take it over only as it was read, so two editors who both force it add it once.
     const { meta } = await env.DB.prepare(
@@ -174,7 +182,7 @@ async function claim(
     )
       .bind(item.productId, item.count, editor, week, item.key, existing.state, existing.added_at)
       .run();
-    return meta.changes === 0 ? { key: item.key, status: "already" } : null;
+    return meta.changes === 0 ? running(item.key) : null;
   }
   const { meta } = await env.DB.prepare(
     `INSERT INTO picnic_cart (week, line_key, product_id, count, state, added_by)
@@ -182,7 +190,7 @@ async function claim(
   )
     .bind(week, item.key, item.productId, item.count, editor)
     .run();
-  return meta.changes === 0 ? { key: item.key, status: "already" } : null;
+  return meta.changes === 0 ? running(item.key) : null;
 }
 
 /**

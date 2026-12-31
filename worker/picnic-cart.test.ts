@@ -325,7 +325,11 @@ describe("adding to the Picnic cart", () => {
       ...((await second.json()) as { results: { status: string }[] }).results,
     ].map((result) => result.status);
 
-    expect(statuses.sort()).toEqual(["added", "already"]);
+    // The second tap lands while the first add runs ("adding") or after it ("already").
+    expect(statuses).toContain("added");
+    expect(statuses.filter((status) => status !== "added")).toEqual([
+      expect.stringMatching(/^(adding|already)$/),
+    ]);
     expect(added).toHaveLength(1);
     const again = await call("POST", "/api/menu/picnic/cart", body);
     expect(((await again.json()) as { results: { status: string }[] }).results[0]?.status).toBe(
@@ -456,7 +460,7 @@ describe("adding to the Picnic cart", () => {
         })
       ).json()) as { results: { status: string }[] }
     ).results;
-    expect(again[0]?.status).toBe("already");
+    expect(again[0]?.status).toBe("adding");
     await env.DB.exec("UPDATE picnic_cart SET added_at = '2000-01-01T00:00:00.000Z'");
     const later = (
       (await (
@@ -560,7 +564,7 @@ describe("adding to the Picnic cart", () => {
     expect(added).toHaveLength(1);
   });
 
-  it("answers 'already' while another editor's add of the line is still running", async () => {
+  it("answers 'adding' while another editor's add of the line is still running", async () => {
     fakeCart();
     await env.DB.prepare(
       `INSERT INTO picnic_cart (week, line_key, product_id, count, state, added_by)
@@ -576,7 +580,7 @@ describe("adding to the Picnic cart", () => {
         })
       ).json()) as { results: { status: string }[] }
     ).results[0];
-    expect(result?.status).toBe("already");
+    expect(result?.status).toBe("adding");
   });
 
   it("keeps a line uncertain after a server error or a timeout from Picnic", async () => {

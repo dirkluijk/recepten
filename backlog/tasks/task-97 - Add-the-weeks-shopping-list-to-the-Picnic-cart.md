@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dave'
 created_date: '2026-12-31T18:11:51Z'
-updated_date: '2026-12-31T18:24:58Z'
+updated_date: '2026-12-31T18:28:13Z'
 labels:
   - weekmenu
 dependencies:
@@ -43,4 +43,6 @@ Round 2 (Vera relaying Nora · picnic): (1) only a clear refusal frees a line: a
 Round 3 (Nora · picnic on cf93714..2ff1514): the 5xx blocker was already fixed in 810fbbd (5xx and 408 are 'unknown', tests for 500, 504 and a timeout). Belangrijk fixed: when Picnic took an add but marking it 'added' fails three times, the answer is 'uncertain' (not 'added'), the claim stays 'adding', answers 'already' while fresh and 'uncertain' once older than two minutes; test for that state.
 
 Round 4 (Nora · picnic on cf93714..810fbbd): (1) three failing D1 writes after an add answer 'uncertain', was fixed in dd9c53b; (2) the stored state now reaches the list and the preview: ShoppingLine and BasketLine get cart: 'added' | 'adding' | 'uncertain' | null ('unknown', and 'adding' older than two minutes, read as 'uncertain'); inCart stays and equals cart === 'added'. Test with all four states.
+
+Round 5 (Nora · picnic on cf93714..dd9c53b): the claim state per line was already in 62c9ac6 (cart on ShoppingLine and BasketLine; tested reopening with 'unknown' and a stale 'adding'). Also from her note: a retry during a fresh 'adding' claim no longer answers 'already' but 'adding' ('Dit wordt nu al toegevoegd. Kijk zo nog eens.'); 'already' only means in the cart.
 <!-- SECTION:NOTES:END -->

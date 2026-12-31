@@ -354,8 +354,11 @@ export type CartState = "added" | "adding" | "uncertain" | null;
 /** What adding one line to the cart did. */
 export interface CartResult {
   key: string;
-  /** "uncertain": an earlier add may have reached Picnic; adding again needs force. */
-  status: "added" | "already" | "failed" | "uncertain";
+  /**
+   * "already": in the cart this week; "adding": another add of the line is running now;
+   * "uncertain": an earlier add may have reached Picnic, adding again needs force.
+   */
+  status: "added" | "already" | "adding" | "failed" | "uncertain";
   /** A plain message when it failed. */
   error?: string;
 }
