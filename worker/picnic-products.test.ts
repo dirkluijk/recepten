@@ -438,6 +438,48 @@ describe("the chosen product per ingredient name", () => {
     expect(single.products).toEqual([{ ...product, count: null }]);
   });
 
+  // TASK-105: a small photo on the shopping list. Only Picnic's image id is kept, from an image
+  // on Picnic's own host; the URL is made again when reading.
+  it("keeps the image id of a product from Picnic's host, and nothing from elsewhere", async () => {
+    const host = "https://storefront-prod.nl.picnicinternational.com/static/images";
+    const saved = await call("PUT", "/api/menu/picnic/products", {
+      name: "kokosmelk",
+      products: [
+        {
+          id: "s1",
+          name: "Kokosmelk",
+          brand: null,
+          quantity: "400 ml",
+          count: null,
+          imageUrl: `${host}/abc123/medium.png`,
+        },
+        {
+          id: "s2",
+          name: "Kokosmelk light",
+          brand: null,
+          quantity: "400 ml",
+          count: null,
+          imageUrl: "https://example.test/static/images/evil/medium.png",
+        },
+      ],
+    });
+    const products = ((await saved.json()) as { products: Record<string, unknown>[] }).products;
+    expect(products[0]?.imageUrl).toBe(`${host}/abc123/small.png`);
+    expect(products[1]).not.toHaveProperty("imageUrl");
+    const { results } = await env.DB.prepare(
+      "SELECT image_id FROM picnic_product_items WHERE key = 'kokosmelk' ORDER BY position",
+    ).all<{ image_id: string | null }>();
+    expect(results.map((row) => row.image_id)).toEqual(["abc123", null]);
+
+    const single = (await (
+      await call("PUT", "/api/menu/picnic/products", {
+        name: "kwark",
+        product: { ...product, imageUrl: `${host}/kw4rk/medium.png` },
+      })
+    ).json()) as { products: Record<string, unknown>[] };
+    expect(single.products[0]?.imageUrl).toBe(`${host}/kw4rk/small.png`);
+  });
+
   it("takes one to ten products, each with a count from 1 to 99 or none", async () => {
     const item = { id: "p", name: "P", brand: null, quantity: "1 stuk", count: null };
     const put = (products: unknown[]) =>

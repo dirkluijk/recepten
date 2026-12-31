@@ -349,6 +349,8 @@ export interface PicnicChoiceProduct {
   quantity: string;
   /** Packs to add; null rounds from the shopping line (one product) or is one pack. */
   count: number | null;
+  /** A small photo on Picnic's host, when Picnic had one (TASK-105). */
+  imageUrl?: string | undefined;
 }
 
 /** The products the household chose for an ingredient name; the first also in the old fields. */

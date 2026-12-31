@@ -3,7 +3,7 @@ import { pantryKey } from "../../shared/shopping.ts";
 import type { PicnicChoice, PicnicProduct, PicnicSearch } from "../../shared/types.ts";
 import { InputError } from "../db/editing.ts";
 import { household } from "../db/menu.ts";
-import { PicnicError } from "./client.ts";
+import { PicnicError, picnicImageId, picnicImageUrl } from "./client.ts";
 import { expireKey, linkedKey } from "./link.ts";
 
 // A Picnic product per ingredient name (TASK-96). Picnic's search is an RSC page with a server
@@ -178,6 +178,7 @@ interface ChoiceRow {
 
 interface ItemRow {
   key: string;
+  image_id: string | null;
   product_id: string;
   name: string;
   brand: string | null;
@@ -193,7 +194,7 @@ async function readChoices(env: Env, keys?: string[]): Promise<PicnicChoice[]> {
       `SELECT key, chosen_by, chosen_at FROM picnic_products ${where} ORDER BY key`,
     ).bind(...(keys ?? [])),
     env.DB.prepare(
-      `SELECT key, product_id, name, brand, quantity, count FROM picnic_product_items ${where}
+      `SELECT key, product_id, name, brand, quantity, count, image_id FROM picnic_product_items ${where}
        ORDER BY key, position`,
     ).bind(...(keys ?? [])),
   ]);
@@ -209,6 +210,7 @@ async function readChoices(env: Env, keys?: string[]): Promise<PicnicChoice[]> {
       brand: item.brand,
       quantity: item.quantity,
       count: item.count,
+      ...(item.image_id ? { imageUrl: picnicImageUrl(item.image_id) } : {}),
     }));
     const first = products[0];
     if (!first) return [];
@@ -231,7 +233,13 @@ export async function listChoices(env: Env): Promise<Record<string, PicnicChoice
   return Object.fromEntries((await readChoices(env)).map((choice) => [choice.key, choice]));
 }
 
-type ChosenProduct = { id: string; name: string; brand: string | null; quantity: string };
+type ChosenProduct = {
+  id: string;
+  name: string;
+  brand: string | null;
+  quantity: string;
+  imageUrl?: string | null | undefined;
+};
 
 /** Stores the set of products for a name, in one batch; null or an empty set clears it. */
 export async function chooseProducts(
@@ -259,8 +267,9 @@ export async function chooseProducts(
     ...clear,
     ...products.map((product, position) =>
       env.DB.prepare(
-        `INSERT INTO picnic_product_items (key, position, product_id, name, brand, quantity, count)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO picnic_product_items
+           (key, position, product_id, name, brand, quantity, count, image_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       ).bind(
         key,
         position,
@@ -269,6 +278,7 @@ export async function chooseProducts(
         product.brand,
         product.quantity,
         product.count,
+        picnicImageId(product.imageUrl),
       ),
     ),
   ]);

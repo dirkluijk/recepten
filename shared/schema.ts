@@ -390,6 +390,8 @@ const picnicProductFields = {
   name: z.string().trim().min(1).max(200),
   brand: z.string().trim().max(100).nullable(),
   quantity: z.string().trim().max(100),
+  /** The product's image as the search showed it; only one on Picnic's host is kept (TASK-105). */
+  imageUrl: z.string().max(300).nullable().optional(),
 };
 
 /**

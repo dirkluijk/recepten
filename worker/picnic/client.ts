@@ -6,6 +6,19 @@ import { InputError } from "../db/editing.ts";
 // adding a product to the cart; nothing that orders. Errors never carry the key, the password or Picnic's response body.
 
 export const picnicApi = "https://storefront-prod.nl.picnicinternational.com/api/15";
+
+/** Where Picnic serves its product images, as picnic-api's getImageUrl builds them. */
+const picnicImages = `${picnicApi.split("/api/")[0]}/static/images/`;
+
+/** The image id of a URL on Picnic's own image host, or null for anything else (TASK-105). */
+export function picnicImageId(url: string | null | undefined): string | null {
+  if (!url?.startsWith(picnicImages)) return null;
+  const match = /^([A-Za-z0-9_-]{1,200})\/[a-z]+\.png$/.exec(url.slice(picnicImages.length));
+  return match?.[1] ?? null;
+}
+
+/** A small image of a product by its Picnic image id. */
+export const picnicImageUrl = (id: string) => `${picnicImages}${encodeURIComponent(id)}/small.png`;
 const agent = "30100;1.255.0-15640;";
 const timeout = 10_000;
 

@@ -30,7 +30,7 @@ function fromChoice(product: PicnicChoiceProduct): BasketProduct {
     brand: product.brand,
     quantity: product.quantity,
     price: null,
-    imageUrl: null,
+    imageUrl: product.imageUrl ?? null,
     available: null,
   };
 }
