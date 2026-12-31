@@ -38,13 +38,41 @@ const row = (line: Partial<ShoppingLine> & Pick<ShoppingLine, "key" | "name">): 
   ...line,
 });
 
+// Every line has a product here, so 'Naar Picnic' goes straight to the proposal (TASK-100).
+const picked = (key: string) => ({
+  key,
+  productId: `s-${key}`,
+  name: key,
+  brand: null,
+  quantity: "1",
+  chosenAt: "2026-12-31T18:00:00Z",
+  chosenBy: "Mira",
+});
+
 const list: ShoppingList = {
   week: nextWeek,
   lines: [
-    row({ key: "f:1", name: "eieren", fixed: true }),
-    row({ key: "n:witte kool|g", name: "witte kool", amount: { min: 300, max: null }, unit: "g" }),
-    row({ key: "n:bosui|bos", name: "bosui", amount: { min: 2, max: null }, unit: "bos" }),
-    row({ key: "n:puntpaprika|", name: "puntpaprika", amount: { min: 2, max: null } }),
+    row({ key: "f:1", name: "eieren", fixed: true, product: picked("eieren") }),
+    row({
+      key: "n:witte kool|g",
+      name: "witte kool",
+      amount: { min: 300, max: null },
+      unit: "g",
+      product: picked("witte kool"),
+    }),
+    row({
+      key: "n:bosui|bos",
+      name: "bosui",
+      amount: { min: 2, max: null },
+      unit: "bos",
+      product: picked("bosui"),
+    }),
+    row({
+      key: "n:puntpaprika|",
+      name: "puntpaprika",
+      amount: { min: 2, max: null },
+      product: picked("puntpaprika"),
+    }),
   ],
   check: [],
 };

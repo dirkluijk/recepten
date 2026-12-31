@@ -1,0 +1,191 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type {
+  PicnicChoice,
+  PicnicProduct,
+  PicnicStatus,
+  ShoppingLine,
+  ShoppingList,
+} from "../../shared/types.ts";
+import { addWeeks, isoWeekOf } from "../../shared/week.ts";
+import { today } from "../menu/format.ts";
+import { renderApp } from "../test/render.tsx";
+
+const nextWeek = addWeeks(isoWeekOf(today()), 1);
+
+const linked: PicnicStatus = {
+  enabled: true,
+  state: "linked",
+  email: "huis@example.test",
+  linkedBy: "Mira",
+  linkedAt: "2026-12-31T17:30:00Z",
+};
+
+const chosen = (key: string, name: string, quantity: string): PicnicChoice => ({
+  key,
+  productId: `s-${key}`,
+  name,
+  brand: null,
+  quantity,
+  chosenAt: "2026-12-31T18:00:00Z",
+  chosenBy: "Mira",
+});
+
+const row = (line: Partial<ShoppingLine> & Pick<ShoppingLine, "key" | "name">): ShoppingLine => ({
+  amount: null,
+  unit: null,
+  recipes: [],
+  fixed: false,
+  pantry: false,
+  removed: false,
+  category: "other",
+  product: null,
+  inCart: false,
+  cart: null,
+  links: [],
+  ...line,
+});
+
+const list: ShoppingList = {
+  week: nextWeek,
+  lines: [
+    row({
+      key: "f:1",
+      name: "eieren",
+      fixed: true,
+      product: chosen("eieren", "Picnic eitjes", "10 stuks"),
+    }),
+    row({ key: "n:bosui|", name: "bosui" }),
+    row({ key: "n:witlof|", name: "witlof" }),
+    row({ key: "n:komijn|", name: "komijn", pantry: true }),
+    row({ key: "n:prei|", name: "prei", removed: true }),
+    row({ key: "n:kool|", name: "kool" }),
+  ],
+  check: [],
+};
+
+const product = (id: string, name: string): PicnicProduct => ({
+  id,
+  name,
+  brand: null,
+  quantity: "1 bos",
+  price: 99,
+  unitPrice: null,
+  available: true,
+  imageUrl: null,
+});
+
+function serve(status: PicnicStatus = linked) {
+  const calls: { method: string; url: string; body: Record<string, unknown> | undefined }[] = [];
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
+    const method = init.method ?? "GET";
+    const body = init.body ? JSON.parse(String(init.body)) : undefined;
+    calls.push({ method, url, body });
+    if (url === "/api/menu/picnic") return Response.json(status);
+    if (url.startsWith("/api/menu/picnic/search")) {
+      const q = new URL(url, "http://x").searchParams.get("q") ?? "";
+      return Response.json({
+        query: q,
+        boughtBefore: [product(`s-${q}`, `Picnic ${q}`)],
+        results: [],
+        proposal: null,
+      });
+    }
+    if (url === "/api/menu/picnic/products") {
+      return Response.json({
+        ...chosen(
+          String(body?.name),
+          String((body?.product as { name?: string } | undefined)?.name),
+          "1 bos",
+        ),
+      });
+    }
+    if (url === "/api/menu/picnic/basket") return Response.json({ week: nextWeek, lines: [] });
+    if (url === `/api/menu/shopping/${nextWeek}`) return Response.json(list);
+    return Response.json([]);
+  });
+  return calls;
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  localStorage.clear();
+});
+
+const line = (name: string) =>
+  [...document.querySelectorAll<HTMLElement>(".shopping-line")].find((item) =>
+    item.textContent?.includes(name),
+  ) as HTMLElement;
+
+describe("the Picnic product on each line", () => {
+  it("shows the chosen product, or 'Kies product' where it is missing", async () => {
+    serve();
+    renderApp("/weekmenu/boodschappen", undefined, { editor: "editor" });
+    await screen.findByText("bosui");
+
+    expect(within(line("eieren")).getByText("Picnic eitjes")).toBeDefined();
+    expect(
+      within(line("bosui")).getByRole("button", { name: "Kies product voor bosui" }),
+    ).toBeDefined();
+  });
+
+  it("counts the lines without a product, leaving out pantry, removed and ticked lines", async () => {
+    localStorage.setItem("recepten.shopping.ticked", JSON.stringify({ [nextWeek]: ["n:kool|"] }));
+    serve();
+    renderApp("/weekmenu/boodschappen", undefined, { editor: "editor" });
+    const bar = await screen.findByRole("region", { name: "2 regels zonder product" });
+    expect(within(bar).getByRole("button", { name: "Kies nu" })).toBeDefined();
+    expect(within(line("kool")).queryByRole("button", { name: /Kies product/ })).toBeNull();
+  });
+
+  it("goes through them one by one, and closes after the last", async () => {
+    const calls = serve();
+    renderApp("/weekmenu/boodschappen", undefined, { editor: "editor" });
+    await userEvent.click(await screen.findByRole("button", { name: "Kies nu" }));
+
+    let sheet = screen.getByRole("dialog", { name: "Kies product" });
+    expect(within(sheet).getByText("1 van 3")).toBeDefined();
+    await userEvent.click(await within(sheet).findByRole("button", { name: /Picnic bosui/ }));
+    expect(calls.at(-1)?.body).toMatchObject({ name: "bosui" });
+
+    sheet = await screen.findByRole("dialog", { name: "Kies product" });
+    expect(within(sheet).getByText("2 van 3")).toBeDefined();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Overslaan" }));
+
+    sheet = await screen.findByRole("dialog", { name: "Kies product" });
+    expect(within(sheet).getByText("3 van 3")).toBeDefined();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Overslaan" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(within(line("bosui")).getByText("Picnic bosui")).toBeDefined();
+  });
+
+  it("asks for the missing products first when going to Picnic", async () => {
+    serve();
+    renderApp("/weekmenu/boodschappen", undefined, { editor: "editor" });
+    await userEvent.click(await screen.findByRole("button", { name: /^Naar Picnic/ }));
+
+    const sheet = screen.getByRole("dialog", { name: "Kies product" });
+    expect(within(sheet).getByText("1 van 3")).toBeDefined();
+    for (let step = 0; step < 3; step += 1) {
+      await userEvent.click(
+        within(await screen.findByRole("dialog", { name: "Kies product" })).getByRole("button", {
+          name: "Overslaan",
+        }),
+      );
+    }
+    expect(
+      await screen.findByRole("dialog", {
+        name: /Naar Picnic|toevoegen aan je volgende bestelling/,
+      }),
+    ).toBeDefined();
+  });
+
+  it("shows nothing of this when Picnic is not linked", async () => {
+    serve({ ...linked, state: "unlinked", email: null });
+    renderApp("/weekmenu/boodschappen", undefined, { editor: "editor" });
+    await screen.findByText("bosui");
+    expect(screen.queryByRole("button", { name: /Kies product/ })).toBeNull();
+    expect(screen.queryByRole("region", { name: /zonder product/ })).toBeNull();
+  });
+});

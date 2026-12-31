@@ -104,10 +104,13 @@ export function ProductSheet({
   online,
   onChosen,
   onClose,
+  step,
 }: {
   name: string;
   choice: PicnicChoice | null;
   online: boolean;
+  /** When the sheet walks through several lines: where it is, and how to skip this one. */
+  step?: { index: number; total: number; onSkip: () => void } | undefined;
   /** The saved choice, and the product as the search showed it (with its price and photo). */
   onChosen: (choice: PicnicChoice | null, product: PicnicProduct | null) => void;
   onClose: () => void;
@@ -186,7 +189,14 @@ export function ProductSheet({
       >
         <div className="product-sheet-head">
           <h2 id={titleId}>Kies product</h2>
-          <p className="line-sheet-meta">Voor {name}, elke week.</p>
+          <p className="line-sheet-meta">
+            {step && (
+              <span className="product-step">
+                {step.index + 1} van {step.total}
+              </span>
+            )}
+            Voor {name}, elke week.
+          </p>
           <label className="product-search">
             <Search {...iconProps} size={18} aria-hidden="true" />
             <input
@@ -221,16 +231,23 @@ export function ProductSheet({
             </>
           )}
         </div>
-        {choice && (
+        {(choice || step) && (
           <div className="product-sheet-foot">
-            <button
-              type="button"
-              className="button small"
-              disabled={saving || !online}
-              onClick={() => void save(null)}
-            >
-              Wis keuze
-            </button>
+            {choice && (
+              <button
+                type="button"
+                className="button small"
+                disabled={saving || !online}
+                onClick={() => void save(null)}
+              >
+                Wis keuze
+              </button>
+            )}
+            {step && (
+              <button type="button" className="button small" onClick={step.onSkip}>
+                Overslaan
+              </button>
+            )}
           </div>
         )}
       </div>

@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-31",
     items: [
       {
+        time: "21:54",
+        text: "Op de boodschappenlijst zie je bij elke regel welk Picnic-product erbij hoort. Ontbreekt er een, dan kies je ze met Kies nu één voor één, en Naar Picnic vraagt er eerst naar.",
+      },
+      {
         time: "21:14",
         text: "Bij een gekoppeld recept kies je in de editor zelf maken of kant-en-klaar. Op de boodschappenlijst staat bij die ingrediënten voor welk recept ze zijn, en zet je het per week om.",
       },

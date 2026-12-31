@@ -3,7 +3,13 @@ import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from 
 import { Link, useSearchParams } from "react-router";
 import { type ShoppingCategory, shoppingCategories } from "../../shared/schema.ts";
 import { pantryKey } from "../../shared/shopping.ts";
-import type { ShoppingLine, ShoppingLink, ShoppingList, Unit } from "../../shared/types.ts";
+import type {
+  PicnicChoice,
+  ShoppingLine,
+  ShoppingLink,
+  ShoppingList,
+  Unit,
+} from "../../shared/types.ts";
 import { addWeeks, isoWeekOf, parseIsoWeek, weekDates, weekNumber } from "../../shared/week.ts";
 import { iconProps } from "../components/icons.ts";
 import { LoadFailed, RecipeSkeleton } from "../components/States.tsx";
@@ -247,6 +253,29 @@ function ShoppingView({
   const rest = open.filter((line) => !line.fixed);
   const removed = list.lines.filter((line) => line.removed);
   const toPicnic = open.filter((line) => !line.inCart && !ticked.has(line.key)).length;
+  // TASK-100: lines that still need a Picnic product. Pantry lines are checked at home, and
+  // ticked ones are bought already.
+  const wantsProduct = (line: ShoppingLine) =>
+    picnic.linked && !line.pantry && !line.removed && !ticked.has(line.key);
+  const missing = open.filter((line) => wantsProduct(line) && !picnic.choiceFor(line));
+  const [queue, setQueue] = useState<{ keys: string[]; index: number; after?: () => void } | null>(
+    null,
+  );
+  const queueLine = queue
+    ? list.lines.find((line) => line.key === queue.keys[queue.index])
+    : undefined;
+  const advance = () =>
+    setQueue((current) => {
+      if (!current) return null;
+      if (current.index + 1 < current.keys.length) return { ...current, index: current.index + 1 };
+      current.after?.();
+      return null;
+    });
+  const goToPicnic = () => {
+    if (missing.length > 0) {
+      setQueue({ keys: missing.map((line) => line.key), index: 0, after: onPicnic });
+    } else onPicnic();
+  };
   // The pantry ingredients of the week; the ones put on this week's list get a check mark.
   const chips = [...list.check, ...list.lines.filter((line) => line.pantry && !line.fixed)].sort(
     byName,
@@ -345,12 +374,29 @@ function ShoppingView({
       ticked={ticked.has(line.key)}
       onTick={() => onTick(line.key)}
       onOpen={() => setSheet(line.key)}
+      product={wantsProduct(line) ? picnic.choiceFor(line) : undefined}
+      onChoose={() => setQueue({ keys: [line.key], index: 0 })}
       onRemove={() => takeOff(line)}
     />
   );
 
   return (
     <div className="shopping-layout">
+      {missing.length > 0 && (
+        <section className="shopping-missing" aria-labelledby={`${headingId}-missing`}>
+          <h2 id={`${headingId}-missing`}>
+            {missing.length} {missing.length === 1 ? "regel" : "regels"} zonder product
+          </h2>
+          <button
+            type="button"
+            className="button small"
+            disabled={!online}
+            onClick={() => setQueue({ keys: missing.map((line) => line.key), index: 0 })}
+          >
+            Kies nu
+          </button>
+        </section>
+      )}
       {fixed.length > 0 && (
         <section className="shopping-group shopping-fixed" aria-labelledby={`${headingId}-fixed`}>
           <div className="shopping-head">
@@ -389,7 +435,12 @@ function ShoppingView({
         )}
         {picnic.linked && (
           <div className="shopping-picnic">
-            <button type="button" className="button primary" disabled={!online} onClick={onPicnic}>
+            <button
+              type="button"
+              className="button primary"
+              disabled={!online}
+              onClick={goToPicnic}
+            >
               Naar Picnic · {toPicnic}
             </button>
           </div>
@@ -460,6 +511,24 @@ function ShoppingView({
           </div>
         )}
       </div>
+      {queue && queueLine && (
+        <ProductSheet
+          key={queueLine.key}
+          name={queueLine.name}
+          choice={picnic.choiceFor(queueLine)}
+          online={online}
+          step={
+            queue.keys.length > 1
+              ? { index: queue.index, total: queue.keys.length, onSkip: advance }
+              : undefined
+          }
+          onChosen={(choice) => {
+            picnic.remember(queueLine.name, choice);
+            advance();
+          }}
+          onClose={() => setQueue(null)}
+        />
+      )}
       {sheetLine && choosing && (
         <ProductSheet
           name={sheetLine.name}
@@ -504,6 +573,8 @@ function ShoppingRow({
   onTick,
   onOpen,
   onRemove,
+  product,
+  onChoose,
 }: {
   line: ShoppingLine;
   units: Unit[];
@@ -512,6 +583,9 @@ function ShoppingRow({
   onTick: () => void;
   onOpen: () => void;
   onRemove: () => void;
+  /** The Picnic product, null when it still needs one, undefined when Picnic is not in play. */
+  product: PicnicChoice | null | undefined;
+  onChoose: () => void;
 }) {
   const amount = lineAmount(line, units);
   const text = (
@@ -548,6 +622,24 @@ function ShoppingRow({
         >
           {text}
         </button>
+      )}
+      {product === null ? (
+        <button
+          type="button"
+          className="shopping-choose"
+          aria-label={`Kies product voor ${line.name}`}
+          disabled={!online}
+          onClick={onChoose}
+        >
+          Kies product
+        </button>
+      ) : (
+        product && (
+          <span className="shopping-product">
+            <span>{product.name}</span>
+            <small>{product.quantity}</small>
+          </span>
+        )
       )}
       <button
         type="button"
