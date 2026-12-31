@@ -316,3 +316,42 @@ export async function proposeProducts(
   }
   return proposals;
 }
+
+/** Products a call looks up a photo for; each is one Picnic search, well inside the budget. */
+export const imageBatch = 5;
+
+/**
+ * Photos for products chosen before TASK-105 (TASK-109): a few per call, each found by a search on
+ * the product's own name and matched on its id. Only the image id is kept; "" marks one looked for
+ * without a photo, so it is not asked again. A failure of Picnic stops the call and keeps the rest.
+ */
+export async function backfillImages(env: Env): Promise<{ found: number; left: number }> {
+  const link = await linkedKey(env);
+  const { results } = await env.DB.prepare(
+    `SELECT key, position, product_id, name FROM picnic_product_items
+     WHERE image_id IS NULL ORDER BY key, position LIMIT ?`,
+  )
+    .bind(imageBatch)
+    .all<{ key: string; position: number; product_id: string; name: string }>();
+  const catalog = openCatalog(link);
+  let found = 0;
+  for (const row of results) {
+    let all: PicnicProduct[];
+    try {
+      ({ all } = await searchAll(env, row.name, link, catalog));
+    } catch {
+      break;
+    }
+    const image = picnicImageId(all.find((product) => product.id === row.product_id)?.imageUrl);
+    await env.DB.prepare(
+      "UPDATE picnic_product_items SET image_id = ? WHERE key = ? AND position = ?",
+    )
+      .bind(image ?? "", row.key, row.position)
+      .run();
+    if (image) found += 1;
+  }
+  const left = await env.DB.prepare(
+    "SELECT COUNT(*) AS left FROM picnic_product_items WHERE image_id IS NULL",
+  ).first<{ left: number }>();
+  return { found, left: left?.left ?? 0 };
+}

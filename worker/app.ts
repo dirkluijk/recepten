@@ -119,6 +119,7 @@ import {
   unlinkPicnic,
 } from "./picnic/link.ts";
 import {
+  backfillImages,
   chooseProduct,
   chooseProducts,
   listChoices,
@@ -387,6 +388,9 @@ app.get("/menu/picnic/search", async (c) =>
 );
 
 app.get("/menu/picnic/products", async (c) => c.json(await listChoices(c.env)));
+
+// Photos for products chosen before they were kept (TASK-109), a few per call.
+app.post("/menu/picnic/products/images", async (c) => c.json(await backfillImages(c.env)));
 
 app.put("/menu/picnic/products", async (c) => {
   const body = await parse(c.req.raw, picnicChoiceBody);

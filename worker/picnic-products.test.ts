@@ -126,6 +126,7 @@ describe("Picnic product access", () => {
       ["GET", "/api/menu/picnic/products"],
       ["PUT", "/api/menu/picnic/products", { name: "kwark", product: null }],
       ["POST", "/api/menu/picnic/proposals", { names: ["kwark"] }],
+      ["POST", "/api/menu/picnic/products/images"],
     ] as const) {
       const response = await exports.default.fetch(`${base}${path}`, {
         method,
@@ -540,5 +541,78 @@ describe("proposals for lines without a choice", () => {
     const response = await call("POST", "/api/menu/picnic/proposals", { names: ["a", "b"] });
     expect(response.status).toBe(502);
     expect(search.results).toHaveBeenCalledTimes(1);
+  });
+});
+
+// TASK-109: choices made before TASK-105 have no photo; a background call finds them, a few at a time.
+describe("photos for products chosen before", () => {
+  const put = (name: string, id: string, productName: string) =>
+    call("PUT", "/api/menu/picnic/products", {
+      name,
+      products: [{ id, name: productName, brand: null, quantity: "1 stuk", count: null }],
+    });
+  const imageIds = async () =>
+    (
+      await env.DB.prepare("SELECT key, image_id FROM picnic_product_items ORDER BY key").all<{
+        key: string;
+        image_id: string | null;
+      }>()
+    ).results;
+
+  it("looks up the photo by the product's name, matches the id, and keeps only the image id", async () => {
+    await link();
+    await put("kwark", "s1", "Magere kwark");
+    await put("melk", "s2", "Halfvolle melk");
+    search.results.mockImplementation(async (query: string) =>
+      query === "Magere kwark"
+        ? results([tile("s9", "Andere kwark")], [tile("s1", "Magere kwark", { imageId: "kw4rk" })])
+        : results([], [tile("s7", "Iets anders")]),
+    );
+
+    const answer = await call("POST", "/api/menu/picnic/products/images");
+    expect(answer.status).toBe(200);
+    expect(await answer.json()).toEqual({ found: 1, left: 0 });
+    expect(await imageIds()).toEqual([
+      { key: "kwark", image_id: "kw4rk" },
+      // Looked for and not found: not asked again.
+      { key: "melk", image_id: "" },
+    ]);
+    const choices = (await (await call("GET", "/api/menu/picnic/products")).json()) as Record<
+      string,
+      { products: Record<string, unknown>[] }
+    >;
+    expect(choices.kwark?.products[0]?.imageUrl).toBe(
+      "https://storefront-prod.nl.picnicinternational.com/static/images/kw4rk/small.png",
+    );
+    expect(choices.melk?.products[0]).not.toHaveProperty("imageUrl");
+    expect(await (await call("POST", "/api/menu/picnic/products/images")).json()).toEqual({
+      found: 0,
+      left: 0,
+    });
+  });
+
+  it("does five products per call and says how many are left", async () => {
+    await link();
+    for (let index = 1; index <= 7; index += 1)
+      await put(`p${index}`, `s${index}`, `Product ${index}`);
+    search.results.mockImplementation(async (query: string) => {
+      const id = `s${query.split(" ")[1]}`;
+      return results([], [tile(id, query)]);
+    });
+    expect(await (await call("POST", "/api/menu/picnic/products/images")).json()).toEqual({
+      found: 5,
+      left: 2,
+    });
+    expect(search.results).toHaveBeenCalledTimes(5);
+  });
+
+  it("keeps the rest for later when Picnic fails, and marks nothing as looked for", async () => {
+    await link();
+    await put("kwark", "s1", "Magere kwark");
+    search.results.mockRejectedValue(new Error("down"));
+    const answer = await call("POST", "/api/menu/picnic/products/images");
+    expect(answer.status).toBe(200);
+    expect(await answer.json()).toEqual({ found: 0, left: 1 });
+    expect(await imageIds()).toEqual([{ key: "kwark", image_id: null }]);
   });
 });
