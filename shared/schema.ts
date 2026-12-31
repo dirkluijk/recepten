@@ -372,3 +372,21 @@ export const picnicCodeBody = z.strictObject({
     .trim()
     .regex(/^\d{4,8}$/, "Vul de code uit de sms in."),
 });
+
+/** A product chosen for an ingredient name (TASK-96); null clears the choice. */
+export const picnicChoiceBody = z.strictObject({
+  name: z.string().trim().min(1).max(200),
+  product: z
+    .strictObject({
+      id: z.string().trim().min(1).max(100),
+      name: z.string().trim().min(1).max(200),
+      brand: z.string().trim().max(100).nullable(),
+      quantity: z.string().trim().max(100),
+    })
+    .nullable(),
+});
+
+/** Ingredient names to propose a product for; a few per call, as each is a Picnic search. */
+export const picnicProposalsBody = z.strictObject({
+  names: z.array(z.string().trim().min(1).max(200)).min(1).max(3),
+});

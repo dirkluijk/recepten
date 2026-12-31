@@ -16,8 +16,10 @@ import {
   menuIdeasBody,
   menuWeekBody,
   pantryBody,
+  picnicChoiceBody,
   picnicCodeBody,
   picnicLoginBody,
+  picnicProposalsBody,
   pushDeviceBody,
   pushEndpointBody,
   recipeBody,
@@ -110,6 +112,7 @@ import {
   picnicStatus,
   unlinkPicnic,
 } from "./picnic/link.ts";
+import { chooseProduct, listChoices, proposeProducts, searchPicnic } from "./picnic/products.ts";
 import { pushConfigured, sendPush } from "./push.ts";
 
 interface Editor {
@@ -365,6 +368,23 @@ app.post("/menu/picnic/code", async (c) => {
 });
 
 app.post("/menu/picnic/check", async (c) => c.json(await checkPicnic(c.env)));
+
+// A Picnic product per ingredient name (TASK-96).
+app.get("/menu/picnic/search", async (c) =>
+  c.json(await searchPicnic(c.env, c.req.query("q") ?? "")),
+);
+
+app.get("/menu/picnic/products", async (c) => c.json(await listChoices(c.env)));
+
+app.put("/menu/picnic/products", async (c) => {
+  const { name, product } = await parse(c.req.raw, picnicChoiceBody);
+  return c.json(await chooseProduct(c.env, name, product, c.get("editor").email));
+});
+
+app.post("/menu/picnic/proposals", async (c) => {
+  const { names } = await parse(c.req.raw, picnicProposalsBody);
+  return c.json(await proposeProducts(c.env, names));
+});
 
 // Freezer reminders per device. Endpoints are secret capability URLs, so they travel in bodies
 // (never in URLs or logs) and every lookup is scoped to the signed-in editor.

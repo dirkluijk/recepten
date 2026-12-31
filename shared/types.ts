@@ -270,3 +270,43 @@ export interface PicnicStatus {
   linkedBy: string | null;
   linkedAt: string | null;
 }
+
+/** A product in Picnic's search (TASK-96). */
+export interface PicnicProduct {
+  /** Picnic's selling unit id, such as "s1004201". */
+  id: string;
+  name: string;
+  brand: string | null;
+  /** The pack, such as "500 gram". */
+  quantity: string;
+  /** In cents, for one pack. */
+  price: number;
+  /** Such as "€3,78/kg". */
+  unitPrice: string | null;
+  available: boolean;
+  /** Picnic's image, only to show; null when Picnic gives none. */
+  imageUrl: string | null;
+}
+
+export interface PicnicSearch {
+  query: string;
+  /** Picnic's "bought before" section, on top. */
+  boughtBefore: PicnicProduct[];
+  /** The other products, without the ones bought before. */
+  results: PicnicProduct[];
+  /** The only available product bought before, or null. */
+  proposal: PicnicProduct | null;
+}
+
+/** The product the household chose for an ingredient name. */
+export interface PicnicChoice {
+  /** The ingredient name in lower case without brackets (pantryKey). */
+  key: string;
+  productId: string;
+  name: string;
+  brand: string | null;
+  quantity: string;
+  chosenAt: string;
+  /** The name of the editor who chose it. */
+  chosenBy: string;
+}

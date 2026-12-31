@@ -153,6 +153,29 @@ async function dropWaiting(env: Env, row: LinkRow): Promise<never> {
   throw new InputError("De code is verlopen. Log opnieuw in bij Picnic.", 409);
 }
 
+/** Marks the key that was read as expired, unless another editor linked again since. */
+export async function expireKey(env: Env, readKey: string | null) {
+  await env.DB.prepare(
+    `UPDATE picnic_link SET state = 'expired', auth_key = NULL, auth_iv = NULL,
+       updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+     WHERE id = 1 AND state = 'linked' AND auth_key IS ?`,
+  )
+    .bind(readKey)
+    .run();
+}
+
+/** The key and device of a working link, for calls that need one; 409 without. */
+export async function linkedKey(
+  env: Env,
+): Promise<{ key: string; deviceId: string; stored: string | null }> {
+  const row = await readRow(env);
+  const key = row?.state === "linked" ? await keyOf(env, row) : null;
+  if (!row || !key) {
+    throw new InputError("Koppel eerst Picnic in Mijn › Boodschappen.", 409);
+  }
+  return { key, deviceId: row.device_id, stored: row.auth_key };
+}
+
 /** Reads the user with the stored key; a key Picnic no longer takes is dropped. */
 export async function checkPicnic(env: Env): Promise<PicnicStatus> {
   const row = await readRow(env);
@@ -164,13 +187,7 @@ export async function checkPicnic(env: Env): Promise<PicnicStatus> {
   } catch (error) {
     if (!(error instanceof PicnicError) || error.failure !== "expired") throw error;
     // Only the key that was checked: another editor may have linked again in the meantime.
-    await env.DB.prepare(
-      `UPDATE picnic_link SET state = 'expired', auth_key = NULL, auth_iv = NULL,
-         updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-       WHERE id = 1 AND state = 'linked' AND auth_key IS ?`,
-    )
-      .bind(row.auth_key)
-      .run();
+    await expireKey(env, row.auth_key);
   }
   return picnicStatus(env);
 }
