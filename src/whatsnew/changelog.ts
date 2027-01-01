@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2027-01-01",
     items: [
       {
+        time: "13:35",
+        text: "Staat iets uit de vaste voorraad op je boodschappenlijst, dan zie je nu ook het gekoppelde Picnic-product.",
+      },
+      {
         time: "13:23",
         text: "In het blad van een boodschap staat de soort nu op één regel, zoals 'Soort: Houdbaar'. Tik erop om een andere soort te kiezen.",
       },

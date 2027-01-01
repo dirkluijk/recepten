@@ -1,9 +1,10 @@
 ---
 id: TASK-112
 title: Show the linked product on lines from the fixed pantry
-status: To Do
+status: Done
 assignee: []
 created_date: '2027-01-01T01:12:40Z'
+updated_date: '2027-01-01T12:35:38Z'
 labels:
   - picnic
   - bug
@@ -19,6 +20,12 @@ On the shopping list, a line for an ingredient that is in the fixed pantry (vast
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A shopping line whose ingredient is in the fixed pantry shows its linked product (name, size, photo) like other lines
-- [ ] #2 A test covers a pantry line with a linked product
+- [x] #1 A shopping line whose ingredient is in the fixed pantry shows its linked product (name, size, photo) like other lines
+- [x] #2 A test covers a pantry line with a linked product
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+The server already sent the product on pantry lines (withMarks sets it for every ingredient line). The list left it out: the row only got a product for lines that want one (TASK-100), and pantry lines never do. A pantry line put on the list now shows its linked product (name, size, photo) like other lines; without one it still shows no 'Kies product' and is not counted as missing. Ticked and removed lines stay as they were. The line sheet already showed the product. The 'Even checken' chips are unchanged (AC is about the line). Test in ShoppingMissing.test.tsx: 50 g boter from the pantry with a linked product.
+<!-- SECTION:NOTES:END -->

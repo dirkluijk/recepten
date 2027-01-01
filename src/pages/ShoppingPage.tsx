@@ -464,7 +464,12 @@ function ShoppingView({
       ticked={ticked.has(line.key)}
       onTick={() => onTick(line.key)}
       onOpen={() => setSheet(line.key)}
-      product={wantsProduct(line) ? picnic.choiceFor(line) : undefined}
+      product={
+        wantsProduct(line)
+          ? picnic.choiceFor(line)
+          : // A pantry line put on the list shows its product too, but does not ask for one.
+            (wantsProduct({ ...line, pantry: false }) && picnic.choiceFor(line)) || undefined
+      }
       onChoose={() => setQueue({ keys: [line.key], index: 0 })}
       onRemove={() => takeOff(line)}
     />

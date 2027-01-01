@@ -63,6 +63,14 @@ const list: ShoppingList = {
     row({ key: "n:bosui|", name: "bosui" }),
     row({ key: "n:witlof|", name: "witlof" }),
     row({ key: "n:komijn|", name: "komijn", pantry: true }),
+    row({
+      key: "n:boter|g",
+      name: "boter",
+      unit: "g",
+      amount: { min: 50, max: null },
+      pantry: true,
+      product: chosen("boter", "Picnic roomboter", "250 g"),
+    }),
     row({ key: "n:prei|", name: "prei", removed: true }),
     row({ key: "n:kool|", name: "kool" }),
   ],
@@ -137,6 +145,16 @@ describe("the Picnic product on each line", () => {
     expect(
       within(line("bosui")).getByRole("button", { name: "Kies product voor bosui" }),
     ).toBeDefined();
+  });
+
+  it("shows the product of a pantry line too, without asking for one where it is missing", async () => {
+    serve();
+    renderApp("/weekmenu/boodschappen", undefined, { editor: "editor" });
+    await screen.findByText("bosui");
+
+    expect(within(line("boter")).getByText("Picnic roomboter")).toBeDefined();
+    expect(within(line("boter")).getByText(/250 g/)).toBeDefined();
+    expect(within(line("komijn")).queryByRole("button", { name: /Kies product/ })).toBeNull();
   });
 
   it("counts the lines without a product, leaving out pantry, removed and ticked lines", async () => {
