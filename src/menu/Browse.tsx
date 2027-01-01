@@ -145,7 +145,12 @@ export function Browse({
     );
     const still = prefersReducedMotion();
     setRolling(true);
-    const ticker = still ? null : setInterval(() => setFace(1 + Math.floor(Math.random() * 6)), 90);
+    // The ticker can still fire after the sheet closed, until the roll ends.
+    const ticker = still
+      ? null
+      : setInterval(() => {
+          if (alive.current) setFace(1 + Math.floor(Math.random() * 6));
+        }, 90);
     await new Promise((done) => setTimeout(done, still ? 0 : 700));
     if (ticker) clearInterval(ticker);
     if (!alive.current) return;
