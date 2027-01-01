@@ -419,15 +419,16 @@ export interface BasketItem {
   capped?: boolean;
   cart: CartState;
   /**
-   * The line is in grams and the product sold per piece without a known weight (TASK-113): the
-   * count of 1 is a placeholder, to be checked before adding.
+   * Grams against a product sold per piece without a known weight (TASK-113): the count (1, or a
+   * fixed grocery's own packs) does not cover them and is to be checked before adding.
    */
   needsCount?: true;
   /**
-   * The line is in grams and the product sold per piece (TASK-113): what the line needs and the
-   * grams per piece the count came from (null: not known). Absent otherwise.
+   * The line (or a fixed grocery's recipe needs) is in grams and the product sold per piece
+   * (TASK-113): the grams needed, the grams per piece the count came from (null: not known) and
+   * the pieces in one pack. Absent otherwise.
    */
-  weight?: { needGrams: number; pieceGrams: number | null };
+  weight?: { needGrams: number; pieceGrams: number | null; piecesPerPack: number };
 }
 
 /** What adding one product of a line to the cart did. */

@@ -316,6 +316,58 @@ describe("a fixed grocery that recipes need too", () => {
     });
   });
 
+  it("asks to check the count when the recipes need grams of a product per piece without a weight", async () => {
+    const recipe = fixtureRecipes.find((candidate) => candidate.slug === "appeltaartje");
+    if (!recipe) throw new Error("fixture");
+    await insertRecipe(env.DB, {
+      ...recipe,
+      slug: "kwarktaart",
+      title: "Kwarktaart",
+      number: null,
+      ingredientGroups: [
+        {
+          name: null,
+          ingredients: [{ amount: { min: 300, max: null }, unit: "g", name: "kwark", note: null }],
+        },
+      ],
+      steps: ["Bakken."],
+      stepLinks: [],
+    });
+    await call("PUT", "/api/menu/days/2027-01-13", {
+      away: [],
+      guests: 0,
+      dishes: [recipeDish("kwarktaart")],
+    });
+    const kwark = (pieceGrams?: number) =>
+      call("PUT", "/api/menu/picnic/products", {
+        name: "kwark",
+        products: [
+          { id: "q1", name: "Kwark", brand: null, quantity: "1 stuk", count: null, pieceGrams },
+        ],
+      });
+    const item = async () =>
+      (
+        (await (await call("POST", "/api/menu/picnic/basket", { week })).json()) as {
+          lines: { name: string; items: Record<string, unknown>[] }[];
+        }
+      ).lines.find((line) => line.name === "kwark")?.items[0];
+
+    await kwark();
+    expect(await item()).toMatchObject({
+      count: 1,
+      needsCount: true,
+      weight: { needGrams: 300, pieceGrams: null, piecesPerPack: 1 },
+    });
+    await kwark(250);
+    const counted = await item();
+    // The fixed pack plus two pieces of 250 g for 300 g.
+    expect(counted).toMatchObject({
+      count: 3,
+      weight: { needGrams: 300, pieceGrams: 250, piecesPerPack: 1 },
+    });
+    expect(counted).not.toHaveProperty("needsCount");
+  });
+
   it("counts the fixed packs plus the recipes' need in packs of the chosen product", async () => {
     const lines = await basket();
     // One pack of six for the fixed part, plus four eggs: one more pack.
@@ -1017,7 +1069,7 @@ describe("a product sold per piece for a line in grams (TASK-113)", () => {
           items: {
             count: number;
             needsCount?: true;
-            weight?: { needGrams: number; pieceGrams: number | null };
+            weight?: { needGrams: number; pieceGrams: number | null; piecesPerPack: number };
           }[];
         })[];
       }
@@ -1036,7 +1088,7 @@ describe("a product sold per piece for a line in grams (TASK-113)", () => {
     expect(await item()).toMatchObject({
       count: 1,
       needsCount: true,
-      weight: { needGrams: 150, pieceGrams: null },
+      weight: { needGrams: 150, pieceGrams: null, piecesPerPack: 1 },
     });
   });
 
@@ -1045,7 +1097,7 @@ describe("a product sold per piece for a line in grams (TASK-113)", () => {
     expect(await chosen()).toMatchObject({ pieceGrams: 50 });
     const counted = await item();
     expect(counted?.count).toBe(3);
-    expect(counted?.weight).toEqual({ needGrams: 150, pieceGrams: 50 });
+    expect(counted?.weight).toEqual({ needGrams: 150, pieceGrams: 50, piecesPerPack: 1 });
     expect(counted?.needsCount).toBeUndefined();
 
     await spinazie();

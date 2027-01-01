@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dave'
 created_date: '2027-01-01T13:29:15Z'
-updated_date: '2027-01-01T13:36:34Z'
+updated_date: '2027-01-01T13:40:05Z'
 labels:
   - picnic
   - api
@@ -39,4 +39,6 @@ For Jules' UI: a basket item whose count follows a line in grams with a product 
 After Nora's review: the guess stays within 1 to 5000 grams (else null), the range PUT takes. A save that sends the guess back unchanged (the product sheet resends the whole set) stores nothing, so it stays a guess; only a different weight, or any weight over a stored one, is stored. Suggestions from the review, not done: a fixed grocery's recipe needs in grams against a product per piece without a weight still count as 0 packs (covered by the fixed part) without needsCount; weight has no pieces per pack, the UI reads that from quantity for packs like '6 stuks'.
 
 Nora's re-review (afc30dc..1a07284): ready, no new findings. AC3 stays open for Jules' UI.
+
+Follow-up on Vera's request (her message crossed with 1a07284, which Nora found ready): suggestion 1 done, a fixed grocery whose recipes need grams of a product per piece gets weight and, without a weight per piece, needsCount (its count stays the fixed packs, the grams are not counted). Suggestion 2 done: weight also has piecesPerPack. Guess and stored value stay in one field as in 1a07284: the guess is never stored when sent back unchanged, so no separate pieceGramsGuess field; agreed with Jules.
 <!-- SECTION:NOTES:END -->

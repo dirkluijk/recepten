@@ -13,7 +13,7 @@ import { InputError } from "../db/editing.ts";
 import { cartStates, getShoppingList } from "../db/shopping.ts";
 import { addToCart, PicnicError } from "./client.ts";
 import { expireKey, linkedKey } from "./link.ts";
-import { gramsOf, guessPieceGrams, needsPieceWeight, packsFor } from "./packs.ts";
+import { gramsOf, guessPieceGrams, needsPieceWeight, packsFor, piecesPerPack } from "./packs.ts";
 import { openCatalog, searchAll } from "./products.ts";
 
 // "Naar Picnic" (TASK-97): a preview of the week's open lines with a product each, and adding them
@@ -87,22 +87,31 @@ function toBasketLine(
         : line.fixed
           ? fixedWithNeeds(product.quantity, grams)
           : (fromLine ?? 1));
-    // Only for a count that follows the line: grams against a product sold per piece. The 1 is a
-    // placeholder when the weight per piece is not known.
-    const needGrams =
-      count === null &&
-      products.length === 1 &&
-      !line.fixed &&
-      needsPieceWeight(line.unit, product.quantity)
-        ? gramsOf(line.amount, line.unit)
-        : null;
+    // Only for a count that follows the line (or a fixed grocery's recipe needs): grams against a
+    // product sold per piece. Without a weight per piece those grams are not counted, and the
+    // count is to be checked.
+    const follows = count === null && products.length === 1;
+    const gramNeeds = !follows
+      ? []
+      : line.fixed
+        ? line.needs
+        : [{ amount: line.amount, unit: line.unit }];
+    const needGrams = gramNeeds
+      .filter((need) => needsPieceWeight(need.unit, product.quantity))
+      .reduce<number | null>((sum, need) => {
+        const needed = gramsOf(need.amount, need.unit);
+        return needed === null ? sum : (sum ?? 0) + needed;
+      }, null);
+    const pieces = piecesPerPack(product.quantity);
     return {
       product,
       count: Math.min(99, needed),
       capped: needed > 99,
       cart: states.get(line.key)?.get(product.id) ?? null,
-      ...(needGrams !== null && fromLine === null ? { needsCount: true as const } : {}),
-      ...(needGrams !== null ? { weight: { needGrams, pieceGrams: grams } } : {}),
+      ...(needGrams !== null && !grams ? { needsCount: true as const } : {}),
+      ...(needGrams !== null && pieces
+        ? { weight: { needGrams, pieceGrams: grams, piecesPerPack: pieces } }
+        : {}),
     };
   });
   return {
