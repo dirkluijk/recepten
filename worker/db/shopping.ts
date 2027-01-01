@@ -179,7 +179,7 @@ export async function cartStates(
     `SELECT line_key, product_id,
        CASE WHEN state = 'adding' AND added_at < ? THEN 'uncertain'
             WHEN state IN ('unknown', 'removing') THEN 'uncertain' ELSE state END AS cart
-     FROM picnic_cart WHERE week = ? AND state <> 'removed'`,
+     FROM picnic_cart WHERE week = ? AND state NOT IN ('removed', 'ordered', 'gone')`,
   )
     .bind(new Date(Date.now() - 2 * 60_000).toISOString(), week)
     .all<{ line_key: string; product_id: string; cart: Exclude<CartState, null> }>();

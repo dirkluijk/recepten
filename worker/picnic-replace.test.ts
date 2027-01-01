@@ -2,6 +2,7 @@ import { env, exports } from "cloudflare:workers";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { hashInviteCode } from "./auth/invite-code.ts";
 import { picnicApi } from "./picnic/client.ts";
+import { picnicHistory } from "./picnic/history.ts";
 import { basketCount, replaceAppItems } from "./picnic/replace.ts";
 import { seal } from "./picnic/secret.ts";
 
@@ -41,11 +42,18 @@ function fakePicnic(
   return calls;
 }
 
-async function claim(week: string, key: string, productId: string, count: number, state = "added") {
+async function claim(
+  week: string,
+  key: string,
+  productId: string,
+  count: number,
+  state = "added",
+  addedAt = "2026-12-30T10:00:00.000Z",
+) {
   await env.DB.prepare(
-    "INSERT INTO picnic_cart (week, line_key, product_id, count, state, added_by) VALUES (?, ?, ?, ?, ?, 'editor@example.test')",
+    "INSERT INTO picnic_cart (week, line_key, product_id, count, state, added_by, added_at) VALUES (?, ?, ?, ?, ?, 'editor@example.test', ?)",
   )
-    .bind(week, key, productId, count, state)
+    .bind(week, key, productId, count, state, addedAt)
     .run();
 }
 
@@ -100,7 +108,23 @@ beforeEach(async () => {
     .bind(cipher, iv)
     .run();
   vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("no Picnic in tests"));
+  orders([]);
 });
+
+/** The household's Picnic orders, newest first, as the delivery summaries give them. */
+function orders(list: { creationTime: string; status?: string }[] | "down") {
+  vi.spyOn(picnicHistory, "open").mockImplementation(() => ({
+    getDeliverySummaries: async () => {
+      if (list === "down") throw new Error("Picnic down");
+      return list.map((order, index) => ({
+        id: `d${index}`,
+        status: order.status ?? "COMPLETED",
+        ...order,
+      }));
+    },
+    getDelivery: async () => ({ orders: [] }),
+  }));
+}
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -200,6 +224,79 @@ describe("replacing what the app added", () => {
 
     expect(results.map((result) => result.status)).toEqual(["failed", "failed"]);
     expect(await states()).toEqual(["s-a:added", "s-b:added"]);
+  });
+});
+
+describe("after an order", () => {
+  it("never takes hand-added milk for the milk the app added before the last order", async () => {
+    // W01: the app added 2 milk and the household ordered. W02: 1 milk added by hand.
+    await claim("2026-W53", "n:melk|ml", "s-melk", 2, "added", "2026-12-28T09:00:00.000Z");
+    orders([{ creationTime: "2026-12-29T18:00:00.000Z" }]);
+    const calls = fakePicnic({ "s-melk": 1 });
+
+    expect(await basketCount(env)).toEqual({ total: 1, fromApp: 0 });
+    expect(await replaceAppItems(env)).toEqual([]);
+    expect(calls.filter((call) => call.startsWith("remove"))).toEqual([]);
+    expect(await states()).toEqual(["s-melk:ordered"]);
+  });
+
+  it("still replaces what the app added after the last order", async () => {
+    await claim("2026-W53", "n:melk|ml", "s-melk", 2, "added", "2026-12-28T09:00:00.000Z");
+    await claim("2027-W01", "n:kaas|", "s-kaas", 1, "added", "2026-12-31T09:00:00.000Z");
+    orders([
+      { creationTime: "2026-12-29T18:00:00.000Z" },
+      { creationTime: "2027-01-05T18:00:00.000Z", status: "CANCELLED" },
+    ]);
+    const calls = fakePicnic({ "s-melk": 1, "s-kaas": 1 });
+
+    await replaceAppItems(env);
+
+    expect(calls).toEqual(["GET /cart", "remove s-kaas 1"]);
+    expect(await states()).toEqual(["s-kaas:removed", "s-melk:ordered"]);
+  });
+
+  it("offers no replace when the orders cannot be read", async () => {
+    await claim("2027-W01", "n:kaas|", "s-kaas", 1);
+    orders("down");
+    const calls = fakePicnic({ "s-kaas": 1 });
+
+    expect(await basketCount(env)).toEqual({ total: 1, fromApp: 0 });
+    await expect(replaceAppItems(env)).rejects.toThrow(/Voeg toe in plaats van vervangen/);
+    expect(calls.filter((call) => call.startsWith("remove"))).toEqual([]);
+    expect(await states()).toEqual(["s-kaas:added"]);
+  });
+
+  it("marks a claim whose product left the basket as gone, so it can be added again", async () => {
+    await claim("2027-W01", "n:kaas|", "s-kaas", 1);
+    fakePicnic({ "s-brood": 1 });
+
+    expect(await basketCount(env)).toEqual({ total: 1, fromApp: 0 });
+    expect(await states()).toEqual(["s-kaas:gone"]);
+  });
+});
+
+describe("two replaces at once", () => {
+  it("remove each product once", async () => {
+    await claim("2027-W01", "n:melk|ml", "s-melk", 2);
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const calls = fakePicnic({ "s-melk": 2 }, () => Response.json({}));
+    const fetch = vi.mocked(globalThis.fetch).getMockImplementation();
+    vi.mocked(globalThis.fetch).mockImplementation(async (input, init) => {
+      if (new Request(input as RequestInfo, init).url.endsWith("/cart/remove_product")) await gate;
+      return fetch?.(input, init) as Promise<Response>;
+    });
+
+    const first = replaceAppItems(env);
+    const second = replaceAppItems(env);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    release();
+    const results = [...(await first), ...(await second)];
+
+    expect(calls.filter((call) => call.startsWith("remove"))).toEqual(["remove s-melk 2"]);
+    expect(results.map((result) => result.status)).toEqual(["removed"]);
   });
 });
 

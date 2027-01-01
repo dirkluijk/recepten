@@ -4,7 +4,7 @@ title: Add to or replace in a Picnic basket that already has items
 status: In Progress
 assignee: []
 created_date: '2027-01-01T00:24:21Z'
-updated_date: '2027-01-01T00:28:46Z'
+updated_date: '2027-01-01T00:33:54Z'
 labels:
   - picnic
 dependencies: []
@@ -30,4 +30,6 @@ On 'Voeg N toe' in the Picnic preview the app first reads the basket (one call).
 
 <!-- SECTION:NOTES:BEGIN -->
 Server: GET /api/menu/picnic/cart reads the Picnic cart once (GET /cart; count per product from the QUANTITY decorator of the line or article, after decorator_overrides) and returns { total, fromApp }. POST /api/menu/picnic/cart/replace reads the cart once more and, per product the app added (claims with state 'added', all weeks), removes min(what the app added, what is in the cart) with one POST /cart/remove_product. Claims go to 'removing' first; a clear answer makes them 'removed', a refusal puts them back to 'added', no answer (5xx, timeout) leaves them 'removing': reported as uncertain and never removed again blindly. An expired key or a block stops the rest. Products added by hand are never touched, and there is no clear call. Migration 0037 allows the states 'removing' and 'removed'; a later add of a 'removed' claim starts afresh, a 'removing' claim reads as uncertain in the preview. UI (PicnicBasket): 'Voeg N toe' first reads the basket; empty (or the read failing) adds as before; otherwise a dialog 'Er liggen al N producten in jullie mandje' with Annuleer, 'Vervang wat de app eerder toevoegde' (only when the app added something that is still there) and 'Voeg toe'. Replace then adds; when not everything could be taken out it adds nothing and says so. Picnic's cart JSON shape is from the picnic-api docs (Context7), not from a live call.
+
+After Nora's first review: a claim only counts for Vervang when it was added after the household's last placed order. That time comes from one delivery-summaries call (all statuses but CANCELLED; the newest creationTime); claims from before it become 'ordered' and no longer show as in the basket. When the summaries cannot be read, the question offers only Voeg toe and the replace route refuses (502). Claims whose product is not in the basket when it is read become 'gone'. 'ordered', 'gone' and 'removed' can be added again; the preview hides them. Taking a claim over for removal checks meta.changes per claim, so two replaces at once remove a product once (test). Also: 'Probeer opnieuw' after a half-done Vervang reads the basket again and asks, instead of adding; Escape closes the question before the sheet.
 <!-- SECTION:NOTES:END -->

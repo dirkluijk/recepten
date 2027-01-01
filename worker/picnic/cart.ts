@@ -189,7 +189,7 @@ const uncertain =
   "Misschien staat dit al in je Picnic-mandje. Kijk in Picnic of voeg het toch toe.";
 
 interface Claim {
-  state: "adding" | "added" | "unknown" | "removing" | "removed";
+  state: "adding" | "added" | "unknown" | "removing" | "removed" | "ordered" | "gone";
   added_at: string;
 }
 
@@ -216,14 +216,14 @@ async function claim(
     ...(error ? { error } : {}),
   });
   const staleBefore = new Date(Date.now() - claimMinutes * 60_000).toISOString();
-  if (existing?.state === "removed") {
-    // Taken out by "Vervang" before: a new add of this line starts afresh.
+  if (existing && ["removed", "ordered", "gone"].includes(existing.state)) {
+    // Taken out by "Vervang", ordered, or no longer in the basket: a new add starts afresh.
     const { meta } = await env.DB.prepare(
       `UPDATE picnic_cart SET state = 'adding', count = ?, added_by = ?,
          added_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-       WHERE week = ? AND line_key = ? AND product_id = ? AND state = 'removed'`,
+       WHERE week = ? AND line_key = ? AND product_id = ? AND state = ?`,
     )
-      .bind(item.count, editor, week, item.key, item.productId)
+      .bind(item.count, editor, week, item.key, item.productId, existing.state)
       .run();
     return meta.changes === 0 ? running(item.key, item.productId) : null;
   }

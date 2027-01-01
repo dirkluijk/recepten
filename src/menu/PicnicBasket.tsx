@@ -129,7 +129,7 @@ type Stage =
   | { kind: "ready" }
   | { kind: "adding" }
   | { kind: "done"; added: number; failed: string[]; unsure: string[]; running: string[] }
-  | { kind: "failed"; message: string };
+  | { kind: "failed"; message: string; replacing?: boolean };
 
 const plural = (count: number, one: string, more: string) => (count === 1 ? one : more);
 
@@ -168,12 +168,19 @@ export function BasketSheet({
   const [unsure, setUnsure] = useState<Row[]>([]);
   const [stage, setStage] = useState<Stage>({ kind: "loading" });
   const [choosing, setChoosing] = useState<string | null>(null);
+  // TASK-110: a basket with products in it first asks: add to it, or replace what the app added.
+  const [asking, setAsking] = useState<{ total: number; fromApp: number } | null>(null);
 
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => event.key === "Escape" && choosing === null && close();
+    // Escape closes the open dialog first, then the sheet.
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || choosing !== null) return;
+      if (asking) setAsking(null);
+      else close();
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [close, choosing]);
+  }, [close, choosing, asking]);
 
   const place = useCallback(
     (lines: BasketLine[], fresh = false) =>
@@ -250,9 +257,6 @@ export function BasketSheet({
   const update = (id: string, patch: (row: Row) => Row) =>
     setRows((current) => current.map((row) => (row.id === id ? patch(row) : row)));
 
-  // TASK-110: a basket with products in it first asks: add to it, or replace what the app added.
-  const [asking, setAsking] = useState<{ total: number; fromApp: number } | null>(null);
-
   const start = async () => {
     setStage({ kind: "adding" });
     const basket = await fetchCartCount().catch(() => null);
@@ -271,6 +275,7 @@ export function BasketSheet({
           kind: "failed",
           message:
             "Niet alles wat de app eerder toevoegde kon uit je mandje. Kijk in Picnic voor je verder gaat.",
+          replacing: true,
         });
         return;
       }
@@ -278,6 +283,7 @@ export function BasketSheet({
       setStage({
         kind: "failed",
         message: error instanceof Error ? error.message : "Picnic doet het nu niet.",
+        replacing: true,
       });
       return;
     }
@@ -450,7 +456,10 @@ export function BasketSheet({
             <button
               type="button"
               className="button primary"
-              onClick={() => (rows.length > 0 ? void add(chosen) : void load())}
+              onClick={() =>
+                // After a half-done Vervang: look at the basket again instead of adding blindly.
+                stage.replacing ? void start() : rows.length > 0 ? void add(chosen) : void load()
+              }
             >
               Probeer opnieuw
             </button>

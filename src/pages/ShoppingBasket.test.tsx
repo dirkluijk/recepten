@@ -288,6 +288,25 @@ describe("Naar Picnic", () => {
     expect(
       calls.some((call) => call.url === "/api/menu/picnic/cart" && call.method === "POST"),
     ).toBe(false);
+
+    // Probeer opnieuw looks at the basket again and asks, instead of adding.
+    await userEvent.click(within(sheet).getByRole("button", { name: "Probeer opnieuw" }));
+    expect(await screen.findByRole("alertdialog", { name: /in jullie mandje$/ })).toBeDefined();
+    expect(
+      calls.filter((call) => call.url === "/api/menu/picnic/cart" && call.method === "GET"),
+    ).toHaveLength(2);
+  });
+
+  it("closes only the question with Escape", async () => {
+    serve({ inBasket: { total: 2, fromApp: 0 } });
+    const sheet = await openProposal();
+
+    await userEvent.click(within(sheet).getByRole("button", { name: "Voeg 3 toe" }));
+    await screen.findByRole("alertdialog", { name: /in jullie mandje$/ });
+    await userEvent.keyboard("{Escape}");
+
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(sheet.isConnected).toBe(true);
   });
 
   it("shows the button only when Picnic is linked, with the number of open lines", async () => {
