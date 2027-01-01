@@ -83,7 +83,7 @@ export function PicnicPart({
           <ProductThumbs choice={choice} size={46} />
           <span className="picnic-choice-text">
             <span>{choiceTitle(choice)}</span>
-            <small>{choiceDetail(choice)}</small>
+            <small>{withPiece(choice)}</small>
           </span>
           <ChevronRight {...iconProps} size={18} aria-hidden="true" />
         </button>
@@ -140,6 +140,19 @@ export function choiceDetail(choice: PicnicChoice) {
   const products = choice.products ?? [];
   return products.length > 1 ? products.map((product) => product.name).join(", ") : choice.quantity;
 }
+
+/** "ca. 450 g per stuk" for one product sold per piece whose weight is known (TASK-113). */
+function withPiece(choice: PicnicChoice) {
+  const detail = choiceDetail(choice);
+  const products = choice.products ?? [];
+  const grams = products.length === 1 ? products[0]?.pieceGrams : null;
+  if (typeof grams !== "number") return detail;
+  const piece = `ca. ${grams} g per stuk`;
+  return perPiece(detail) ? piece : `${detail} · ${piece}`;
+}
+
+/** A pack text that only says it is one piece, which the weight per piece then says too. */
+const perPiece = (quantity: string) => /^(per stuk|1 stuk)$/i.test(quantity.trim());
 
 type Found = "loading" | PicnicSearch | PicnicError;
 
@@ -199,6 +212,8 @@ export function ProductSheet({
   const [seen] = useState(() => new Map<string, PicnicProduct>());
   // A tap replaces the one product; after 'Nog een product' a tap adds to the set.
   const [adding, setAdding] = useState(() => choiceProducts(choice).length > 1);
+  // TASK-113: only a weight per piece set here is sent; otherwise the stored one stays.
+  const [weighed, setWeighed] = useState<Set<string>>(() => new Set());
   const changed = JSON.stringify(picked) !== JSON.stringify(choiceProducts(choice));
 
   useEffect(() => {
@@ -235,7 +250,18 @@ export function ProductSheet({
     setFailed(null);
     try {
       const first = products[0] ? (seen.get(products[0].id) ?? null) : null;
-      onChosen(await chooseProducts(name, products), first, seen);
+      const sent = products.map(({ pieceGrams, ...product }) =>
+        weighed.has(product.id) && pieceGrams !== undefined
+          ? {
+              ...product,
+              pieceGrams:
+                pieceGrams !== null && pieceGrams >= 1 && pieceGrams <= 5000
+                  ? Math.round(pieceGrams)
+                  : null,
+            }
+          : product,
+      );
+      onChosen(await chooseProducts(name, sent), first, seen);
     } catch (error) {
       setFailed(error instanceof Error ? error.message : "Picnic doet het nu niet.");
       setSaving(false);
@@ -264,6 +290,15 @@ export function ProductSheet({
     const rest = picked.filter((other) => other.id !== id);
     setPicked(rest);
     if (rest.length <= 1) setAdding(false);
+  };
+
+  const setPiece = (id: string, text: string) => {
+    setWeighed((current) => new Set(current).add(id));
+    setPicked((current) =>
+      current.map((other) =>
+        other.id === id ? { ...other, pieceGrams: text === "" ? null : Number(text) } : other,
+      ),
+    );
   };
 
   const setCount = (id: string, count: number | null) =>
@@ -323,7 +358,25 @@ export function ProductSheet({
                   <li key={product.id}>
                     <span className="product-text">
                       <span className="product-name">{product.name}</span>
-                      <small>{product.quantity}</small>
+                      {!(product.pieceGrams !== undefined && perPiece(product.quantity)) && (
+                        <small>{product.quantity}</small>
+                      )}
+                      {product.pieceGrams !== undefined && (
+                        <label className="product-piece">
+                          ca.
+                          <input
+                            type="number"
+                            inputMode="numeric"
+                            min={1}
+                            max={5000}
+                            placeholder="?"
+                            aria-label={`Gewicht per stuk van ${product.name}, in gram`}
+                            value={product.pieceGrams ?? ""}
+                            onChange={(event) => setPiece(product.id, event.target.value)}
+                          />
+                          g per stuk
+                        </label>
+                      )}
                     </span>
                     <span className="basket-count">
                       <button

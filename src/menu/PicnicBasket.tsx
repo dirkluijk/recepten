@@ -32,6 +32,10 @@ interface Row {
   edited?: boolean;
   /** Chosen anew with Wissel: only the answer asked for after the swap replaces it. */
   swapped?: boolean;
+  /** TASK-113: in grams, sold per piece of unknown weight, so the pieces need a look. */
+  check?: boolean;
+  /** The pieces were set by hand, which is the look. */
+  counted?: boolean;
 }
 
 /** "vast + 4 voor Pannenkoeken": a fixed grocery that recipes need too (TASK-103). */
@@ -83,13 +87,16 @@ function expand(line: BasketLine, on: boolean, which: "open" | "uncertain" = "op
   }
   const items = all.filter((item) => wanted(item.cart));
   if (all.length === 1) {
-    return items.length > 0 ? [{ id: line.key, line, on, parts: 1 }] : [];
+    return items.length > 0
+      ? [{ id: line.key, line, on, parts: 1, check: all[0]?.needsCount === true }]
+      : [];
   }
   return items.map((item) => ({
     id: `${line.key}|${item.product.id}`,
     line: { ...line, product: item.product, count: item.count },
     on,
     parts: all.length,
+    check: item.needsCount === true,
   }));
 }
 
@@ -118,6 +125,7 @@ function replaceLines(
         ...next,
         on: before.on,
         edited: true,
+        ...(before.counted ? { counted: true } : {}),
         line: { ...next.line, count: before.line.count },
       };
     });
@@ -170,17 +178,20 @@ export function BasketSheet({
   const [choosing, setChoosing] = useState<string | null>(null);
   // TASK-110: a basket with products in it first asks: add to it, or replace what the app added.
   const [asking, setAsking] = useState<{ total: number; fromApp: number } | null>(null);
+  // TASK-113: before adding, a short look at pieces the app could not count.
+  const [checking, setChecking] = useState(false);
 
   useEffect(() => {
     // Escape closes the open dialog first, then the sheet.
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || choosing !== null) return;
       if (asking) setAsking(null);
+      else if (checking) setChecking(false);
       else close();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [close, choosing, asking]);
+  }, [close, choosing, asking, checking]);
 
   const place = useCallback(
     (lines: BasketLine[], fresh = false) =>
@@ -253,6 +264,7 @@ export function BasketSheet({
     0,
   );
   const roughly = chosen.some((row) => row.line.product?.price === null);
+  const uncounted = chosen.filter((row) => row.check && !row.counted);
 
   const update = (id: string, patch: (row: Row) => Row) =>
     setRows((current) => current.map((row) => (row.id === id ? patch(row) : row)));
@@ -513,6 +525,7 @@ export function BasketSheet({
                     update(row.id, (current) => ({
                       ...current,
                       edited: true,
+                      counted: true,
                       line: { ...current.line, count },
                     }))
                   }
@@ -544,7 +557,7 @@ export function BasketSheet({
                 type="button"
                 className="button primary"
                 disabled={chosen.length === 0 || stage.kind !== "ready"}
-                onClick={() => void start()}
+                onClick={() => (uncounted.length > 0 ? setChecking(true) : void start())}
               >
                 {stage.kind === "adding" ? "Toevoegen…" : `Voeg ${chosen.length} toe`}
               </button>
@@ -552,6 +565,43 @@ export function BasketSheet({
           </>
         )}
       </div>
+      {checking && (
+        <div className="dialog-layer">
+          <button
+            type="button"
+            className="sheet-backdrop"
+            aria-label="Terug"
+            onClick={() => setChecking(false)}
+          />
+          <div
+            className="dialog"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="basket-pieces"
+          >
+            <h2 id="basket-pieces">Klopt het aantal stuks?</h2>
+            <p>
+              Bij {together(uncounted.map((row) => row.line.name))} weet de app niet hoeveel stuks
+              het is.
+            </p>
+            <div className="dialog-actions">
+              <button type="button" className="button" onClick={() => setChecking(false)}>
+                Terug
+              </button>
+              <button
+                type="button"
+                className="button primary"
+                onClick={() => {
+                  setChecking(false);
+                  void start();
+                }}
+              >
+                Voeg toe
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {asking && (
         <div className="dialog-layer">
           <button
@@ -687,6 +737,7 @@ function BasketRow({
   const { line, on } = row;
   const product: BasketProduct | null = line.product;
   const pending = line.source === "pending";
+  const check = on && row.check === true && !row.counted;
   return (
     <li
       className="basket-row"
@@ -729,6 +780,14 @@ function BasketRow({
                 .filter(Boolean)
                 .join(" · ")}
             </small>
+            {check && (
+              <small className="basket-pieces">
+                {line.amount
+                  ? `${formatAmount(line.amount, line.unit)} ${line.unit ?? ""}`.trim()
+                  : line.name}{" "}
+                → ? stuks · controleer aantal
+              </small>
+            )}
             <button
               type="button"
               className="basket-swap"
@@ -753,7 +812,7 @@ function BasketRow({
         )}
       </span>
       {product && on && (
-        <span className="basket-count">
+        <span className="basket-count" data-check={check || undefined}>
           <button
             type="button"
             aria-label="Een minder"

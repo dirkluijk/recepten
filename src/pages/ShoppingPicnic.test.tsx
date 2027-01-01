@@ -202,6 +202,101 @@ describe("Picnic product of a shopping line", () => {
     expect(image?.getAttribute("width")).toBe("46");
   });
 
+  describe("weight per piece (TASK-113)", () => {
+    const broccoli = (pieceGrams: number | null): PicnicChoice => ({
+      key: "broccoli",
+      productId: "s450",
+      name: "Picnic broccoli",
+      brand: "Picnic",
+      quantity: "Per stuk",
+      chosenAt: "2026-12-31T17:40:00Z",
+      chosenBy: "Mira",
+      products: [
+        {
+          id: "s450",
+          name: "Picnic broccoli",
+          brand: "Picnic",
+          quantity: "Per stuk",
+          count: null,
+          pieceGrams,
+        },
+      ],
+    });
+    const withBroccoli = (pieceGrams: number | null) => ({
+      ...list,
+      lines: [
+        ...list.lines,
+        row({
+          key: "n:broccoli|g",
+          name: "broccoli",
+          amount: { min: 1400, max: null },
+          unit: "g",
+          category: "produce",
+          product: broccoli(pieceGrams),
+        }),
+      ],
+    });
+
+    it("shows the weight per piece in the line's sheet", async () => {
+      serve({ list: withBroccoli(450) });
+      const sheet = await openLine("broccoli");
+      const picnic = await within(sheet).findByRole("region", { name: "Picnic-product" });
+      expect(within(picnic).getByText("ca. 450 g per stuk")).toBeDefined();
+    });
+
+    it("changes the weight per piece in the chooser, and only sends it when changed", async () => {
+      const calls = serve({ list: withBroccoli(450) });
+      const sheet = await openLine("broccoli");
+      await userEvent.click(await within(sheet).findByRole("button", { name: "Wijzig product" }));
+      let chooser = screen.getByRole("dialog", { name: "Kies product" });
+      const picked = within(chooser).getByRole("region", { name: "Gekozen" });
+      const weight = within(picked).getByRole("spinbutton", {
+        name: "Gewicht per stuk van Picnic broccoli, in gram",
+      }) as HTMLInputElement;
+      expect(weight.value).toBe("450");
+
+      await userEvent.clear(weight);
+      await userEvent.type(weight, "500");
+      await userEvent.click(within(chooser).getByRole("button", { name: "Bewaar" }));
+      expect(calls.at(-1)?.body).toMatchObject({
+        name: "broccoli",
+        products: [{ id: "s450", pieceGrams: 500 }],
+      });
+
+      // Only the packs changed: the stored weight is left alone.
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog", { name: "Kies product" })).toBeNull(),
+      );
+      const back = await screen.findByRole("dialog", { name: "broccoli" });
+      await userEvent.click(within(back).getByRole("button", { name: "Wijzig product" }));
+      chooser = await screen.findByRole("dialog", { name: "Kies product" });
+      await userEvent.click(within(chooser).getByRole("button", { name: "Meer Picnic broccoli" }));
+      await userEvent.click(within(chooser).getByRole("button", { name: "Bewaar" }));
+      const first = (calls.at(-1)?.body as { products: PicnicChoiceProduct[] } | undefined)
+        ?.products[0];
+      expect(first).not.toHaveProperty("pieceGrams");
+    });
+
+    it("leaves the weight empty when it is not known, and shows no field for a pack", async () => {
+      serve({ list: withBroccoli(null) });
+      let sheet = await openLine("broccoli");
+      await userEvent.click(await within(sheet).findByRole("button", { name: "Wijzig product" }));
+      let chooser = screen.getByRole("dialog", { name: "Kies product" });
+      const weight = within(chooser).getByRole("spinbutton", {
+        name: "Gewicht per stuk van Picnic broccoli, in gram",
+      }) as HTMLInputElement;
+      expect(weight.value).toBe("");
+
+      vi.unstubAllGlobals();
+      cleanup();
+      serve();
+      sheet = await openLine("spinazie (vers)");
+      await userEvent.click(await within(sheet).findByRole("button", { name: "Wijzig product" }));
+      chooser = screen.getByRole("dialog", { name: "Kies product" });
+      expect(within(chooser).queryByRole("spinbutton")).toBeNull();
+    });
+  });
+
   it("offers to choose a product when none is remembered", async () => {
     serve();
     const sheet = await openLine("kokosmelk");

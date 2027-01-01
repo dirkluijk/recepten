@@ -717,6 +717,89 @@ describe("Naar Picnic", () => {
     ]);
   });
 
+  // TASK-113: a line in grams with a product sold per piece of unknown weight.
+  const perPiece = () => {
+    const calls = serve();
+    const fetcher = globalThis.fetch;
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      const response = await fetcher(url, init);
+      if (url !== "/api/menu/picnic/basket/resolve") return response;
+      const { lines } = (await response.json()) as { lines: BasketLine[] };
+      return Response.json({
+        lines: lines.map((line) => {
+          if (line.key !== "n:witte kool|g") return line;
+          const product = { ...(line.product as BasketProduct), quantity: "Per stuk" };
+          return {
+            ...line,
+            amount: { min: 1400, max: null },
+            unit: "g",
+            product,
+            count: 1,
+            items: [{ product, count: 1, cart: null, needsCount: true }],
+          };
+        }),
+      });
+    });
+    return calls;
+  };
+
+  it("asks to check the pieces of a line in grams whose piece weight is unknown", async () => {
+    const calls = perPiece();
+    const sheet = await openProposal();
+    const kool = within(sheet).getByRole("listitem", { name: "witte kool" });
+    expect(within(kool).getByText("1400 g → ? stuks · controleer aantal")).toBeDefined();
+
+    await userEvent.click(within(sheet).getByRole("button", { name: "Voeg 3 toe" }));
+    const ask = screen.getByRole("alertdialog", { name: "Klopt het aantal stuks?" });
+    expect(within(ask).getByText(/witte kool/)).toBeDefined();
+    await userEvent.click(within(ask).getByRole("button", { name: "Terug" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(calls.some((call) => call.url === "/api/menu/picnic/cart")).toBe(false);
+
+    // Setting the pieces by hand is the check.
+    await userEvent.click(within(kool).getByRole("button", { name: "Een meer" }));
+    await userEvent.click(within(kool).getByRole("button", { name: "Een meer" }));
+    expect(within(kool).queryByText(/controleer aantal/)).toBeNull();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Voeg 3 toe" }));
+
+    await waitFor(() =>
+      expect(
+        calls.some((call) => call.url === "/api/menu/picnic/cart" && call.method === "POST"),
+      ).toBe(true),
+    );
+    const cart = calls.find(
+      (call) => call.url === "/api/menu/picnic/cart" && call.method === "POST",
+    );
+    expect(cart?.body?.items).toContainEqual({
+      key: "n:witte kool|g",
+      productId: "s2",
+      count: 3,
+    });
+  });
+
+  it("adds the pieces as they are when the check says so", async () => {
+    const calls = perPiece();
+    const sheet = await openProposal();
+
+    await userEvent.click(within(sheet).getByRole("button", { name: "Voeg 3 toe" }));
+    const ask = screen.getByRole("alertdialog", { name: "Klopt het aantal stuks?" });
+    await userEvent.click(within(ask).getByRole("button", { name: "Voeg toe" }));
+
+    await waitFor(() =>
+      expect(
+        calls.some((call) => call.url === "/api/menu/picnic/cart" && call.method === "POST"),
+      ).toBe(true),
+    );
+    const cart = calls.find(
+      (call) => call.url === "/api/menu/picnic/cart" && call.method === "POST",
+    );
+    expect(cart?.body?.items).toContainEqual({
+      key: "n:witte kool|g",
+      productId: "s2",
+      count: 1,
+    });
+  });
+
   it("says in the proposal which recipe a product is for", async () => {
     serve();
     const fetcher = globalThis.fetch;
