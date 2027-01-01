@@ -1,6 +1,11 @@
 import { InputError } from "../db/editing.ts";
-import { PicnicError, readCart, removeFromCart } from "./client.ts";
-import { picnicHistory } from "./history.ts";
+import {
+  PicnicError,
+  type RawOrderSummary,
+  readCart,
+  readOrderSummaries,
+  removeFromCart,
+} from "./client.ts";
 import { expireKey, linkedKey } from "./link.ts";
 
 // "Vervang wat de app eerder toevoegde" (TASK-110): takes out of the Picnic basket only what the app
@@ -31,27 +36,37 @@ const uncertain =
   "Misschien is dit al uit je Picnic-mandje gehaald. Kijk in Picnic voor je het nog eens doet.";
 
 /**
- * When the household last placed a Picnic order (one delivery-summaries call): null when there is
- * none, undefined when it is not known. What the app added before that order went with it.
+ * When the household last placed a Picnic order, from one POST /deliveries/summary: the newest
+ * creation time of an order that was not cancelled (a second order for the same delivery counts
+ * too), else the delivery's own time. Null when there is no order; undefined when it is not known,
+ * also when an order that was not cancelled has no time: then the app cannot tell and offers no Vervang.
  */
 async function lastOrder(link: {
   key: string;
   deviceId: string;
 }): Promise<string | null | undefined> {
+  let summaries: RawOrderSummary[];
   try {
-    const summaries = await picnicHistory
-      .open({ countryCode: "NL", authKey: link.key, deviceId: link.deviceId })
-      .getDeliverySummaries([]);
-    const placed = summaries
-      .filter((summary) => summary.status !== "CANCELLED")
-      .map((summary) => (summary as { creationTime?: string }).creationTime)
-      .filter((time): time is string => typeof time === "string" && time.length > 0)
-      .map((time) => new Date(time).toISOString())
-      .sort();
-    return placed.at(-1) ?? null;
+    summaries = await readOrderSummaries(link.key, link.deviceId);
   } catch {
     return undefined;
   }
+  const times: string[] = [];
+  for (const summary of summaries) {
+    if (summary.status === "CANCELLED") continue;
+    const orders = (summary.orders ?? []).filter(
+      (order) => order.status !== "CANCELLED" && !order.cancellation_time,
+    );
+    const found = [
+      ...orders.map((order) => order.creation_time),
+      ...(orders.length === 0 ? [summary.creation_time ?? summary.delivery_time?.start] : []),
+    ];
+    if (found.length === 0 || found.some((time) => !time || Number.isNaN(Date.parse(time)))) {
+      return undefined;
+    }
+    times.push(...found.map((time) => new Date(time as string).toISOString()));
+  }
+  return times.sort().at(-1) ?? null;
 }
 
 /**
@@ -62,6 +77,7 @@ async function addedByApp(
   env: Env,
   cart: Map<string, number>,
   ordered: string | null,
+  readAt: string,
 ): Promise<AddedRow[]> {
   if (ordered) {
     await env.DB.prepare(
@@ -71,9 +87,10 @@ async function addedByApp(
       .run();
   }
   const { results } = await env.DB.prepare(
-    "SELECT week, line_key, product_id, count FROM picnic_cart WHERE state = 'added' ORDER BY added_at",
-  ).all<AddedRow>();
-  const gone = results.filter((row) => !cart.has(row.product_id));
+    "SELECT week, line_key, product_id, count, added_at FROM picnic_cart WHERE state = 'added' ORDER BY added_at",
+  ).all<AddedRow & { added_at: string }>();
+  // Only a claim older than the read of the basket: another editor's add may be landing right now.
+  const gone = results.filter((row) => !cart.has(row.product_id) && row.added_at < readAt);
   if (gone.length > 0) {
     await env.DB.batch(
       gone.map((row) =>
@@ -102,13 +119,14 @@ function plan(rows: AddedRow[], cart: Map<string, number>) {
 /** One read of the basket, for the question before adding. */
 export async function basketCount(env: Env): Promise<BasketCount> {
   const link = await linkedKey(env);
+  const readAt = new Date().toISOString();
   const cart = await readCart(link.key, link.deviceId);
   const total = [...cart.values()].reduce((sum, count) => sum + count, 0);
   if (total === 0) return { total, fromApp: 0 };
   // Without the last order the app cannot tell its products from ones added by hand: no Vervang.
   const ordered = await lastOrder(link);
   if (ordered === undefined) return { total, fromApp: 0 };
-  const fromApp = plan(await addedByApp(env, cart, ordered), cart).reduce(
+  const fromApp = plan(await addedByApp(env, cart, ordered, readAt), cart).reduce(
     (sum, item) => sum + item.count,
     0,
   );
@@ -123,6 +141,7 @@ export async function basketCount(env: Env): Promise<BasketCount> {
  */
 export async function replaceAppItems(env: Env): Promise<RemoveResult[]> {
   const link = await linkedKey(env);
+  const readAt = new Date().toISOString();
   const cart = await readCart(link.key, link.deviceId);
   const ordered = await lastOrder(link);
   if (ordered === undefined) {
@@ -133,7 +152,7 @@ export async function replaceAppItems(env: Env): Promise<RemoveResult[]> {
   }
   const results: RemoveResult[] = [];
   let stop: PicnicError | null = null;
-  for (const planned of plan(await addedByApp(env, cart, ordered), cart)) {
+  for (const planned of plan(await addedByApp(env, cart, ordered, readAt), cart)) {
     const result = (
       count: number,
       status: RemoveResult["status"],

@@ -573,7 +573,7 @@ export function BasketSheet({
             <p>
               {asking.fromApp > 0
                 ? "Wat je zelf in Picnic toevoegde blijft altijd staan."
-                : "Die heb je zelf in Picnic toegevoegd. Die blijven staan."}
+                : "Wat er al in het mandje lag, blijft staan."}
             </p>
             <div className="dialog-actions">
               <button type="button" className="button" onClick={() => setAsking(null)}>

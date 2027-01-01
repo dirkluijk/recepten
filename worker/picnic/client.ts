@@ -221,6 +221,30 @@ export async function removeFromCart(
   });
 }
 
+export interface RawOrderSummary {
+  status?: string;
+  creation_time?: string;
+  delivery_time?: { start?: string } | null;
+  orders?: { status?: string; creation_time?: string; cancellation_time?: string | null }[];
+}
+
+/** The deliveries with their orders, newest first (POST /deliveries/summary, all statuses). */
+export async function readOrderSummaries(
+  key: string,
+  deviceId: string,
+): Promise<RawOrderSummary[]> {
+  const response = await send({
+    method: "POST",
+    path: "/deliveries/summary",
+    body: [],
+    key,
+    deviceId,
+  });
+  const body = (await response.json().catch(() => null)) as unknown;
+  if (!Array.isArray(body)) throw new PicnicError("down");
+  return body as RawOrderSummary[];
+}
+
 export async function logout(key: string, deviceId: string): Promise<void> {
   await send({ method: "POST", path: "/user/logout", key, deviceId });
 }
