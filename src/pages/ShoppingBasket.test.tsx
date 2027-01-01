@@ -603,6 +603,35 @@ describe("Naar Picnic", () => {
     ]);
   });
 
+  it("says in the proposal which recipe a product is for", async () => {
+    serve();
+    const fetcher = globalThis.fetch;
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) =>
+      url === `/api/menu/shopping/${nextWeek}`
+        ? Response.json({
+            ...list,
+            lines: list.lines.map((line) =>
+              line.key === "n:bosui|bos"
+                ? {
+                    ...line,
+                    recipes: [
+                      {
+                        slug: "gyros",
+                        title: "Gyros",
+                        via: { slug: "tzatziki", title: "Tzatziki" },
+                      },
+                    ],
+                  }
+                : line,
+            ),
+          })
+        : fetcher(url, init),
+    );
+    const sheet = await openProposal();
+    const bosui = within(sheet).getByRole("listitem", { name: "bosui" });
+    expect(within(bosui).getByText(/voor Gyros › Tzatziki/)).toBeDefined();
+  });
+
   it("says plainly when Picnic does not work, and offers to copy the list", async () => {
     serve({ cart: () => Response.json({ error: "Picnic doet het nu niet." }, { status: 502 }) });
     const sheet = await openProposal();

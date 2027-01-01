@@ -137,10 +137,13 @@ const chunks = <T,>(items: T[], size: number) =>
 export function BasketSheet({
   week,
   ticked,
+  sources = new Map(),
   onCopy,
   onClose,
 }: {
   week: string;
+  /** "voor Gyros › Tzatziki" per line key, as on the list. */
+  sources?: Map<string, string>;
   /** Lines ticked off on this phone: already bought, so off by default. */
   ticked: Set<string>;
   onCopy: () => void;
@@ -464,6 +467,7 @@ export function BasketSheet({
                   }
                   onSwap={() => setChoosing(row.id)}
                   ticked={ticked.has(row.line.key)}
+                  source={sources.get(row.line.key) ?? null}
                   onLookUp={() => void lookUp(row)}
                 />
               ))}
@@ -551,6 +555,7 @@ export function BasketSheet({
 
 function BasketRow({
   row,
+  source,
   ticked,
   onToggle,
   onCount,
@@ -558,6 +563,7 @@ function BasketRow({
   onLookUp,
 }: {
   row: Row;
+  source: string | null;
   ticked: boolean;
   onToggle: () => void;
   onCount: (count: number) => void;
@@ -599,6 +605,7 @@ function BasketRow({
               {line.source === "guess" && <span className="basket-guess">Gok</span>}
               {[
                 line.source === "guess" || row.parts > 1 ? `voor ${line.name}` : null,
+                source,
                 needsLabel(line),
                 product.quantity,
                 product.price !== null ? formatPrice(product.price) : null,

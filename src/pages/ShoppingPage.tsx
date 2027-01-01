@@ -68,8 +68,11 @@ export function needsText(line: ShoppingLine, units: Unit[]): string | null {
 
 const lineText = (line: ShoppingLine, units: Unit[]) => {
   const text = [lineAmount(line, units), line.name].filter(Boolean).join(" ");
-  const needs = needsText(line, units);
-  return needs ? `${text} (+ ${needs})` : text;
+  if (line.fixed) {
+    const needs = needsText(line, units);
+    return needs ? `${text} (+ ${needs})` : text;
+  }
+  return line.recipes.length > 0 ? `${text} (${lineSources(line)})` : text;
 };
 
 /** The headings of the kinds of product; the order is the one of shoppingCategories. */
@@ -98,11 +101,16 @@ export function groupLines(lines: ShoppingLine[]): Group[] {
   return groups;
 }
 
-/** "voor Tzatziki · Griekse salade": the dishes a line is for, or the linked recipe in a dish. */
+/**
+ * "voor Chili · voor Gyros › Tzatziki": the dishes a line is for, with the path through a linked
+ * recipe when it comes from one.
+ */
 export const lineSources = (line: ShoppingLine) =>
   [
     ...new Set(
-      line.recipes.map((recipe) => (recipe.via ? `voor ${recipe.via.title}` : recipe.title)),
+      line.recipes.map((recipe) =>
+        recipe.via ? `voor ${recipe.title} › ${recipe.via.title}` : `voor ${recipe.title}`,
+      ),
     ),
   ].join(" · ");
 
@@ -245,6 +253,15 @@ function Shopping() {
         <BasketSheet
           week={week}
           ticked={ticked}
+          sources={
+            new Map(
+              typeof load === "object"
+                ? load.lines
+                    .filter((line) => !line.fixed && line.recipes.length > 0)
+                    .map((line) => [line.key, lineSources(line)])
+                : [],
+            )
+          }
           onCopy={() => typeof load === "object" && void copy(load)}
           onClose={(changed) => {
             setBasket(false);

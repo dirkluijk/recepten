@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2027-01-01",
     items: [
       {
+        time: "01:29",
+        text: "Bij elke boodschap staat nu voor welk recept hij is, zoals 'voor Chili' of 'voor Gyros › Tzatziki', ook in Kopieer en in Naar Picnic. Op de computer staat de lijst in één ruime kolom.",
+      },
+      {
         time: "01:26",
         text: "Product kiezen gaat sneller: tik op een ander product en het vervangt het gekozen product. Wil je er meer, tik dan op Nog een product. Met het kruisje haal je een product weg.",
       },

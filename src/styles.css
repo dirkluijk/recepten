@@ -7190,8 +7190,7 @@ a.list-row-main {
   color: var(--color-text-subtle);
 }
 
-/* On a computer the list gets room: Even checken moves to a column on the right, and the kinds of
-   product run in two columns. */
+/* On a computer the list gets room: Even checken and Naar Picnic move to a column on the right. */
 @media (min-width: 1080px) {
   .menu-lists:has(.shopping-layout) {
     max-width: 1080px;
@@ -7237,24 +7236,8 @@ a.list-row-main {
     padding-bottom: 0;
   }
 
-  .shopping-groups {
-    columns: 2;
-    column-gap: 32px;
-  }
-
-  /* Columns drop the top margin of a group that starts a column; padding keeps the heads in line. */
-  .shopping-groups .shopping-group {
-    break-inside: avoid;
-    padding-top: var(--space-5);
-  }
-
-  .shopping-groups .shopping-head {
-    margin-top: 0;
-  }
-
-  .shopping-groups .shopping-head {
-    break-after: avoid;
-  }
+  /* One column for the lines: with the product, its photo and the recipe path a line needs the
+     width; two columns made the names wrap over three lines (TASK-105). */
 }
 
 .manage-shopping + .manage-shopping {

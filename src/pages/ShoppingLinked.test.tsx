@@ -92,7 +92,7 @@ describe("a linked recipe on the shopping list", () => {
   it("says which linked recipe an unfolded ingredient is for", async () => {
     serve();
     renderApp("/weekmenu/boodschappen", undefined, { editor: "editor" });
-    expect(await screen.findByText("voor Tzatziki · Griekse salade")).toBeDefined();
+    expect(await screen.findByText("voor Gyros › Tzatziki · voor Griekse salade")).toBeDefined();
   });
 
   it("switches it to ready-made for this week, and back", async () => {

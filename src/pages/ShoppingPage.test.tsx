@@ -146,7 +146,7 @@ describe("ShoppingPage", () => {
       "4 el yoghurt",
       "250 g rode linzen",
     ]);
-    expect(screen.getByText("Kip uit de oven · Linzencurry")).toBeDefined();
+    expect(screen.getByText("voor Kip uit de oven · voor Linzencurry")).toBeDefined();
     const check = screen.getByRole("region", { name: "Even checken" });
     expect(within(check).getByRole("button", { name: "komijn" })).toBeDefined();
     expect(
@@ -196,7 +196,7 @@ describe("ShoppingPage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Kopieer lijst" }));
 
     expect(writeText).toHaveBeenCalledWith(
-      "Vaste boodschappen\neieren\n2 haverdrink\n\nZuivel, kaas en eieren\n4 el yoghurt\n\nHoudbaar\n250 g rode linzen",
+      "Vaste boodschappen\neieren\n2 haverdrink\n\nZuivel, kaas en eieren\n4 el yoghurt (voor Kip uit de oven · voor Linzencurry)\n\nHoudbaar\n250 g rode linzen (voor Linzencurry)",
     );
   });
 
@@ -324,7 +324,7 @@ describe("ShoppingPage", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Meer over rode linzen" }));
     const sheet = screen.getByRole("dialog", { name: "rode linzen" });
-    expect(within(sheet).getByText(/250 g · Linzencurry/)).toBeDefined();
+    expect(within(sheet).getByText(/250 g · voor Linzencurry/)).toBeDefined();
     await userEvent.click(within(sheet).getByRole("button", { name: "Deze week niet" }));
 
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -430,7 +430,7 @@ describe("ShoppingPage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Kopieer lijst" }));
 
     expect(writeText).toHaveBeenCalledWith(
-      "Vaste boodschappen\neieren\n2 haverdrink\n\nHoudbaar\n250 g rode linzen",
+      "Vaste boodschappen\neieren\n2 haverdrink\n\nHoudbaar\n250 g rode linzen (voor Linzencurry)",
     );
     expect(await screen.findByText("Lijst gekopieerd · 3 regels")).toBeDefined();
   });
@@ -446,7 +446,7 @@ describe("ShoppingPage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Kopieer lijst" }));
 
     expect(writeText).toHaveBeenCalledWith(
-      "Vaste boodschappen\n2 haverdrink\n\nZuivel, kaas en eieren\n4 el yoghurt\n\nHoudbaar\n250 g rode linzen",
+      "Vaste boodschappen\n2 haverdrink\n\nZuivel, kaas en eieren\n4 el yoghurt (voor Kip uit de oven · voor Linzencurry)\n\nHoudbaar\n250 g rode linzen (voor Linzencurry)",
     );
   });
 
