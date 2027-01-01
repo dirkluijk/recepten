@@ -114,6 +114,28 @@ export const lineSources = (line: ShoppingLine) =>
     ),
   ].join(" · ");
 
+/** The sources as on the list: when room runs out the dish shortens, the linked recipe stays. */
+function LineSources({ line }: { line: ShoppingLine }) {
+  const seen = new Set<string>();
+  const sources = line.recipes.filter((recipe) => {
+    const key = `${recipe.slug}|${recipe.via?.slug ?? ""}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  return (
+    <small className="shopping-from" title={lineSources(line)}>
+      {sources.map((recipe, index) => (
+        <span key={`${recipe.slug}|${recipe.via?.slug ?? ""}`} className="shopping-source">
+          {index > 0 && <span className="shopping-sep"> · </span>}
+          <span className="shopping-dish">voor {recipe.title}</span>
+          {recipe.via && <span className="shopping-via">{` › ${recipe.via.title}`}</span>}
+        </span>
+      ))}
+    </small>
+  );
+}
+
 const byName = (a: ShoppingLine, b: ShoppingLine) =>
   a.name.localeCompare(b.name, "nl", { sensitivity: "base" });
 
@@ -670,7 +692,7 @@ function ShoppingRow({
         ? needsText(line, units) && (
             <small className="shopping-from">vast · {needsText(line, units)}</small>
           )
-        : line.recipes.length > 0 && <small className="shopping-from">{lineSources(line)}</small>}
+        : line.recipes.length > 0 && <LineSources line={line} />}
       <CartTag line={line} />
     </>
   );

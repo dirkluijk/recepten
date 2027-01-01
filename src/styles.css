@@ -6160,7 +6160,31 @@ a.list-row-main {
   color: var(--color-text-subtle);
   white-space: nowrap;
   overflow: hidden;
+  display: flex;
+  min-width: 0;
+}
+
+.shopping-source {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.shopping-sep {
+  flex: none;
+  white-space: pre;
+}
+
+.shopping-dish {
+  min-width: 0;
+  overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.shopping-via {
+  flex: none;
+  white-space: pre;
 }
 
 .shopping-line[data-ticked] .shopping-text {

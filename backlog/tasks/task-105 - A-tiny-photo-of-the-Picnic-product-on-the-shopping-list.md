@@ -36,3 +36,5 @@ Vera's review of the screenshots (1 Jan): approved. Her checks: the Boodschappen
 Nora · picnic reviewed the API and storage commit (1bc361d): ready, no findings.
 Follow-up (Dirk, via Vera): the line sheet's 'Picnic-product' card shows the photo too, 46 px on the left, the stack for a set, the card as before without a photo. ProductThumbs moved to src/menu/PicnicProduct.tsx with a size; the changelog line of the list photos now names the sheet as well.
 <!-- SECTION:NOTES:END -->
+
+Parked 1 Jan 02:10 (01:10 UTC) on branch `fix/source-path`, past the night's limit: the source line under an ingredient is built from parts, so when room runs out the dish shortens and the linked recipe ('› Tzatziki') stays; a title holds the whole path. Lint, typecheck, unit tests and e2e green locally (only the known flaky offline reload). The 'voor' paths themselves are live since 333796e, in the list, the sheet, Kopieer and the Picnic proposal. To do: rebase, push to main, watch CI.

@@ -146,7 +146,13 @@ describe("ShoppingPage", () => {
       "4 el yoghurt",
       "250 g rode linzen",
     ]);
-    expect(screen.getByText("voor Kip uit de oven · voor Linzencurry")).toBeDefined();
+    expect(
+      screen.getByText(
+        (_, element) =>
+          element?.classList.contains("shopping-from") === true &&
+          element.textContent === "voor Kip uit de oven · voor Linzencurry",
+      ),
+    ).toBeDefined();
     const check = screen.getByRole("region", { name: "Even checken" });
     expect(within(check).getByRole("button", { name: "komijn" })).toBeDefined();
     expect(

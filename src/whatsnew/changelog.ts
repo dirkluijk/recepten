@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2027-01-01",
     items: [
       {
+        time: "02:03",
+        text: "Is er weinig ruimte onder een boodschap, dan wordt de naam van het gerecht ingekort en blijft het gekoppelde recept, zoals '› Tzatziki', altijd zichtbaar.",
+      },
+      {
         time: "01:44",
         text: "Op de computer lopen de naam van een boodschap en het gekozen product niet meer over elkaar. Is de regel smal, dan staat alleen het fotootje van het product erbij.",
       },

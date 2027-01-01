@@ -92,7 +92,14 @@ describe("a linked recipe on the shopping list", () => {
   it("says which linked recipe an unfolded ingredient is for", async () => {
     serve();
     renderApp("/weekmenu/boodschappen", undefined, { editor: "editor" });
-    expect(await screen.findByText("voor Gyros › Tzatziki · voor Griekse salade")).toBeDefined();
+    const from = await screen.findByText(
+      (_, element) =>
+        element?.classList.contains("shopping-from") === true &&
+        element.textContent === "voor Gyros › Tzatziki · voor Griekse salade",
+    );
+    // When room runs out the dish gives way, never the linked recipe.
+    expect(within(from).getByText("voor Gyros").className).toBe("shopping-dish");
+    expect(within(from).getByText("› Tzatziki").className).toBe("shopping-via");
   });
 
   it("switches it to ready-made for this week, and back", async () => {
