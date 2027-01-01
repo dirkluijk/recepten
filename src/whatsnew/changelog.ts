@@ -463,6 +463,24 @@ export function hasUnseen(): boolean {
   }
 }
 
+/** How many lines are still new on this device: newer than the last visit, or not yet in view. */
+export function countUnseen(): number {
+  try {
+    const cutoff = readCutoff();
+    const unread = readUnread();
+    for (const day of changelog) {
+      if (day.date < freshFrom) break;
+      for (const item of day.items) {
+        if (cutoff === null || stamp(day.date, item.time) > cutoff)
+          unread.add(itemId(day.date, item));
+      }
+    }
+    return unread.size;
+  } catch {
+    return 0;
+  }
+}
+
 /**
  * Opening the page: every line newer than the last visit is unread on this device until it has
  * been in view, and the cutoff moves to the newest line.

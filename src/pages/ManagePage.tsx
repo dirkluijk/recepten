@@ -43,7 +43,7 @@ import { useOffline } from "../offline/context.ts";
 import { useHoldUpdate } from "../offline/hold.ts";
 import { OfflineBanner } from "../offline/OfflineStatus.tsx";
 import { VersionLine } from "../offline/VersionLine.tsx";
-import { WhatsNewRow } from "../whatsnew/WhatsNew.tsx";
+import { WhatsNewRow, WhatsNewTop } from "../whatsnew/WhatsNew.tsx";
 import { ManageLinks, recipesWithLoose } from "./ManageLinks.tsx";
 import { ManageOrder } from "./ManageOrder.tsx";
 import { ManagePhotos } from "./ManagePhotos.tsx";
@@ -179,6 +179,7 @@ export function ManagePage() {
         const loose = recipesWithLoose(book.recipes).length;
         return (
           <>
+            <WhatsNewTop />
             <MenuGroup title="Account">
               <MenuRow
                 to="/account"

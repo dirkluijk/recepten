@@ -2,7 +2,7 @@ import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderApp } from "../test/render.tsx";
-import { changelog, itemId, newestStamp, spotlight } from "./changelog.ts";
+import { changelog, countUnseen, itemId, newestStamp, spotlight } from "./changelog.ts";
 
 describe("Wat is er nieuw", () => {
   beforeEach(() => localStorage.clear());
@@ -220,5 +220,39 @@ describe("reading Wat is er nieuw item by item", () => {
     const unread = document.querySelectorAll(".whats-new li[data-unread]").length;
     expect(unread).toBeGreaterThan(0);
     expect(unread).toBeLessThan(changelog.flatMap((day) => day.items).length);
+  });
+});
+
+describe("the news row on top of Mijn", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(`${changelog[0]?.date}T20:00:00`));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const row = () => screen.queryByRole("link", { name: /^Nieuw in de app/ });
+
+  it("shows how many updates are unread and opens Wat is er nieuw", async () => {
+    localStorage.setItem("whats-new-cutoff", `${changelog[1]?.date} 23:59`);
+    const unread = changelog[0]?.items.length ?? 0;
+    expect(countUnseen()).toBe(unread);
+    renderApp("/beheer", undefined, { editor: "editor" });
+
+    const link = await screen.findByRole("link", { name: /^Nieuw in de app/ });
+    expect(link.textContent).toContain(unread === 1 ? "1 update" : `${unread} updates`);
+    const rows = [...document.querySelectorAll(".mijn a")];
+    expect(rows.indexOf(link)).toBe(0);
+
+    await userEvent.click(link);
+    expect(await screen.findByRole("heading", { level: 1, name: "Wat is er nieuw" })).toBeDefined();
+  });
+
+  it("is gone once everything is read, with the link at the bottom still there", async () => {
+    localStorage.setItem("whats-new-cutoff", newestStamp);
+    renderApp("/beheer", undefined, { editor: "editor" });
+
+    expect(await screen.findByRole("link", { name: /Wat is er nieuw/ })).toBeDefined();
+    expect(row()).toBeNull();
   });
 });

@@ -4649,6 +4649,25 @@ a.list-row-main {
   gap: 0;
 }
 
+/* On top of Mijn while there is unread news: the same row, on a warm tint. */
+.news-top {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-tint);
+  overflow: hidden;
+}
+
+.news-top .menu-row > svg:first-child {
+  color: var(--color-accent);
+}
+
+.news-top .menu-row-title .news-dot {
+  margin-left: 6px;
+}
+
 .menu-group ul {
   margin: 0;
   padding: 0;

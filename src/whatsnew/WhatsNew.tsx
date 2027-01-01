@@ -15,6 +15,7 @@ import { TabBar } from "../components/TabBar.tsx";
 import { TopBar } from "../components/TopBar.tsx";
 import {
   changelog,
+  countUnseen,
   dismissNewsCard,
   hasUnseen,
   itemId,
@@ -29,6 +30,7 @@ import {
 const readAfter = 1000;
 
 const useUnseen = () => useSyncExternalStore(subscribeNews, hasUnseen, () => false);
+const useUnseenCount = () => useSyncExternalStore(subscribeNews, countUnseen, () => 0);
 
 /** The lines that are still new on this device; each one is read after a second in view. */
 function useUnreadLines() {
@@ -199,6 +201,26 @@ export function WhatsNewLink() {
       Wat is er nieuw
       <NewsDot />
     </Link>
+  );
+}
+
+/** On top of Mijn while there is unread news, so it is not only at the bottom of the page. */
+export function WhatsNewTop() {
+  const count = useUnseenCount();
+  if (count === 0) return null;
+  return (
+    <ul className="news-top">
+      <MenuRow
+        to="/wat-is-er-nieuw"
+        icon={Sparkles}
+        title={
+          <>
+            Nieuw in de app <NewsDot />
+          </>
+        }
+        sub={count === 1 ? "1 update" : `${count} updates`}
+      />
+    </ul>
   );
 }
 
