@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2027-01-01",
     items: [
       {
+        time: "15:16",
+        text: "Kook je een gerecht voor een ander aantal personen, dan staat dat ook bij de boodschap, zoals 'voor Chili (2 p)'.",
+      },
+      {
         time: "15:01",
         text: "Kook je voor minder of meer mensen? Tik in het dagblad op 'Voor 4 personen' onder een gerecht en kies het aantal; de boodschappen rekenen mee. Verkoopt Picnic iets per stuk, zoals broccoli, dan rekent de app uit hoeveel stuks je nodig hebt.",
       },

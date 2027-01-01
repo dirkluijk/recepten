@@ -8,6 +8,7 @@ import type {
   ShoppingLine,
   ShoppingLink,
   ShoppingList,
+  ShoppingSource,
   Unit,
 } from "../../shared/types.ts";
 import { addWeeks, isoWeekOf, parseIsoWeek, weekDates, weekNumber } from "../../shared/week.ts";
@@ -108,11 +109,16 @@ export function groupLines(lines: ShoppingLine[]): Group[] {
 export const lineSources = (line: ShoppingLine) =>
   [
     ...new Set(
-      line.recipes.map((recipe) =>
-        recipe.via ? `voor ${recipe.title} › ${recipe.via.title}` : `voor ${recipe.title}`,
+      line.recipes.map(
+        (recipe) =>
+          `voor ${recipe.title}${eatersText(recipe)}${recipe.via ? ` › ${recipe.via.title}` : ""}`,
       ),
     ),
   ].join(" · ");
+
+/** " (2 p)" when the dish is made for its own number of eaters (TASK-114). */
+const eatersText = (recipe: ShoppingSource) =>
+  recipe.servings !== undefined ? ` (${recipe.servings} p)` : "";
 
 /** The sources as on the list: when room runs out the dish shortens, the linked recipe stays. */
 function LineSources({ line }: { line: ShoppingLine }) {
@@ -129,6 +135,9 @@ function LineSources({ line }: { line: ShoppingLine }) {
         <span key={`${recipe.slug}|${recipe.via?.slug ?? ""}`} className="shopping-source">
           {index > 0 && <span className="shopping-sep"> · </span>}
           <span className="shopping-dish">voor {recipe.title}</span>
+          {recipe.servings !== undefined && (
+            <span className="shopping-eaters">{eatersText(recipe)}</span>
+          )}
           {recipe.via && <span className="shopping-via">{` › ${recipe.via.title}`}</span>}
         </span>
       ))}

@@ -201,6 +201,47 @@ describe("ShoppingPage", () => {
     expect(groups()).toEqual(["Vaste boodschappen", "Groente en fruit", "Zuivel, kaas en eieren"]);
   });
 
+  it("says when a dish is made for its own number of eaters (TASK-114)", async () => {
+    serve();
+    const base = globalThis.fetch;
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      const response = await base(url, init);
+      if (url !== `/api/menu/shopping/${nextWeek}`) return response;
+      const shopping = (await response.json()) as ShoppingList;
+      return Response.json({
+        ...shopping,
+        lines: shopping.lines.map((line) =>
+          line.name === "yoghurt"
+            ? {
+                ...line,
+                recipes: [
+                  { slug: "kip-uit-de-oven", title: "Kip uit de oven", servings: 2 },
+                  {
+                    slug: "gyros",
+                    title: "Gyros",
+                    via: { slug: "tzatziki", title: "Tzatziki" },
+                    servings: 3,
+                  },
+                ],
+              }
+            : line,
+        ),
+      });
+    });
+    renderApp("/weekmenu/boodschappen", undefined, { editor: "editor" });
+    const from = await screen.findByText(
+      (_, element) =>
+        element?.classList.contains("shopping-from") === true &&
+        element.textContent === "voor Kip uit de oven (2 p) · voor Gyros (3 p) › Tzatziki",
+    );
+    // The number stays in view when the dish's name gives way.
+    expect(
+      within(from)
+        .getAllByText(/^\(\d p\)$/)
+        .map((e) => e.className),
+    ).toEqual(["shopping-eaters", "shopping-eaters"]);
+  });
+
   it("copies the list per kind of product", async () => {
     serve();
     const writeText = vi.fn(async () => {});
