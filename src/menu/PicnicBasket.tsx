@@ -575,26 +575,43 @@ export function BasketSheet({
                 ? "Wat je zelf in Picnic toevoegde blijft altijd staan."
                 : "Wat er al in het mandje lag, blijft staan."}
             </p>
-            <div className="dialog-actions">
-              <button type="button" className="button" onClick={() => setAsking(null)}>
-                Annuleer
-              </button>
-              {asking.fromApp > 0 && (
+            {asking.fromApp > 0 ? (
+              // Three choices do not fit side by side on a phone: the main one on top.
+              <div className="dialog-actions dialog-actions-stacked">
+                <button
+                  type="button"
+                  className="button primary"
+                  onClick={() => {
+                    setAsking(null);
+                    void add(chosen);
+                  }}
+                >
+                  Voeg toe
+                </button>
                 <button type="button" className="button" onClick={() => void replace()}>
                   Vervang wat de app eerder toevoegde
                 </button>
-              )}
-              <button
-                type="button"
-                className="button primary"
-                onClick={() => {
-                  setAsking(null);
-                  void add(chosen);
-                }}
-              >
-                Voeg toe
-              </button>
-            </div>
+                <button type="button" className="text-button" onClick={() => setAsking(null)}>
+                  Annuleer
+                </button>
+              </div>
+            ) : (
+              <div className="dialog-actions">
+                <button type="button" className="button" onClick={() => setAsking(null)}>
+                  Annuleer
+                </button>
+                <button
+                  type="button"
+                  className="button primary"
+                  onClick={() => {
+                    setAsking(null);
+                    void add(chosen);
+                  }}
+                >
+                  Voeg toe
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}

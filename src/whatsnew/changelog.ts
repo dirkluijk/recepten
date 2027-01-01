@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2027-01-01",
     items: [
       {
+        time: "13:47",
+        text: "De vraag 'Er liggen al producten in jullie mandje' past nu ook op de telefoon: Voeg toe bovenaan, daaronder Vervang en Annuleer.",
+      },
+      {
         time: "13:35",
         text: "Staat iets uit de vaste voorraad op je boodschappenlijst, dan zie je nu ook het gekoppelde Picnic-product.",
       },
