@@ -708,3 +708,34 @@ describe("removed lines", () => {
     ).toBe(400);
   });
 });
+
+describe("a fixed grocery's id (TASK-107)", () => {
+  it("is never given again, so a new grocery starts without old marks or cart claims", async () => {
+    const added = (await (
+      await call("POST", "/api/menu/shopping/fixed", { name: "brood", count: null })
+    ).json()) as { id: number };
+    const key = `f:${added.id}`;
+    await call("PUT", `/api/menu/shopping/${week}/marks`, { key, removed: true });
+    await env.DB.prepare(
+      "INSERT INTO picnic_cart (week, line_key, product_id, count, state, added_by) VALUES (?, ?, 's-brood', 1, 'added', 'editor@example.test')",
+    )
+      .bind(week, key)
+      .run();
+
+    expect((await call("DELETE", `/api/menu/shopping/fixed/${added.id}`)).status).toBeLessThan(300);
+    const left = await env.DB.prepare(
+      "SELECT (SELECT count(*) FROM shopping_marks WHERE key = ?1) + (SELECT count(*) FROM picnic_cart WHERE line_key = ?1) AS n",
+    )
+      .bind(key)
+      .first<{ n: number }>();
+    expect(left?.n).toBe(0);
+
+    const next = (await (
+      await call("POST", "/api/menu/shopping/fixed", { name: "melk", count: null })
+    ).json()) as { id: number };
+    expect(next.id).toBeGreaterThan(added.id);
+    const shopping = await list();
+    expect(shopping.lines.find((row) => row.name === "melk")?.removed).toBe(false);
+    await call("DELETE", `/api/menu/shopping/fixed/${next.id}`);
+  });
+});
