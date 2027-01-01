@@ -4,7 +4,7 @@ title: Add to or replace in a Picnic basket that already has items
 status: Done
 assignee: []
 created_date: '2027-01-01T00:24:21Z'
-updated_date: '2027-01-01T00:38:35Z'
+updated_date: '2027-01-01T00:39:13Z'
 labels:
   - picnic
 dependencies: []
@@ -34,4 +34,6 @@ Server: GET /api/menu/picnic/cart reads the Picnic cart once (GET /cart; count p
 After Nora's first review: a claim only counts for Vervang when it was added after the household's last placed order. That time comes from one delivery-summaries call (all statuses but CANCELLED; the newest creationTime); claims from before it become 'ordered' and no longer show as in the basket. When the summaries cannot be read, the question offers only Voeg toe and the replace route refuses (502). Claims whose product is not in the basket when it is read become 'gone'. 'ordered', 'gone' and 'removed' can be added again; the preview hides them. Taking a claim over for removal checks meta.changes per claim, so two replaces at once remove a product once (test). Also: 'Probeer opnieuw' after a half-done Vervang reads the basket again and asks, instead of adding; Escape closes the question before the sheet.
 
 After Nora's second review: the last order now comes from one raw POST /deliveries/summary (readOrderSummaries): the newest creation_time of an order that was not cancelled, so an extra order for the same delivery counts; the delivery's time when it lists no orders. A delivery that was not cancelled without any time makes the last order unknown: no Vervang. Test with an extra order. A claim only becomes 'gone' when it was added before the basket was read, so another editor's add that lands meanwhile stays 'added'. The question says 'Wat er al in het mandje lag, blijft staan.' when the app added nothing it can take out (or cannot tell).
+
+Nora's review: ready on 695002a. Nits, not fixed: (1) the 'gone' check compares with added_at, set when a claim starts, not when Picnic accepts the add; another editor's Picnic call that runs across the basket read can still make a claim 'gone' (small window, at worst a product twice). (2) the fallback delivery_time.start is the delivery moment, usually in the future: if it is ever used, all claims become 'ordered' (safe for AC3, but the preview no longer shows 'al in je mandje'); creation_time is normally always there.
 <!-- SECTION:NOTES:END -->
