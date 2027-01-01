@@ -1954,3 +1954,112 @@ test("the Naar Picnic button never covers the shopping list at 1000 px", async (
     sql("DELETE FROM shopping_pantry WHERE key = 'kokosmelk';");
   }
 });
+
+// Dirk (1 Jan): at desktop widths the product text ran over the ingredient's name. Nothing in a
+// shopping line may overlap, at any width, with long names and a product on every line.
+test("a shopping line never lets its name and its product overlap", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  sql('DELETE FROM "user";');
+  const choice = (key: string, name: string, quantity: string) => ({
+    key,
+    productId: `s-${key}`,
+    name,
+    brand: null,
+    quantity,
+    chosenAt: "",
+    chosenBy: "Mira",
+    products: [{ id: `s-${key}`, name, brand: null, quantity, count: null }],
+  });
+  const row = (
+    key: string,
+    name: string,
+    amount: number,
+    unit: string | null,
+    product: string,
+  ) => ({
+    key,
+    name,
+    amount: { min: amount, max: null },
+    unit,
+    recipes: [{ slug: "c", title: "Chili sin carne met zoete aardappel" }],
+    fixed: false,
+    pantry: false,
+    removed: false,
+    category: "pantry",
+    product: choice(name, product, "400 gram"),
+    inCart: false,
+    cart: null,
+    links: [],
+    needs: [],
+    weekCount: null,
+    fixedCount: null,
+  });
+  await page.route("**/api/menu/picnic", (route) =>
+    route.fulfill({
+      json: {
+        enabled: true,
+        state: "linked",
+        email: "x",
+        linkedBy: "Mira",
+        linkedAt: "2026-12-31T17:30:00Z",
+      },
+    }),
+  );
+  await page.route("**/api/menu/picnic/products/images", (route) =>
+    route.fulfill({ json: { found: 0, left: 0 } }),
+  );
+  await page.route(/\/api\/menu\/shopping\/\d{4}-W\d\d$/, (route) =>
+    route.fulfill({
+      json: {
+        week: "x",
+        check: [],
+        lines: [
+          row(
+            "n:k|blik",
+            "kidneybonen",
+            2,
+            "blik",
+            "Picnic kidneybonen in water voordeelverpakking",
+          ),
+          row("n:t|g", "tomatenpuree", 70, "g", "Picnic tomatenpuree dubbel geconcentreerd"),
+          row("n:y|g", "Griekse yoghurt", 250, "g", "Arla Griekse yoghurt 10% vet volle smaak"),
+        ],
+      },
+    }),
+  );
+  await addAuthenticator(context, page);
+  await page.goto(createInvite("editor@example.test", baseURL ?? ""));
+  await page.getByRole("button", { name: "Maak passkey" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+
+  for (const width of [390, 1000, 1280, 1440, 1600]) {
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.emulateMedia({ colorScheme });
+      await page.goto("/weekmenu/boodschappen");
+      await expect(page.getByRole("button", { name: "Meer over kidneybonen" })).toBeVisible();
+      const overlaps = await page.evaluate<string[]>(`(() => {
+        const parts = (line) => [...line.querySelectorAll(".shopping-main, .shopping-product, .shopping-thumbs, .shopping-remove")]
+          .filter((element) => element.getBoundingClientRect().width > 0);
+        const found = [];
+        for (const line of document.querySelectorAll(".shopping-line")) {
+          const boxes = parts(line).map((element) => [element.className, element.getBoundingClientRect()]);
+          for (let a = 0; a < boxes.length; a++) for (let b = a + 1; b < boxes.length; b++) {
+            const [na, ra] = boxes[a]; const [nb, rb] = boxes[b];
+            if (ra.left < rb.right - 1 && rb.left < ra.right - 1 && ra.top < rb.bottom - 1 && rb.top < ra.bottom - 1)
+              found.push(line.textContent.slice(0, 20) + ": " + na + " / " + nb);
+          }
+          // Text may not spill out of its own box either.
+          for (const text of line.querySelectorAll(".shopping-main > *, .shopping-product > *"))
+            if (text.scrollWidth > text.clientWidth + 1 && getComputedStyle(text).textOverflow !== "ellipsis")
+              found.push(line.textContent.slice(0, 20) + ": spills " + text.className);
+        }
+        return found;
+      })()`);
+      expect(overlaps, `${width} ${colorScheme}`).toEqual([]);
+    }
+  }
+});

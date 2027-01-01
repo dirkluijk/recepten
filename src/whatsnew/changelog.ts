@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2027-01-01",
     items: [
       {
+        time: "01:44",
+        text: "Op de computer lopen de naam van een boodschap en het gekozen product niet meer over elkaar. Is de regel smal, dan staat alleen het fotootje van het product erbij.",
+      },
+      {
         time: "01:38",
         text: "Liggen er al producten in je Picnic-mandje als je boodschappen toevoegt, dan vraagt de app eerst wat je wilt: erbij doen, of vervangen wat de app er sinds je laatste bestelling zelf in legde. Wat je zelf in Picnic toevoegde blijft altijd staan.",
       },

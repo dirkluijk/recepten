@@ -6119,8 +6119,8 @@ a.list-row-main {
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 4px;
   align-self: stretch;
+  gap: 12px;
   margin: 0 -6px;
   padding: 7px 6px;
   border-radius: 10px;
@@ -6287,7 +6287,7 @@ a.list-row-main {
 .shopping-thumbs {
   display: inline-flex;
   flex: none;
-  margin-left: 4px;
+  margin-left: -4px;
 }
 
 .shopping-thumbs img {
@@ -6321,8 +6321,13 @@ a.list-row-main {
     -2px 0 0 0 var(--color-bg);
 }
 
-/* On a narrow phone the photo stands for the product, so the line keeps room for its name. */
-@media (max-width: 439px) {
+/* On a narrow line the photo stands for the product, so the line keeps room for its name. It asks
+   the list's width, not the window's, so a narrow column on a computer does the same. */
+.shopping-groups {
+  container-type: inline-size;
+}
+
+@container (max-width: 439px) {
   .shopping-product[data-photo] {
     display: none;
   }
