@@ -80,6 +80,7 @@ export function PicnicPart({
           aria-label="Wijzig product"
           onClick={onChoose}
         >
+          <ProductThumbs choice={choice} size={46} />
           <span className="picnic-choice-text">
             <span>{choiceTitle(choice)}</span>
             <small>{choiceDetail(choice)}</small>
@@ -93,6 +94,38 @@ export function PicnicPart({
         </button>
       )}
     </section>
+  );
+}
+
+/**
+ * A tiny photo of a chosen product, or of the first two of a set as a small stack (TASK-105);
+ * nothing without photos. Picnic's photos are cut out on white, so they sit on a white tile.
+ */
+export function ProductThumbs({ choice, size }: { choice: PicnicChoice; size: number }) {
+  const urls = (choice.products ?? [])
+    .map((product) => product.imageUrl)
+    .filter((url): url is string => Boolean(url))
+    .slice(0, 2);
+  if (urls.length === 0) return null;
+  return (
+    <span
+      className="shopping-thumbs"
+      data-stack={urls.length > 1 || undefined}
+      data-size={size > 30 ? "large" : undefined}
+      aria-hidden="true"
+    >
+      {urls.map((url) => (
+        <img
+          key={url}
+          src={url}
+          alt=""
+          width={size}
+          height={size}
+          loading="lazy"
+          decoding="async"
+        />
+      ))}
+    </span>
   );
 }
 

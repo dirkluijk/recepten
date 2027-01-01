@@ -34,4 +34,5 @@ Migration 0036 adds image_id to picnic_product_items. The chooser sends the sear
 
 Vera's review of the screenshots (1 Jan): approved. Her checks: the Boodschappen tab touching the right edge at 360 px was already so before this task, so it is TASK-108; the stack's back tile at 1000 px now keeps 4 px from the product text, checked with a long product name.
 Nora · picnic reviewed the API and storage commit (1bc361d): ready, no findings.
+Follow-up (Dirk, via Vera): the line sheet's 'Picnic-product' card shows the photo too, 46 px on the left, the stack for a set, the card as before without a photo. ProductThumbs moved to src/menu/PicnicProduct.tsx with a size; the changelog line of the list photos now names the sheet as well.
 <!-- SECTION:NOTES:END -->

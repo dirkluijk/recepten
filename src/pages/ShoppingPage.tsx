@@ -30,6 +30,7 @@ import {
   type PicnicChoices,
   PicnicPart,
   ProductSheet,
+  ProductThumbs,
   usePicnicChoices,
 } from "../menu/PicnicProduct.tsx";
 import { backfillImages } from "../menu/picnic.ts";
@@ -693,7 +694,7 @@ function ShoppingRow({
               <span>{choiceTitle(product)}</span>
               <small>{choiceDetail(product)}</small>
             </span>
-            <ProductThumbs choice={product} />
+            <ProductThumbs choice={product} size={30} />
           </>
         )
       )}
@@ -880,21 +881,6 @@ function WeekCount({
  */
 const hasPhoto = (choice: PicnicChoice) =>
   (choice.products ?? []).some((product) => Boolean(product.imageUrl));
-
-function ProductThumbs({ choice }: { choice: PicnicChoice }) {
-  const urls = (choice.products ?? [])
-    .map((product) => product.imageUrl)
-    .filter((url): url is string => Boolean(url))
-    .slice(0, 2);
-  if (urls.length === 0) return null;
-  return (
-    <span className="shopping-thumbs" data-stack={urls.length > 1 || undefined} aria-hidden="true">
-      {urls.map((url) => (
-        <img key={url} src={url} alt="" width={30} height={30} loading="lazy" decoding="async" />
-      ))}
-    </span>
-  );
-}
 
 /** Where a line stands with this week's Picnic basket (TASK-97). */
 function CartTag({ line }: { line: ShoppingLine }) {

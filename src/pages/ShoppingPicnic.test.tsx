@@ -1,8 +1,9 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type {
   PicnicChoice,
+  PicnicChoiceProduct,
   PicnicProduct,
   PicnicStatus,
   ShoppingLine,
@@ -102,6 +103,7 @@ interface Call {
 }
 
 function serve({
+  list: shopping = list,
   status = linked,
   search = (_query: string): Response =>
     Response.json({
@@ -140,7 +142,7 @@ function serve({
     if (url.startsWith("/api/menu/picnic/search")) {
       return search(new URL(url, "http://x").searchParams.get("q") ?? "");
     }
-    if (url === `/api/menu/shopping/${nextWeek}`) return Response.json(list);
+    if (url === `/api/menu/shopping/${nextWeek}`) return Response.json(shopping);
     return Response.json([]);
   });
   return calls;
@@ -165,6 +167,39 @@ describe("Picnic product of a shopping line", () => {
     const picnic = await within(sheet).findByRole("region", { name: "Picnic-product" });
     expect(within(picnic).getByText("Picnic gewassen spinazie")).toBeDefined();
     expect(within(picnic).getByText("200 gram")).toBeDefined();
+  });
+
+  it("shows the product's photo in its card, larger than on the list, and none without one", async () => {
+    serve();
+    let sheet = await openLine("spinazie (vers)");
+    let picnic = await within(sheet).findByRole("region", { name: "Picnic-product" });
+    // The spinach in the fixtures has no photo: the card stays as it was.
+    expect(picnic.querySelector("img")).toBeNull();
+
+    const photo = "https://storefront-prod.nl.picnicinternational.com/static/images/sp1/small.png";
+    vi.unstubAllGlobals();
+    cleanup();
+    serve({
+      list: {
+        ...list,
+        lines: list.lines.map((line) =>
+          line.key === "n:spinazie (vers)|g"
+            ? {
+                ...line,
+                product: {
+                  ...spinach,
+                  products: [{ ...(spinach.products[0] as PicnicChoiceProduct), imageUrl: photo }],
+                },
+              }
+            : line,
+        ),
+      },
+    });
+    sheet = await openLine("spinazie (vers)");
+    picnic = await within(sheet).findByRole("region", { name: "Picnic-product" });
+    const image = picnic.querySelector("img");
+    expect(image?.getAttribute("src")).toBe(photo);
+    expect(image?.getAttribute("width")).toBe("46");
   });
 
   it("offers to choose a product when none is remembered", async () => {

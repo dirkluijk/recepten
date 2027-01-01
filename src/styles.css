@@ -6277,6 +6277,21 @@ a.list-row-main {
   box-shadow: 0 0 0 1px var(--color-border);
 }
 
+/* In the line sheet's product card the photo is larger, on the left. */
+.shopping-thumbs[data-size="large"] {
+  margin-left: 0;
+}
+
+.shopping-thumbs[data-size="large"] img {
+  width: 46px;
+  height: 46px;
+  border-radius: 11px;
+}
+
+.shopping-thumbs[data-size="large"][data-stack] img + img {
+  margin-left: -22px;
+}
+
 .shopping-thumbs[data-stack] img + img {
   margin-left: -14px;
   box-shadow:
