@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2027-01-01",
     items: [
       {
+        time: "15:48",
+        text: "Nieuw hier zie je nu meteen: een bolletje bij elke regel die je nog niet las, dat vanzelf verdwijnt als je hem gezien hebt. Zolang er iets nieuws is staat bovenaan Mijn 'Nieuw in de app', en de stip gaat weg als je alles gelezen hebt.",
+      },
+      {
         time: "15:16",
         text: "Kook je voor minder of meer mensen? Tik in het dagblad op 'Voor 4 personen' onder een gerecht en kies het aantal; de boodschappen rekenen mee, en bij de boodschap zie je het aantal, zoals 'voor Chili (2 p)'. Verkoopt Picnic iets per stuk, zoals broccoli, dan rekent de app uit hoeveel stuks je nodig hebt.",
       },
