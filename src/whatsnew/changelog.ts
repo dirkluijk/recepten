@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2027-01-01",
     items: [
       {
+        time: "14:51",
+        text: "Kook je een recept voor minder of meer mensen, dan rekent de boodschappenlijst de hoeveelheden nu om. Het aantal zet je straks in het weekmenu.",
+      },
+      {
         time: "14:49",
         text: "Bij een Picnic-product dat per stuk verkocht wordt, staat nu hoeveel één stuk ongeveer weegt. In Kies product pas je dat aan. Weet de app niet hoeveel stuks je nodig hebt, dan vraagt Naar Picnic je het aantal te controleren.",
       },
