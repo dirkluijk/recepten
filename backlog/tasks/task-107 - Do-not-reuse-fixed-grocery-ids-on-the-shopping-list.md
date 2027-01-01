@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@dave'
 created_date: '2026-12-31T23:27:42Z'
-updated_date: '2027-01-01T12:47:12Z'
+updated_date: '2027-01-01T12:48:16Z'
 labels:
   - weekmenu
   - api
@@ -35,4 +35,6 @@ Migration 0038 rebuilds shopping_fixed with AUTOINCREMENT, keeping every id. So 
 Nora's review: ready. Open (for Dirk): removing a fixed grocery also clears its 'added'/'removing' cart claims, so 'Vervang wat de app eerder toevoegde' (TASK-110) forgets its packs and they stay in the Picnic basket; now that ids are never reused, those claims could stay. Nit: the test does not check that proposals are cleared.
 
 Follow-up (Vera's decision on Nora's suggestion 1): removing a fixed grocery no longer clears its Picnic cart claims, only its marks and proposals. Now that ids never come back a claim cannot attach to a new grocery, and 'Vervang wat de app eerder toevoegde' (TASK-110) still finds the packs. Claims are only read per line key or by the replace, so one without its line does no harm. AC2 changed to match. The test now also checks that proposals are cleared and that the claim stays.
+
+Nora's re-review of the follow-up (088bd1a): ready, no new findings.
 <!-- SECTION:NOTES:END -->
