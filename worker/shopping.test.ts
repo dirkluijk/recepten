@@ -710,32 +710,41 @@ describe("removed lines", () => {
 });
 
 describe("a fixed grocery's id (TASK-107)", () => {
-  it("is never given again, so a new grocery starts without old marks or cart claims", async () => {
+  it("is never given again, so a new grocery starts without old marks", async () => {
     const added = (await (
       await call("POST", "/api/menu/shopping/fixed", { name: "brood", count: null })
     ).json()) as { id: number };
     const key = `f:${added.id}`;
     await call("PUT", `/api/menu/shopping/${week}/marks`, { key, removed: true });
-    await env.DB.prepare(
-      "INSERT INTO picnic_cart (week, line_key, product_id, count, state, added_by) VALUES (?, ?, 's-brood', 1, 'added', 'editor@example.test')",
-    )
-      .bind(week, key)
-      .run();
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO picnic_cart (week, line_key, product_id, count, state, added_by) VALUES (?, ?, 's-brood', 1, 'added', 'editor@example.test')",
+      ).bind(week, key),
+      env.DB.prepare(
+        "INSERT INTO picnic_proposals (week, line_key, product_id) VALUES (?, ?, 's-brood')",
+      ).bind(week, key),
+    ]);
 
     expect((await call("DELETE", `/api/menu/shopping/fixed/${added.id}`)).status).toBeLessThan(300);
     const left = await env.DB.prepare(
-      "SELECT (SELECT count(*) FROM shopping_marks WHERE key = ?1) + (SELECT count(*) FROM picnic_cart WHERE line_key = ?1) AS n",
+      `SELECT (SELECT count(*) FROM shopping_marks WHERE key = ?1) AS marks,
+              (SELECT count(*) FROM picnic_proposals WHERE line_key = ?1) AS proposals,
+              (SELECT count(*) FROM picnic_cart WHERE line_key = ?1 AND state = 'added') AS claims`,
     )
       .bind(key)
-      .first<{ n: number }>();
-    expect(left?.n).toBe(0);
+      .first<{ marks: number; proposals: number; claims: number }>();
+    // The cart claim stays, so 'Vervang wat de app eerder toevoegde' still knows the pack.
+    expect(left).toEqual({ marks: 0, proposals: 0, claims: 1 });
 
     const next = (await (
       await call("POST", "/api/menu/shopping/fixed", { name: "melk", count: null })
     ).json()) as { id: number };
     expect(next.id).toBeGreaterThan(added.id);
     const shopping = await list();
-    expect(shopping.lines.find((row) => row.name === "melk")?.removed).toBe(false);
+    const melk = shopping.lines.find((row) => row.name === "melk");
+    expect(melk?.removed).toBe(false);
+    expect(melk?.cart).toBeNull();
     await call("DELETE", `/api/menu/shopping/fixed/${next.id}`);
+    await env.DB.prepare("DELETE FROM picnic_cart WHERE line_key = ?").bind(key).run();
   });
 });

@@ -389,9 +389,9 @@ export async function updateFixed(env: Env, id: number, body: FixedGroceryBody) 
 export async function deleteFixed(env: Env, id: number) {
   await env.DB.batch([
     env.DB.prepare("DELETE FROM shopping_fixed WHERE id = ?").bind(id),
-    // Its marks, Picnic cart claims and proposals hang on its line key; they go with it.
+    // Its marks and proposals go with it. Its Picnic cart claims stay, so a replace still knows
+    // the packs the app put in the basket; ids are never given again (TASK-107).
     env.DB.prepare("DELETE FROM shopping_marks WHERE key = ?").bind(`f:${id}`),
-    env.DB.prepare("DELETE FROM picnic_cart WHERE line_key = ?").bind(`f:${id}`),
     env.DB.prepare("DELETE FROM picnic_proposals WHERE line_key = ?").bind(`f:${id}`),
   ]);
 }
