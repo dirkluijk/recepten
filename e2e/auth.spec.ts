@@ -2065,3 +2065,66 @@ test("a shopping line never lets its name and its product overlap", async ({
     }
   }
 });
+
+// When a line's sources do not fit, later ones fold into "+1" instead of a name of one letter.
+test("a shopping line folds the sources that do not fit into a count", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  sql('DELETE FROM "user";');
+  const line = (key: string, name: string, recipes: unknown[]) => ({
+    key,
+    name,
+    amount: { min: 2, max: null },
+    unit: null,
+    recipes,
+    fixed: false,
+    pantry: false,
+    removed: false,
+    category: "produce",
+    product: null,
+    inCart: false,
+    cart: null,
+    links: [],
+    needs: [],
+    weekCount: null,
+    fixedCount: null,
+  });
+  const chili = { slug: "c", title: "Chili sin carne met zoete aardappel", servings: 2 };
+  const gyros = { slug: "g", title: "Gyros", via: { slug: "t", title: "Tzatziki" }, servings: 3 };
+  await page.route("**/api/menu/picnic", (route) => route.fulfill({ json: { enabled: false } }));
+  await page.route(/\/api\/menu\/shopping\/\d{4}-W\d\d$/, (route) =>
+    route.fulfill({
+      json: { week: "x", check: [], lines: [line("n:u|", "rode ui", [chili, gyros])] },
+    }),
+  );
+  await addAuthenticator(context, page);
+  await page.goto(createInvite("editor@example.test", baseURL ?? ""));
+  await page.getByRole("button", { name: "Maak passkey" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+
+  const from = page.locator(".shopping-from");
+  // A source after the first is whole or folded away, at any width.
+  const cut = () =>
+    from.evaluate((box) =>
+      [...box.querySelectorAll(".shopping-source + .shopping-source .shopping-dish")].some(
+        (dish) => dish.scrollWidth > dish.clientWidth + 1,
+      ),
+    );
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/weekmenu/boodschappen");
+  await expect(from.getByText("+1")).toBeVisible();
+  await expect(from.getByText("voor Gyros")).toHaveCount(0);
+  await expect(from).toHaveAttribute(
+    "title",
+    "voor Chili sin carne met zoete aardappel (2 p) · voor Gyros (3 p) › Tzatziki",
+  );
+  for (const width of [360, 390, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.waitForTimeout(100);
+    expect(await cut(), `${width}`).toBe(false);
+  }
+  await expect(from.getByText("voor Gyros")).toBeVisible();
+  await expect(from.getByText("+1")).toHaveCount(0);
+});

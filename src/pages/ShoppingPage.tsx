@@ -1,5 +1,13 @@
 import { Check, ChevronLeft, ChevronRight, Copy, Minus, Plus, X } from "lucide-react";
-import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { Link, useSearchParams } from "react-router";
 import { type ShoppingCategory, shoppingCategories } from "../../shared/schema.ts";
 import { pantryKey } from "../../shared/shopping.ts";
@@ -129,18 +137,60 @@ function LineSources({ line }: { line: ShoppingLine }) {
     seen.add(key);
     return true;
   });
+  const boxRef = useRef<HTMLElement>(null);
+  const [shown, setShown] = useState(sources.length);
+  const texts = sources.map(
+    (recipe, index) =>
+      `${index > 0 ? " · " : ""}voor ${recipe.title}${eatersText(recipe)}${recipe.via ? ` › ${recipe.via.title}` : ""}`,
+  );
+  const key = texts.join("|");
+
+  // A source after the first is shown whole or folded into "+1", never cut to a letter or two.
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    const parts = key.split("|");
+    if (!box || parts.length < 2 || typeof ResizeObserver === "undefined") return;
+    const context = document.createElement("canvas").getContext("2d");
+    if (!context) return;
+    const fit = () => {
+      const room = box.clientWidth;
+      const style = getComputedStyle(box);
+      context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const widths = parts.map((text) => context.measureText(text).width + 1);
+      const [first = 0, ...rest] = widths;
+      const plus = 32;
+      // The first source may shorten, down to a few words.
+      let used = Math.min(first, 96);
+      let count = 1;
+      for (const [index, width] of rest.entries()) {
+        const more = index < rest.length - 1 ? plus : 0;
+        if (used + width + more > room) break;
+        used += width;
+        count += 1;
+      }
+      setShown(room === 0 ? widths.length : count);
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [key]);
+
+  const source = (recipe: ShoppingSource, index: number) => (
+    <span key={`${recipe.slug}|${recipe.via?.slug ?? ""}`} className="shopping-source">
+      {index > 0 && <span className="shopping-sep"> · </span>}
+      <span className="shopping-dish">voor {recipe.title}</span>
+      {recipe.servings !== undefined && (
+        <span className="shopping-eaters">{eatersText(recipe)}</span>
+      )}
+      {recipe.via && <span className="shopping-via">{` › ${recipe.via.title}`}</span>}
+    </span>
+  );
+  const folded = sources.length - shown;
   return (
-    <small className="shopping-from" title={lineSources(line)}>
-      {sources.map((recipe, index) => (
-        <span key={`${recipe.slug}|${recipe.via?.slug ?? ""}`} className="shopping-source">
-          {index > 0 && <span className="shopping-sep"> · </span>}
-          <span className="shopping-dish">voor {recipe.title}</span>
-          {recipe.servings !== undefined && (
-            <span className="shopping-eaters">{eatersText(recipe)}</span>
-          )}
-          {recipe.via && <span className="shopping-via">{` › ${recipe.via.title}`}</span>}
-        </span>
-      ))}
+    <small className="shopping-from" title={lineSources(line)} ref={boxRef}>
+      {sources.slice(0, shown).map(source)}
+      {folded > 0 && <span className="shopping-more">{` +${folded}`}</span>}
     </small>
   );
 }

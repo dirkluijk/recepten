@@ -6272,6 +6272,16 @@ a.list-row-main {
   text-overflow: ellipsis;
 }
 
+/* Later sources keep their whole name, or fold into "+1"; only the first one shortens. */
+.shopping-from > .shopping-source + .shopping-source {
+  flex-shrink: 0;
+}
+
+.shopping-more {
+  flex: none;
+  white-space: pre;
+}
+
 .shopping-eaters {
   flex: none;
   white-space: pre;
