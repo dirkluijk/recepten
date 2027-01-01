@@ -179,10 +179,19 @@ describe("ShoppingPage", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Meer over rode linzen" }));
     const sheet = screen.getByRole("dialog", { name: "rode linzen" });
+    // The kinds wait behind one row, so the sheet stays calm.
+    const kind = within(sheet).getByRole("button", { name: "Soort: Houdbaar" });
+    expect(kind.getAttribute("aria-expanded")).toBe("false");
+    expect(within(sheet).queryByRole("radio")).toBeNull();
+
+    await userEvent.click(kind);
+    expect(kind.getAttribute("aria-expanded")).toBe("true");
     expect(
       (within(sheet).getByRole("radio", { name: "Houdbaar" }) as HTMLInputElement).checked,
     ).toBe(true);
     await userEvent.click(within(sheet).getByRole("radio", { name: "Groente en fruit" }));
+    expect(within(sheet).queryByRole("radio")).toBeNull();
+    expect(within(sheet).getByRole("button", { name: "Soort: Groente en fruit" })).toBeDefined();
 
     expect(calls.at(-1)).toMatchObject({
       method: "PUT",

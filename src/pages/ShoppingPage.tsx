@@ -775,6 +775,7 @@ function LineSheet({
 }) {
   const [layerRef, close] = useSheetExit(onClose);
   const titleId = useId();
+  const [kindsOpen, setKindsOpen] = useState(false);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => event.key === "Escape" && close();
@@ -804,25 +805,46 @@ function LineSheet({
         {picnic}
         {line.fixed && <WeekCount line={line} online={online} onCount={onCount} />}
         {!line.fixed && (
-          <fieldset className="line-sheet-kinds">
-            <legend className="visually-hidden">Soort product</legend>
-            {shoppingCategories.map((category) => (
-              <label key={category} className="chip" data-checked={line.category === category}>
-                <input
-                  type="radio"
-                  className="visually-hidden"
-                  name={`${titleId}-kind`}
-                  checked={line.category === category}
-                  disabled={!online}
-                  onChange={() => onCategory(category)}
-                />
-                {line.category === category && (
-                  <Check {...iconProps} size={14} aria-hidden="true" />
-                )}
-                {categoryLabels[category]}
-              </label>
-            ))}
-          </fieldset>
+          <div className="line-sheet-kind">
+            <button
+              type="button"
+              className="line-sheet-kind-row"
+              aria-expanded={kindsOpen}
+              aria-controls={`${titleId}-kinds`}
+              aria-label={`Soort: ${categoryLabels[line.category]}`}
+              onClick={() => setKindsOpen((open) => !open)}
+            >
+              <span>Soort</span>
+              <span className="line-sheet-kind-value">
+                {categoryLabels[line.category]}
+                <ChevronRight {...iconProps} size={16} aria-hidden="true" />
+              </span>
+            </button>
+            {kindsOpen && (
+              <fieldset id={`${titleId}-kinds`} className="line-sheet-kinds">
+                <legend className="visually-hidden">Soort product</legend>
+                {shoppingCategories.map((category) => (
+                  <label key={category} className="chip" data-checked={line.category === category}>
+                    <input
+                      type="radio"
+                      className="visually-hidden"
+                      name={`${titleId}-kind`}
+                      checked={line.category === category}
+                      disabled={!online}
+                      onChange={() => {
+                        onCategory(category);
+                        setKindsOpen(false);
+                      }}
+                    />
+                    {line.category === category && (
+                      <Check {...iconProps} size={14} aria-hidden="true" />
+                    )}
+                    {categoryLabels[category]}
+                  </label>
+                ))}
+              </fieldset>
+            )}
+          </div>
         )}
         {links.map((link) => (
           <div key={link.key} className="line-sheet-option">

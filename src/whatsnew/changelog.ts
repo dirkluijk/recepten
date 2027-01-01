@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2027-01-01",
     items: [
       {
+        time: "13:23",
+        text: "In het blad van een boodschap staat de soort nu op één regel, zoals 'Soort: Houdbaar'. Tik erop om een andere soort te kiezen.",
+      },
+      {
         time: "13:22",
         text: "In Mijn › Gekoppelde producten staat nu bij elk product de foto.",
       },
