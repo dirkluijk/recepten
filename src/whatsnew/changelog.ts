@@ -16,19 +16,7 @@ export const changelog: ChangelogDay[] = [
     items: [
       {
         time: "15:16",
-        text: "Kook je een gerecht voor een ander aantal personen, dan staat dat ook bij de boodschap, zoals 'voor Chili (2 p)'.",
-      },
-      {
-        time: "15:01",
-        text: "Kook je voor minder of meer mensen? Tik in het dagblad op 'Voor 4 personen' onder een gerecht en kies het aantal; de boodschappen rekenen mee. Verkoopt Picnic iets per stuk, zoals broccoli, dan rekent de app uit hoeveel stuks je nodig hebt.",
-      },
-      {
-        time: "13:47",
-        text: "Boodschappen met Picnic: koppel jullie account in Mijn › Boodschappen en kies bij elke regel een product, met fotootje. Slim koppelen stelt voor wat jullie eerder kochten. Naar Picnic zet de week in jullie mandje; ligt er al iets in, dan kies je erbij doen of vervangen. Bestellen doe je zelf.",
-      },
-      {
-        time: "13:23",
-        text: "Nieuw onder Weekmenu: Boodschappen. De lijst maakt zichzelf uit de recepten van de week, per soort, en bij elke regel zie je voor welk recept hij is. Vaste boodschappen staan er elke week op en wat altijd in huis is check je bij Even checken.",
+        text: "Kook je voor minder of meer mensen? Tik in het dagblad op 'Voor 4 personen' onder een gerecht en kies het aantal; de boodschappen rekenen mee, zoals 'voor Chili (2 p)'. Verkoopt Picnic iets per stuk, zoals broccoli, dan rekent de app uit hoeveel stuks je nodig hebt.",
       },
     ],
   },
@@ -36,8 +24,12 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-31",
     items: [
       {
-        time: "21:14",
-        text: "Staat er een saus of bijgerecht met een eigen recept in een gerecht, dan komen die ingrediënten ook op de lijst. Koop je hem liever kant-en-klaar, kies dat dan bij het recept of per week op de lijst.",
+        time: "23:40",
+        text: "Nieuw onder Weekmenu: Boodschappen. De lijst maakt zichzelf uit de recepten van de week, per soort, en bij elke regel zie je voor welk recept hij is. Vaste boodschappen staan er elke week op en wat altijd in huis is check je bij Even checken. Heeft een saus of bijgerecht een eigen recept, dan komen die ingrediënten ook op de lijst, of je koopt hem kant-en-klaar.",
+      },
+      {
+        time: "22:06",
+        text: "Boodschappen met Picnic: koppel jullie account in Mijn › Boodschappen en kies bij elke regel een product, met fotootje. Slim koppelen stelt voor wat jullie eerder kochten. Naar Picnic zet de week in jullie mandje; ligt er al iets in, dan kies je erbij doen of vervangen. Bestellen doe je zelf.",
       },
     ],
   },

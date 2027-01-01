@@ -30,8 +30,7 @@ describe("Wat is er nieuw", () => {
   });
 
   it("brings the dot back when a line is added on the same day", () => {
-    const day = changelog[0];
-    localStorage.setItem("whats-new-cutoff", `${day?.date} ${day?.items[1]?.time}`);
+    localStorage.setItem("whats-new-cutoff", `${changelog[0]?.date} 00:00`);
     renderApp("/");
 
     expect(screen.getByRole("img", { name: "nieuw" })).toBeDefined();
