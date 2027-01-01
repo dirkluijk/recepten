@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dave'
 created_date: '2027-01-01T13:29:15Z'
-updated_date: '2027-01-01T13:35:44Z'
+updated_date: '2027-01-01T13:36:34Z'
 labels:
   - picnic
   - api
@@ -37,4 +37,6 @@ Server part (Dave). Migration 0039 adds picnic_product_items.piece_grams (1 to 5
 For Jules' UI: a basket item whose count follows a line in grams with a product sold per piece also has weight: { needGrams, pieceGrams } (pieceGrams null when not known, together with needsCount). A product is sold per piece when it has the pieceGrams field.
 
 After Nora's review: the guess stays within 1 to 5000 grams (else null), the range PUT takes. A save that sends the guess back unchanged (the product sheet resends the whole set) stores nothing, so it stays a guess; only a different weight, or any weight over a stored one, is stored. Suggestions from the review, not done: a fixed grocery's recipe needs in grams against a product per piece without a weight still count as 0 packs (covered by the fixed part) without needsCount; weight has no pieces per pack, the UI reads that from quantity for packs like '6 stuks'.
+
+Nora's re-review (afc30dc..1a07284): ready, no new findings. AC3 stays open for Jules' UI.
 <!-- SECTION:NOTES:END -->

@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2027-01-01",
     items: [
       {
+        time: "14:36",
+        text: "Vraagt een recept grammen en verkoopt Picnic het product per stuk, zoals broccoli, dan rekent Naar Picnic nu uit hoeveel stuks je nodig hebt.",
+      },
+      {
         time: "14:06",
         text: "Op een smalle telefoon hebben de tabs onder Weekmenu wat meer lucht aan de rechterkant.",
       },
