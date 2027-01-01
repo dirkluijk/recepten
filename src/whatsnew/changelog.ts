@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2027-01-01",
     items: [
       {
+        time: "14:49",
+        text: "Bij een Picnic-product dat per stuk verkocht wordt, staat nu hoeveel één stuk ongeveer weegt. In Kies product pas je dat aan. Weet de app niet hoeveel stuks je nodig hebt, dan vraagt Naar Picnic je het aantal te controleren.",
+      },
+      {
         time: "14:36",
         text: "Vraagt een recept grammen en verkoopt Picnic het product per stuk, zoals broccoli, dan rekent Naar Picnic nu uit hoeveel stuks je nodig hebt.",
       },
