@@ -839,11 +839,12 @@ describe("servings per planned dish (TASK-114)", () => {
 
   it("names the dish's own servings at its source, the first when a recipe is planned twice", async () => {
     await plan(monday, [dish("linzencurry", 2)]);
-    await plan(tuesday, [dish("linzencurry", 6), dish("tomatenpasta-met-basilicum")]);
+    await plan(tuesday, [dish("linzencurry", 6), dish("tomatenpasta-met-basilicum", 2)]);
     const shopping = await list();
     expect(line(shopping, "rode linzen")?.recipes).toEqual([
       { slug: "linzencurry", title: "Linzencurry", servings: 2 },
     ]);
+    // The pasta is for 2, as planned: no servings of its own.
     expect(line(shopping, "knoflook")?.recipes).toContainEqual({
       slug: "tomatenpasta-met-basilicum",
       title: "Tomatenpasta met basilicum",

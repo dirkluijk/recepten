@@ -182,8 +182,8 @@ export interface ShoppingSource {
   /** For an ingredient of a linked recipe that is made: that recipe ("voor Tzatziki"). */
   via?: { slug: string; title: string };
   /**
-   * The dish's own number of eaters (TASK-114), only when it has one; for a recipe planned twice,
-   * the first dish's.
+   * The dish's own number of eaters (TASK-114), only when it scales the recipe; for a recipe
+   * planned twice, the first dish's.
    */
   servings?: number;
 }

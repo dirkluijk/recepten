@@ -122,7 +122,8 @@ async function recipeLines(env: Env, week: string): Promise<ShoppingLine[]> {
     const source: ShoppingSource = {
       slug: recipe.slug,
       title: recipe.title,
-      ...(servings === null ? {} : { servings }),
+      // Only when it changes the amounts: not for the recipe's own number, or a recipe without.
+      ...(servings === null || factor === 1 ? {} : { servings }),
     };
     // Per linked recipe of this dish one link and one switch for the week, however many rows
     // link to it: made (once) when any of those rows makes it, unless the week says otherwise.
