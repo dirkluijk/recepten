@@ -144,6 +144,8 @@ interface Call {
 }
 
 function serve({
+  inBasket = { total: 0, fromApp: 0 },
+  replaced = [] as { productId: string; count: number; status: string }[],
   cart = (items: { key: string; productId: string }[]): Response =>
     Response.json({
       results: items.map(
@@ -165,6 +167,8 @@ function serve({
         lines: (body.keys as string[]).map((key) => resolved[key]).filter(Boolean),
       });
     }
+    if (url === "/api/menu/picnic/cart" && method === "GET") return Response.json(inBasket);
+    if (url === "/api/menu/picnic/cart/replace") return Response.json({ results: replaced });
     if (url === "/api/menu/picnic/cart") {
       const response = cart(body.items);
       const results = ((await response.clone().json()) as { results?: CartResult[] }).results ?? [];
@@ -197,6 +201,95 @@ async function openProposal() {
 }
 
 describe("Naar Picnic", () => {
+  it("adds straight away to an empty basket, after one look at it", async () => {
+    const calls = serve();
+    const sheet = await openProposal();
+
+    await userEvent.click(within(sheet).getByRole("button", { name: "Voeg 3 toe" }));
+
+    await waitFor(() =>
+      expect(
+        calls.some((call) => call.url === "/api/menu/picnic/cart" && call.method === "POST"),
+      ).toBe(true),
+    );
+    expect(
+      calls.filter((call) => call.url === "/api/menu/picnic/cart").map((call) => call.method),
+    ).toEqual(["GET", "POST"]);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("asks when the basket has hand-added products, and only offers to add", async () => {
+    const calls = serve({ inBasket: { total: 2, fromApp: 0 } });
+    const sheet = await openProposal();
+
+    await userEvent.click(within(sheet).getByRole("button", { name: "Voeg 3 toe" }));
+    const ask = await screen.findByRole("alertdialog", {
+      name: "Er liggen al 2 producten in jullie mandje",
+    });
+    expect(
+      within(ask).queryByRole("button", { name: "Vervang wat de app eerder toevoegde" }),
+    ).toBeNull();
+    await userEvent.click(within(ask).getByRole("button", { name: "Voeg toe" }));
+
+    await waitFor(() =>
+      expect(
+        calls.some((call) => call.url === "/api/menu/picnic/cart" && call.method === "POST"),
+      ).toBe(true),
+    );
+    expect(calls.some((call) => call.url === "/api/menu/picnic/cart/replace")).toBe(false);
+  });
+
+  it("replaces what the app added before, then adds", async () => {
+    const calls = serve({
+      inBasket: { total: 3, fromApp: 1 },
+      replaced: [{ productId: "s9", count: 1, status: "removed" }],
+    });
+    const sheet = await openProposal();
+
+    await userEvent.click(within(sheet).getByRole("button", { name: "Voeg 3 toe" }));
+    const ask = await screen.findByRole("alertdialog", {
+      name: "Er liggen al 3 producten in jullie mandje",
+    });
+    await userEvent.click(
+      within(ask).getByRole("button", { name: "Vervang wat de app eerder toevoegde" }),
+    );
+
+    await waitFor(() =>
+      expect(
+        calls.some((call) => call.url === "/api/menu/picnic/cart" && call.method === "POST"),
+      ).toBe(true),
+    );
+    const order = calls
+      .filter((call) => call.url.startsWith("/api/menu/picnic/cart"))
+      .map((call) => `${call.method} ${call.url}`);
+    expect(order).toEqual([
+      "GET /api/menu/picnic/cart",
+      "POST /api/menu/picnic/cart/replace",
+      "POST /api/menu/picnic/cart",
+    ]);
+  });
+
+  it("adds nothing when not everything could be taken out", async () => {
+    const calls = serve({
+      inBasket: { total: 3, fromApp: 2 },
+      replaced: [
+        { productId: "s8", count: 1, status: "removed" },
+        { productId: "s9", count: 1, status: "uncertain" },
+      ],
+    });
+    const sheet = await openProposal();
+
+    await userEvent.click(within(sheet).getByRole("button", { name: "Voeg 3 toe" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Vervang wat de app eerder toevoegde" }),
+    );
+
+    expect(await within(sheet).findByText(/Niet alles wat de app eerder toevoegde/)).toBeDefined();
+    expect(
+      calls.some((call) => call.url === "/api/menu/picnic/cart" && call.method === "POST"),
+    ).toBe(false);
+  });
+
   it("shows the button only when Picnic is linked, with the number of open lines", async () => {
     serve();
     renderApp("/weekmenu/boodschappen", undefined, { editor: "editor" });
@@ -236,7 +329,9 @@ describe("Naar Picnic", () => {
     await userEvent.click(within(bosui).getByRole("button", { name: "Een meer" }));
     await userEvent.click(within(sheet).getByRole("button", { name: "Voeg 2 toe" }));
 
-    const cart = calls.find((call) => call.url === "/api/menu/picnic/cart");
+    const cart = calls.find(
+      (call) => call.url === "/api/menu/picnic/cart" && call.method === "POST",
+    );
     expect(cart?.body).toEqual({
       week: nextWeek,
       items: [

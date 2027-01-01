@@ -5,7 +5,15 @@ import { iconProps } from "../components/icons.ts";
 import { formatAmount } from "../lib/amount.ts";
 import { useSheetExit } from "../lib/motion.ts";
 import { ProductSheet } from "./PicnicProduct.tsx";
-import { addToCart, fetchBasket, formatPrice, picnicCartUrl, resolveBasket } from "./picnic.ts";
+import {
+  addToCart,
+  fetchBasket,
+  fetchCartCount,
+  formatPrice,
+  picnicCartUrl,
+  replaceAppItems,
+  resolveBasket,
+} from "./picnic.ts";
 
 // The Picnic proposal (TASK-97): the week's open lines with a product each, to put in the
 // household's Picnic basket with one button. Nothing is ordered; that stays in the Picnic app.
@@ -241,6 +249,40 @@ export function BasketSheet({
 
   const update = (id: string, patch: (row: Row) => Row) =>
     setRows((current) => current.map((row) => (row.id === id ? patch(row) : row)));
+
+  // TASK-110: a basket with products in it first asks: add to it, or replace what the app added.
+  const [asking, setAsking] = useState<{ total: number; fromApp: number } | null>(null);
+
+  const start = async () => {
+    setStage({ kind: "adding" });
+    const basket = await fetchCartCount().catch(() => null);
+    if (!basket || !(basket.total > 0)) return add(chosen);
+    setStage({ kind: "ready" });
+    setAsking(basket);
+  };
+
+  const replace = async () => {
+    setAsking(null);
+    setStage({ kind: "adding" });
+    try {
+      const { results } = await replaceAppItems();
+      if (results.some((result) => result.status !== "removed")) {
+        setStage({
+          kind: "failed",
+          message:
+            "Niet alles wat de app eerder toevoegde kon uit je mandje. Kijk in Picnic voor je verder gaat.",
+        });
+        return;
+      }
+    } catch (error) {
+      setStage({
+        kind: "failed",
+        message: error instanceof Error ? error.message : "Picnic doet het nu niet.",
+      });
+      return;
+    }
+    await add(chosen);
+  };
 
   const add = async (items: Row[], force = false) => {
     setStage({ kind: "adding" });
@@ -493,7 +535,7 @@ export function BasketSheet({
                 type="button"
                 className="button primary"
                 disabled={chosen.length === 0 || stage.kind !== "ready"}
-                onClick={() => void add(chosen)}
+                onClick={() => void start()}
               >
                 {stage.kind === "adding" ? "Toevoegen…" : `Voeg ${chosen.length} toe`}
               </button>
@@ -501,6 +543,52 @@ export function BasketSheet({
           </>
         )}
       </div>
+      {asking && (
+        <div className="dialog-layer">
+          <button
+            type="button"
+            className="sheet-backdrop"
+            aria-label="Annuleer"
+            onClick={() => setAsking(null)}
+          />
+          <div
+            className="dialog"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="basket-full"
+          >
+            <h2 id="basket-full">
+              Er {plural(asking.total, "ligt al 1 product", `liggen al ${asking.total} producten`)}{" "}
+              in jullie mandje
+            </h2>
+            <p>
+              {asking.fromApp > 0
+                ? "Wat je zelf in Picnic toevoegde blijft altijd staan."
+                : "Die heb je zelf in Picnic toegevoegd. Die blijven staan."}
+            </p>
+            <div className="dialog-actions">
+              <button type="button" className="button" onClick={() => setAsking(null)}>
+                Annuleer
+              </button>
+              {asking.fromApp > 0 && (
+                <button type="button" className="button" onClick={() => void replace()}>
+                  Vervang wat de app eerder toevoegde
+                </button>
+              )}
+              <button
+                type="button"
+                className="button primary"
+                onClick={() => {
+                  setAsking(null);
+                  void add(chosen);
+                }}
+              >
+                Voeg toe
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {choosingRow && (
         <ProductSheet
           name={choosingRow.line.name}

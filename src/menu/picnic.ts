@@ -106,6 +106,16 @@ export const addToCart = (
   items: { key: string; productId: string; count: number; force?: boolean }[],
 ) => call<{ results: CartResult[] }>("POST", "/cart", { week, items });
 
+/** How full the Picnic basket is, and how much of it the app added before (TASK-110). */
+export const fetchCartCount = () => call<{ total: number; fromApp: number }>("GET", "/cart");
+
+/** Takes only what the app added before out of the basket. */
+export const replaceAppItems = () =>
+  call<{ results: { productId: string; count: number; status: string; error?: string }[] }>(
+    "POST",
+    "/cart/replace",
+  );
+
 export const fetchSuggestions = () =>
   call<{ deliveries: number; suggestions: HistorySuggestion[] }>("POST", "/history/suggestions");
 

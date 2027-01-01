@@ -126,6 +126,7 @@ import {
   proposeProducts,
   searchPicnic,
 } from "./picnic/products.ts";
+import { basketCount, replaceAppItems } from "./picnic/replace.ts";
 import { pushConfigured, sendPush } from "./push.ts";
 
 interface Editor {
@@ -412,6 +413,13 @@ app.post("/menu/picnic/basket/resolve", async (c) => {
   const { week, keys } = await parse(c.req.raw, basketResolveBody);
   return c.json({ lines: await resolveBasket(c.env, week, keys) });
 });
+
+// TASK-110: how full the basket is before adding, and taking out only what the app added.
+app.get("/menu/picnic/cart", async (c) => c.json(await basketCount(c.env)));
+
+app.post("/menu/picnic/cart/replace", async (c) =>
+  c.json({ results: await replaceAppItems(c.env) }),
+);
 
 app.post("/menu/picnic/cart", async (c) => {
   const { week, items } = await parse(c.req.raw, cartAddBody);

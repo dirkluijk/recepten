@@ -178,8 +178,8 @@ export async function cartStates(
   const { results } = await env.DB.prepare(
     `SELECT line_key, product_id,
        CASE WHEN state = 'adding' AND added_at < ? THEN 'uncertain'
-            WHEN state = 'unknown' THEN 'uncertain' ELSE state END AS cart
-     FROM picnic_cart WHERE week = ?`,
+            WHEN state IN ('unknown', 'removing') THEN 'uncertain' ELSE state END AS cart
+     FROM picnic_cart WHERE week = ? AND state <> 'removed'`,
   )
     .bind(new Date(Date.now() - 2 * 60_000).toISOString(), week)
     .all<{ line_key: string; product_id: string; cart: Exclude<CartState, null> }>();

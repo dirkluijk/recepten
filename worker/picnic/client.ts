@@ -169,6 +169,58 @@ export async function addToCart(
   });
 }
 
+interface RawCartLine {
+  id?: string;
+  items?: { id?: string; decorators?: { type?: string; quantity?: number }[] }[];
+  decorators?: { type?: string; quantity?: number }[];
+}
+
+const quantityOf = (decorators: { type?: string; quantity?: number }[] | undefined) =>
+  decorators?.find((decorator) => decorator.type === "QUANTITY")?.quantity;
+
+/**
+ * What is in the cart: per product id how many packs. An order line holds its articles; the count
+ * is the QUANTITY decorator of the line or the article, after the cart's decorator_overrides.
+ */
+export async function readCart(key: string, deviceId: string): Promise<Map<string, number>> {
+  const response = await send({ method: "GET", path: "/cart", key, deviceId });
+  const cart = (await response.json().catch(() => ({}))) as {
+    items?: RawCartLine[];
+    decorator_overrides?: Record<string, { type?: string; quantity?: number }[]>;
+  };
+  const overrides = cart.decorator_overrides ?? {};
+  const counts = new Map<string, number>();
+  for (const line of cart.items ?? []) {
+    for (const article of line.items ?? []) {
+      if (!article.id) continue;
+      const count =
+        quantityOf(overrides[article.id]) ??
+        quantityOf(line.id ? overrides[line.id] : undefined) ??
+        quantityOf(line.decorators) ??
+        quantityOf(article.decorators) ??
+        1;
+      counts.set(article.id, (counts.get(article.id) ?? 0) + count);
+    }
+  }
+  return counts;
+}
+
+/** Takes packs of one product out of the cart. Never anything else: no clearing, no ordering. */
+export async function removeFromCart(
+  key: string,
+  deviceId: string,
+  productId: string,
+  count: number,
+): Promise<void> {
+  await send({
+    method: "POST",
+    path: "/cart/remove_product",
+    body: { product_id: productId, count },
+    key,
+    deviceId,
+  });
+}
+
 export async function logout(key: string, deviceId: string): Promise<void> {
   await send({ method: "POST", path: "/user/logout", key, deviceId });
 }
