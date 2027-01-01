@@ -246,6 +246,25 @@ type ChosenProduct = {
   imageUrl?: string | null | undefined;
 };
 
+/**
+ * The weight per piece to store: left out keeps the stored one. The guess that reading gives
+ * comes back unchanged with every save of the set; it is not stored, so it stays a guess.
+ */
+function storedPieceGrams(
+  key: string,
+  product: ChosenProduct & { pieceGrams?: number | null | undefined },
+  kept: number | null,
+): number | null {
+  if (product.pieceGrams === undefined) return kept;
+  if (
+    kept === null &&
+    product.pieceGrams === guessPieceGrams(key, product.name, product.quantity)
+  ) {
+    return null;
+  }
+  return product.pieceGrams;
+}
+
 /** Stores the set of products for a name, in one batch; null or an empty set clears it. */
 export async function chooseProducts(
   env: Env,
@@ -293,7 +312,7 @@ export async function chooseProducts(
         product.quantity,
         product.count,
         picnicImageId(product.imageUrl),
-        product.pieceGrams === undefined ? (kept.get(product.id) ?? null) : product.pieceGrams,
+        storedPieceGrams(key, product, kept.get(product.id) ?? null),
       ),
     ),
   ]);

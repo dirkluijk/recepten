@@ -76,5 +76,8 @@ describe("a product sold per piece against grams (TASK-113)", () => {
     expect(guessPieceGrams("citroenen", "Picnic citroenen", "Per stuk")).toBe(100);
     expect(guessPieceGrams("gluiplant", "Picnic gluiplant", "Per stuk")).toBeNull();
     expect(guessPieceGrams("broccoli", "Picnic broccoli", "500 gram")).toBeNull();
+    // Only what PUT takes back: 1 to 5000 grams.
+    expect(guessPieceGrams("pompoen", "Picnic pompoen", "1 stuk (ca. 6 kg)")).toBeNull();
+    expect(guessPieceGrams("kers", "Picnic kersen", "100 stuks, 20 g")).toBeNull();
   });
 });

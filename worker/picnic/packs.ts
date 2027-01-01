@@ -127,7 +127,8 @@ export function guessPieceGrams(key: string, name: string, pack: string): number
   const weight = /(\d+(?:[.,]\d+)?)\s*(g|gr|gram|kg|kilo)\b/.exec(pack.toLowerCase());
   if (weight) {
     const grams = number(weight[1] ?? "") * (units[weight[2] ?? ""]?.factor ?? 1);
-    if (grams > 0) return Math.round(grams / pieces);
+    const each = Math.round(grams / pieces);
+    return each >= 1 && each <= 5000 ? each : null;
   }
   return fromTable(key) ?? fromTable(name);
 }

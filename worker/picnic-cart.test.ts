@@ -1054,6 +1054,23 @@ describe("a product sold per piece for a line in grams (TASK-113)", () => {
     expect(await chosen()).toMatchObject({ pieceGrams: null });
   });
 
+  it("does not store a guess the app sends back unchanged", async () => {
+    await call("PUT", "/api/menu/picnic/products", {
+      name: "spinazie",
+      product: { id: "s-bloemkool", name: "Picnic bloemkool", brand: "Picnic", quantity: "1 stuk" },
+    });
+    const sent = await chosen();
+    await call("PUT", "/api/menu/picnic/products", {
+      name: "spinazie",
+      products: [{ ...sent, count: 2 }],
+    });
+    const stored = await env.DB.prepare(
+      "SELECT piece_grams FROM picnic_product_items WHERE key = 'spinazie'",
+    ).first<{ piece_grams: number | null }>();
+    expect(stored?.piece_grams).toBeNull();
+    expect(await chosen()).toMatchObject({ pieceGrams: 700, count: 2 });
+  });
+
   it("starts from the table by product name", async () => {
     await call("PUT", "/api/menu/picnic/products", {
       name: "spinazie",
