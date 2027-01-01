@@ -129,6 +129,8 @@ export interface MenuDish {
   url: string | null;
   /** The list item it was picked from; the id is null once that item is gone. */
   source: { kind: "idea" | "easy" | "freezer"; id: number | null; amount: number | null } | null;
+  /** The eaters it is made for (TASK-114); null makes the whole recipe. Always sent by the API. */
+  servings?: number | null;
 }
 
 export interface MenuDay {

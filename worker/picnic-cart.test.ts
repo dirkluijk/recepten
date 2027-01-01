@@ -1139,3 +1139,65 @@ describe("a product sold per piece for a line in grams (TASK-113)", () => {
     expect(await item()).not.toHaveProperty("weight");
   });
 });
+
+describe("servings per planned dish in the Picnic count (TASK-114)", () => {
+  const withBroccoli = async (slug: string, title: string, servings: number, grams: number) => {
+    const recipe = fixtureRecipes.find((candidate) => candidate.slug === "appeltaartje");
+    if (!recipe) throw new Error("fixture");
+    await insertRecipe(env.DB, {
+      ...recipe,
+      slug,
+      title,
+      number: null,
+      servings: { min: servings, max: null },
+      ingredientGroups: [
+        {
+          name: null,
+          ingredients: [
+            { amount: { min: grams, max: null }, unit: "g", name: "broccoli", note: null },
+          ],
+        },
+      ],
+      steps: ["Koken."],
+      stepLinks: [],
+    });
+  };
+  const broccoli = async () =>
+    (
+      (await (await call("POST", "/api/menu/picnic/basket", { week })).json()) as {
+        lines: { name: string; amount: { min: number } | null; items: { count: number }[] }[];
+      }
+    ).lines.find((line) => line.name === "broccoli");
+  const planBoth = async (servings?: number) => {
+    const dish = (slug: string) => ({ ...recipeDish(slug), ...(servings ? { servings } : {}) });
+    await call("PUT", `/api/menu/days/${monday}`, {
+      away: [],
+      guests: 0,
+      dishes: [dish("gele-currysoep")],
+    });
+    await call("PUT", `/api/menu/days/${tuesday}`, {
+      away: [],
+      guests: 0,
+      dishes: [dish("chicken-casserole")],
+    });
+  };
+
+  beforeEach(async () => {
+    await withBroccoli("gele-currysoep", "Gele currysoep", 3, 600);
+    await withBroccoli("chicken-casserole", "Chicken casserole", 4, 800);
+    await call("PUT", "/api/menu/picnic/products", {
+      name: "broccoli",
+      product: { id: "s-broccoli", name: "Picnic broccoli", brand: "Picnic", quantity: "Per stuk" },
+    });
+  });
+
+  it("is 1400 g, four pieces of 450 g, for the whole recipes", async () => {
+    await planBoth();
+    expect(await broccoli()).toMatchObject({ amount: { min: 1400 }, items: [{ count: 4 }] });
+  });
+
+  it("is 800 g, two pieces, with both dishes for two", async () => {
+    await planBoth(2);
+    expect(await broccoli()).toMatchObject({ amount: { min: 800 }, items: [{ count: 2 }] });
+  });
+});
