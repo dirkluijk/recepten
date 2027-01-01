@@ -12,6 +12,7 @@ import type {
   ShoppingSource,
 } from "../../shared/types.ts";
 import { parseIsoWeek, weekDates } from "../../shared/week.ts";
+import { servingsFactor } from "../../src/lib/amount.ts";
 import { listChoices } from "../picnic/products.ts";
 import { InputError } from "./editing.ts";
 import { getRecipe } from "./recipes.ts";
@@ -40,7 +41,7 @@ async function recipeLines(env: Env, week: string): Promise<ShoppingLine[]> {
   // Freezer dishes are already made, and free text has no ingredients.
   const [dishes, modes] = await env.DB.batch<unknown>([
     env.DB.prepare(
-      `SELECT r.slug FROM menu_dishes d JOIN recipes r ON r.id = d.recipe_id
+      `SELECT r.slug, d.servings FROM menu_dishes d JOIN recipes r ON r.id = d.recipe_id
        WHERE d.date BETWEEN ? AND ? AND (d.source IS NULL OR d.source <> 'freezer')
        ORDER BY d.date, d.position`,
     ).bind(dates[0] ?? "", dates[6] ?? ""),
@@ -48,7 +49,7 @@ async function recipeLines(env: Env, week: string): Promise<ShoppingLine[]> {
       "SELECT key, mode FROM shopping_marks WHERE week = ? AND key LIKE 'r:%' AND mode IS NOT NULL",
     ).bind(week),
   ]);
-  const results = (dishes?.results ?? []) as { slug: string }[];
+  const results = (dishes?.results ?? []) as { slug: string; servings: number | null }[];
   const weekMode = new Map(
     ((modes?.results ?? []) as { key: string; mode: "make" | "buy" }[]).map((row) => [
       row.key,
@@ -64,7 +65,12 @@ async function recipeLines(env: Env, week: string): Promise<ShoppingLine[]> {
   for (const { slug } of results) if (await load(slug)) planned.add(slug);
 
   const sums = new Map<string, Sum>();
-  const add = (ingredient: Ingredient, source: ShoppingSource, links: ShoppingLink[]) => {
+  const add = (
+    ingredient: Ingredient,
+    source: ShoppingSource,
+    links: ShoppingLink[],
+    factor: number,
+  ) => {
     const name = ingredient.name.trim();
     const unit = ingredient.unit?.trim() || null;
     const key = `n:${shoppingName(name)}|${unit ? shoppingName(unit) : ""}`;
@@ -94,8 +100,8 @@ async function recipeLines(env: Env, week: string): Promise<ShoppingLine[]> {
     };
     if (ingredient.amount) {
       sum.measured = true;
-      sum.min += ingredient.amount.min;
-      sum.max += ingredient.amount.max ?? ingredient.amount.min;
+      sum.min += ingredient.amount.min * factor;
+      sum.max += (ingredient.amount.max ?? ingredient.amount.min) * factor;
       sum.ranged ||= ingredient.amount.max !== null;
     }
     const same = (known: ShoppingSource) =>
@@ -107,9 +113,12 @@ async function recipeLines(env: Env, week: string): Promise<ShoppingLine[]> {
     sums.set(key, sum);
   };
 
-  for (const { slug } of results) {
+  for (const { slug, servings } of results) {
     const recipe = recipes.get(slug);
     if (!recipe) continue;
+    // TASK-114: the dish for its own number of eaters; a range in the recipe counts from its
+    // middle, as on the cook page. A recipe without servings is not scaled.
+    const factor = servingsFactor(recipe.servings, servings);
     const source: ShoppingSource = { slug: recipe.slug, title: recipe.title };
     // Per linked recipe of this dish one link and one switch for the week, however many rows
     // link to it: made (once) when any of those rows makes it, unless the week says otherwise.
@@ -120,7 +129,7 @@ async function recipeLines(env: Env, week: string): Promise<ShoppingLine[]> {
     for (const ingredient of recipe.ingredientGroups.flatMap((group) => group.ingredients)) {
       const target = ingredient.recipe ? await load(ingredient.recipe) : null;
       if (!target) {
-        add(ingredient, source, []);
+        add(ingredient, source, [], factor);
         continue;
       }
       const entry = linked.get(target.slug) ?? { target, rows: [], standard: "buy" };
@@ -139,7 +148,7 @@ async function recipeLines(env: Env, week: string): Promise<ShoppingLine[]> {
         standard,
       };
       if (link.mode === "buy") {
-        for (const row of rows) add(row, source, [link]);
+        for (const row of rows) add(row, source, [link], factor);
       } else {
         made.push({ target, links: [link] });
       }
@@ -147,10 +156,11 @@ async function recipeLines(env: Env, week: string): Promise<ShoppingLine[]> {
     for (const { target, links } of made) {
       // Made: its own dish this week already brings the ingredients, so not twice.
       if (planned.has(target.slug)) continue;
-      // One batch of the linked recipe; its own links stay rows (no deeper expansion).
+      // One batch of the linked recipe, scaled along with the dish; its own links stay rows (no
+      // deeper expansion).
       const via = { ...source, via: { slug: target.slug, title: target.title } };
       for (const part of target.ingredientGroups.flatMap((group) => group.ingredients)) {
-        add(part, via, links);
+        add(part, via, links, factor);
       }
     }
   }

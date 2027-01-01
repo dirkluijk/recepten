@@ -189,6 +189,11 @@ const menuDish = z
       .nullable()
       .default(null),
     text: z.string().trim().max(200),
+    /**
+     * The eaters this dish is made for (TASK-114); null makes the whole recipe. Left out keeps what
+     * the same recipe had on that day.
+     */
+    servings: z.number().int().min(1).max(50).nullable().optional(),
     url: z
       .string()
       .trim()

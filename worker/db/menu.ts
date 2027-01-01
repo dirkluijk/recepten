@@ -48,6 +48,7 @@ interface DishRow {
   photo_key: string | null;
   servings_min: number | null;
   servings_max: number | null;
+  servings: number | null;
 }
 
 async function daysBetween(env: Env, first: string, last: string): Promise<MenuDay[]> {
@@ -56,7 +57,7 @@ async function daysBetween(env: Env, first: string, last: string): Promise<MenuD
       "SELECT date, away, guests FROM menu_days WHERE date BETWEEN ? AND ? ORDER BY date",
     ).bind(first, last),
     env.DB.prepare(
-      `SELECT d.date, d.text, d.url, d.source, d.idea_id, d.freezer_id, d.amount, r.slug, r.title, r.photo_key, r.servings_min, r.servings_max
+      `SELECT d.date, d.text, d.url, d.source, d.idea_id, d.freezer_id, d.amount, d.servings, r.slug, r.title, r.photo_key, r.servings_min, r.servings_max
        FROM menu_dishes d LEFT JOIN recipes r ON r.id = d.recipe_id
        WHERE d.date BETWEEN ? AND ? ORDER BY d.date, d.position`,
     ).bind(first, last),
@@ -284,6 +285,7 @@ function toDish(row: DishRow): MenuDish {
           amount: row.amount,
         }
       : null,
+    servings: row.servings,
   };
 }
 
@@ -413,6 +415,16 @@ async function putDays(env: Env, days: [string, MenuDayBody][], editor: string) 
   );
   await checkFreezerAmounts(env, days, sources);
 
+  // A dish saved without servings keeps what the same recipe had on that day (TASK-114).
+  const dates = days.map(([date]) => date);
+  const { results: keptRows } = await env.DB.prepare(
+    `SELECT date, recipe_id, servings FROM menu_dishes
+     WHERE date IN (${dates.map(() => "?").join(", ")}) AND servings IS NOT NULL AND recipe_id IS NOT NULL`,
+  )
+    .bind(...dates)
+    .all<{ date: string; recipe_id: number; servings: number }>();
+  const kept = new Map(keptRows.map((row) => [`${row.date}:${row.recipe_id}`, row.servings]));
+
   const statements: D1PreparedStatement[] = [];
   for (const [date, body] of days) {
     const away = [...new Set(body.away.map((id) => id.toLowerCase()))];
@@ -433,8 +445,8 @@ async function putDays(env: Env, days: [string, MenuDayBody][], editor: string) 
           : undefined;
         return env.DB.prepare(
           `INSERT INTO menu_dishes
-             (date, position, recipe_id, text, url, source, idea_id, freezer_id, amount)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             (date, position, recipe_id, text, url, source, idea_id, freezer_id, amount, servings)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         ).bind(
           date,
           position,
@@ -445,6 +457,11 @@ async function putDays(env: Env, days: [string, MenuDayBody][], editor: string) 
           source && source.kind !== "freezer" ? source.id : null,
           source?.kind === "freezer" ? source.id : null,
           source?.kind === "freezer" ? (dish.source?.amount ?? null) : null,
+          !recipe
+            ? null
+            : dish.servings === undefined
+              ? (kept.get(`${date}:${recipe.id}`) ?? null)
+              : dish.servings,
         );
       }),
     );

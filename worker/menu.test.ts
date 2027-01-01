@@ -150,12 +150,14 @@ describe("week menu", () => {
           text: "Kip uit de oven",
           url: null,
           source: null,
+          servings: null,
         },
         {
           recipe: null,
           text: "Makreel rijst spul",
           url: "https://example.test/makreel",
           source: null,
+          servings: null,
         },
       ],
     });
@@ -175,7 +177,13 @@ describe("week menu", () => {
     await env.DB.exec("DELETE FROM recipes WHERE slug = 'kip-uit-de-oven'");
 
     const dish = (await week("2026-W51")).days[2]?.dishes[0];
-    expect(dish).toEqual({ recipe: null, text: "Kip uit de oven", url: null, source: null });
+    expect(dish).toEqual({
+      recipe: null,
+      text: "Kip uit de oven",
+      url: null,
+      source: null,
+      servings: null,
+    });
   });
 
   it("explains input it cannot take", async () => {

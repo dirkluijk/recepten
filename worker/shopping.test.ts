@@ -748,3 +748,60 @@ describe("a fixed grocery's id (TASK-107)", () => {
     await env.DB.prepare("DELETE FROM picnic_cart WHERE line_key = ?").bind(key).run();
   });
 });
+
+describe("servings per planned dish (TASK-114)", () => {
+  const dish = (recipe: string, servings?: number | null): MenuDayBody["dishes"][number] => ({
+    ...recipeDish(recipe),
+    ...(servings === undefined ? {} : { servings }),
+  });
+  const day = async (date: string) =>
+    (
+      (await (await call("GET", `/api/menu/weeks/${week}`)).json()) as {
+        days: {
+          date: string;
+          dishes: { recipe: { slug: string } | null; servings: number | null }[];
+        }[];
+      }
+    ).days.find((row) => row.date === date);
+
+  it("scales the dish's ingredients by its servings against the recipe's, and keeps the recipe without", async () => {
+    // Linzencurry is for 4: 250 g rode linzen.
+    await plan(monday, [dish("linzencurry", 2)]);
+    expect(line(await list(), "rode linzen")).toMatchObject({ amount: { min: 125, max: null } });
+    expect((await day(monday))?.dishes[0]?.servings).toBe(2);
+
+    await plan(monday, [dish("linzencurry", null)]);
+    expect(line(await list(), "rode linzen")).toMatchObject({ amount: { min: 250, max: null } });
+    expect((await day(monday))?.dishes[0]?.servings).toBeNull();
+  });
+
+  it("scales each dish on its own before the lines are summed", async () => {
+    await plan(monday, [dish("linzencurry", 2)]);
+    await plan(tuesday, [dish("linzencurry", 8)]);
+    expect(line(await list(), "rode linzen")).toMatchObject({ amount: { min: 625, max: null } });
+  });
+
+  it("keeps a dish's servings when the day is saved without them", async () => {
+    await plan(monday, [dish("linzencurry", 2)]);
+    await plan(monday, [dish("tomatenpasta-met-basilicum"), dish("linzencurry")]);
+    expect((await day(monday))?.dishes.map((row) => row.servings)).toEqual([null, 2]);
+  });
+
+  it("scales a linked recipe that is made along with its dish", async () => {
+    await env.DB.prepare(
+      `UPDATE ingredients SET recipe_id = (SELECT id FROM recipes WHERE slug = 'kruidenyoghurtsaus'),
+         recipe_slug = 'kruidenyoghurtsaus', recipe_mode = 'make'
+       WHERE name = 'spinazie'`,
+    ).run();
+    await plan(monday, [dish("linzencurry", 2)]);
+    // One batch of the sauce for 4 eaters, half of it for 2.
+    expect(line(await list(), "Griekse yoghurt")).toMatchObject({
+      amount: { min: 125, max: null },
+    });
+  });
+
+  it("takes 1 to 50 servings", async () => {
+    expect((await plan(monday, [dish("linzencurry", 0)])).status).toBe(400);
+    expect((await plan(monday, [dish("linzencurry", 51)])).status).toBe(400);
+  });
+});
