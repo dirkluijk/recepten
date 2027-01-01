@@ -24,7 +24,7 @@ export const changelog: ChangelogDay[] = [
       },
       {
         time: "00:23",
-        text: "Op de boodschappenlijst staat een klein fotootje van het Picnic-product bij de regel, en een grotere in het regelblad. Kies je een product opnieuw, dan komt de foto erbij.",
+        text: "Op de boodschappenlijst staat een klein fotootje van het Picnic-product bij de regel, en een grotere in het regelblad. Tik ergens op de regel, ook op het product, om het regelblad te openen. Kies je een product opnieuw, dan komt de foto erbij.",
       },
     ],
   },

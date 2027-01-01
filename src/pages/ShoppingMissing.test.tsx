@@ -188,6 +188,18 @@ describe("the Picnic product on each line", () => {
     expect(within(sheet).queryByRole("button", { name: "Overslaan" })).toBeNull();
   });
 
+  it("opens the line's sheet from its product part too", async () => {
+    serve();
+    renderApp("/weekmenu/boodschappen", undefined, { editor: "editor" });
+    await screen.findByText("bosui");
+    const product = within(line("eieren")).getByText("Picnic eitjes");
+    // The product sits inside the line's one button, next to the name.
+    expect(product.closest("button")?.getAttribute("aria-label")).toBe("Meer over eieren");
+
+    await userEvent.click(product);
+    expect(screen.getByRole("dialog", { name: "eieren" })).toBeDefined();
+  });
+
   it("asks for the missing products first when going to Picnic", async () => {
     serve();
     renderApp("/weekmenu/boodschappen", undefined, { editor: "editor" });

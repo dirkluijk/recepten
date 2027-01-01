@@ -675,9 +675,19 @@ function ShoppingRow({
         aria-haspopup="dialog"
         onClick={onOpen}
       >
-        {text}
+        {/* The whole line up to the cross opens its sheet, the product part too. */}
+        <span className="shopping-main">{text}</span>
+        {product && (
+          <>
+            <span className="shopping-product" data-photo={hasPhoto(product) || undefined}>
+              <span>{choiceTitle(product)}</span>
+              <small>{choiceDetail(product)}</small>
+            </span>
+            <ProductThumbs choice={product} size={30} />
+          </>
+        )}
       </button>
-      {product === null ? (
+      {product === null && (
         <button
           type="button"
           className="shopping-choose"
@@ -687,16 +697,6 @@ function ShoppingRow({
         >
           Kies product
         </button>
-      ) : (
-        product && (
-          <>
-            <span className="shopping-product" data-photo={hasPhoto(product) || undefined}>
-              <span>{choiceTitle(product)}</span>
-              <small>{choiceDetail(product)}</small>
-            </span>
-            <ProductThumbs choice={product} size={30} />
-          </>
-        )
       )}
       <button
         type="button"
