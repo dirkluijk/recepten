@@ -24,7 +24,7 @@ export const changelog: ChangelogDay[] = [
       },
       {
         time: "13:22",
-        text: "In Mijn › Gekoppelde producten staat nu bij elk product de foto.",
+        text: "In Mijn › Gekoppelde producten staat nu rechts de foto van het product, als die er is.",
       },
       {
         time: "13:17",

@@ -84,7 +84,7 @@ describe("Gekoppelde producten", () => {
     expect(within(rows[0] as HTMLElement).getByText("10 stuks")).toBeDefined();
   });
 
-  it("shows each product's photo, the first of a set, or an empty square without one", async () => {
+  it("shows each product's photo, the first of a set, and nothing without one", async () => {
     const withPhoto = choice("eieren", "Picnic boerderij-eitjes M/L", "10 stuks");
     withPhoto.products = [
       {
@@ -109,8 +109,7 @@ describe("Gekoppelde producten", () => {
       "https://example.test/eieren.png",
     ]);
     const kokosmelk = screen.getByRole("listitem", { name: "kokosmelk" });
-    expect(kokosmelk.querySelector(".product-image")).not.toBeNull();
-    expect(kokosmelk.querySelector(".product-image img")).toBeNull();
+    expect(kokosmelk.querySelector(".product-image")).toBeNull();
   });
 
   it("filters on ingredient or product", async () => {
