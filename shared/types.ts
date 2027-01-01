@@ -423,6 +423,11 @@ export interface BasketItem {
    * count of 1 is a placeholder, to be checked before adding.
    */
   needsCount?: true;
+  /**
+   * The line is in grams and the product sold per piece (TASK-113): what the line needs and the
+   * grams per piece the count came from (null: not known). Absent otherwise.
+   */
+  weight?: { needGrams: number; pieceGrams: number | null };
 }
 
 /** What adding one product of a line to the cart did. */

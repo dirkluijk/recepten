@@ -13,7 +13,7 @@ import { InputError } from "../db/editing.ts";
 import { cartStates, getShoppingList } from "../db/shopping.ts";
 import { addToCart, PicnicError } from "./client.ts";
 import { expireKey, linkedKey } from "./link.ts";
-import { guessPieceGrams, needsPieceWeight, packsFor } from "./packs.ts";
+import { gramsOf, guessPieceGrams, needsPieceWeight, packsFor } from "./packs.ts";
 import { openCatalog, searchAll } from "./products.ts";
 
 // "Naar Picnic" (TASK-97): a preview of the week's open lines with a product each, and adding them
@@ -87,20 +87,22 @@ function toBasketLine(
         : line.fixed
           ? fixedWithNeeds(product.quantity, grams)
           : (fromLine ?? 1));
-    // The 1 is only a placeholder when the grams could not be counted in pieces.
-    const unsure =
+    // Only for a count that follows the line: grams against a product sold per piece. The 1 is a
+    // placeholder when the weight per piece is not known.
+    const needGrams =
       count === null &&
       products.length === 1 &&
       !line.fixed &&
-      line.amount !== null &&
-      fromLine === null &&
-      needsPieceWeight(line.unit, product.quantity);
+      needsPieceWeight(line.unit, product.quantity)
+        ? gramsOf(line.amount, line.unit)
+        : null;
     return {
       product,
       count: Math.min(99, needed),
       capped: needed > 99,
       cart: states.get(line.key)?.get(product.id) ?? null,
-      ...(unsure ? { needsCount: true as const } : {}),
+      ...(needGrams !== null && fromLine === null ? { needsCount: true as const } : {}),
+      ...(needGrams !== null ? { weight: { needGrams, pieceGrams: grams } } : {}),
     };
   });
   return {

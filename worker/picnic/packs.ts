@@ -154,6 +154,13 @@ export function packsFor(
   return Math.max(1, Math.ceil(need / size.amount - 1e-9));
 }
 
+/** The grams an amount in g or kg needs, the most of a range; null in other units. */
+export function gramsOf(amount: Amount | null, unit: string | null): number | null {
+  const line = units[unit?.trim().toLowerCase() ?? ""];
+  if (!amount || line?.base !== "g") return null;
+  return (amount.max ?? amount.min) * line.factor;
+}
+
 /** A line in grams and a product sold per piece: its packs need a weight per piece. */
 export function needsPieceWeight(unit: string | null, pack: string): boolean {
   return units[unit?.trim().toLowerCase() ?? ""]?.base === "g" && piecesPerPack(pack) !== null;

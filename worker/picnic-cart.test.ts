@@ -1013,7 +1013,13 @@ describe("a product sold per piece for a line in grams (TASK-113)", () => {
   const item = async () =>
     (
       (await (await call("POST", "/api/menu/picnic/basket", { week })).json()) as {
-        lines: (Line & { items: { count: number; needsCount?: true }[] })[];
+        lines: (Line & {
+          items: {
+            count: number;
+            needsCount?: true;
+            weight?: { needGrams: number; pieceGrams: number | null };
+          }[];
+        })[];
       }
     ).lines.find((line) => line.name === "spinazie")?.items[0];
   const chosen = async () =>
@@ -1027,7 +1033,11 @@ describe("a product sold per piece for a line in grams (TASK-113)", () => {
   it("asks to check the count while the weight per piece is not known", async () => {
     await spinazie();
     expect(await chosen()).toMatchObject({ pieceGrams: null });
-    expect(await item()).toMatchObject({ count: 1, needsCount: true });
+    expect(await item()).toMatchObject({
+      count: 1,
+      needsCount: true,
+      weight: { needGrams: 150, pieceGrams: null },
+    });
   });
 
   it("counts the pieces from a weight set on the choice, which stays when left out", async () => {
@@ -1035,6 +1045,7 @@ describe("a product sold per piece for a line in grams (TASK-113)", () => {
     expect(await chosen()).toMatchObject({ pieceGrams: 50 });
     const counted = await item();
     expect(counted?.count).toBe(3);
+    expect(counted?.weight).toEqual({ needGrams: 150, pieceGrams: 50 });
     expect(counted?.needsCount).toBeUndefined();
 
     await spinazie();
@@ -1055,6 +1066,7 @@ describe("a product sold per piece for a line in grams (TASK-113)", () => {
   it("has no weight per piece on a product sold by weight", async () => {
     await spinazie({ quantity: "300 gram" });
     expect(await chosen()).not.toHaveProperty("pieceGrams");
-    expect((await item())?.needsCount).toBeUndefined();
+    expect(await item()).not.toHaveProperty("needsCount");
+    expect(await item()).not.toHaveProperty("weight");
   });
 });
