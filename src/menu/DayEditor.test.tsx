@@ -1,7 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { DayEditor, type DraftDay } from "./DayEditor.tsx";
+import { DayEditor, type DraftDay, type DraftDish, draftToBody } from "./DayEditor.tsx";
 import type { PantryItem } from "./DishPicker.tsx";
 import { freezerChange } from "./pantry.ts";
 
@@ -87,5 +88,83 @@ describe("a freezer dish with an amount", () => {
     expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
       "“erwt” als eigen gerecht",
     ]);
+  });
+});
+
+function Host({ start, changes }: { start: DraftDay; changes: DraftDay[] }) {
+  const [draft, setDraft] = useState(start);
+  return (
+    <DayEditor
+      draft={draft}
+      household={household}
+      recipes={[]}
+      pantry={[]}
+      lastEaten={{}}
+      easyFirst={false}
+      onChange={(next) => {
+        changes.push(next);
+        setDraft(next);
+      }}
+    />
+  );
+}
+
+describe("eaters per dish (TASK-114)", () => {
+  const chili = (servings?: number | null): DraftDay => ({
+    away: [],
+    guests: 0,
+    dishes: [
+      {
+        key: "c",
+        recipe: { slug: "chili", title: "Chili", servings: { min: 4, max: null } },
+        text: "Chili",
+        url: null,
+        source: null,
+        ...(servings === undefined ? {} : { servings }),
+      },
+    ],
+  });
+
+  function stateful(start: DraftDay) {
+    const changes: DraftDay[] = [];
+    render(<Host start={start} changes={changes} />);
+    return changes;
+  }
+
+  it("says quietly how many the recipe is for, and sets another number", async () => {
+    const changes = stateful(chili(null));
+    const eaters = screen.getByRole("button", { name: "Voor 4 personen" });
+    expect(eaters.getAttribute("aria-expanded")).toBe("false");
+    expect(eaters.hasAttribute("data-set")).toBe(false);
+
+    await userEvent.click(eaters);
+    await userEvent.click(screen.getByRole("button", { name: "Minder personen voor Chili" }));
+    await userEvent.click(screen.getByRole("button", { name: "Minder personen voor Chili" }));
+    expect(changes.at(-1)?.dishes[0]?.servings).toBe(2);
+    expect(screen.getByText("2 personen")).toBeDefined();
+  });
+
+  it("shows a set number more clearly, and goes back to the recipe", async () => {
+    const changes = stateful(chili(2));
+    const eaters = screen.getByRole("button", { name: "Voor 2 personen" });
+    expect(eaters.hasAttribute("data-set")).toBe(true);
+
+    await userEvent.click(eaters);
+    await userEvent.click(screen.getByRole("button", { name: "Zoals in het recept" }));
+    expect(changes.at(-1)?.dishes[0]?.servings).toBeNull();
+    expect(screen.getByRole("button", { name: "Voor 4 personen" })).toBeDefined();
+  });
+
+  it("sends the number only when the dish knows it", () => {
+    const body = draftToBody(
+      {
+        away: [],
+        guests: 0,
+        dishes: [...chili(2).dishes, { ...(chili().dishes[0] as DraftDish), key: "d" }],
+      },
+      household,
+    );
+    expect(body.dishes[0]).toMatchObject({ recipe: "chili", servings: 2 });
+    expect(body.dishes[1]).not.toHaveProperty("servings");
   });
 });

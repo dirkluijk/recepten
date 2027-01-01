@@ -73,8 +73,10 @@ export function recipeHref(dish: MenuDish, people: number): string | null {
   if (!dish.recipe) return null;
   const base = `/recept/${encodeURIComponent(dish.recipe.slug)}`;
   const servings = dish.recipe.servings;
-  const same = servings && servings.max === null && servings.min === people;
-  return !servings || same || people === 0 ? base : `${base}?p=${people}`;
+  // A number set for the dish (TASK-114) wins over who is home.
+  const eating = typeof dish.servings === "number" ? dish.servings : people;
+  const same = servings && servings.max === null && servings.min === eating;
+  return !servings || same || eating === 0 ? base : `${base}?p=${eating}`;
 }
 
 export function domain(url: string): string {

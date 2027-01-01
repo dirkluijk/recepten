@@ -32,6 +32,7 @@ function menu(week: string, filled = true): MenuWeek {
         text: "Kip uit de oven",
         url: null,
         source: null,
+        servings: 2,
       },
     ];
     days[1].dishes = [
@@ -232,7 +233,9 @@ describe("MenuPage", () => {
       within(days[0] as HTMLElement)
         .getByRole("link", { name: "Kip uit de oven" })
         .getAttribute("href"),
-    ).toBe("/recept/kip-uit-de-oven?p=3");
+    ).toBe("/recept/kip-uit-de-oven?p=2");
+    // TASK-114: a dish set for its own eaters says so on its row.
+    expect(within(days[0] as HTMLElement).getByText("2 p")).toBeDefined();
     expect(
       within(days[0] as HTMLElement).getByText("Dirk weg · 2 gasten · 3 personen"),
     ).toBeDefined();

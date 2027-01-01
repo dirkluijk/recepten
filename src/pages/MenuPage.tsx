@@ -402,6 +402,9 @@ function DayRow({
                         {dish.text}
                       </span>
                     )}
+                    {href && typeof dish.servings === "number" && (
+                      <small className="menu-dish-eaters">{dish.servings} p</small>
+                    )}
                     {thaw && <ThawLeft thaw={thaw} />}
                     {toRecipeHref(dish, day.date, titles) && (
                       <Link to={toRecipeHref(dish, day.date, titles) ?? ""} className="to-recipe">

@@ -1,18 +1,23 @@
 import { LayoutGrid, Link2, Minus, Plus, X } from "lucide-react";
+import { useState } from "react";
 import type { MenuDayBody } from "../../shared/schema.ts";
-import type { HouseholdMember, MenuDay, Recipe } from "../../shared/types.ts";
+import type { HouseholdMember, MenuDay, Recipe, Servings } from "../../shared/types.ts";
 import { iconProps } from "../components/icons.ts";
+import { formatServings } from "../lib/amount.ts";
 import { DishPicker, type DishSource, type PantryItem } from "./DishPicker.tsx";
 import { nobodyHome } from "./format.ts";
 import { freeAmount, pickerPantry } from "./pantry.ts";
 
 export interface DraftDish {
   key: string;
-  recipe: { slug: string; title: string } | null;
+  /** The recipe's own servings come along when known, for "Voor 4 personen" (TASK-114). */
+  recipe: { slug: string; title: string; servings?: Servings | null } | null;
   text: string;
   /** Null: no link field; a string (also empty) shows the field. */
   url: string | null;
   source: DishSource | null;
+  /** The eaters it is made for; null the whole recipe; left out keeps what the server has. */
+  servings?: number | null;
 }
 
 export interface DraftDay {
@@ -30,12 +35,15 @@ export function dayToDraft(day: MenuDay): DraftDay {
     guests: day.guests,
     dishes: day.dishes.map((dish) => ({
       key: newKey(),
-      recipe: dish.recipe ? { slug: dish.recipe.slug, title: dish.recipe.title } : null,
+      recipe: dish.recipe
+        ? { slug: dish.recipe.slug, title: dish.recipe.title, servings: dish.recipe.servings }
+        : null,
       text: dish.text,
       url: dish.url,
       source: dish.source?.id
         ? { kind: dish.source.kind, id: dish.source.id, amount: dish.source.amount }
         : null,
+      ...(dish.servings !== undefined ? { servings: dish.servings } : {}),
     })),
   };
 }
@@ -56,6 +64,7 @@ export function draftToBody(draft: DraftDay, household: HouseholdMember[]): Menu
             dish.recipe || !dish.source
               ? null
               : { kind: dish.source.kind, id: dish.source.id, amount: dish.source.amount ?? null },
+          ...(dish.recipe && dish.servings !== undefined ? { servings: dish.servings } : {}),
         })),
   };
 }
@@ -191,6 +200,18 @@ export function DayEditor({
                       <X {...iconProps} size={16} />
                     </button>
                   </div>
+                  {dish.recipe && (
+                    <DishEaters
+                      dish={dish}
+                      servings={
+                        dish.recipe.servings !== undefined
+                          ? dish.recipe.servings
+                          : (recipes.find((recipe) => recipe.slug === dish.recipe?.slug)
+                              ?.servings ?? null)
+                      }
+                      onChange={(servings) => setDish({ ...dish, servings })}
+                    />
+                  )}
                   {!dish.recipe && dish.url !== null && (
                     <input
                       className="input"
@@ -230,6 +251,81 @@ export function DayEditor({
             )}
           </div>
         </>
+      )}
+    </div>
+  );
+}
+
+const people = (count: number) => `${count} ${count === 1 ? "persoon" : "personen"}`;
+
+/**
+ * "Voor 4 personen" under a recipe dish (TASK-114): quiet as in the recipe, a little clearer when
+ * set. A tap opens a stepper and the way back to the recipe.
+ */
+function DishEaters({
+  dish,
+  servings,
+  onChange,
+}: {
+  dish: DraftDish;
+  servings: Servings | null;
+  onChange: (servings: number | null) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const set = typeof dish.servings === "number" ? dish.servings : null;
+  const label =
+    set !== null
+      ? `Voor ${people(set)}`
+      : servings
+        ? `Voor ${formatServings(servings)}`
+        : "Voor hoeveel personen?";
+  const count = set ?? servings?.min ?? 2;
+  const title = dish.recipe?.title ?? dish.text;
+  return (
+    <div className="dish-eaters">
+      <button
+        type="button"
+        className="dish-eaters-toggle"
+        aria-expanded={open}
+        data-set={set !== null || undefined}
+        onClick={() => setOpen((now) => !now)}
+      >
+        {label}
+      </button>
+      {open && (
+        <span className="dish-eaters-edit">
+          <span className="basket-count">
+            <button
+              type="button"
+              aria-label={`Minder personen voor ${title}`}
+              disabled={count <= 1}
+              onClick={() => onChange(count - 1)}
+            >
+              <Minus {...iconProps} size={14} />
+            </button>
+            <span aria-live="polite">{people(count)}</span>
+            <button
+              type="button"
+              aria-label={`Meer personen voor ${title}`}
+              disabled={count >= 50}
+              onClick={() => onChange(count + 1)}
+            >
+              <Plus {...iconProps} size={14} />
+            </button>
+          </span>
+          {set !== null && (
+            <button
+              type="button"
+              className="text-button dish-eaters-reset"
+              onClick={() => {
+                onChange(null);
+                setOpen(false);
+              }}
+            >
+              Zoals in het recept
+            </button>
+          )}
+        </span>
       )}
     </div>
   );

@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2027-01-01",
     items: [
       {
+        time: "15:01",
+        text: "Kook je een recept voor minder of meer mensen? Tik in het dagblad op 'Voor 4 personen' onder het gerecht en kies het aantal. De boodschappen rekenen mee.",
+      },
+      {
         time: "14:51",
         text: "Kook je een recept voor minder of meer mensen, dan rekent de boodschappenlijst de hoeveelheden nu om. Het aantal zet je straks in het weekmenu.",
       },
