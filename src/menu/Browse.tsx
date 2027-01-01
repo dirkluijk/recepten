@@ -64,12 +64,13 @@ export function Browse({
   const [rolling, setRolling] = useState(false);
   const [face, setFace] = useState(5);
   const alive = useRef(true);
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    // StrictMode mounts twice in dev: set it again after the first cleanup.
+    alive.current = true;
+    return () => {
       alive.current = false;
-    },
-    [],
-  );
+    };
+  }, []);
 
   const chapters = book.status === "ready" ? book.chapters : [];
   const moments: Record<string, ChapterMoment> = Object.fromEntries(
