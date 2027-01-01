@@ -4172,6 +4172,28 @@ a.list-row-main {
   line-height: var(--leading-normal);
 }
 
+.whats-new li[data-id] {
+  position: relative;
+}
+
+/* An unread line: a small dot in the margin that fades once the line was in view. */
+.news-dot.item-dot {
+  position: absolute;
+  top: 14px;
+  left: -14px;
+  transition: opacity 600ms ease-out;
+}
+
+.whats-new li:not([data-unread]) > .item-dot {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .news-dot.item-dot {
+    transition: none;
+  }
+}
+
 .whats-new time {
   padding-top: 3px;
   font-size: 12px;

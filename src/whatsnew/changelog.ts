@@ -483,10 +483,107 @@ export const changelog: ChangelogDay[] = [
   },
 ];
 
-const seenKey = "whats-new-seen";
+const cutoffKey = "whats-new-cutoff";
+const unreadKey = "whats-new-unread";
+/** Older versions kept "<date>#<count>"; that day counts as read. */
+const oldSeenKey = "whats-new-seen";
+/** On a first visit only the lines of the last two weeks get a dot, not the whole log. */
+const freshDays = 14;
 
-/** Changes when a day or a line is added, so new lines on the same day bring the dot back. */
-export const latestMarker = `${changelog[0]?.date ?? ""}#${changelog[0]?.items.length ?? 0}`;
+const stamp = (date: string, time: string) => `${date} ${time}`;
+
+export const itemId = (date: string, item: ChangelogItem) =>
+  `${date} ${item.time} ${item.text.slice(0, 32)}`;
+
+export const newestStamp = stamp(changelog[0]?.date ?? "", changelog[0]?.items[0]?.time ?? "");
+
+const freshFrom = (() => {
+  const newest = new Date(`${changelog[0]?.date ?? "2026-01-01"}T12:00:00`);
+  newest.setDate(newest.getDate() - freshDays);
+  return newest.toISOString().slice(0, 10);
+})();
+
+function readCutoff(): string | null {
+  const cutoff = localStorage.getItem(cutoffKey);
+  if (cutoff) return cutoff;
+  const old = localStorage.getItem(oldSeenKey);
+  return old ? `${old.split("#")[0]} 23:59` : null;
+}
+
+const allIds = new Set(changelog.flatMap((day) => day.items.map((item) => itemId(day.date, item))));
+
+function readUnread(): Set<string> {
+  try {
+    const ids = JSON.parse(localStorage.getItem(unreadKey) ?? "[]") as unknown;
+    return new Set(
+      Array.isArray(ids) ? ids.filter((id): id is string => allIds.has(String(id))) : [],
+    );
+  } catch {
+    return new Set();
+  }
+}
+
+const listeners = new Set<() => void>();
+const notify = () => {
+  for (const listener of listeners) listener();
+};
+
+export function subscribeNews(listener: () => void) {
+  listeners.add(listener);
+  window.addEventListener("storage", listener);
+  return () => {
+    listeners.delete(listener);
+    window.removeEventListener("storage", listener);
+  };
+}
+
+/** Unread until the page was opened after the newest line and every new line was in view. */
+export function hasUnseen(): boolean {
+  try {
+    const cutoff = readCutoff();
+    return cutoff === null || cutoff < newestStamp || readUnread().size > 0;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Opening the page: every line newer than the last visit is unread on this device until it has
+ * been in view, and the cutoff moves to the newest line.
+ */
+export function openNews(): Set<string> {
+  try {
+    const cutoff = readCutoff();
+    const unread = readUnread();
+    for (const day of changelog) {
+      if (day.date < freshFrom) break;
+      for (const item of day.items) {
+        if (cutoff === null || stamp(day.date, item.time) > cutoff) {
+          unread.add(itemId(day.date, item));
+        }
+      }
+    }
+    localStorage.setItem(unreadKey, JSON.stringify([...unread]));
+    localStorage.setItem(cutoffKey, newestStamp);
+    localStorage.removeItem(oldSeenKey);
+    localStorage.setItem(cardKey, spotlight.date);
+    notify();
+    return unread;
+  } catch {
+    return new Set();
+  }
+}
+
+export function markRead(id: string) {
+  try {
+    const unread = readUnread();
+    if (!unread.delete(id)) return;
+    localStorage.setItem(unreadKey, JSON.stringify([...unread]));
+    notify();
+  } catch {
+    // Without storage the dot just stays.
+  }
+}
 
 /**
  * The headline of the card on the book and the week menu. Change it, with the date of the news it
@@ -513,22 +610,5 @@ export function dismissNewsCard() {
     localStorage.setItem(cardKey, spotlight.date);
   } catch {
     // Without storage the card just comes back next time.
-  }
-}
-
-export function hasUnseen(): boolean {
-  try {
-    return localStorage.getItem(seenKey) !== latestMarker;
-  } catch {
-    return false;
-  }
-}
-
-export function markSeen() {
-  try {
-    localStorage.setItem(seenKey, latestMarker);
-    localStorage.setItem(cardKey, spotlight.date);
-  } catch {
-    // Private mode without storage: the dot just stays.
   }
 }
