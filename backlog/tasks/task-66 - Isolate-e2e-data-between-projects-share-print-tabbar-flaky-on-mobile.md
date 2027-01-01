@@ -4,7 +4,7 @@ title: Isolate e2e data between projects (share-print/tabbar flaky on mobile)
 status: In Progress
 assignee: []
 created_date: '2026-12-15T09:43:39Z'
-updated_date: '2026-12-17T08:50:08Z'
+updated_date: '2027-01-01T12:47:56Z'
 labels:
   - test
 dependencies: []
@@ -47,4 +47,6 @@ Changes (tests and test setup only):
 Local result: 6 full e2e runs, all green except one run where Chromium reported ERR_NETWORK_IO_SUSPENDED (the Mac suspended networking), not a test problem. AC 4 is checked on CI after the push.
 
 First CI run on 1d092f1: green, 77 passed, 6 skipped, no flaky test and no retry; the e2e job took 3m43s against 3m09s before. AC 4 stays open until a few more runs on main are green.
+
+28 Dec: Jules saw the iphone scroll tests fail once with 'html intercepts pointer events', then pass three times in a row, also without his change. Looks flaky rather than caused by a change.
 <!-- SECTION:NOTES:END -->
