@@ -259,6 +259,7 @@ describe("Picnic product of a shopping line", () => {
     await userEvent.click(await within(sheet).findByRole("button", { name: "Kies product" }));
     const chooser = screen.getByRole("dialog", { name: "Kies product" });
     await userEvent.click(await within(chooser).findByRole("button", { name: /Picnic kokosmelk/ }));
+    await userEvent.click(within(chooser).getByRole("button", { name: "Nog een product" }));
     await userEvent.click(within(chooser).getByRole("button", { name: /Go-Tan kokosmelk/ }));
     await userEvent.click(within(chooser).getByRole("button", { name: "Meer Go-Tan kokosmelk" }));
     await userEvent.click(within(chooser).getByRole("button", { name: "Meer Go-Tan kokosmelk" }));
@@ -291,16 +292,35 @@ describe("Picnic product of a shopping line", () => {
     await waitFor(() => expect(calls.at(-1)?.url).toBe("/api/menu/picnic/search?q=kokosroom"));
   });
 
-  it("clears the remembered product", async () => {
+  it("replaces the one chosen product with a single tap on another", async () => {
     const calls = serve();
     const sheet = await openLine("spinazie (vers)");
     await userEvent.click(await within(sheet).findByRole("button", { name: "Wijzig product" }));
+    const chooser = screen.getByRole("dialog", { name: "Kies product" });
 
+    await userEvent.click(await within(chooser).findByRole("button", { name: /Go-Tan kokosmelk/ }));
+    const picked = within(chooser).getByRole("region", { name: "Gekozen" });
+    expect(within(picked).queryByText("Picnic gewassen spinazie")).toBeNull();
+    expect(within(picked).getByText("Go-Tan kokosmelk")).toBeDefined();
+    await userEvent.click(within(chooser).getByRole("button", { name: "Bewaar" }));
+
+    expect(calls.at(-1)?.body).toMatchObject({
+      name: "spinazie (vers)",
+      products: [{ id: "s2", name: "Go-Tan kokosmelk" }],
+    });
+  });
+
+  it("clears the remembered product with the cross next to it", async () => {
+    const calls = serve();
+    const sheet = await openLine("spinazie (vers)");
+    await userEvent.click(await within(sheet).findByRole("button", { name: "Wijzig product" }));
+    const chooser = screen.getByRole("dialog", { name: "Kies product" });
+
+    expect(within(chooser).queryByRole("button", { name: "Wis keuze" })).toBeNull();
     await userEvent.click(
-      within(screen.getByRole("dialog", { name: "Kies product" })).getByRole("button", {
-        name: "Wis keuze",
-      }),
+      within(chooser).getByRole("button", { name: "Haal Picnic gewassen spinazie weg" }),
     );
+    await userEvent.click(within(chooser).getByRole("button", { name: "Bewaar" }));
 
     expect(calls.at(-1)).toMatchObject({
       method: "PUT",

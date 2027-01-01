@@ -1,4 +1,4 @@
-import { Check, ChevronRight, Minus, Plus, Search } from "lucide-react";
+import { Check, ChevronRight, Minus, Plus, Search, X } from "lucide-react";
 import { useCallback, useEffect, useId, useState } from "react";
 import { Link } from "react-router";
 import { pantryKey } from "../../shared/shopping.ts";
@@ -197,6 +197,8 @@ export function ProductSheet({
   // TASK-101: one or more products, each with its packs (null: worked out from the line).
   const [picked, setPicked] = useState<PicnicChoiceProduct[]>(() => choiceProducts(choice));
   const [seen] = useState(() => new Map<string, PicnicProduct>());
+  // A tap replaces the one product; after 'Nog een product' a tap adds to the set.
+  const [adding, setAdding] = useState(() => choiceProducts(choice).length > 1);
   const changed = JSON.stringify(picked) !== JSON.stringify(choiceProducts(choice));
 
   useEffect(() => {
@@ -242,21 +244,26 @@ export function ProductSheet({
 
   const toggle = (product: PicnicProduct) => {
     seen.set(product.id, product);
-    setPicked((current) =>
-      current.some((other) => other.id === product.id)
-        ? current.filter((other) => other.id !== product.id)
-        : [
-            ...current,
-            {
-              id: product.id,
-              name: product.name,
-              brand: product.brand,
-              quantity: product.quantity,
-              count: null,
-              ...(product.imageUrl ? { imageUrl: product.imageUrl } : {}),
-            },
-          ].slice(0, 10),
-    );
+    const item: PicnicChoiceProduct = {
+      id: product.id,
+      name: product.name,
+      brand: product.brand,
+      quantity: product.quantity,
+      count: null,
+      ...(product.imageUrl ? { imageUrl: product.imageUrl } : {}),
+    };
+    setPicked((current) => {
+      if (current.some((other) => other.id === product.id)) {
+        return current.filter((other) => other.id !== product.id);
+      }
+      return adding ? [...current, item].slice(0, 10) : [item];
+    });
+  };
+
+  const remove = (id: string) => {
+    const rest = picked.filter((other) => other.id !== id);
+    setPicked(rest);
+    if (rest.length <= 1) setAdding(false);
   };
 
   const setCount = (id: string, count: number | null) =>
@@ -342,9 +349,28 @@ export function ProductSheet({
                         <Plus {...iconProps} size={14} />
                       </button>
                     </span>
+                    <button
+                      type="button"
+                      className="icon-button product-unpick"
+                      aria-label={`Haal ${product.name} weg`}
+                      title="Haal weg"
+                      onClick={() => remove(product.id)}
+                    >
+                      <X {...iconProps} size={16} />
+                    </button>
                   </li>
                 ))}
               </ul>
+              {adding ? (
+                <p className="product-adding">Tik op een product om het toe te voegen.</p>
+              ) : (
+                picked.length < 10 && (
+                  <button type="button" className="product-more" onClick={() => setAdding(true)}>
+                    <Plus {...iconProps} size={14} />
+                    <span>Nog een product</span>
+                  </button>
+                )
+              )}
             </section>
           )}
           {found === "loading" ? (
@@ -369,16 +395,6 @@ export function ProductSheet({
           )}
         </div>
         <div className="product-sheet-foot">
-          {choice && (
-            <button
-              type="button"
-              className="button small"
-              disabled={saving || !online}
-              onClick={() => void save([])}
-            >
-              Wis keuze
-            </button>
-          )}
           {step && (
             <button type="button" className="button small" onClick={step.onSkip}>
               Overslaan
@@ -387,7 +403,7 @@ export function ProductSheet({
           <button
             type="button"
             className="button small primary"
-            disabled={saving || !online || picked.length === 0 || (!changed && !step)}
+            disabled={saving || !online || (picked.length === 0 && !choice) || (!changed && !step)}
             onClick={() => void save(picked)}
           >
             {picked.length > 1 ? `Bewaar ${picked.length}` : "Bewaar"}

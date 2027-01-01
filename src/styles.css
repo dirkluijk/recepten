@@ -6951,6 +6951,37 @@ a.list-row-main {
   font-size: 13px;
 }
 
+.product-picked .product-unpick {
+  width: 40px;
+  height: 40px;
+  margin-right: -8px;
+}
+
+.product-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--tap-min);
+  padding: 0 var(--space-2);
+  margin-left: calc(-1 * var(--space-2));
+  border-radius: var(--radius-md);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--color-accent);
+}
+
+.product-more:hover {
+  background: var(--color-surface-tint);
+}
+
+.product-adding {
+  margin: 0;
+  padding: 10px 0 8px;
+  border-top: 1px solid var(--color-border);
+  font-size: 13px;
+  color: var(--color-text-subtle);
+}
+
 .product-row[aria-pressed="true"] .product-name {
   font-weight: 600;
 }
