@@ -4,7 +4,7 @@ title: Isolate e2e data between projects (share-print/tabbar flaky on mobile)
 status: In Progress
 assignee: []
 created_date: '2026-12-15T09:43:39Z'
-updated_date: '2027-01-01T12:47:56Z'
+updated_date: '2027-01-01T14:07:43Z'
 labels:
   - test
 dependencies: []
@@ -49,4 +49,6 @@ Local result: 6 full e2e runs, all green except one run where Chromium reported 
 First CI run on 1d092f1: green, 77 passed, 6 skipped, no flaky test and no retry; the e2e job took 3m43s against 3m09s before. AC 4 stays open until a few more runs on main are green.
 
 28 Dec: Jules saw the iphone scroll tests fail once with 'html intercepts pointer events', then pass three times in a row, also without his change. Looks flaky rather than caused by a change.
+
+1 Jan: the check job on 565ae15 failed with all tests green: an unhandled 'window is not defined' from the dice ticker in src/menu/Browse.tsx, whose setInterval still set state after MenuPage.test.tsx had torn down. Fixed in 34f46bb (the ticker only sets state while the sheet is open).
 <!-- SECTION:NOTES:END -->
