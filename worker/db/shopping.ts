@@ -119,7 +119,11 @@ async function recipeLines(env: Env, week: string): Promise<ShoppingLine[]> {
     // TASK-114: the dish for its own number of eaters; a range in the recipe counts from its
     // middle, as on the cook page. A recipe without servings is not scaled.
     const factor = servingsFactor(recipe.servings, servings);
-    const source: ShoppingSource = { slug: recipe.slug, title: recipe.title };
+    const source: ShoppingSource = {
+      slug: recipe.slug,
+      title: recipe.title,
+      ...(servings === null ? {} : { servings }),
+    };
     // Per linked recipe of this dish one link and one switch for the week, however many rows
     // link to it: made (once) when any of those rows makes it, unless the week says otherwise.
     const linked = new Map<

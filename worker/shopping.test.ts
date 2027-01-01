@@ -837,6 +837,19 @@ describe("servings per planned dish (TASK-114)", () => {
     expect((await day(monday))?.dishes[0]).toMatchObject({ recipe: null, servings: null });
   });
 
+  it("names the dish's own servings at its source, the first when a recipe is planned twice", async () => {
+    await plan(monday, [dish("linzencurry", 2)]);
+    await plan(tuesday, [dish("linzencurry", 6), dish("tomatenpasta-met-basilicum")]);
+    const shopping = await list();
+    expect(line(shopping, "rode linzen")?.recipes).toEqual([
+      { slug: "linzencurry", title: "Linzencurry", servings: 2 },
+    ]);
+    expect(line(shopping, "knoflook")?.recipes).toContainEqual({
+      slug: "tomatenpasta-met-basilicum",
+      title: "Tomatenpasta met basilicum",
+    });
+  });
+
   it("takes 1 to 50 servings", async () => {
     expect((await plan(monday, [dish("linzencurry", 0)])).status).toBe(400);
     expect((await plan(monday, [dish("linzencurry", 51)])).status).toBe(400);

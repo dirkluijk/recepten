@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dave'
 created_date: '2027-01-01T13:48:35Z'
-updated_date: '2027-01-01T13:51:46Z'
+updated_date: '2027-01-01T13:58:30Z'
 labels:
   - weekmenu
   - api
@@ -36,4 +36,6 @@ A planned dish makes the whole recipe today. Let a dish on a day be made for its
 Server part (Dave). Migration 0040 adds menu_dishes.servings (1 to 50, null = the whole recipe). GET week/day gives servings on every dish (optional in the TS type, so older fixtures stay valid). PUT /api/menu/days/:date and /api/menu/weeks/:week take dishes[].servings: a number sets it, null goes back to the recipe, left out keeps what the same recipe had on that day before the save (by date and recipe, so saves that do not know the field, or reorder a day, keep it; a dish moved to another day takes its servings only when the client sends them). Only recipe dishes keep a number; free text gets null. Editor-only like the rest of the menu API. The shopping list scales per dish by servingsFactor from src/lib/amount.ts, the same as the cook page: a range in the recipe counts from its middle (4-6 for 3 is a half), chosen over the lower bound to match what the cook page shows. A recipe without servings is not scaled. A linked recipe made with the dish is scaled by the same factor (its one batch goes with the dish); a bought linked row is a row of the dish and scales too. Scaling happens before the sums, so packs and pieces are counted from the scaled grams. Amounts without a unit (2 uien for 4, 1 for 2) become fractions where they do not divide; the list shows them as the amount formatting does.
 
 Nora's review (a01df30): ready. Taken along after it: the same recipe twice on a day keeps each dish's servings in order (the first the first one's, the second the second one's) instead of one arbitrary value; a dish whose recipe was deleted shows no servings; tests for a range in the recipe (from the middle), a recipe without servings (not scaled) and a bought linked row (scaled with its dish).
+
+For Jules' 'voor Chili (2 p)': a shopping line's sources (ShoppingSource) carry servings when the dish has its own number of eaters, also via a made linked recipe. A recipe planned twice in a week stays one source, with the first dish's servings (or none when the first has none).
 <!-- SECTION:NOTES:END -->
