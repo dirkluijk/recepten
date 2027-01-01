@@ -16,71 +16,15 @@ export const changelog: ChangelogDay[] = [
     items: [
       {
         time: "15:01",
-        text: "Kook je een recept voor minder of meer mensen? Tik in het dagblad op 'Voor 4 personen' onder het gerecht en kies het aantal. De boodschappen rekenen mee.",
-      },
-      {
-        time: "14:51",
-        text: "Kook je een recept voor minder of meer mensen, dan rekent de boodschappenlijst de hoeveelheden nu om. Het aantal zet je straks in het weekmenu.",
-      },
-      {
-        time: "14:49",
-        text: "Bij een Picnic-product dat per stuk verkocht wordt, staat nu hoeveel één stuk ongeveer weegt. In Kies product pas je dat aan. Weet de app niet hoeveel stuks je nodig hebt, dan vraagt Naar Picnic je het aantal te controleren.",
-      },
-      {
-        time: "14:36",
-        text: "Vraagt een recept grammen en verkoopt Picnic het product per stuk, zoals broccoli, dan rekent Naar Picnic nu uit hoeveel stuks je nodig hebt.",
-      },
-      {
-        time: "14:06",
-        text: "Op een smalle telefoon hebben de tabs onder Weekmenu wat meer lucht aan de rechterkant.",
+        text: "Kook je voor minder of meer mensen? Tik in het dagblad op 'Voor 4 personen' onder een gerecht en kies het aantal; de boodschappen rekenen mee. Verkoopt Picnic iets per stuk, zoals broccoli, dan rekent de app uit hoeveel stuks je nodig hebt.",
       },
       {
         time: "13:47",
-        text: "De vraag 'Er liggen al producten in jullie mandje' past nu ook op de telefoon: Voeg toe bovenaan, daaronder Vervang en Annuleer.",
-      },
-      {
-        time: "13:35",
-        text: "Staat iets uit de vaste voorraad op je boodschappenlijst, dan zie je nu ook het gekoppelde Picnic-product.",
+        text: "Boodschappen met Picnic: koppel jullie account in Mijn › Boodschappen en kies bij elke regel een product, met fotootje. Slim koppelen stelt voor wat jullie eerder kochten. Naar Picnic zet de week in jullie mandje; ligt er al iets in, dan kies je erbij doen of vervangen. Bestellen doe je zelf.",
       },
       {
         time: "13:23",
-        text: "In het blad van een boodschap staat de soort nu op één regel, zoals 'Soort: Houdbaar'. Tik erop om een andere soort te kiezen.",
-      },
-      {
-        time: "13:22",
-        text: "In Mijn › Gekoppelde producten staat nu rechts de foto van het product, als die er is.",
-      },
-      {
-        time: "13:17",
-        text: "Is er weinig ruimte onder een boodschap, dan wordt de naam van het gerecht ingekort en blijft het gekoppelde recept, zoals '› Tzatziki', altijd zichtbaar.",
-      },
-      {
-        time: "01:44",
-        text: "Op de computer lopen de naam van een boodschap en het gekozen product niet meer over elkaar. Is de regel smal, dan staat alleen het fotootje van het product erbij.",
-      },
-      {
-        time: "01:38",
-        text: "Liggen er al producten in je Picnic-mandje als je boodschappen toevoegt, dan vraagt de app eerst wat je wilt: erbij doen, of vervangen wat de app er sinds je laatste bestelling zelf in legde. Wat je zelf in Picnic toevoegde blijft altijd staan.",
-      },
-      {
-        time: "01:29",
-        text: "Bij elke boodschap staat nu voor welk recept hij is, zoals 'voor Chili' of 'voor Gyros › Tzatziki', ook in Kopieer en in Naar Picnic. Op de computer staat de lijst in één ruime kolom.",
-      },
-      {
-        time: "01:26",
-        text: "Product kiezen gaat sneller: tik op een ander product en het vervangt het gekozen product. Wil je er meer, tik dan op Nog een product. Met het kruisje haal je een product weg.",
-      },
-      {
-        time: "00:52",
-        text: "Ook producten die je eerder koppelde krijgen nu hun fotootje; de app zoekt ze vanzelf op als je de boodschappen opent.",
-      },
-      {
-        time: "00:27",
-        text: "Naar Picnic onthoudt nu wat je zelf aanpast terwijl de producten nog binnenkomen, en een ander product krijgt meteen het juiste aantal. Ongedaan maken zet ook een set van producten helemaal terug.",
-      },
-      {
-        time: "00:23",
-        text: "Op de boodschappenlijst staat een klein fotootje van het Picnic-product bij de regel, en een grotere in het regelblad. Tik ergens op de regel, ook op het product, om het regelblad te openen. Kies je een product opnieuw, dan komt de foto erbij.",
+        text: "Nieuw onder Weekmenu: Boodschappen. De lijst maakt zichzelf uit de recepten van de week, per soort, en bij elke regel zie je voor welk recept hij is. Vaste boodschappen staan er elke week op en wat altijd in huis is check je bij Even checken.",
       },
     ],
   },
@@ -88,32 +32,8 @@ export const changelog: ChangelogDay[] = [
     date: "2026-12-31",
     items: [
       {
-        time: "23:43",
-        text: "Op een smaller computerscherm ligt de knop Naar Picnic niet meer over de boodschappenlijst.",
-      },
-      {
-        time: "23:40",
-        text: "Staat een vaste boodschap ook in een recept, dan zie je het op één regel, zoals 'vast · 4 voor Pannenkoeken'. Tik op een vaste boodschap om het aantal voor deze week te veranderen.",
-      },
-      {
-        time: "23:30",
-        text: "Staat een vaste boodschap ook in een recept van de week, zoals eieren in pannenkoeken, dan is het nu één regel op de lijst. Naar Picnic telt het vaste pak en wat het recept nodig heeft bij elkaar op.",
-      },
-      {
-        time: "22:06",
-        text: "Bij een boodschap kun je nu meer dan één Picnic-product kiezen, elk met een eigen aantal. In Naar Picnic staat elk product dan op een eigen regel.",
-      },
-      {
-        time: "21:54",
-        text: "Boodschappen met Picnic: koppel jullie account in Mijn › Boodschappen. Bij elke regel zie je het product; ontbreekt er een, dan kies je het met Kies nu, of laat Slim koppelen voorstellen wat jullie eerder kochten. Met Naar Picnic staat de week in jullie mandje; bestellen doe je zelf.",
-      },
-      {
         time: "21:14",
         text: "Staat er een saus of bijgerecht met een eigen recept in een gerecht, dan komen die ingrediënten ook op de lijst. Koop je hem liever kant-en-klaar, kies dat dan bij het recept of per week op de lijst.",
-      },
-      {
-        time: "18:56",
-        text: "Nieuw onder Weekmenu: Boodschappen. De lijst maakt zichzelf uit de recepten van de week, opgeteld en per soort. Vaste boodschappen staan er elke week op en wat altijd in huis is zie je bij Even checken.",
       },
     ],
   },

@@ -73,7 +73,8 @@ function useUnreadLines() {
           }
         }
       },
-      { threshold: 0.6 },
+      // The bottom strip is under the tab bar on a phone.
+      { threshold: 0.6, rootMargin: "0px 0px -80px 0px" },
     );
     observer.current = seen;
     return () => {
