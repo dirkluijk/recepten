@@ -285,7 +285,8 @@ function toDish(row: DishRow): MenuDish {
           amount: row.amount,
         }
       : null,
-    servings: row.servings,
+    // A deleted recipe leaves free text, which has no servings.
+    servings: row.slug ? row.servings : null,
   };
 }
 
@@ -415,15 +416,28 @@ async function putDays(env: Env, days: [string, MenuDayBody][], editor: string) 
   );
   await checkFreezerAmounts(env, days, sources);
 
-  // A dish saved without servings keeps what the same recipe had on that day (TASK-114).
+  // A dish saved without servings keeps what the same recipe had on that day (TASK-114): the
+  // first such dish the first one's, the second the second one's.
   const dates = days.map(([date]) => date);
   const { results: keptRows } = await env.DB.prepare(
     `SELECT date, recipe_id, servings FROM menu_dishes
-     WHERE date IN (${dates.map(() => "?").join(", ")}) AND servings IS NOT NULL AND recipe_id IS NOT NULL`,
+     WHERE date IN (${dates.map(() => "?").join(", ")}) AND recipe_id IS NOT NULL
+     ORDER BY date, position`,
   )
     .bind(...dates)
-    .all<{ date: string; recipe_id: number; servings: number }>();
-  const kept = new Map(keptRows.map((row) => [`${row.date}:${row.recipe_id}`, row.servings]));
+    .all<{ date: string; recipe_id: number; servings: number | null }>();
+  const nth = () => {
+    const seen = new Map<string, number>();
+    return (date: string, recipeId: number) => {
+      const key = `${date}:${recipeId}`;
+      const index = seen.get(key) ?? 0;
+      seen.set(key, index + 1);
+      return `${key}:${index}`;
+    };
+  };
+  const before = nth();
+  const kept = new Map(keptRows.map((row) => [before(row.date, row.recipe_id), row.servings]));
+  const after = nth();
 
   const statements: D1PreparedStatement[] = [];
   for (const [date, body] of days) {
@@ -460,7 +474,7 @@ async function putDays(env: Env, days: [string, MenuDayBody][], editor: string) 
           !recipe
             ? null
             : dish.servings === undefined
-              ? (kept.get(`${date}:${recipe.id}`) ?? null)
+              ? (kept.get(after(date, recipe.id)) ?? null)
               : dish.servings,
         );
       }),

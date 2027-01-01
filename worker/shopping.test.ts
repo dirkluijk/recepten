@@ -800,6 +800,43 @@ describe("servings per planned dish (TASK-114)", () => {
     });
   });
 
+  it("counts from the middle of a range in the recipe", async () => {
+    // Kip uit de oven is for 3-4: for 7 that is twice the recipe.
+    await plan(monday, [dish("kip-uit-de-oven", 7)]);
+    const shopping = await list();
+    expect(line(shopping, "kippendijen")).toMatchObject({ amount: { min: 1200, max: null } });
+    expect(line(shopping, "krieltjes")).toMatchObject({ amount: { min: 1000, max: 1500 } });
+  });
+
+  it("does not scale a recipe without servings", async () => {
+    await plan(monday, [dish("kruidenyoghurtsaus", 2)]);
+    expect(line(await list(), "Griekse yoghurt")).toMatchObject({
+      amount: { min: 250, max: null },
+    });
+  });
+
+  it("scales a bought linked row with its dish", async () => {
+    await env.DB.prepare(
+      `UPDATE ingredients SET recipe_id = (SELECT id FROM recipes WHERE slug = 'kruidenyoghurtsaus'),
+         recipe_slug = 'kruidenyoghurtsaus', recipe_mode = 'buy'
+       WHERE name = 'spinazie'`,
+    ).run();
+    await plan(monday, [dish("linzencurry", 2)]);
+    expect(line(await list(), "spinazie")).toMatchObject({ amount: { min: 75, max: null } });
+  });
+
+  it("keeps the servings of the same recipe twice on a day in their order", async () => {
+    await plan(monday, [dish("linzencurry", 2), dish("linzencurry", 6)]);
+    await plan(monday, [dish("linzencurry"), dish("linzencurry")]);
+    expect((await day(monday))?.dishes.map((row) => row.servings)).toEqual([2, 6]);
+  });
+
+  it("has no servings once the recipe is deleted", async () => {
+    await plan(monday, [dish("linzencurry", 2)]);
+    await env.DB.exec("DELETE FROM recipes WHERE slug = 'linzencurry'");
+    expect((await day(monday))?.dishes[0]).toMatchObject({ recipe: null, servings: null });
+  });
+
   it("takes 1 to 50 servings", async () => {
     expect((await plan(monday, [dish("linzencurry", 0)])).status).toBe(400);
     expect((await plan(monday, [dish("linzencurry", 51)])).status).toBe(400);
