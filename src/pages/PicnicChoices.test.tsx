@@ -84,6 +84,35 @@ describe("Gekoppelde producten", () => {
     expect(within(rows[0] as HTMLElement).getByText("10 stuks")).toBeDefined();
   });
 
+  it("shows each product's photo, the first of a set, or an empty square without one", async () => {
+    const withPhoto = choice("eieren", "Picnic boerderij-eitjes M/L", "10 stuks");
+    withPhoto.products = [
+      {
+        ...(withPhoto.products?.[0] as NonNullable<PicnicChoice["products"]>[number]),
+        imageUrl: "https://example.test/eieren.png",
+      },
+      {
+        id: "s-tweede",
+        name: "Tweede",
+        brand: null,
+        quantity: "6 stuks",
+        count: 1,
+        imageUrl: "https://example.test/tweede.png",
+      },
+    ];
+    serve({ eieren: withPhoto, kokosmelk: choice("kokosmelk", "Picnic kokosmelk", "400 ml") });
+    await open();
+
+    const eieren = screen.getByRole("listitem", { name: "eieren" });
+    const photos = eieren.querySelectorAll(".product-image img");
+    expect([...photos].map((img) => img.getAttribute("src"))).toEqual([
+      "https://example.test/eieren.png",
+    ]);
+    const kokosmelk = screen.getByRole("listitem", { name: "kokosmelk" });
+    expect(kokosmelk.querySelector(".product-image")).not.toBeNull();
+    expect(kokosmelk.querySelector(".product-image img")).toBeNull();
+  });
+
   it("filters on ingredient or product", async () => {
     serve();
     const list = await open();

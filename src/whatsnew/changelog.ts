@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2027-01-01",
     items: [
       {
+        time: "13:22",
+        text: "In Mijn › Gekoppelde producten staat nu bij elk product de foto.",
+      },
+      {
         time: "13:17",
         text: "Is er weinig ruimte onder een boodschap, dan wordt de naam van het gerecht ingekort en blijft het gekoppelde recept, zoals '› Tzatziki', altijd zichtbaar.",
       },

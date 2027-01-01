@@ -118,6 +118,12 @@ export function PicnicChoices({ online }: { online: boolean }) {
           <ul>
             {shown.map((choice) => (
               <li key={choice.key} className="choice-row" aria-label={choice.key}>
+                {/* One photo per row: for a set, the first product's. */}
+                <span className="product-image" aria-hidden="true">
+                  {choice.products?.[0]?.imageUrl && (
+                    <img src={choice.products[0].imageUrl} alt="" loading="lazy" />
+                  )}
+                </span>
                 <div className="history-text">
                   <span className="history-name">{choice.key}</span>
                   <span className="history-product">
