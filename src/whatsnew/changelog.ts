@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2027-01-01",
     items: [
       {
+        time: "14:06",
+        text: "Op een smalle telefoon hebben de tabs onder Weekmenu wat meer lucht aan de rechterkant.",
+      },
+      {
         time: "13:47",
         text: "De vraag 'Er liggen al producten in jullie mandje' past nu ook op de telefoon: Voeg toe bovenaan, daaronder Vervang en Annuleer.",
       },

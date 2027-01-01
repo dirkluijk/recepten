@@ -3779,6 +3779,13 @@ body:not(:has(.tabbar)) .install-card {
   border-bottom: 1px solid var(--color-border);
 }
 
+/* TASK-108: four tabs at full gap ran up to the edge of a 360 px phone. */
+@media (max-width: 379px) {
+  .menu-tabs {
+    gap: 14px;
+  }
+}
+
 .menu-tabs a {
   position: relative;
   padding: 8px 0 11px;

@@ -1,10 +1,11 @@
 ---
 id: TASK-108
 title: Weekmenu tabs touch the right edge at 360 px
-status: To Do
+status: Done
 assignee:
   - '@jules'
 created_date: '2026-12-31T23:32:50Z'
+updated_date: '2027-01-01T12:42:23Z'
 labels:
   - weekmenu
   - ui
@@ -20,6 +21,12 @@ Vera's check on the TASK-105 screenshots (1 Jan): at 360 px the last tab 'Boodsc
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 At 360 px the Weekmenu tabs keep at least the page padding from the right edge, light and dark
-- [ ] #2 The e2e test for the tabs on a narrow phone checks that margin
+- [x] #1 At 360 px the Weekmenu tabs keep at least the page padding from the right edge, light and dark
+- [x] #2 The e2e test for the tabs on a narrow phone checks that margin
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Below 380 px the gap between the Weekmenu tabs is 14 px instead of 22 px, so at 360 px 'Boodschappen' ends at the page padding, in line with Kopieer below it. The e2e test for the tabs on a narrow phone now checks that padding.
+<!-- SECTION:NOTES:END -->

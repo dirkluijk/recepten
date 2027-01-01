@@ -1085,8 +1085,10 @@ test("lines taken off next week's shopping list stay off and its tabs fit a narr
     links.map((link) => Math.round(link.getBoundingClientRect().top)),
   );
   expect(new Set(tops).size).toBe(1);
+  // TASK-108: the last tab keeps the page's padding from the right edge, not just the screen.
+  const nav = await page.getByRole("navigation", { name: "Weekmenu" }).boundingBox();
   const last = await tabs.last().boundingBox();
-  expect((last?.x ?? 0) + (last?.width ?? 0)).toBeLessThanOrEqual(360);
+  expect((last?.x ?? 0) + (last?.width ?? 0)).toBeLessThanOrEqual(360 - (nav?.x ?? 0));
 
   await page.getByRole("button", { name: "Haal rode linzen weg voor deze week" }).click();
   await expect(page.getByRole("button", { name: "1 weggehaald voor deze week" })).toBeVisible();
