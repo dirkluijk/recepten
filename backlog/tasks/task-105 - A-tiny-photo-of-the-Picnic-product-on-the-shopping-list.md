@@ -38,3 +38,5 @@ Follow-up (Dirk, via Vera): the line sheet's 'Picnic-product' card shows the pho
 <!-- SECTION:NOTES:END -->
 
 Parked 1 Jan 02:10 (01:10 UTC) on branch `fix/source-path`, past the night's limit: the source line under an ingredient is built from parts, so when room runs out the dish shortens and the linked recipe ('› Tzatziki') stays; a title holds the whole path. Lint, typecheck, unit tests and e2e green locally (only the known flaky offline reload). The 'voor' paths themselves are live since 333796e, in the list, the sheet, Kopieer and the Picnic proposal. To do: rebase, push to main, watch CI.
+
+Next (Dirk agreed, 1 Jan): in the line sheet, fold the six kind chips behind one row 'Soort: Houdbaar ›' in the style of the sheet's other rows; a tap unfolds the chips.
