@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2027-01-01",
     items: [
       {
+        time: "01:38",
+        text: "Liggen er al producten in je Picnic-mandje als je boodschappen toevoegt, dan vraagt de app eerst wat je wilt: erbij doen, of vervangen wat de app er sinds je laatste bestelling zelf in legde. Wat je zelf in Picnic toevoegde blijft altijd staan.",
+      },
+      {
         time: "01:29",
         text: "Bij elke boodschap staat nu voor welk recept hij is, zoals 'voor Chili' of 'voor Gyros › Tzatziki', ook in Kopieer en in Naar Picnic. Op de computer staat de lijst in één ruime kolom.",
       },

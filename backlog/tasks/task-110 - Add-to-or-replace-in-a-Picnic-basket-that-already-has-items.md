@@ -1,10 +1,10 @@
 ---
 id: TASK-110
 title: Add to or replace in a Picnic basket that already has items
-status: In Progress
+status: Done
 assignee: []
 created_date: '2027-01-01T00:24:21Z'
-updated_date: '2027-01-01T00:37:23Z'
+updated_date: '2027-01-01T00:38:35Z'
 labels:
   - picnic
 dependencies: []
