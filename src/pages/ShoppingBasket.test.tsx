@@ -731,11 +731,19 @@ describe("Naar Picnic", () => {
           const product = { ...(line.product as BasketProduct), quantity: "Per stuk" };
           return {
             ...line,
-            amount: { min: 1400, max: null },
-            unit: "g",
+            amount: { min: 1.4, max: null },
+            unit: "kg",
             product,
             count: 1,
-            items: [{ product, count: 1, cart: null, needsCount: true }],
+            items: [
+              {
+                product,
+                count: 1,
+                cart: null,
+                weight: { needGrams: 1400, pieceGrams: null },
+                needsCount: true,
+              },
+            ],
           };
         }),
       });

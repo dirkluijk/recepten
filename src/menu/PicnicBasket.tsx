@@ -32,8 +32,8 @@ interface Row {
   edited?: boolean;
   /** Chosen anew with Wissel: only the answer asked for after the swap replaces it. */
   swapped?: boolean;
-  /** TASK-113: in grams, sold per piece of unknown weight, so the pieces need a look. */
-  check?: boolean;
+  /** TASK-113: the grams a line in grams needs, when its pieces of unknown weight need a look. */
+  check?: number | null | undefined;
   /** The pieces were set by hand, which is the look. */
   counted?: boolean;
 }
@@ -70,6 +70,10 @@ function itemsOf(line: BasketLine): BasketItem[] {
   ];
 }
 
+/** The grams to show for pieces the app could not count (TASK-113), else undefined. */
+const needsLook = (item: BasketItem | undefined) =>
+  item?.needsCount ? (item.weight?.needGrams ?? null) : undefined;
+
 /** Where a line without products stands, from the line itself. */
 const lineState = (line: BasketLine): CartPart => line.cart ?? (line.inCart ? "added" : null);
 
@@ -87,16 +91,14 @@ function expand(line: BasketLine, on: boolean, which: "open" | "uncertain" = "op
   }
   const items = all.filter((item) => wanted(item.cart));
   if (all.length === 1) {
-    return items.length > 0
-      ? [{ id: line.key, line, on, parts: 1, check: all[0]?.needsCount === true }]
-      : [];
+    return items.length > 0 ? [{ id: line.key, line, on, parts: 1, check: needsLook(all[0]) }] : [];
   }
   return items.map((item) => ({
     id: `${line.key}|${item.product.id}`,
     line: { ...line, product: item.product, count: item.count },
     on,
     parts: all.length,
-    check: item.needsCount === true,
+    check: needsLook(item),
   }));
 }
 
@@ -264,7 +266,7 @@ export function BasketSheet({
     0,
   );
   const roughly = chosen.some((row) => row.line.product?.price === null);
-  const uncounted = chosen.filter((row) => row.check && !row.counted);
+  const uncounted = chosen.filter((row) => row.check !== undefined && !row.counted);
 
   const update = (id: string, patch: (row: Row) => Row) =>
     setRows((current) => current.map((row) => (row.id === id ? patch(row) : row)));
@@ -737,7 +739,7 @@ function BasketRow({
   const { line, on } = row;
   const product: BasketProduct | null = line.product;
   const pending = line.source === "pending";
-  const check = on && row.check === true && !row.counted;
+  const check = on && row.check !== undefined && !row.counted;
   return (
     <li
       className="basket-row"
@@ -782,9 +784,11 @@ function BasketRow({
             </small>
             {check && (
               <small className="basket-pieces">
-                {line.amount
-                  ? `${formatAmount(line.amount, line.unit)} ${line.unit ?? ""}`.trim()
-                  : line.name}{" "}
+                {typeof row.check === "number"
+                  ? `${formatAmount({ min: row.check, max: null }, "g")} g`
+                  : line.amount
+                    ? `${formatAmount(line.amount, line.unit)} ${line.unit ?? ""}`.trim()
+                    : line.name}{" "}
                 → ? stuks · controleer aantal
               </small>
             )}
