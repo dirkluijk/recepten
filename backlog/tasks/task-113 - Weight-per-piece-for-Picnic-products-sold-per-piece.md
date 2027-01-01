@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dave'
 created_date: '2027-01-01T13:29:15Z'
-updated_date: '2027-01-01T13:40:05Z'
+updated_date: '2027-01-01T13:41:34Z'
 labels:
   - picnic
   - api
@@ -41,4 +41,6 @@ After Nora's review: the guess stays within 1 to 5000 grams (else null), the ran
 Nora's re-review (afc30dc..1a07284): ready, no new findings. AC3 stays open for Jules' UI.
 
 Follow-up on Vera's request (her message crossed with 1a07284, which Nora found ready): suggestion 1 done, a fixed grocery whose recipes need grams of a product per piece gets weight and, without a weight per piece, needsCount (its count stays the fixed packs, the grams are not counted). Suggestion 2 done: weight also has piecesPerPack. Guess and stored value stay in one field as in 1a07284: the guess is never stored when sent back unchanged, so no separate pieceGramsGuess field; agreed with Jules.
+
+Nora's review of 200f5b8: ready.
 <!-- SECTION:NOTES:END -->
