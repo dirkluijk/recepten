@@ -5,6 +5,7 @@ import { InputError } from "../db/editing.ts";
 import { household } from "../db/menu.ts";
 import { PicnicError, picnicImageId, picnicImageUrl } from "./client.ts";
 import { expireKey, linkedKey } from "./link.ts";
+import { guessPieceGrams, piecesPerPack } from "./packs.ts";
 
 // A Picnic product per ingredient name (TASK-96). Picnic's search is an RSC page with a server
 // action, so it goes through the community client picnic-api (it runs on Workers); one search is a
@@ -184,6 +185,7 @@ interface ItemRow {
   brand: string | null;
   quantity: string;
   count: number | null;
+  piece_grams: number | null;
 }
 
 /** The choices for these keys, or all of them, with their products in order. */
@@ -194,7 +196,7 @@ async function readChoices(env: Env, keys?: string[]): Promise<PicnicChoice[]> {
       `SELECT key, chosen_by, chosen_at FROM picnic_products ${where} ORDER BY key`,
     ).bind(...(keys ?? [])),
     env.DB.prepare(
-      `SELECT key, product_id, name, brand, quantity, count, image_id FROM picnic_product_items ${where}
+      `SELECT key, product_id, name, brand, quantity, count, image_id, piece_grams FROM picnic_product_items ${where}
        ORDER BY key, position`,
     ).bind(...(keys ?? [])),
   ]);
@@ -211,6 +213,9 @@ async function readChoices(env: Env, keys?: string[]): Promise<PicnicChoice[]> {
       quantity: item.quantity,
       count: item.count,
       ...(item.image_id ? { imageUrl: picnicImageUrl(item.image_id) } : {}),
+      ...(piecesPerPack(item.quantity)
+        ? { pieceGrams: item.piece_grams ?? guessPieceGrams(item.key, item.name, item.quantity) }
+        : {}),
     }));
     const first = products[0];
     if (!first) return [];
@@ -245,11 +250,20 @@ type ChosenProduct = {
 export async function chooseProducts(
   env: Env,
   name: string,
-  products: (ChosenProduct & { count: number | null })[] | null,
+  products:
+    | (ChosenProduct & { count: number | null; pieceGrams?: number | null | undefined })[]
+    | null,
   editor: string,
 ): Promise<PicnicChoice | null> {
   const key = pantryKey(name);
   if (!key) throw new InputError("Vul een naam in.");
+  // A weight per piece left out keeps the one stored for that product.
+  const { results: stored } = await env.DB.prepare(
+    "SELECT product_id, piece_grams FROM picnic_product_items WHERE key = ? AND piece_grams IS NOT NULL",
+  )
+    .bind(key)
+    .all<{ product_id: string; piece_grams: number }>();
+  const kept = new Map(stored.map((row) => [row.product_id, row.piece_grams]));
   const clear = [env.DB.prepare("DELETE FROM picnic_product_items WHERE key = ?").bind(key)];
   if (!products || products.length === 0) {
     await env.DB.batch([
@@ -268,8 +282,8 @@ export async function chooseProducts(
     ...products.map((product, position) =>
       env.DB.prepare(
         `INSERT INTO picnic_product_items
-           (key, position, product_id, name, brand, quantity, count, image_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+           (key, position, product_id, name, brand, quantity, count, image_id, piece_grams)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).bind(
         key,
         position,
@@ -279,6 +293,7 @@ export async function chooseProducts(
         product.quantity,
         product.count,
         picnicImageId(product.imageUrl),
+        product.pieceGrams === undefined ? (kept.get(product.id) ?? null) : product.pieceGrams,
       ),
     ),
   ]);

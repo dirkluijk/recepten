@@ -410,6 +410,8 @@ export const picnicChoiceBody = z.union([
         z.strictObject({
           ...picnicProductFields,
           count: z.number().int().min(1).max(99).nullable(),
+          /** Grams per piece of a product sold per piece (TASK-113); left out keeps the stored one. */
+          pieceGrams: z.number().int().min(1).max(5000).nullable().optional(),
         }),
       )
       .min(1)

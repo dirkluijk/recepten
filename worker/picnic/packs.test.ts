@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { packCount, packSize } from "./packs.ts";
+import { guessPieceGrams, packCount, packSize, packsFor, piecesPerPack } from "./packs.ts";
 
 describe("packSize", () => {
   it("reads Picnic's pack text into an amount of grams, millilitres or pieces", () => {
@@ -37,5 +37,44 @@ describe("packCount", () => {
 
   it("counts every pack it needs; the preview caps the total", () => {
     expect(packCount({ min: 10, max: null }, "kg", "100 gram")).toBe(100);
+  });
+});
+
+describe("a product sold per piece against grams (TASK-113)", () => {
+  it("counts the pieces from the weight per piece, rounded up", () => {
+    expect(packsFor({ min: 1400, max: null }, "g", "Per stuk", 450)).toBe(4);
+    expect(packsFor({ min: 1.4, max: null }, "kg", "1 stuk", 450)).toBe(4);
+    expect(packsFor({ min: 900, max: null }, "g", "1 stuk", 450)).toBe(2);
+    expect(packsFor({ min: 600, max: null }, "g", "2 stuks", 150)).toBe(2);
+  });
+
+  it("cannot count it without a weight", () => {
+    expect(packsFor({ min: 1400, max: null }, "g", "Per stuk", null)).toBeNull();
+    expect(packsFor({ min: 1400, max: null }, "g", "Per stuk")).toBeNull();
+    expect(packsFor({ min: 1400, max: null }, "ml", "Per stuk", 450)).toBeNull();
+  });
+
+  it("knows which packs are sold per piece, and how many", () => {
+    expect(piecesPerPack("Per stuk")).toBe(1);
+    expect(piecesPerPack("1 stuk")).toBe(1);
+    expect(piecesPerPack("6 stuks")).toBe(6);
+    expect(piecesPerPack("1 stuk (ca. 450 gram)")).toBe(1);
+    expect(piecesPerPack("500 gram")).toBeNull();
+    expect(piecesPerPack("1 bos")).toBeNull();
+  });
+
+  it("guesses the weight from the pack text first, then from the table by name", () => {
+    expect(guessPieceGrams("broccoli", "Picnic broccoli", "1 stuk (ca. 500 gram)")).toBe(500);
+    expect(guessPieceGrams("avocado", "Picnic avocado's", "2 stuks, 300 g")).toBe(150);
+    expect(guessPieceGrams("broccoli", "Picnic broccoli", "Per stuk")).toBe(450);
+    expect(guessPieceGrams("groente", "Picnic bloemkool", "Per stuk")).toBe(700);
+    expect(guessPieceGrams("rode ui", "Picnic rode uien", "Per stuk")).toBe(100);
+    expect(guessPieceGrams("ui", "Picnic uien", "1 stuk")).toBe(120);
+    expect(guessPieceGrams("puntpaprika", "Picnic puntpaprika rood", "Per stuk")).toBe(100);
+    expect(guessPieceGrams("paprika", "Picnic paprika's rood", "Per stuk")).toBe(150);
+    expect(guessPieceGrams("ijsbergsla", "Picnic ijsbergsla", "Per stuk")).toBe(400);
+    expect(guessPieceGrams("citroenen", "Picnic citroenen", "Per stuk")).toBe(100);
+    expect(guessPieceGrams("gluiplant", "Picnic gluiplant", "Per stuk")).toBeNull();
+    expect(guessPieceGrams("broccoli", "Picnic broccoli", "500 gram")).toBeNull();
   });
 });

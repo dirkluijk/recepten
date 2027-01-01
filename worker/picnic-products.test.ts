@@ -406,6 +406,12 @@ describe("the chosen product per ingredient name", () => {
       { id: "c1", name: "Courgette", brand: "Picnic", quantity: "Per stuk", count: null },
       { id: "u1", name: "Rode uien", brand: null, quantity: "1 kilo", count: 1 },
     ];
+    // Sold per piece: a weight per piece from the table by product name (TASK-113).
+    const withWeights = [
+      { ...vegetables[0], pieceGrams: 150 },
+      { ...vegetables[1], pieceGrams: 300 },
+      vegetables[2],
+    ];
     const saved = await call("PUT", "/api/menu/picnic/products", {
       name: "groente (paprika, courgette, ui)",
       products: vegetables,
@@ -415,13 +421,13 @@ describe("the chosen product per ingredient name", () => {
       productId: "p1",
       name: "Paprika rood",
       quantity: "Per stuk",
-      products: vegetables,
+      products: withWeights,
     });
     const choices = (await (await call("GET", "/api/menu/picnic/products")).json()) as Record<
       string,
       { products: unknown[] }
     >;
-    expect(choices.groente?.products).toEqual(vegetables);
+    expect(choices.groente?.products).toEqual(withWeights);
 
     await call("PUT", "/api/menu/picnic/products", { name: "groente", products: [vegetables[1]] });
     expect(
@@ -431,7 +437,7 @@ describe("the chosen product per ingredient name", () => {
           { products: unknown[] }
         >
       ).groente?.products,
-    ).toEqual([vegetables[1]]);
+    ).toEqual([withWeights[1]]);
 
     const single = (await (
       await call("PUT", "/api/menu/picnic/products", { name: "kwark", product })

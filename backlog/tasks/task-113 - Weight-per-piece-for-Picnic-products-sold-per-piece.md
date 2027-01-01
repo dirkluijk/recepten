@@ -1,0 +1,36 @@
+---
+id: TASK-113
+title: Weight per piece for Picnic products sold per piece
+status: In Progress
+assignee:
+  - '@dave'
+created_date: '2027-01-01T13:29:15Z'
+updated_date: '2027-01-01T13:32:34Z'
+labels:
+  - picnic
+  - api
+dependencies:
+  - TASK-97
+ordinal: 113000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+A recipe asks for grams (1400 g broccoli) while the chosen Picnic product is sold per piece; the pack count then silently falls back to one. Keep a weight per piece on each remembered product, count the packs from it, and make an unknown weight visible instead of silently sending one.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [x] #1 Each remembered product sold per piece (also in a set) has an optional weight per piece in grams; it starts from the pack text when that names a weight, else from a small table of common vegetables and fruit, else empty
+- [x] #2 A line in g or kg with a product sold per piece gets ceil(grams / (weight x pieces per pack)) packs when the weight is known
+- [ ] #3 With the weight unknown the basket item says needsCount and keeps count 1; the UI asks to check the count before adding (UI: Jules)
+- [x] #4 The weight can be changed with PUT /api/menu/picnic/products; leaving it out keeps the stored weight
+- [x] #5 Tests: 1400 g broccoli at 450 g a piece is 4 packs; the table; unknown weight gives needsCount
+<!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Server part (Dave). Migration 0039 adds picnic_product_items.piece_grams (1 to 5000, null = not set). The API gives 'pieceGrams' only on products sold per piece ('Per stuk', 'n stuk(s)', also with text after it): the stored weight, else a guess, else null. The guess is a weight named in the pack text divided by its pieces ('2 stuks, 300 g' is 150), else a table of common vegetables and fruit (worker/picnic/packs.ts) matched on whole words, longest first, by ingredient name and then by product name. Added to the table besides the brief: plurals, tomaat 100, sinaasappel 200, kiwi 80, zoete aardappel 300, butternut 1200, pompoen 1500, rode/witte kool 1000, savooiekool 800, ananas 1200, meloen 1200, granaatappel 300, venkelknol 300, kropsla 400. The guess is not stored, so it also covers products chosen before. PUT /api/menu/picnic/products takes products[].pieceGrams: a number sets it, null clears it, left out keeps the stored one for that product id. Packs: grams or kilos against a product sold per piece count as ceil(grams / (weight x pieces per pack)); also for a fixed grocery's recipe needs. A single product without its own count on a line in grams with no weight gets needsCount: true and count 1. Search results (guess, bought before) use the guess.
+<!-- SECTION:NOTES:END -->

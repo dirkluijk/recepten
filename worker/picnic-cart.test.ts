@@ -994,3 +994,67 @@ describe("adding to the Picnic cart", () => {
     expect(off.status).toBe(503);
   });
 });
+
+describe("a product sold per piece for a line in grams (TASK-113)", () => {
+  const spinazie = (extra: Record<string, unknown> = {}) =>
+    call("PUT", "/api/menu/picnic/products", {
+      name: "spinazie",
+      products: [
+        {
+          id: "s-spinazie",
+          name: "Picnic spinazie",
+          brand: "Picnic",
+          quantity: "Per stuk",
+          count: null,
+          ...extra,
+        },
+      ],
+    });
+  const item = async () =>
+    (
+      (await (await call("POST", "/api/menu/picnic/basket", { week })).json()) as {
+        lines: (Line & { items: { count: number; needsCount?: true }[] })[];
+      }
+    ).lines.find((line) => line.name === "spinazie")?.items[0];
+  const chosen = async () =>
+    (
+      (await (await call("GET", "/api/menu/picnic/products")).json()) as Record<
+        string,
+        { products: { pieceGrams?: number | null }[] }
+      >
+    ).spinazie?.products[0];
+
+  it("asks to check the count while the weight per piece is not known", async () => {
+    await spinazie();
+    expect(await chosen()).toMatchObject({ pieceGrams: null });
+    expect(await item()).toMatchObject({ count: 1, needsCount: true });
+  });
+
+  it("counts the pieces from a weight set on the choice, which stays when left out", async () => {
+    await spinazie({ pieceGrams: 50 });
+    expect(await chosen()).toMatchObject({ pieceGrams: 50 });
+    const counted = await item();
+    expect(counted?.count).toBe(3);
+    expect(counted?.needsCount).toBeUndefined();
+
+    await spinazie();
+    expect(await chosen()).toMatchObject({ pieceGrams: 50 });
+    await spinazie({ pieceGrams: null });
+    expect(await chosen()).toMatchObject({ pieceGrams: null });
+  });
+
+  it("starts from the table by product name", async () => {
+    await call("PUT", "/api/menu/picnic/products", {
+      name: "spinazie",
+      product: { id: "s-bloemkool", name: "Picnic bloemkool", brand: "Picnic", quantity: "1 stuk" },
+    });
+    expect(await chosen()).toMatchObject({ pieceGrams: 700 });
+    expect(await item()).toMatchObject({ count: 1 });
+  });
+
+  it("has no weight per piece on a product sold by weight", async () => {
+    await spinazie({ quantity: "300 gram" });
+    expect(await chosen()).not.toHaveProperty("pieceGrams");
+    expect((await item())?.needsCount).toBeUndefined();
+  });
+});

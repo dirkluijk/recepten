@@ -34,14 +34,129 @@ export function packSize(text: string): { amount: number; base: Base } | null {
   return amount > 0 ? { amount, base: unit.base } : null;
 }
 
-/** The packs an amount needs, rounded up; null when it cannot be counted in this pack. */
-export function packsFor(amount: Amount | null, unit: string | null, pack: string): number | null {
+/** The pieces in a pack sold per piece ("Per stuk", "6 stuks", "1 stuk (ca. 450 gram)"), else null. */
+export function piecesPerPack(text: string): number | null {
+  const clean = text.trim().toLowerCase();
+  if (/^per stuk\b/.test(clean)) return 1;
+  const match = /^(\d+)\s*stuks?\b/.exec(clean);
+  const pieces = Number(match?.[1] ?? 0);
+  return pieces > 0 ? pieces : null;
+}
+
+// TASK-113: the usual weight of one piece, for vegetables and fruit Picnic sells per piece. A
+// name matches on whole words, the longest first ("rode ui" before "ui").
+const pieceGrams: Record<string, number> = {
+  broccoli: 450,
+  bloemkool: 700,
+  courgette: 300,
+  courgettes: 300,
+  aubergine: 300,
+  aubergines: 300,
+  paprika: 150,
+  "paprika's": 150,
+  puntpaprika: 100,
+  "puntpaprika's": 100,
+  ui: 120,
+  uien: 120,
+  "rode ui": 100,
+  "rode uien": 100,
+  komkommer: 350,
+  komkommers: 350,
+  avocado: 180,
+  "avocado's": 180,
+  citroen: 100,
+  citroenen: 100,
+  limoen: 70,
+  limoenen: 70,
+  prei: 250,
+  preien: 250,
+  knolselderij: 700,
+  venkel: 300,
+  venkelknol: 300,
+  spitskool: 800,
+  sla: 400,
+  kropsla: 400,
+  ijsbergsla: 400,
+  appel: 180,
+  appels: 180,
+  peer: 180,
+  peren: 180,
+  banaan: 120,
+  bananen: 120,
+  mango: 350,
+  "mango's": 350,
+  tomaat: 100,
+  tomaten: 100,
+  sinaasappel: 200,
+  sinaasappels: 200,
+  kiwi: 80,
+  "kiwi's": 80,
+  "zoete aardappel": 300,
+  "zoete aardappelen": 300,
+  butternut: 1200,
+  pompoen: 1500,
+  "rode kool": 1000,
+  "witte kool": 1000,
+  savooiekool: 800,
+  ananas: 1200,
+  meloen: 1200,
+  granaatappel: 300,
+};
+
+const byLength = Object.keys(pieceGrams).sort((a, b) => b.length - a.length);
+
+function fromTable(name: string): number | null {
+  const clean = name.toLowerCase();
+  const hit = byLength.find((word) =>
+    new RegExp(
+      `(^|[^\\p{L}'])${word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\\p{L}'])`,
+      "u",
+    ).test(clean),
+  );
+  return hit ? (pieceGrams[hit] ?? null) : null;
+}
+
+/**
+ * A starting weight per piece for a product sold per piece: a weight in the pack text (shared by
+ * its pieces), else the table by ingredient name, then by product name; null when not known or
+ * the product is not sold per piece.
+ */
+export function guessPieceGrams(key: string, name: string, pack: string): number | null {
+  const pieces = piecesPerPack(pack);
+  if (!pieces) return null;
+  const weight = /(\d+(?:[.,]\d+)?)\s*(g|gr|gram|kg|kilo)\b/.exec(pack.toLowerCase());
+  if (weight) {
+    const grams = number(weight[1] ?? "") * (units[weight[2] ?? ""]?.factor ?? 1);
+    if (grams > 0) return Math.round(grams / pieces);
+  }
+  return fromTable(key) ?? fromTable(name);
+}
+
+/**
+ * The packs an amount needs, rounded up; null when it cannot be counted in this pack. Grams against
+ * a product sold per piece count with its weight per piece (TASK-113), when known.
+ */
+export function packsFor(
+  amount: Amount | null,
+  unit: string | null,
+  pack: string,
+  gramsPerPiece?: number | null,
+): number | null {
   if (!amount) return null;
-  const size = packSize(pack);
   const line = unit ? units[unit.trim().toLowerCase()] : { base: "piece" as const, factor: 1 };
+  const pieces = piecesPerPack(pack);
+  const size =
+    line?.base === "g" && pieces && gramsPerPiece
+      ? { amount: pieces * gramsPerPiece, base: "g" as const }
+      : packSize(pack);
   if (!size || !line || line.base !== size.base) return null;
   const need = (amount.max ?? amount.min) * line.factor;
   return Math.max(1, Math.ceil(need / size.amount - 1e-9));
+}
+
+/** A line in grams and a product sold per piece: its packs need a weight per piece. */
+export function needsPieceWeight(unit: string | null, pack: string): boolean {
+  return units[unit?.trim().toLowerCase() ?? ""]?.base === "g" && piecesPerPack(pack) !== null;
 }
 
 /** The packs to add, rounded up; one when the line has no amount or the units do not match. */

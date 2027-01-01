@@ -13,7 +13,7 @@ import { InputError } from "../db/editing.ts";
 import { cartStates, getShoppingList } from "../db/shopping.ts";
 import { addToCart, PicnicError } from "./client.ts";
 import { expireKey, linkedKey } from "./link.ts";
-import { packCount, packsFor } from "./packs.ts";
+import { guessPieceGrams, needsPieceWeight, packsFor } from "./packs.ts";
 import { openCatalog, searchAll } from "./products.ts";
 
 // "Naar Picnic" (TASK-97): a preview of the week's open lines with a product each, and adding them
@@ -52,32 +52,55 @@ type States = Map<string, Map<string, Exclude<CartState, null>>>;
 /** A preview line from its products, each with a count. */
 function toBasketLine(
   line: ShoppingLine,
-  products: { product: BasketProduct; count: number | null }[],
+  products: {
+    product: BasketProduct;
+    count: number | null;
+    pieceGrams?: number | null | undefined;
+  }[],
   source: BasketLine["source"],
   states: States,
 ): BasketLine {
   const fixedCount = Math.min(99, Math.max(1, line.amount?.min ?? 1));
   // A fixed grocery's packs plus what the recipes need of it, in packs of this product; a need
   // it cannot count in this pack (spoons against grams) is covered by the fixed part.
-  const fixedWithNeeds = (pack: string) =>
+  const fixedWithNeeds = (pack: string, grams: number | null) =>
     fixedCount +
-    line.needs.reduce((sum, need) => sum + (packsFor(need.amount, need.unit, pack) ?? 0), 0);
+    line.needs.reduce((sum, need) => sum + (packsFor(need.amount, need.unit, pack, grams) ?? 0), 0);
   // A product's own count first; a single product without one follows the line (a fixed
   // grocery's count with its needs, or the packs the amount needs); in a set of several, one pack.
   // The full count first; only the total is cut to 99, the most one add takes, and said so.
-  const items: BasketItem[] = products.map(({ product, count }) => {
+  const items: BasketItem[] = products.map(({ product, count, pieceGrams }) => {
+    // Grams against a product sold per piece count with its weight per piece (TASK-113); a search
+    // result has none stored, so it starts from the guess.
+    const grams =
+      pieceGrams === undefined
+        ? guessPieceGrams(pantryKey(line.name), product.name, product.quantity)
+        : pieceGrams;
+    const fromLine =
+      count === null && products.length === 1 && !line.fixed
+        ? packsFor(line.amount, line.unit, product.quantity, grams)
+        : null;
     const needed =
       count ??
       (products.length > 1
         ? 1
         : line.fixed
-          ? fixedWithNeeds(product.quantity)
-          : packCount(line.amount, line.unit, product.quantity));
+          ? fixedWithNeeds(product.quantity, grams)
+          : (fromLine ?? 1));
+    // The 1 is only a placeholder when the grams could not be counted in pieces.
+    const unsure =
+      count === null &&
+      products.length === 1 &&
+      !line.fixed &&
+      line.amount !== null &&
+      fromLine === null &&
+      needsPieceWeight(line.unit, product.quantity);
     return {
       product,
       count: Math.min(99, needed),
       capped: needed > 99,
       cart: states.get(line.key)?.get(product.id) ?? null,
+      ...(unsure ? { needsCount: true as const } : {}),
     };
   });
   return {
@@ -101,6 +124,7 @@ const chosenItems = (line: ShoppingLine) =>
   (line.product?.products ?? []).map((product) => ({
     product: fromChoice(product),
     count: product.count,
+    pieceGrams: product.pieceGrams ?? null,
   }));
 
 /** Every open line of the week, with its chosen product; the rest is "pending". No Picnic call. */
@@ -144,6 +168,7 @@ export async function resolveBasket(env: Env, week: string, keys: string[]): Pro
             ? { ...fromSearch(live), name: chosen.name, quantity: chosen.quantity }
             : fromChoice(chosen),
           count: chosen.count,
+          pieceGrams: chosen.pieceGrams ?? null,
         };
       });
       resolved.push(toBasketLine(line, items, "chosen", states));

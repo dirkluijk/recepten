@@ -351,6 +351,11 @@ export interface PicnicChoiceProduct {
   count: number | null;
   /** A small photo on Picnic's host, when Picnic had one (TASK-105). */
   imageUrl?: string | undefined;
+  /**
+   * Only on a product sold per piece (TASK-113): grams per piece, as set or else guessed from the
+   * pack text or the name; null when not known.
+   */
+  pieceGrams?: number | null;
 }
 
 /** The products the household chose for an ingredient name; the first also in the old fields. */
@@ -413,6 +418,11 @@ export interface BasketItem {
   /** The count it needs is more than 99, so it was cut to 99 (always sent by the API). */
   capped?: boolean;
   cart: CartState;
+  /**
+   * The line is in grams and the product sold per piece without a known weight (TASK-113): the
+   * count of 1 is a placeholder, to be checked before adding.
+   */
+  needsCount?: true;
 }
 
 /** What adding one product of a line to the cart did. */
