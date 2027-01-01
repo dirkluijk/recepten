@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dave'
 created_date: '2027-01-01T13:48:35Z'
-updated_date: '2027-01-01T13:59:19Z'
+updated_date: '2027-01-01T13:59:58Z'
 labels:
   - weekmenu
   - api
@@ -40,4 +40,6 @@ Nora's review (a01df30): ready. Taken along after it: the same recipe twice on a
 For Jules' 'voor Chili (2 p)': a shopping line's sources (ShoppingSource) carry servings when the dish has its own number of eaters, also via a made linked recipe. A recipe planned twice in a week stays one source, with the first dish's servings (or none when the first has none).
 
 Source servings only when they scale the recipe (factor not 1): not for the recipe's own number, nor for a recipe without servings, so the UI can show them as they come.
+
+Nora's review of the source servings (c29ee60..835ccfc): ready. Open suggestion: no test yet for servings on the source of a made linked recipe.
 <!-- SECTION:NOTES:END -->

@@ -1,11 +1,11 @@
 ---
 id: TASK-113
 title: Weight per piece for Picnic products sold per piece
-status: In Progress
+status: Done
 assignee:
   - '@dave'
 created_date: '2027-01-01T13:29:15Z'
-updated_date: '2027-01-01T13:41:34Z'
+updated_date: '2027-01-01T13:59:58Z'
 labels:
   - picnic
   - api
@@ -24,7 +24,7 @@ A recipe asks for grams (1400 g broccoli) while the chosen Picnic product is sol
 <!-- AC:BEGIN -->
 - [x] #1 Each remembered product sold per piece (also in a set) has an optional weight per piece in grams; it starts from the pack text when that names a weight, else from a small table of common vegetables and fruit, else empty
 - [x] #2 A line in g or kg with a product sold per piece gets ceil(grams / (weight x pieces per pack)) packs when the weight is known
-- [ ] #3 With the weight unknown the basket item says needsCount and keeps count 1; the UI asks to check the count before adding (UI: Jules)
+- [x] #3 With the weight unknown the basket item says needsCount and keeps count 1; the UI asks to check the count before adding (UI: Jules)
 - [x] #4 The weight can be changed with PUT /api/menu/picnic/products; leaving it out keeps the stored weight
 - [x] #5 Tests: 1400 g broccoli at 450 g a piece is 4 packs; the table; unknown weight gives needsCount
 <!-- AC:END -->
@@ -43,4 +43,6 @@ Nora's re-review (afc30dc..1a07284): ready, no new findings. AC3 stays open for 
 Follow-up on Vera's request (her message crossed with 1a07284, which Nora found ready): suggestion 1 done, a fixed grocery whose recipes need grams of a product per piece gets weight and, without a weight per piece, needsCount (its count stays the fixed packs, the grams are not counted). Suggestion 2 done: weight also has piecesPerPack. Guess and stored value stay in one field as in 1a07284: the guess is never stored when sent back unchanged, so no separate pieceGramsGuess field; agreed with Jules.
 
 Nora's review of 200f5b8: ready.
+
+Jules' UI is live in e888137 (CI green): the weight per piece in Kies product, and a count check for uncounted pieces in Naar Picnic.
 <!-- SECTION:NOTES:END -->
