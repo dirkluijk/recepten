@@ -1903,6 +1903,80 @@ test("the add button of the fixed groceries never wraps", async ({ page, context
   expect(width).toBeLessThanOrEqual(360);
 });
 
+// Dirk's screenshot: the name field was the narrowest and cut 'sinaasappels' off.
+test("the fixed grocery form and rows fit without cutting or overlap", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  sql('DELETE FROM "user"; DELETE FROM shopping_fixed;');
+  await addAuthenticator(context, page);
+  await page.goto(createInvite("editor@example.test", baseURL ?? ""));
+  await page.getByRole("button", { name: "Maak passkey" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+  await page.goto("/beheer/boodschappen");
+  await page.evaluate(`(async () => {
+    for (const item of [
+      { name: "eieren", count: 6, unit: "stuk" },
+      { name: "haverdrink", count: 2, unit: "pak" },
+      { name: "verse jus d'orange van de markt", count: null },
+    ]) {
+      await fetch("/api/menu/shopping/fixed", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(item),
+      });
+    }
+  })()`);
+
+  for (const width of [360, 390, 1280]) {
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.emulateMedia({ colorScheme });
+      await page.goto("/beheer/boodschappen");
+      const fixed = page.getByRole("region", { name: "Vaste boodschappen" });
+      await expect(fixed.getByRole("button", { name: "Wijzig haverdrink" })).toHaveText(
+        "2 pakken haverdrink",
+      );
+      await expect(fixed.getByRole("button", { name: "Wijzig eieren" })).toHaveText("6 eieren");
+      await page.getByRole("textbox", { name: "Aantal" }).fill("12");
+      await page.getByRole("combobox", { name: "Eenheid" }).selectOption("pak");
+      await page.getByRole("textbox", { name: "Nieuwe vaste boodschap" }).fill("sinaasappels");
+
+      const problems = await page.evaluate<string[]>(`(() => {
+        const out = [];
+        const form = document.querySelector(".fixed-add");
+        const box = form.getBoundingClientRect();
+        const parts = [...form.children].map((el) => [el, el.getBoundingClientRect()]);
+        for (const [el, r] of parts) {
+          const label = el.getAttribute("aria-label") || el.textContent.trim();
+          if (r.left < box.left - 1 || r.right > box.right + 1) out.push(label + " outside the form");
+          if (el.tagName === "INPUT" && el.scrollWidth > el.clientWidth + 1) out.push(label + " cut off");
+        }
+        for (let i = 0; i < parts.length; i++) {
+          for (let j = i + 1; j < parts.length; j++) {
+            const a = parts[i][1], b = parts[j][1];
+            const overlap = a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+            if (overlap) out.push("overlap " + i + "/" + j);
+          }
+        }
+        const name = form.querySelector(".fixed-name").getBoundingClientRect().width;
+        for (const [el, r] of parts) {
+          if (el.classList.contains("fixed-count") || el.classList.contains("fixed-unit")) {
+            if (r.width >= name) out.push((el.getAttribute("aria-label")) + " wider than the name");
+          }
+        }
+        for (const row of document.querySelectorAll(".fixed-open")) {
+          if (row.scrollWidth > row.clientWidth + 1) out.push(row.textContent + " cut off");
+        }
+        if (document.documentElement.scrollWidth > window.innerWidth) out.push("page wider than the screen");
+        return out;
+      })()`);
+      expect(problems, `${width} ${colorScheme}`).toEqual([]);
+    }
+  }
+});
+
 // TASK-104: between the phone and the wide layout the Naar Picnic button covered the list.
 test("the Naar Picnic button never covers the shopping list at 1000 px", async ({
   page,

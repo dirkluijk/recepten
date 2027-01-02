@@ -1,5 +1,5 @@
 import { Ban, Package, Undo2, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { shoppingCategories } from "../../shared/schema.ts";
 import type { FixedGrocery, StockName, StockState, Unit } from "../../shared/types.ts";
 import { iconProps } from "../components/icons.ts";
@@ -85,89 +85,58 @@ export function ManageShopping({ online, run }: { online: boolean; run: Run }) {
       <section className="manage-shopping" aria-labelledby="manage-fixed">
         <h2 id="manage-fixed">Vaste boodschappen</h2>
         <p className="hint">Staan elke week bovenaan de boodschappenlijst.</p>
-        <ul className="manage-list">
+        <ul className="manage-list fixed-list">
           {(fixed ?? []).map((item) => (
-            <li key={item.id} className="fixed-row">
-              <span className="fixed-text">
-                {item.count !== null && (
-                  <>
-                    <span className="amount">{item.count}</span>
-                    <UnitSelect
-                      units={units}
-                      count={item.count}
-                      value={item.unit ?? ""}
-                      label={`Eenheid van ${item.name}`}
-                      disabled={!online}
-                      onChange={(next) =>
-                        run(async () => {
-                          const saved = await updateFixed(item.id, {
-                            name: item.name,
-                            count: item.count,
-                            unit: next || null,
-                          });
-                          setFixed((items) =>
-                            (items ?? []).map((other) =>
-                              other.id === item.id
-                                ? { ...other, ...saved, unit: next || null }
-                                : other,
-                            ),
-                          );
-                        }, "Eenheid bewaard.")
-                      }
-                    />
-                  </>
-                )}
-                <span>{item.name}</span>
-              </span>
-              <button
-                type="button"
-                className="icon-button"
-                aria-label={`Haal ${item.name} weg`}
-                disabled={!online}
-                onClick={() =>
+            <FixedRow
+              key={item.id}
+              item={item}
+              units={units}
+              online={online}
+              onSave={(body) =>
+                new Promise<boolean>((resolve) =>
                   run(async () => {
-                    await removeFixed(item.id);
-                    setFixed((items) => (items ?? []).filter((other) => other.id !== item.id));
-                  }, "Vaste boodschap weggehaald.")
-                }
-              >
-                <X {...iconProps} size={16} />
-              </button>
-            </li>
+                    try {
+                      const saved = await updateFixed(item.id, body);
+                      setFixed((items) =>
+                        (items ?? []).map((other) =>
+                          other.id === item.id ? { ...other, ...saved, ...body } : other,
+                        ),
+                      );
+                      resolve(true);
+                    } catch (error) {
+                      resolve(false);
+                      throw error;
+                    }
+                  }, "Vaste boodschap bewaard."),
+                )
+              }
+              onRemove={() =>
+                run(async () => {
+                  await removeFixed(item.id);
+                  setFixed((items) => (items ?? []).filter((other) => other.id !== item.id));
+                }, "Vaste boodschap weggehaald.")
+              }
+            />
           ))}
         </ul>
         <form
           className="fixed-add"
+          aria-label="Nieuwe vaste boodschap"
           onSubmit={(event) => {
             event.preventDefault();
             add();
           }}
         >
-          <input
-            className="input"
-            aria-label="Nieuwe vaste boodschap"
-            placeholder="Bijv. brood"
-            maxLength={100}
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-          />
-          <input
-            className="input fixed-count"
-            inputMode="numeric"
-            aria-label="Aantal"
-            placeholder="Aantal"
-            value={count}
-            onChange={(event) => setCount(event.target.value.replace(/\D/g, "").slice(0, 2))}
-          />
-          <UnitSelect
+          <FixedFields
             units={units}
-            count={Number(count) || 1}
-            value={unit}
-            label="Eenheid"
-            disabled={!count}
-            onChange={setUnit}
+            count={count}
+            unit={unit}
+            name={name}
+            nameLabel="Nieuwe vaste boodschap"
+            onCount={setCount}
+            onUnit={setUnit}
+            onName={setName}
           />
-
           <button type="submit" className="button" disabled={!online || !name.trim()}>
             Voeg toe
           </button>
@@ -211,37 +180,199 @@ export function ManageShopping({ online, run }: { online: boolean; run: Run }) {
   );
 }
 
-/** The unit of a fixed grocery's count; empty is no unit, as '2 haverdrink'. */
-function UnitSelect({
+type FixedBody = { name: string; count: number | null; unit: string | null };
+
+/** "6 eieren", "2 pakken haverdrink", "1 pak kwark": pieces need no word. */
+export function fixedText(item: FixedGrocery, units: Unit[]): string {
+  if (item.count === null) return item.name;
+  const unit = item.unit && item.unit !== "stuk" ? item.unit : null;
+  if (!unit) return `${item.count} ${item.name}`;
+  const known = units.find((other) => other.name === unit);
+  const word = item.count === 1 ? unit : (known?.plural ?? unit);
+  return `${item.count} ${word} ${item.name}`;
+}
+
+const parseCount = (text: string) => {
+  const amount = Number(text);
+  return Number.isInteger(amount) && amount > 0 ? amount : null;
+};
+
+/** Count, unit and name, in the order a row reads; the same fields add and edit. */
+function FixedFields({
   units,
   count,
-  value,
-  label,
-  disabled,
-  onChange,
+  unit,
+  name,
+  nameLabel,
+  onCount,
+  onUnit,
+  onName,
 }: {
   units: Unit[];
-  count: number;
-  value: string;
-  label: string;
-  disabled: boolean;
-  onChange: (unit: string) => void;
+  count: string;
+  unit: string;
+  name: string;
+  nameLabel: string;
+  onCount: (count: string) => void;
+  onUnit: (unit: string) => void;
+  onName: (name: string) => void;
 }) {
+  const plural = (parseCount(count) ?? 1) !== 1;
   return (
-    <select
-      className="input fixed-unit"
-      aria-label={label}
-      value={value}
-      disabled={disabled}
-      onChange={(event) => onChange(event.target.value)}
-    >
-      <option value="">geen eenheid</option>
-      {units.map((unit) => (
-        <option key={unit.id} value={unit.name}>
-          {count === 1 ? unit.name : unit.plural}
-        </option>
-      ))}
-    </select>
+    <>
+      <input
+        className="input fixed-count"
+        inputMode="numeric"
+        aria-label="Aantal"
+        placeholder="Aantal"
+        value={count}
+        onChange={(event) => onCount(event.target.value.replace(/\D/g, "").slice(0, 2))}
+      />
+      <select
+        className="fixed-unit"
+        aria-label="Eenheid"
+        value={unit}
+        data-empty={!unit || undefined}
+        disabled={!count}
+        onChange={(event) => onUnit(event.target.value)}
+      >
+        <option value="">eenheid</option>
+        {units.map((option) => (
+          <option key={option.id} value={option.name}>
+            {plural ? option.plural : option.name}
+          </option>
+        ))}
+      </select>
+      <input
+        className="input fixed-name"
+        aria-label={nameLabel}
+        placeholder="Bijv. brood"
+        maxLength={100}
+        value={name}
+        onChange={(event) => onName(event.target.value)}
+      />
+    </>
+  );
+}
+
+/** A fixed grocery as plain text; a tap opens its fields in place. */
+function FixedRow({
+  item,
+  units,
+  online,
+  onSave,
+  onRemove,
+}: {
+  item: FixedGrocery;
+  units: Unit[];
+  online: boolean;
+  onSave: (body: FixedBody) => Promise<boolean>;
+  onRemove: () => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [count, setCount] = useState("");
+  const [unit, setUnit] = useState("");
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const open = useRef<HTMLButtonElement>(null);
+  const back = useRef(false);
+
+  const first = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (editing) first.current?.querySelector("input")?.focus();
+    else if (back.current) {
+      back.current = false;
+      open.current?.focus();
+    }
+  }, [editing]);
+
+  const start = () => {
+    setCount(item.count === null ? "" : String(item.count));
+    setUnit(item.unit ?? "");
+    setName(item.name);
+    setEditing(true);
+  };
+  const stop = () => {
+    back.current = true;
+    setEditing(false);
+  };
+
+  if (editing) {
+    return (
+      <li className="fixed-row editing">
+        <form
+          ref={first}
+          className="fixed-add fixed-edit"
+          aria-label={`Wijzig ${item.name}`}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.stopPropagation();
+              stop();
+            }
+          }}
+          onSubmit={async (event) => {
+            event.preventDefault();
+            if (!name.trim()) return;
+            const counted = parseCount(count);
+            setBusy(true);
+            const saved = await onSave({
+              name: name.trim(),
+              count: counted,
+              unit: counted !== null && unit ? unit : null,
+            });
+            setBusy(false);
+            if (saved) stop();
+          }}
+        >
+          <FixedFields
+            units={units}
+            count={count}
+            unit={unit}
+            name={name}
+            nameLabel="Naam"
+            onCount={setCount}
+            onUnit={setUnit}
+            onName={setName}
+          />
+          <div className="fixed-edit-actions">
+            <button type="button" className="button small" onClick={stop}>
+              Annuleer
+            </button>
+            <button
+              type="submit"
+              className="button small primary"
+              disabled={!online || busy || !name.trim()}
+            >
+              Bewaar
+            </button>
+          </div>
+        </form>
+      </li>
+    );
+  }
+
+  return (
+    <li className="fixed-row">
+      <button
+        ref={open}
+        type="button"
+        className="fixed-open"
+        aria-label={`Wijzig ${item.name}`}
+        disabled={!online}
+        onClick={start}
+      >
+        {fixedText(item, units)}
+      </button>
+      <button
+        type="button"
+        className="icon-button"
+        aria-label={`Haal ${item.name} weg`}
+        disabled={!online}
+        onClick={onRemove}
+      >
+        <X {...iconProps} size={16} />
+      </button>
+    </li>
   );
 }
 

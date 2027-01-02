@@ -563,7 +563,7 @@ describe("Boodschappen in Mijn", () => {
     renderApp("/beheer/boodschappen", undefined, { editor: "editor" });
 
     const fixedList = await screen.findByRole("region", { name: "Vaste boodschappen" });
-    expect(within(fixedList).getByText("haverdrink")).toBeDefined();
+    expect(within(fixedList).getByRole("button", { name: "Wijzig haverdrink" })).toBeDefined();
     await userEvent.type(screen.getByRole("textbox", { name: "Nieuwe vaste boodschap" }), "brood");
     await userEvent.click(screen.getByRole("button", { name: "Voeg toe" }));
     expect(calls.find((call) => call.method === "POST")?.body).toEqual({
@@ -585,33 +585,81 @@ describe("Boodschappen in Mijn", () => {
     expect(await screen.findByText("Komt weer op de lijst.")).toBeDefined();
   });
 
-  it("gives a fixed grocery a unit next to its count", async () => {
+  it("reads each fixed grocery as text and adds one in the same order", async () => {
     const { calls } = serve();
     renderApp("/beheer/boodschappen", undefined, { editor: "editor" });
     const fixedList = await screen.findByRole("region", { name: "Vaste boodschappen" });
 
-    await userEvent.type(screen.getByRole("textbox", { name: "Aantal" }), "6");
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Eenheid" }), "stuk");
-    await userEvent.type(screen.getByRole("textbox", { name: "Nieuwe vaste boodschap" }), "appels");
-    await userEvent.click(screen.getByRole("button", { name: "Voeg toe" }));
+    await within(fixedList).findByText("eieren");
+    const rows = within(fixedList)
+      .getAllByRole("button", { name: /^Wijzig / })
+      .map((row) => row.textContent);
+    expect(rows).toEqual(["eieren", "2 haverdrink"]);
+    expect(fixedList.querySelector(".fixed-list select")).toBeNull();
+
+    const form = within(fixedList).getByRole("form", { name: "Nieuwe vaste boodschap" });
+    expect(
+      within(form)
+        .getAllByRole("textbox")
+        .concat(within(form).getAllByRole("combobox"))
+        .map((field) => field.getAttribute("aria-label")),
+    ).toEqual(["Aantal", "Nieuwe vaste boodschap", "Eenheid"]);
+    const order = [...form.querySelectorAll("input, select")].map((field) =>
+      field.getAttribute("aria-label"),
+    );
+    expect(order).toEqual(["Aantal", "Eenheid", "Nieuwe vaste boodschap"]);
+
+    await userEvent.type(within(form).getByRole("textbox", { name: "Aantal" }), "6");
+    await userEvent.selectOptions(within(form).getByRole("combobox", { name: "Eenheid" }), "pak");
+    await userEvent.type(
+      within(form).getByRole("textbox", { name: "Nieuwe vaste boodschap" }),
+      "appels",
+    );
+    await userEvent.click(within(form).getByRole("button", { name: "Voeg toe" }));
     expect(calls.find((call) => call.method === "POST")?.body).toEqual({
       name: "appels",
       count: 6,
-      unit: "stuk",
+      unit: "pak",
     });
-    const appels = await within(fixedList).findByRole("combobox", { name: "Eenheid van appels" });
-    expect((appels as HTMLSelectElement).value).toBe("stuk");
-
-    await userEvent.selectOptions(
-      within(fixedList).getByRole("combobox", { name: "Eenheid van haverdrink" }),
-      "pak",
+    expect(await within(fixedList).findByRole("button", { name: "Wijzig appels" })).toHaveProperty(
+      "textContent",
+      "6 pakken appels",
     );
+  });
+
+  it("writes no unit for pieces, and edits a fixed grocery in place", async () => {
+    const { calls } = serve();
+    renderApp("/beheer/boodschappen", undefined, { editor: "editor" });
+    const fixedList = await screen.findByRole("region", { name: "Vaste boodschappen" });
+
+    await userEvent.click(
+      await within(fixedList).findByRole("button", { name: "Wijzig haverdrink" }),
+    );
+    const edit = within(fixedList).getByRole("form", { name: "Wijzig haverdrink" });
+    expect(within(edit).getByRole("textbox", { name: "Naam" })).toHaveProperty(
+      "value",
+      "haverdrink",
+    );
+    await userEvent.clear(within(edit).getByRole("textbox", { name: "Aantal" }));
+    await userEvent.type(within(edit).getByRole("textbox", { name: "Aantal" }), "6");
+    await userEvent.selectOptions(within(edit).getByRole("combobox", { name: "Eenheid" }), "stuk");
+    await userEvent.click(within(edit).getByRole("button", { name: "Bewaar" }));
+
     expect(calls.at(-1)).toMatchObject({
       method: "PUT",
       url: "/api/menu/shopping/fixed/2",
-      body: { name: "haverdrink", count: 2, unit: "pak" },
+      body: { name: "haverdrink", count: 6, unit: "stuk" },
     });
-    expect(within(fixedList).queryByRole("combobox", { name: "Eenheid van eieren" })).toBeNull();
+    expect(
+      await within(fixedList).findByRole("button", { name: "Wijzig haverdrink" }),
+    ).toHaveProperty("textContent", "6 haverdrink");
+
+    await userEvent.click(within(fixedList).getByRole("button", { name: "Wijzig eieren" }));
+    await userEvent.keyboard("{Escape}");
+    expect(within(fixedList).queryByRole("form", { name: "Wijzig eieren" })).toBeNull();
+    expect(document.activeElement).toBe(
+      within(fixedList).getByRole("button", { name: "Wijzig eieren" }),
+    );
   });
 
   it("shows the fixed stock per kind, with Nooit bestellen in the same place", async () => {

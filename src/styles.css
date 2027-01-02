@@ -7518,19 +7518,84 @@ a.list-row-main {
   margin-top: var(--space-6);
 }
 
+/* Fixed groceries in Mijn: rows read as text, a tap opens the same fields as the form. */
 .fixed-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
+.manage-list .fixed-row {
+  flex-wrap: nowrap;
+}
+
+.fixed-open {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--tap-min);
+  margin-left: -8px;
+  padding: 0 8px;
+  border-radius: var(--radius-md);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.fixed-open:hover {
+  background: var(--color-surface-tint);
+}
+
+.fixed-row.editing {
+  display: block;
+  padding-bottom: var(--space-3);
+}
+
 .fixed-add {
   display: flex;
+  align-items: stretch;
   gap: 8px;
   margin-top: 8px;
 }
 
-.fixed-add .input:not(.fixed-count, .fixed-unit) {
+.fixed-add .input,
+.fixed-add .button,
+.fixed-unit {
+  height: var(--tap-min);
+  min-height: var(--tap-min);
+}
+
+.fixed-add .input.fixed-count {
+  flex: none;
+  width: 64px;
+  text-align: center;
+}
+
+.fixed-unit {
+  flex: none;
+  width: auto;
+  max-width: 9em;
+  padding: 0 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font-size: 15px;
+  color: var(--color-text);
+}
+
+.fixed-unit[data-empty] {
+  color: var(--color-text-subtle);
+}
+
+.fixed-unit:disabled {
+  opacity: 0.55;
+}
+
+.fixed-unit:focus-visible {
+  outline: 0;
+  border-color: var(--color-text-subtle);
+  box-shadow: var(--focus-ring);
+}
+
+.fixed-add .input.fixed-name {
   flex: 1;
   min-width: 0;
 }
@@ -7540,51 +7605,35 @@ a.list-row-main {
   white-space: nowrap;
 }
 
-.fixed-count {
-  width: 5em;
-  flex: none;
+.fixed-edit {
+  flex-wrap: wrap;
 }
 
-.fixed-text {
+.fixed-edit-actions {
   display: flex;
-  align-items: center;
+  justify-content: flex-end;
   gap: 8px;
-  min-width: 0;
+  flex-basis: 100%;
 }
 
-.fixed-text .amount {
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-}
-
-/* A quiet unit picker: text with a chevron, a box only on focus. */
-.input.fixed-unit {
-  flex: none;
-  width: auto;
+.fixed-edit-actions .button {
+  height: auto;
   min-height: 40px;
-  padding: 0 26px 0 10px;
-  font-size: 14px;
-}
-
-.fixed-text .fixed-unit {
-  min-height: 34px;
-  border-color: transparent;
-  background-color: var(--color-surface-sunken);
 }
 
 @media (max-width: 479px) {
+  /* The name over the whole width first, then count, unit and the button. */
   .fixed-add {
     flex-wrap: wrap;
   }
 
-  /* Name and Voeg toe share the first row, the count and its unit go below. */
-  .fixed-add .input:not(.fixed-count, .fixed-unit) {
-    flex-basis: 55%;
+  .fixed-add .input.fixed-name {
+    flex-basis: 100%;
+    order: -1;
   }
 
-  .fixed-add .fixed-count,
-  .fixed-add .fixed-unit {
-    order: 1;
+  .fixed-add > .button {
+    margin-left: auto;
   }
 }
 
