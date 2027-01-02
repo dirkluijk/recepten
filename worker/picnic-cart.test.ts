@@ -1339,3 +1339,21 @@ describe("unavailable products (TASK-117)", () => {
     expect(added).toHaveLength(1);
   });
 });
+
+describe("an ingredient never ordered (TASK-116)", () => {
+  afterEach(() => call("PUT", "/api/menu/shopping/pantry", { name: "rode linzen", state: "list" }));
+
+  it("is not in the preview and cannot be added", async () => {
+    expect(byName(await basket(), "rode linzen")).toBeDefined();
+    await call("PUT", "/api/menu/shopping/pantry", { name: "rode linzen", state: "never" });
+    expect(byName(await basket(), "rode linzen")).toBeUndefined();
+    const { results } = (await (
+      await call("POST", "/api/menu/picnic/cart", {
+        week,
+        items: [{ key: "n:rode linzen|g", productId: "s-linzen", count: 1 }],
+      })
+    ).json()) as { results: { status: string }[] };
+    const [result] = results;
+    expect(result?.status).toBe("failed");
+  });
+});

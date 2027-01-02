@@ -234,6 +234,8 @@ export interface ShoppingLine {
   fixed: boolean;
   /** The name carries the household's pantry flag. */
   pantry: boolean;
+  /** The name is never ordered (TASK-116): the line is in ShoppingList.never. Always sent. */
+  never?: boolean;
   /** Taken off the list for this week. */
   removed: boolean;
   /** The kind of product, for the headings of the list; "other" when not known. */
@@ -257,6 +259,8 @@ export interface ShoppingList {
   lines: ShoppingLine[];
   /** Pantry ingredients the week's recipes use, to check at home ("Even checken"). */
   check: ShoppingLine[];
+  /** Ingredients the week's recipes use that are never ordered (TASK-116), off the list. Always sent. */
+  never?: ShoppingLine[];
 }
 
 /** A grocery on every week's list, set in Mijn. */

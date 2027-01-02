@@ -87,6 +87,7 @@ async function recipeLines(env: Env, week: string): Promise<ShoppingLine[]> {
         fixedCount: null,
         fixed: false,
         pantry: false,
+        never: false,
         removed: false,
         category: "other",
         product: null,
@@ -210,7 +211,7 @@ export async function cartStates(
 export async function getShoppingList(env: Env, week: string): Promise<ShoppingList> {
   checkWeek(week);
   const [pantry, marks, fixed, categories] = await env.DB.batch<unknown>([
-    env.DB.prepare("SELECT key FROM shopping_pantry"),
+    env.DB.prepare("SELECT key, state FROM shopping_pantry"),
     env.DB.prepare("SELECT key, removed, added, count FROM shopping_marks WHERE week = ?").bind(
       week,
     ),
@@ -237,7 +238,9 @@ export async function getShoppingList(env: Env, week: string): Promise<ShoppingL
       row.category,
     ]),
   );
-  const pantryKeys = new Set(((pantry?.results ?? []) as { key: string }[]).map((row) => row.key));
+  const flags = (pantry?.results ?? []) as { key: string; state: "pantry" | "never" }[];
+  const pantryKeys = new Set(flags.filter((row) => row.state === "pantry").map((row) => row.key));
+  const neverKeys = new Set(flags.filter((row) => row.state === "never").map((row) => row.key));
   const markOf = new Map(
     (
       (marks?.results ?? []) as {
@@ -279,6 +282,7 @@ export async function getShoppingList(env: Env, week: string): Promise<ShoppingL
       fixedCount: item.count,
       fixed: true,
       pantry: false,
+      never: false,
       removed: false,
       category: "other",
       product: null,
@@ -289,6 +293,8 @@ export async function getShoppingList(env: Env, week: string): Promise<ShoppingL
   const fixedByKey = new Map(fixedLines.map((line) => [pantryKey(line.name), line]));
   const lines: ShoppingLine[] = [];
   const check: ShoppingLine[] = [];
+  // A fixed grocery stays on the list also when its name is never ordered: it was set on purpose.
+  const never: ShoppingLine[] = [];
   for (const line of await recipeLines(env, week)) {
     // A fixed grocery the recipes need too is one line: the fixed part with their needs.
     const fixedLine = fixedByKey.get(pantryKey(line.name));
@@ -304,11 +310,13 @@ export async function getShoppingList(env: Env, week: string): Promise<ShoppingL
       }
       continue;
     }
-    const flagged = withMarks({ ...line, pantry: pantryKeys.has(pantryKey(line.name)) });
-    if (flagged.pantry && markOf.get(line.key)?.added !== 1) check.push(flagged);
+    const key = pantryKey(line.name);
+    const flagged = withMarks({ ...line, pantry: pantryKeys.has(key), never: neverKeys.has(key) });
+    if (flagged.never) never.push(flagged);
+    else if (flagged.pantry && markOf.get(line.key)?.added !== 1) check.push(flagged);
     else lines.push(flagged);
   }
-  return { week, lines: [...fixedLines, ...lines], check };
+  return { week, lines: [...fixedLines, ...lines], check, never };
 }
 
 export async function markLine(env: Env, week: string, mark: ShoppingMarkBody, editor: string) {
@@ -344,16 +352,17 @@ export async function markLine(env: Env, week: string, mark: ShoppingMarkBody, e
     .run();
 }
 
-export async function setPantry(env: Env, name: string, pantry: boolean) {
+/** On the list (no row), in the pantry, or never ordered (TASK-116): one state per name. */
+export async function setPantry(env: Env, name: string, state: "list" | "pantry" | "never") {
   const key = pantryKey(name);
   if (!key) throw new InputError("Vul een naam in.");
-  await env.DB.prepare(
-    pantry
-      ? "INSERT INTO shopping_pantry (key) VALUES (?) ON CONFLICT (key) DO NOTHING"
-      : "DELETE FROM shopping_pantry WHERE key = ?",
-  )
-    .bind(key)
-    .run();
+  await (state === "list"
+    ? env.DB.prepare("DELETE FROM shopping_pantry WHERE key = ?").bind(key)
+    : env.DB.prepare(
+        `INSERT INTO shopping_pantry (key, state) VALUES (?, ?)
+           ON CONFLICT (key) DO UPDATE SET state = excluded.state`,
+      ).bind(key, state)
+  ).run();
   return key;
 }
 
@@ -370,12 +379,16 @@ export async function setCategory(env: Env, name: string, category: ShoppingCate
   return key;
 }
 
-export async function listPantry(env: Env): Promise<string[]> {
-  const { results } = await env.DB.prepare("SELECT key FROM shopping_pantry").all<{
-    key: string;
-  }>();
+async function namesIn(env: Env, state: "pantry" | "never"): Promise<string[]> {
+  const { results } = await env.DB.prepare("SELECT key FROM shopping_pantry WHERE state = ?")
+    .bind(state)
+    .all<{ key: string }>();
   return results.map((row) => row.key).sort((a, b) => a.localeCompare(b, "nl"));
 }
+
+export const listPantry = (env: Env) => namesIn(env, "pantry");
+
+export const listNever = (env: Env) => namesIn(env, "never");
 
 export async function listFixed(env: Env): Promise<FixedGrocery[]> {
   const { results } = await env.DB.prepare(

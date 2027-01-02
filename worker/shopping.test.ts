@@ -1,5 +1,5 @@
 import { env, exports } from "cloudflare:workers";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { fixtureRecipes } from "../fixtures/recipes.ts";
 import type { MenuDayBody } from "../shared/schema.ts";
 import { shoppingCategories } from "../shared/schema.ts";
@@ -139,6 +139,7 @@ describe("the shopping list of a week", () => {
       fixedCount: null,
       fixed: false,
       pantry: false,
+      never: false,
       removed: false,
       category: "dairy",
       product: null,
@@ -913,5 +914,61 @@ describe("a fixed grocery's unit (TASK-115)", () => {
 
   it("starts without a unit on the existing ones", async () => {
     expect((await fixed()).map((item) => item.unit)).toEqual([null, null, null]);
+  });
+});
+
+describe("never order (TASK-116)", () => {
+  const state = (name: string, value: "list" | "pantry" | "never") =>
+    call("PUT", "/api/menu/shopping/pantry", { name, state: value });
+
+  afterEach(async () => {
+    await state("spaghetti", "list");
+    await state("olijfolie", "pantry");
+    await state("zout en peper", "pantry");
+  });
+
+  it("leaves an ingredient off the list and 'Even checken', in a list of its own", async () => {
+    await plan(monday, [recipeDish("tomatenpasta-met-basilicum")]);
+    const response = await state("Spaghetti", "never");
+    expect(await response.json()).toEqual({ key: "spaghetti", pantry: false, state: "never" });
+    await state("olijfolie", "never");
+
+    const shopping = await list();
+    expect(line(shopping, "spaghetti")).toBeUndefined();
+    expect(shopping.check.map((row) => row.name)).not.toContain("olijfolie");
+    expect((shopping.never ?? []).map((row) => [row.name, row.never, row.pantry])).toEqual([
+      ["olijfolie", true, false],
+      ["spaghetti", true, false],
+    ]);
+    expect(line(shopping, "verse basilicum")?.never).toBe(false);
+  });
+
+  it("replaces the pantry flag, and goes back to the list or the pantry", async () => {
+    await state("zout en peper", "never");
+    expect(
+      (await (await call("GET", "/api/menu/shopping/pantry")).json()) as string[],
+    ).not.toContain("zout en peper");
+    expect((await (await call("GET", "/api/menu/shopping/never")).json()) as string[]).toEqual([
+      "zout en peper",
+    ]);
+
+    await call("PUT", "/api/menu/shopping/pantry", { name: "zout en peper", pantry: true });
+    expect((await (await call("GET", "/api/menu/shopping/never")).json()) as string[]).toEqual([]);
+    await plan(monday, [recipeDish("tomatenpasta-met-basilicum")]);
+    expect((await list()).check.map((row) => row.name)).toContain("zout en peper");
+
+    await state("spaghetti", "never");
+    await state("spaghetti", "list");
+    expect(line(await list(), "spaghetti")).toMatchObject({ never: false, pantry: false });
+  });
+
+  it("keeps a fixed grocery on the list", async () => {
+    await state("eieren", "never");
+    expect(line(await list(), "eieren")).toMatchObject({ fixed: true });
+    await state("eieren", "list");
+  });
+
+  it("takes only the three states", async () => {
+    expect((await state("zout en peper", "nooit" as "never")).status).toBe(400);
   });
 });
