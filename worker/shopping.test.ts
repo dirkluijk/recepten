@@ -3,7 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { fixtureRecipes } from "../fixtures/recipes.ts";
 import type { MenuDayBody } from "../shared/schema.ts";
 import { shoppingCategories } from "../shared/schema.ts";
-import type { FreezerItem, ShoppingLine, ShoppingList } from "../shared/types.ts";
+import type { FreezerItem, ShoppingLine, ShoppingList, StockName } from "../shared/types.ts";
 import { hashInviteCode } from "./auth/invite-code.ts";
 import { insertRecipe } from "./db/recipes.ts";
 
@@ -385,11 +385,17 @@ describe("the pantry", () => {
     await call("PUT", "/api/menu/shopping/pantry", { name: "olijfolie", pantry: true });
   });
 
-  it("lists the pantry names for Mijn, in alphabetical order", async () => {
+  it("lists the pantry names for Mijn with their kind, in alphabetical order", async () => {
     const response = await call("GET", "/api/menu/shopping/pantry");
-    const names = (await response.json()) as string[];
+    const items = (await response.json()) as StockName[];
+    const names = items.map((item) => item.name);
     expect(names).toEqual(expect.arrayContaining(["bloem", "rijst", "zout", "couscous"]));
     expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, "nl")));
+    expect(items.find((item) => item.name === "rijst")?.category).toBe("pantry");
+    await call("PUT", "/api/menu/shopping/pantry", { name: "mosterdzaadjes", state: "pantry" });
+    const loose = (await (await call("GET", "/api/menu/shopping/pantry")).json()) as StockName[];
+    expect(loose.find((item) => item.name === "mosterdzaadjes")?.category).toBe("other");
+    await call("PUT", "/api/menu/shopping/pantry", { name: "mosterdzaadjes", state: "list" });
     expect(response.headers.get("cache-control")).toBe("private, no-store");
   });
 
@@ -947,14 +953,18 @@ describe("never order (TASK-116)", () => {
   it("replaces the pantry flag, and goes back to the list or the pantry", async () => {
     await state("zout en peper", "never");
     expect(
-      (await (await call("GET", "/api/menu/shopping/pantry")).json()) as string[],
+      ((await (await call("GET", "/api/menu/shopping/pantry")).json()) as StockName[]).map(
+        (item) => item.name,
+      ),
     ).not.toContain("zout en peper");
-    expect((await (await call("GET", "/api/menu/shopping/never")).json()) as string[]).toEqual([
-      "zout en peper",
+    expect((await (await call("GET", "/api/menu/shopping/never")).json()) as StockName[]).toEqual([
+      { name: "zout en peper", category: expect.any(String) },
     ]);
 
     await call("PUT", "/api/menu/shopping/pantry", { name: "zout en peper", pantry: true });
-    expect((await (await call("GET", "/api/menu/shopping/never")).json()) as string[]).toEqual([]);
+    expect((await (await call("GET", "/api/menu/shopping/never")).json()) as StockName[]).toEqual(
+      [],
+    );
     await plan(monday, [recipeDish("tomatenpasta-met-basilicum")]);
     expect((await list()).check.map((row) => row.name)).toContain("zout en peper");
 

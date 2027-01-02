@@ -84,8 +84,7 @@ function serve() {
     { name: "zout", category: "pantry" },
     { name: "boter", category: "dairy" },
   ];
-  // Bare names are what the server sent before it gave each name its kind.
-  let never: (string | { name: string; category: string })[] = ["water"];
+  let never = [{ name: "water", category: "other" }];
   vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
     const body = init.body ? JSON.parse(String(init.body)) : undefined;
     const method = init.method ?? "GET";
@@ -115,9 +114,7 @@ function serve() {
       const known = pantry.find((item) => item.name === body.name);
       const item = { name: body.name, category: known?.category ?? "other" };
       pantry = pantry.filter((other) => other.name !== body.name);
-      never = never.filter(
-        (other) => (typeof other === "string" ? other : other.name) !== body.name,
-      );
+      never = never.filter((other) => other.name !== body.name);
       if (state === "pantry") pantry.push(item);
       if (state === "never") never.push(item);
       return Response.json({ key: body.name, pantry: state === "pantry", state });

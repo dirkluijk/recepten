@@ -10,6 +10,7 @@ import type {
   ShoppingLink,
   ShoppingList,
   ShoppingSource,
+  StockName,
 } from "../../shared/types.ts";
 import { parseIsoWeek, weekDates } from "../../shared/week.ts";
 import { servingsFactor } from "../../src/lib/amount.ts";
@@ -379,11 +380,16 @@ export async function setCategory(env: Env, name: string, category: ShoppingCate
   return key;
 }
 
-async function namesIn(env: Env, state: "pantry" | "never"): Promise<string[]> {
-  const { results } = await env.DB.prepare("SELECT key FROM shopping_pantry WHERE state = ?")
+/** The names in a state with their kind, so Mijn can group them like the list. */
+async function namesIn(env: Env, state: "pantry" | "never"): Promise<StockName[]> {
+  const { results } = await env.DB.prepare(
+    `SELECT p.key AS name, COALESCE(c.category, 'other') AS category
+       FROM shopping_pantry p LEFT JOIN shopping_categories c ON c.key = p.key
+      WHERE p.state = ?`,
+  )
     .bind(state)
-    .all<{ key: string }>();
-  return results.map((row) => row.key).sort((a, b) => a.localeCompare(b, "nl"));
+    .all<StockName>();
+  return results.sort((a, b) => a.name.localeCompare(b.name, "nl"));
 }
 
 export const listPantry = (env: Env) => namesIn(env, "pantry");
