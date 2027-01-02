@@ -72,11 +72,12 @@ export function presenceLabel(day: MenuDay, household: HouseholdMember[]): strin
 export function recipeHref(dish: MenuDish): string | null {
   if (!dish.recipe) return null;
   const base = `/recept/${encodeURIComponent(dish.recipe.slug)}`;
-  // Only a number set for the dish scales it (TASK-114); without one it is the whole recipe, as
-  // the day sheet and the shopping list say.
-  const eating = dish.servings;
+  // Its own number, or the day's eaters when they are more than the recipe (TASK-120); without
+  // either the dish is the recipe as written, as the day sheet and the shopping list say.
+  const eating =
+    typeof dish.servings === "number" ? dish.servings : (dish.effectiveServings ?? null);
   const servings = dish.recipe.servings;
-  if (typeof eating !== "number" || !servings) return base;
+  if (eating === null || !servings) return base;
   const same = servings.max === null && servings.min === eating;
   return same ? base : `${base}?p=${eating}`;
 }

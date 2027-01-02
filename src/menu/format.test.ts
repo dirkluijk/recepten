@@ -68,4 +68,12 @@ describe("week menu formatting", () => {
     expect(recipeHref({ ...dish({ min: 4, max: null }), servings: 4 })).toBe("/recept/kip");
     expect(recipeHref({ ...dish({ min: 2, max: 3 }), servings: 2 })).toBe("/recept/kip?p=2");
   });
+
+  it("links a dish with more eaters than the recipe for those eaters (TASK-120)", () => {
+    const more = { ...dish({ min: 4, max: null }), servings: null, effectiveServings: 5 };
+    expect(recipeHref(more)).toBe("/recept/kip?p=5");
+    expect(recipeHref({ ...more, effectiveServings: null })).toBe("/recept/kip");
+    // Its own number wins.
+    expect(recipeHref({ ...more, servings: 2, effectiveServings: 2 })).toBe("/recept/kip?p=2");
+  });
 });

@@ -157,6 +157,23 @@ describe("eaters per dish (TASK-114)", () => {
     expect(screen.queryByRole("button", { name: "Zoals in het recept" })).toBeNull();
   });
 
+  it("follows the day's eaters when they are more than the recipe (TASK-120)", async () => {
+    const changes = stateful({ ...chili(null), guests: 4 });
+    const eaters = screen.getByRole("group", { name: "Personen voor Chili" });
+    // Dirk and four guests: five, more than the recipe's four, and still quiet.
+    expect(eaters.textContent).toContain("5 personen");
+    expect(eaters.hasAttribute("data-set")).toBe(false);
+
+    await userEvent.click(screen.getByRole("button", { name: "Minder gasten" }));
+    expect(eaters.textContent).toContain("4 personen");
+    await userEvent.click(screen.getByRole("button", { name: "Minder gasten" }));
+    // Fewer eaters do not scale the recipe down.
+    expect(eaters.textContent).toContain("4 personen");
+
+    await userEvent.click(screen.getByRole("button", { name: "Meer personen voor Chili" }));
+    expect(changes.at(-1)?.dishes[0]?.servings).toBe(5);
+  });
+
   it("sends the number only when the dish knows it", () => {
     const body = draftToBody(
       {

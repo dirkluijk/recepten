@@ -15,8 +15,8 @@ export const changelog: ChangelogDay[] = [
     date: "2027-01-02",
     items: [
       {
-        time: "17:50",
-        text: "Eten er meer mensen mee dan het recept aangeeft, bijvoorbeeld met gasten, dan rekent de boodschappenlijst nu met iedereen. Staat er bij het gerecht geen eigen aantal, dan gaat het nooit vanzelf omlaag.",
+        time: "17:52",
+        text: "Eten er meer mensen mee dan het recept aangeeft, bijvoorbeeld met gasten, dan rekenen de boodschappenlijst, het dagblad en het recept nu met iedereen. Staat er bij het gerecht geen eigen aantal, dan gaat het nooit vanzelf omlaag.",
       },
       {
         time: "17:38",
@@ -25,10 +25,6 @@ export const changelog: ChangelogDay[] = [
       {
         time: "17:27",
         text: "Kies product laat tijdens het zoeken rustige grijze rijen zien in plaats van een laadtekst.",
-      },
-      {
-        time: "17:18",
-        text: "Een gerecht op het weekmenu opent het recept nu voor het aantal personen dat erbij staat. Zonder eigen aantal is dat het hele recept, net als bij de boodschappen.",
       },
       {
         time: "16:15",

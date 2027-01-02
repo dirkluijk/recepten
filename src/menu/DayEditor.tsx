@@ -1,4 +1,5 @@
 import { LayoutGrid, Link2, Minus, Plus, X } from "lucide-react";
+import { eaters, effectiveServings } from "../../shared/plan.ts";
 import type { MenuDayBody } from "../../shared/schema.ts";
 import type { HouseholdMember, MenuDay, Recipe, Servings } from "../../shared/types.ts";
 import { iconProps } from "../components/icons.ts";
@@ -202,6 +203,7 @@ export function DayEditor({
                   {dish.recipe && (
                     <DishEaters
                       dish={dish}
+                      eaters={eaters(draft, household)}
                       servings={
                         dish.recipe.servings !== undefined
                           ? dish.recipe.servings
@@ -263,17 +265,29 @@ const people = (count: number) => `${count} ${count === 1 ? "persoon" : "persone
  */
 function DishEaters({
   dish,
+  eaters: dayEaters,
   servings,
   onChange,
 }: {
   dish: DraftDish;
+  /** Who eats that day as the sheet has it now, so a guest added before Bewaar counts too. */
+  eaters: number;
   servings: Servings | null;
   onChange: (servings: number | null) => void;
 }) {
   const set = typeof dish.servings === "number" ? dish.servings : null;
-  const count = set ?? servings?.min ?? 2;
+  // Without its own number: the day's eaters when they are more than the recipe (TASK-120).
+  const auto = set === null ? effectiveServings(servings, null, dayEaters) : null;
+  const count = set ?? auto ?? servings?.min ?? 2;
   const title = dish.recipe?.title ?? dish.text;
-  const shown = set !== null ? people(set) : servings ? formatServings(servings) : "? personen";
+  const shown =
+    set !== null
+      ? people(set)
+      : auto !== null
+        ? people(auto)
+        : servings
+          ? formatServings(servings)
+          : "? personen";
   return (
     <fieldset
       className="dish-eaters"
