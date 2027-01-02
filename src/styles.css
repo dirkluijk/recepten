@@ -7650,7 +7650,10 @@ a.list-row-main {
   flex: 1;
   display: grid;
   place-items: center;
-  font-size: 13.5px;
+  min-width: 0;
+  padding: 0 4px;
+  white-space: nowrap;
+  font-size: 13px;
   text-align: center;
   cursor: pointer;
 }
