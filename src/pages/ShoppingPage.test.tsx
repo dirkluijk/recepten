@@ -78,7 +78,13 @@ function serve() {
     { id: 1, name: "eieren", count: null },
     { id: 2, name: "haverdrink", count: 2 },
   ];
-  let pantry = ["bloem", "komijn", "zout"];
+  let pantry = [
+    { name: "bloem", category: "pantry" },
+    { name: "komijn", category: "pantry" },
+    { name: "zout", category: "pantry" },
+    { name: "boter", category: "dairy" },
+  ];
+  let never = [{ name: "water", category: "other" }];
   vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
     const body = init.body ? JSON.parse(String(init.body)) : undefined;
     const method = init.method ?? "GET";
@@ -104,10 +110,17 @@ function serve() {
       return Response.json({ id });
     }
     if (url === "/api/menu/shopping/pantry" && method === "PUT") {
-      pantry = body.pantry ? [...pantry, body.name] : pantry.filter((name) => name !== body.name);
-      return Response.json({ key: body.name, pantry: body.pantry });
+      const state = body.state ?? (body.pantry ? "pantry" : "list");
+      const known = [...pantry, ...never].find((item) => item.name === body.name);
+      const item = { name: body.name, category: known?.category ?? "other" };
+      pantry = pantry.filter((other) => other.name !== body.name);
+      never = never.filter((other) => other.name !== body.name);
+      if (state === "pantry") pantry.push(item);
+      if (state === "never") never.push(item);
+      return Response.json({ key: body.name, pantry: state === "pantry", state });
     }
     if (url === "/api/menu/shopping/pantry") return Response.json(pantry);
+    if (url === "/api/menu/shopping/never") return Response.json(never);
     if (url === "/api/menu/shopping/categories")
       return Response.json({ key: body.name, category: body.category });
     const marks = /\/api\/menu\/shopping\/([^/]+)\/marks$/.exec(url)?.[1];
@@ -187,7 +200,7 @@ describe("ShoppingPage", () => {
     // The kinds wait behind one row, so the sheet stays calm.
     const kind = within(sheet).getByRole("button", { name: "Soort: Houdbaar" });
     expect(kind.getAttribute("aria-expanded")).toBe("false");
-    expect(within(sheet).queryByRole("radio")).toBeNull();
+    expect(within(sheet).queryByRole("radio", { name: "Groente en fruit" })).toBeNull();
 
     await userEvent.click(kind);
     expect(kind.getAttribute("aria-expanded")).toBe("true");
@@ -195,7 +208,7 @@ describe("ShoppingPage", () => {
       (within(sheet).getByRole("radio", { name: "Houdbaar" }) as HTMLInputElement).checked,
     ).toBe(true);
     await userEvent.click(within(sheet).getByRole("radio", { name: "Groente en fruit" }));
-    expect(within(sheet).queryByRole("radio")).toBeNull();
+    expect(within(sheet).queryByRole("radio", { name: "Groente en fruit" })).toBeNull();
     expect(within(sheet).getByRole("button", { name: "Soort: Groente en fruit" })).toBeDefined();
 
     expect(calls.at(-1)).toMatchObject({
@@ -339,14 +352,35 @@ describe("ShoppingPage", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Meer over yoghurt" }));
     const sheet = screen.getByRole("dialog", { name: "yoghurt" });
-    await userEvent.click(within(sheet).getByRole("switch", { name: "In de vaste voorraad" }));
+    await userEvent.click(within(sheet).getByRole("radio", { name: "Vaste voorraad" }));
 
     expect(calls.find((call) => call.url === "/api/menu/shopping/pantry")?.body).toEqual({
       name: "yoghurt",
-      pantry: true,
+      state: "pantry",
     });
     const check = screen.getByRole("region", { name: "Even checken" });
     expect(within(check).getByRole("button", { name: "yoghurt" })).toBeDefined();
+  });
+
+  it("never orders a name, folded away at the bottom of the list, and puts it back", async () => {
+    const { calls } = serve();
+    renderApp("/weekmenu/boodschappen", undefined, { editor: "editor" });
+    await screen.findByText("yoghurt");
+
+    await userEvent.click(screen.getByRole("button", { name: "Meer over yoghurt" }));
+    const sheet = screen.getByRole("dialog", { name: "yoghurt" });
+    await userEvent.click(within(sheet).getByRole("radio", { name: "Nooit bestellen" }));
+
+    expect(calls.at(-1)?.body).toEqual({ name: "yoghurt", state: "never" });
+    expect(screen.queryByRole("button", { name: "Meer over yoghurt" })).toBeNull();
+    const toggle = screen.getByRole("button", { name: "Nooit bestellen · 1" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    await userEvent.click(toggle);
+    await userEvent.click(screen.getByRole("button", { name: "Zet yoghurt terug op de lijst" }));
+
+    expect(calls.at(-1)?.body).toEqual({ name: "yoghurt", state: "list" });
+    expect(await screen.findByRole("button", { name: "Meer over yoghurt" })).toBeDefined();
+    expect(screen.queryByRole("button", { name: /^Nooit bestellen/ })).toBeNull();
   });
 
   it("ticks a line off on this phone, per week, and keeps it after a reload", async () => {
@@ -427,7 +461,7 @@ describe("ShoppingPage", () => {
     await screen.findByText("ui");
 
     await userEvent.click(screen.getByRole("button", { name: "Meer over yoghurt" }));
-    await userEvent.click(screen.getByRole("switch", { name: "In de vaste voorraad" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Vaste voorraad" }));
 
     expect(listRows().map((item) => item.querySelector(".shopping-text")?.textContent)).toEqual([
       "1 ui",
@@ -544,11 +578,11 @@ describe("Boodschappen in Mijn", () => {
 
     const pantry = screen.getByRole("region", { name: "Vaste voorraad" });
     await userEvent.click(
-      within(pantry).getByRole("button", { name: "Haal komijn uit de vaste voorraad" }),
+      await within(pantry).findByRole("button", { name: "Zet komijn terug op de lijst" }),
     );
-    expect(calls.at(-1)?.body).toEqual({ name: "komijn", pantry: false });
+    expect(calls.at(-1)?.body).toEqual({ name: "komijn", state: "list" });
     expect(within(pantry).queryByText("komijn")).toBeNull();
-    expect(await screen.findByText("Uit de vaste voorraad gehaald.")).toBeDefined();
+    expect(await screen.findByText("Komt weer op de lijst.")).toBeDefined();
   });
 
   it("gives a fixed grocery a unit next to its count", async () => {
@@ -578,6 +612,29 @@ describe("Boodschappen in Mijn", () => {
       body: { name: "haverdrink", count: 2, unit: "pak" },
     });
     expect(within(fixedList).queryByRole("combobox", { name: "Eenheid van eieren" })).toBeNull();
+  });
+
+  it("shows the fixed stock per kind, with Nooit bestellen in the same place", async () => {
+    const { calls } = serve();
+    renderApp("/beheer/boodschappen", undefined, { editor: "editor" });
+    const pantry = await screen.findByRole("region", { name: "Vaste voorraad" });
+
+    await within(pantry).findByText("komijn");
+    expect(
+      within(pantry)
+        .getAllByRole("heading", { level: 3 })
+        .map((heading) => heading.textContent),
+    ).toEqual(["Zuivel, kaas en eieren", "Houdbaar", "Nooit bestellen"]);
+
+    await userEvent.click(within(pantry).getByRole("button", { name: "Nooit boter bestellen" }));
+    expect(calls.at(-1)?.body).toEqual({ name: "boter", state: "never" });
+    const never = within(pantry).getByRole("list", { name: "Nooit bestellen" });
+    expect(within(never).getByText("boter")).toBeDefined();
+
+    await userEvent.click(
+      within(never).getByRole("button", { name: "Zet water in de vaste voorraad" }),
+    );
+    expect(calls.at(-1)?.body).toEqual({ name: "water", state: "pantry" });
   });
 
   it("names Boodschappen in Mijn after the fixed groceries and the fixed stock", async () => {

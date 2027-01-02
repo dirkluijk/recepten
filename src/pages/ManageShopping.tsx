@@ -1,23 +1,27 @@
-import { X } from "lucide-react";
+import { Ban, Package, Undo2, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import type { FixedGrocery, Unit } from "../../shared/types.ts";
+import { shoppingCategories } from "../../shared/schema.ts";
+import type { FixedGrocery, StockName, StockState, Unit } from "../../shared/types.ts";
 import { iconProps } from "../components/icons.ts";
 import { useBook } from "../data/book.tsx";
 import {
   addFixed,
   fetchFixed,
+  fetchNever,
   fetchPantry,
   removeFixed,
-  setPantry,
+  setStock,
   updateFixed,
 } from "../menu/api.ts";
+import { categoryLabels } from "./ShoppingPage.tsx";
 
 type Run = (action: () => Promise<void>, done: string) => void;
 
 /** Boodschappen in Mijn: the fixed groceries of every week and the pantry (TASK-72). */
 export function ManageShopping({ online, run }: { online: boolean; run: Run }) {
   const [fixed, setFixed] = useState<FixedGrocery[] | null>(null);
-  const [pantry, setPantryNames] = useState<string[] | null>(null);
+  const [pantry, setPantryNames] = useState<StockName[] | null>(null);
+  const [never, setNever] = useState<StockName[] | null>(null);
   const [name, setName] = useState("");
   const [count, setCount] = useState("");
   const [unit, setUnit] = useState("");
@@ -32,6 +36,9 @@ export function ManageShopping({ online, run }: { online: boolean; run: Run }) {
     fetchPantry()
       .then((names) => active && setPantryNames(names))
       .catch(() => active && setPantryNames([]));
+    fetchNever()
+      .then((names) => active && setNever(names))
+      .catch(() => active && setNever([]));
     return () => {
       active = false;
     };
@@ -54,6 +61,24 @@ export function ManageShopping({ online, run }: { online: boolean; run: Run }) {
       setUnit("");
     }, "Vaste boodschap toegevoegd.");
   };
+
+  const move = (item: StockName, state: StockState) =>
+    run(
+      async () => {
+        await setStock(item.name, state);
+        const without = (names: StockName[] | null) =>
+          (names ?? []).filter((other) => other.name !== item.name);
+        setPantryNames((names) =>
+          state === "pantry" ? [...without(names), item] : without(names),
+        );
+        setNever((names) => (state === "never" ? [...without(names), item] : without(names)));
+      },
+      state === "list"
+        ? "Komt weer op de lijst."
+        : state === "never"
+          ? "Wordt nooit meer besteld."
+          : "In de vaste voorraad gezet.",
+    );
 
   return (
     <>
@@ -150,30 +175,36 @@ export function ManageShopping({ online, run }: { online: boolean; run: Run }) {
       <section className="manage-shopping" aria-labelledby="manage-pantry">
         <h2 id="manage-pantry">Vaste voorraad</h2>
         <p className="hint">
-          Heb je altijd in huis. Staat het in een recept van de week, dan zie je het bij Even
-          checken in plaats van op de lijst. Zet er iets bij vanuit de boodschappenlijst.
+          Altijd in huis: staat het in een recept, dan zie je het bij Even checken. Nooit bestellen
+          komt niet op de lijst.
         </p>
-        <div className="chips">
-          {(pantry ?? []).map((key) => (
-            <span key={key} className="chip pantry-chip">
-              {key}
-              <button
-                type="button"
-                className="icon-button"
-                aria-label={`Haal ${key} uit de vaste voorraad`}
-                disabled={!online}
-                onClick={() =>
-                  run(async () => {
-                    await setPantry(key, false);
-                    setPantryNames((names) => (names ?? []).filter((other) => other !== key));
-                  }, "Uit de vaste voorraad gehaald.")
-                }
-              >
-                <X {...iconProps} size={14} />
-              </button>
-            </span>
-          ))}
-        </div>
+        {shoppingCategories.map((category) => {
+          const names = (pantry ?? []).filter((item) => item.category === category);
+          return (
+            names.length > 0 && (
+              <StockGroup
+                key={category}
+                title={categoryLabels[category]}
+                names={names}
+                state="pantry"
+                online={online}
+                onMove={move}
+              />
+            )
+          );
+        })}
+        {(never ?? []).length > 0 && (
+          <StockGroup
+            title="Nooit bestellen"
+            names={never ?? []}
+            state="never"
+            online={online}
+            onMove={move}
+          />
+        )}
+        {pantry?.length === 0 && never?.length === 0 && (
+          <p className="hint">Zet er iets bij vanuit een regel op de boodschappenlijst.</p>
+        )}
       </section>
     </>
   );
@@ -210,5 +241,67 @@ function UnitSelect({
         </option>
       ))}
     </select>
+  );
+}
+
+/** One kind of the fixed stock, or Nooit bestellen: a name per row with two quiet actions. */
+function StockGroup({
+  title,
+  names,
+  state,
+  online,
+  onMove,
+}: {
+  title: string;
+  names: StockName[];
+  state: "pantry" | "never";
+  online: boolean;
+  onMove: (item: StockName, state: StockState) => void;
+}) {
+  const sorted = [...names].sort((a, b) => a.name.localeCompare(b.name, "nl"));
+  return (
+    <div className="stock-group">
+      <h3>{title}</h3>
+      <ul className="manage-list" aria-label={title}>
+        {sorted.map((item) => (
+          <li key={item.name} className="stock-row">
+            <span>{item.name}</span>
+            {state === "pantry" ? (
+              <button
+                type="button"
+                className="icon-button"
+                aria-label={`Nooit ${item.name} bestellen`}
+                title="Nooit bestellen"
+                disabled={!online}
+                onClick={() => onMove(item, "never")}
+              >
+                <Ban {...iconProps} size={16} />
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="icon-button"
+                aria-label={`Zet ${item.name} in de vaste voorraad`}
+                title="Vaste voorraad"
+                disabled={!online}
+                onClick={() => onMove(item, "pantry")}
+              >
+                <Package {...iconProps} size={16} />
+              </button>
+            )}
+            <button
+              type="button"
+              className="icon-button"
+              aria-label={`Zet ${item.name} terug op de lijst`}
+              title="Terug op de lijst"
+              disabled={!online}
+              onClick={() => onMove(item, "list")}
+            >
+              <Undo2 {...iconProps} size={16} />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

@@ -263,6 +263,15 @@ export interface ShoppingList {
   never?: ShoppingLine[];
 }
 
+/** Where a name goes on the list (TASK-116). */
+export type StockState = "list" | "pantry" | "never";
+
+/** A name in the fixed stock or on Nooit bestellen, for Mijn (TASK-116). */
+export interface StockName {
+  name: string;
+  category: ShoppingCategory;
+}
+
 /** A grocery on every week's list, set in Mijn. */
 export interface FixedGrocery {
   id: number;

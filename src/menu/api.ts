@@ -14,6 +14,8 @@ import type {
   MenuIdea,
   MenuWeek,
   ShoppingList,
+  StockName,
+  StockState,
 } from "../../shared/types.ts";
 import { menuCache } from "./cache.ts";
 import { today } from "./format.ts";
@@ -201,7 +203,13 @@ export const setPantry = (name: string, pantry: boolean) =>
 export const setCategory = (name: string, category: ShoppingCategory) =>
   send<unknown>("PUT", "/api/menu/shopping/categories", { name, category }, "Opslaan lukt niet.");
 
-export const fetchPantry = () => readList<string[]>("/api/menu/shopping/pantry");
+export const fetchPantry = () => readList<StockName[]>("/api/menu/shopping/pantry");
+
+export const fetchNever = () => readList<StockName[]>("/api/menu/shopping/never");
+
+/** On the list, in the fixed stock or never ordered (TASK-116); every line of the name moves. */
+export const setStock = (name: string, state: StockState) =>
+  send<unknown>("PUT", "/api/menu/shopping/pantry", { name, state }, "Opslaan lukt niet.");
 
 export const fetchFixed = () => readList<FixedGrocery[]>("/api/menu/shopping/fixed");
 

@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ChevronRight, Copy, Minus, Plus, X } from "lucide-react";
+import { Ban, Check, ChevronLeft, ChevronRight, Copy, Minus, Plus, X } from "lucide-react";
 import {
   type ReactNode,
   useCallback,
@@ -17,6 +17,7 @@ import type {
   ShoppingLink,
   ShoppingList,
   ShoppingSource,
+  StockState,
   Unit,
 } from "../../shared/types.ts";
 import { addWeeks, isoWeekOf, parseIsoWeek, weekDates, weekNumber } from "../../shared/week.ts";
@@ -29,7 +30,7 @@ import { formatAmount } from "../lib/amount.ts";
 import { useSheetExit } from "../lib/motion.ts";
 import { unitLabel } from "../lib/units.ts";
 import { useMenuAccess } from "../menu/access.ts";
-import { fetchShopping, MenuError, markShopping, setCategory, setPantry } from "../menu/api.ts";
+import { fetchShopping, MenuError, markShopping, setCategory, setStock } from "../menu/api.ts";
 import { today, weekRange } from "../menu/format.ts";
 import { ListPage } from "../menu/ListParts.tsx";
 import { BasketSheet } from "../menu/PicnicBasket.tsx";
@@ -85,6 +86,21 @@ const lineText = (line: ShoppingLine, units: Unit[]) => {
 };
 
 /** The headings of the kinds of product; the order is the one of shoppingCategories. */
+const stockStates: [StockState, string][] = [
+  ["list", "Op de lijst"],
+  ["pantry", "Vaste voorraad"],
+  ["never", "Nooit bestellen"],
+];
+
+const stockHints: Record<StockState, string> = {
+  list: "Komt op de lijst als een recept het nodig heeft.",
+  pantry: "Altijd in huis: je ziet het bij Even checken.",
+  never: "Komt nooit op de lijst. Terugzetten kan onderaan of in Mijn.",
+};
+
+const stockOf = (line: ShoppingLine): StockState =>
+  line.never ? "never" : line.pantry ? "pantry" : "list";
+
 export const categoryLabels: Record<ShoppingCategory, string> = {
   produce: "Groente en fruit",
   dairy: "Zuivel, kaas en eieren",
@@ -377,6 +393,7 @@ function ShoppingView({
   onChange: (next: ShoppingList, save: () => Promise<unknown>) => void;
 }) {
   const [showRemoved, setShowRemoved] = useState(false);
+  const [showNever, setShowNever] = useState(false);
   const [sheet, setSheet] = useState<string | null>(null);
   const [choosing, setChoosing] = useState(false);
   const headingId = useId();
@@ -457,30 +474,31 @@ function ShoppingView({
     else mark(line, { removed: true }, update(line.key, { removed: true }));
   };
 
-  // The flag belongs to the name without brackets, so every line of that name moves with it.
-  const togglePantry = (line: ShoppingLine, pantry: boolean) => {
+  // The state belongs to the name without brackets, so every line of that name moves with it.
+  const changeStock = (line: ShoppingLine, state: StockState) => {
     const key = pantryKey(line.name);
     const same = (other: ShoppingLine) => !other.fixed && pantryKey(other.name) === key;
-    const next: ShoppingList = pantry
-      ? {
-          ...list,
-          lines: list.lines.filter((other) => !same(other)),
-          check: [
-            ...list.check,
-            ...list.lines.filter(same).map((other) => ({ ...other, pantry: true, removed: false })),
-          ].sort(byName),
-        }
-      : {
-          ...list,
-          lines: withLines(
-            list.lines
-              .map((other) => (same(other) ? { ...other, pantry: false } : other))
-              .concat(list.check.filter(same).map((other) => ({ ...other, pantry: false }))),
-          ),
-          check: list.check.filter((other) => !same(other)),
-        };
-    if (pantry) setSheet(null);
-    onChange(next, () => setPantry(line.name, pantry));
+    const never = list.never ?? [];
+    const all = [...list.lines, ...list.check, ...never].filter(same);
+    const rest = {
+      lines: list.lines.filter((other) => !same(other)),
+      check: list.check.filter((other) => !same(other)),
+      never: never.filter((other) => !same(other)),
+    };
+    const moved = all.map((other) => ({
+      ...other,
+      pantry: state === "pantry",
+      never: state === "never",
+      removed: false,
+    }));
+    const next: ShoppingList =
+      state === "pantry"
+        ? { ...list, ...rest, check: [...rest.check, ...moved].sort(byName) }
+        : state === "never"
+          ? { ...list, ...rest, never: [...rest.never, ...moved].sort(byName) }
+          : { ...list, ...rest, lines: withLines([...rest.lines, ...moved]) };
+    if (state !== "list") setSheet(null);
+    onChange(next, () => setStock(line.name, state));
   };
 
   // Made at home or bought, for this week: the list changes shape, so it is read again.
@@ -633,6 +651,37 @@ function ShoppingView({
         })}
       </div>
       <div className="shopping-rest">
+        {(list.never ?? []).length > 0 && (
+          <div className="shopping-removed shopping-never">
+            <button
+              type="button"
+              className="shopping-removed-toggle"
+              aria-expanded={showNever}
+              onClick={() => setShowNever(!showNever)}
+            >
+              <Ban {...iconProps} size={14} aria-hidden="true" />
+              Nooit bestellen · {(list.never ?? []).length}
+            </button>
+            {showNever && (
+              <ul>
+                {(list.never ?? []).map((line) => (
+                  <li key={line.key}>
+                    <span>{lineText(line, units)}</span>
+                    <button
+                      type="button"
+                      className="text-button"
+                      aria-label={`Zet ${line.name} terug op de lijst`}
+                      disabled={!online}
+                      onClick={() => changeStock(line, "list")}
+                    >
+                      Terugzetten
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
         {removed.length > 0 && (
           <div className="shopping-removed">
             <button
@@ -707,7 +756,7 @@ function ShoppingView({
               <PicnicPart choice={picnic.choiceFor(sheetLine)} onChoose={() => setChoosing(true)} />
             ) : null
           }
-          onPantry={(pantry) => togglePantry(sheetLine, pantry)}
+          onStock={(state) => changeStock(sheetLine, state)}
           onCategory={(category) => changeCategory(sheetLine, category)}
           onCount={(count) => changeCount(sheetLine, count)}
           onLink={changeLink}
@@ -835,7 +884,7 @@ function LineSheet({
   units,
   online,
   picnic,
-  onPantry,
+  onStock,
   onCategory,
   onCount,
   onLink,
@@ -846,7 +895,7 @@ function LineSheet({
   units: Unit[];
   online: boolean;
   picnic: ReactNode;
-  onPantry: (pantry: boolean) => void;
+  onStock: (state: StockState) => void;
   onCategory: (category: ShoppingCategory) => void;
   onCount: (count: number | null) => void;
   onLink: (link: ShoppingLink, mode: "make" | "buy") => void;
@@ -942,15 +991,25 @@ function LineSheet({
           </div>
         ))}
         {!line.fixed && (
-          <div className="line-sheet-option">
-            <Switch
-              label="In de vaste voorraad"
-              checked={line.pantry}
-              disabled={!online}
-              onChange={onPantry}
-            />
-            <p>Komt dan bij Even checken, ook in andere weken.</p>
-          </div>
+          <fieldset className="line-sheet-option line-sheet-stock">
+            <legend>Bestellen</legend>
+            <div className="segmented">
+              {stockStates.map(([state, label]) => (
+                <label key={state} className="segment" data-checked={stockOf(line) === state}>
+                  <input
+                    type="radio"
+                    className="visually-hidden"
+                    name={`${titleId}-stock`}
+                    checked={stockOf(line) === state}
+                    disabled={!online}
+                    onChange={() => onStock(state)}
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+            <p>{stockHints[stockOf(line)]}</p>
+          </fieldset>
         )}
         <button
           type="button"
