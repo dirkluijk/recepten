@@ -12,6 +12,7 @@ import { EmptyState, LoadFailed, OverviewSkeleton } from "../components/States.t
 import { TabBar } from "../components/TabBar.tsx";
 import { TopBar } from "../components/TopBar.tsx";
 import { type Book, useBook } from "../data/book.tsx";
+import { useBackClose } from "../lib/backClose.ts";
 import { momentOf } from "../lib/chapterMoment.ts";
 import { countryFlag, countryName } from "../lib/country.ts";
 import {
@@ -50,6 +51,7 @@ function OverviewContent({ book }: { book: Book }) {
   const searchRef = useRef<HTMLInputElement>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sheetRef, closeSheet] = useSheetExit(useCallback(() => setSheetOpen(false), []));
+  useBackClose(closeSheet, sheetOpen);
   const filters = filtersFromParams(params);
   const setFilters = (next: Filters) => setParams(filtersToParams(next), { replace: true });
   const clearFilters = () => setFilters(emptyFilters);

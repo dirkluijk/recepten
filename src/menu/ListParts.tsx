@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { iconProps } from "../components/icons.ts";
 import { TabBar } from "../components/TabBar.tsx";
 import { TopBar } from "../components/TopBar.tsx";
+import { useBackClose } from "../lib/backClose.ts";
 import { OfflineBanner } from "../offline/OfflineStatus.tsx";
 import { addFreezerItems, addIdeas, fetchFreezer, fetchIdeas } from "./api.ts";
 import { fullDate, shortDay } from "./format.ts";
@@ -220,6 +221,7 @@ export function PasteSheet({
     };
   }, []);
 
+  useBackClose(onClose);
   useEffect(() => {
     const close = (event: KeyboardEvent) => event.key === "Escape" && onClose();
     window.addEventListener("keydown", close);
@@ -340,6 +342,7 @@ export function EditSheet({
   children: ReactNode;
 }) {
   const id = useId();
+  useBackClose(onClose);
 
   useEffect(() => {
     const close = (event: KeyboardEvent) => event.key === "Escape" && onClose();

@@ -1,6 +1,7 @@
 import { Link2, MessageCircle, Share } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Recipe } from "../../shared/types.ts";
+import { useBackClose } from "../lib/backClose.ts";
 import { useSheetExit } from "../lib/motion.ts";
 import { copyText, displayUrl, recipeUrl, whatsappUrl } from "../lib/share.ts";
 import { iconProps } from "./icons.ts";
@@ -23,6 +24,7 @@ export function ShareSheet({
   const url = recipeUrl(window.location.origin, recipe.slug, withServings ? servings : null);
   const canShare = typeof navigator.share === "function";
   const [layerRef, close] = useSheetExit(onClose);
+  useBackClose(close);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => event.key === "Escape" && close();

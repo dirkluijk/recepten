@@ -8,6 +8,7 @@ import { iconProps } from "../components/icons.ts";
 import { LoadFailed, RecipeSkeleton } from "../components/States.tsx";
 import { TabBar } from "../components/TabBar.tsx";
 import { TopBar } from "../components/TopBar.tsx";
+import { useBackClose } from "../lib/backClose.ts";
 import { useMenuAccess } from "../menu/access.ts";
 import { fetchHistory, fetchMonth, MenuError } from "../menu/api.ts";
 import {
@@ -260,6 +261,7 @@ function MonthSheet({
     };
   }, [month]);
 
+  useBackClose(onClose);
   useEffect(() => {
     const close = (event: KeyboardEvent) => event.key === "Escape" && onClose();
     window.addEventListener("keydown", close);

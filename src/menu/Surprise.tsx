@@ -7,6 +7,7 @@ import { addWeeks, isoWeekOf } from "../../shared/week.ts";
 import { iconProps } from "../components/icons.ts";
 import { Photo } from "../components/Photo.tsx";
 import { useBook } from "../data/book.tsx";
+import { useBackClose } from "../lib/backClose.ts";
 import { momentOf } from "../lib/chapterMoment.ts";
 import { countryFlag, countryName } from "../lib/country.ts";
 import { momentText } from "../lib/momentText.ts";
@@ -207,6 +208,7 @@ function SurpriseSheet({
   const had = momentText[result.moment].had;
   const dialog = useRef<HTMLDivElement>(null);
 
+  useBackClose(onClose);
   useEffect(() => {
     dialog.current?.focus();
     const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();

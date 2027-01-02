@@ -1,6 +1,7 @@
 import { LogIn } from "lucide-react";
 import { useEffect, useState } from "react";
 import { authClient } from "../auth/client.ts";
+import { useBackClose } from "../lib/backClose.ts";
 import { useSheetExit } from "../lib/motion.ts";
 import { useOffline } from "../offline/context.ts";
 import { iconProps } from "./icons.ts";
@@ -16,6 +17,7 @@ export function LoginSheet({
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [layerRef, close] = useSheetExit(onClose);
+  useBackClose(close);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => event.key === "Escape" && close();

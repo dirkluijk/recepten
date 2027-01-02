@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useBackClose } from "../lib/backClose.ts";
 
 export function ConfirmDialog({
   title,
@@ -17,6 +18,7 @@ export function ConfirmDialog({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  useBackClose(onCancel);
   useEffect(() => {
     const close = (event: KeyboardEvent) => event.key === "Escape" && onCancel();
     window.addEventListener("keydown", close);

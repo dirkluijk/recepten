@@ -10,6 +10,7 @@ import type {
   ShoppingLine,
 } from "../../shared/types.ts";
 import { iconProps } from "../components/icons.ts";
+import { useBackClose } from "../lib/backClose.ts";
 import { useSheetExit } from "../lib/motion.ts";
 import {
   chooseProducts,
@@ -197,6 +198,7 @@ export function ProductSheet({
   onClose: () => void;
 }) {
   const [layerRef, close] = useSheetExit(onClose);
+  useBackClose(close);
   const titleId = useId();
   const [query, setQuery] = useState(
     name

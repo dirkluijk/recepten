@@ -27,6 +27,7 @@ import { Switch } from "../components/Switch.tsx";
 import { Toast } from "../components/Toast.tsx";
 import { useBook } from "../data/book.tsx";
 import { formatAmount } from "../lib/amount.ts";
+import { useBackClose } from "../lib/backClose.ts";
 import { useSheetExit } from "../lib/motion.ts";
 import { unitLabel } from "../lib/units.ts";
 import { useMenuAccess } from "../menu/access.ts";
@@ -877,6 +878,7 @@ function LineSheet({
   onClose: () => void;
 }) {
   const [layerRef, close] = useSheetExit(onClose);
+  useBackClose(close);
   const titleId = useId();
   const [kindsOpen, setKindsOpen] = useState(false);
 

@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2027-01-02",
     items: [
       {
+        time: "17:38",
+        text: "De terugknop van je telefoon of browser sluit nu eerst een open blad, in plaats van de pagina te verlaten.",
+      },
+      {
         time: "17:27",
         text: "Kies product laat tijdens het zoeken rustige grijze rijen zien in plaats van een laadtekst.",
       },

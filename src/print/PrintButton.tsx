@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useState } from "react";
+import { useBackClose } from "../lib/backClose.ts";
 import { DownloadPdf } from "./DownloadPdf.tsx";
 
 // iOS 27 ignores window.print() in a web app opened from the home screen (WebKit bug 327504): no
@@ -57,6 +58,7 @@ function PrintBlocked({
   pdf: { url: string; name: string } | undefined;
   onClose: () => void;
 }) {
+  useBackClose(onClose);
   useEffect(() => {
     const close = (event: KeyboardEvent) => event.key === "Escape" && onClose();
     window.addEventListener("keydown", close);

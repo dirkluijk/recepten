@@ -28,6 +28,7 @@ import { useWakeLock } from "../cook/useWakeLock.ts";
 import { useBook } from "../data/book.tsx";
 import { formatAmount, formatServings, scaleAmount, servingsFactor } from "../lib/amount.ts";
 import { useBack } from "../lib/back.ts";
+import { useBackClose } from "../lib/backClose.ts";
 import { modeOf, modeTexts } from "../lib/chapterMode.ts";
 import { linkedRecipe } from "../lib/linkedRecipe.ts";
 import { slideIn, useSheetExit } from "../lib/motion.ts";
@@ -84,6 +85,7 @@ function Cook({ recipe, mode }: { recipe: Recipe; mode: ChapterMode }) {
     slideIn(bodyRef.current, direction);
   }, [step]);
   const [allRef, closeAll] = useSheetExit(useCallback(() => setShowAll(false), []));
+  useBackClose(closeAll, showAll);
 
   const close = useBack(`/recept/${recipe.slug}${target ? `?p=${target}` : ""}`);
   const finish = () => {

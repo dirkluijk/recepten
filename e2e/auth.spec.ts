@@ -2203,3 +2203,59 @@ test("a shopping line folds the sources that do not fit into a count", async ({
   await expect(from.getByText("voor Gyros")).toBeVisible();
   await expect(from.getByText("+1")).toHaveCount(0);
 });
+
+// TASK-119: Vorige closes the open sheet first, one layer at a time, and leaves no extra step.
+test("Vorige closes an open sheet, nested ones one at a time, and leaves no extra step", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  sql('DELETE FROM "user"; DELETE FROM menu_days;');
+  await addAuthenticator(context, page);
+  await page.goto(createInvite("editor@example.test", baseURL ?? ""));
+  await page.getByRole("button", { name: "Maak passkey" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+  await page.getByRole("link", { name: "Weekmenu" }).first().click();
+  await expect(page).toHaveURL(/\/weekmenu$/);
+  const edit = page.getByRole("button", { name: / aanpassen$/ }).first();
+  const day = page
+    .getByRole("dialog")
+    .filter({ has: page.getByRole("button", { name: "Bewaar" }) });
+  const browse = page.getByRole("dialog", { name: "Blader" });
+
+  // An open sheet closes, and the page stays.
+  await edit.click();
+  await expect(day).toBeVisible();
+  await page.goBack();
+  await expect(day).toHaveCount(0);
+  await expect(page).toHaveURL(/\/weekmenu$/);
+
+  // Nested: Blader first, then the day sheet.
+  await edit.click();
+  await page.getByRole("button", { name: "Blader" }).click();
+  await expect(browse).toBeVisible();
+  await page.goBack();
+  await expect(browse).toHaveCount(0);
+  await expect(day).toBeVisible();
+  await page.goBack();
+  await expect(day).toHaveCount(0);
+  await expect(page).toHaveURL(/\/weekmenu$/);
+
+  // Closed with Annuleer: one Vorige leads to the page before, not to a step in between.
+  await edit.click();
+  await day.getByRole("button", { name: "Annuleer" }).click();
+  await expect(day).toHaveCount(0);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/account$/);
+
+  // After a reload with a sheet open there is no step left behind either.
+  await page.goForward();
+  await expect(page).toHaveURL(/\/weekmenu$/);
+  await edit.click();
+  await expect(day).toBeVisible();
+  await page.reload();
+  await expect(edit).toBeVisible();
+  await expect(day).toHaveCount(0);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/account$/);
+});

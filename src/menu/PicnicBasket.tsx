@@ -3,6 +3,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { BasketItem, BasketLine, BasketProduct, CartResult } from "../../shared/types.ts";
 import { iconProps } from "../components/icons.ts";
 import { formatAmount } from "../lib/amount.ts";
+import { useBackClose } from "../lib/backClose.ts";
 import { useSheetExit } from "../lib/motion.ts";
 import { ProductSheet } from "./PicnicProduct.tsx";
 import {
@@ -170,6 +171,7 @@ export function BasketSheet({
 }) {
   const changed = useRef(false);
   const [layerRef, close] = useSheetExit(() => onClose(changed.current));
+  useBackClose(close);
   const titleId = useId();
   const [rows, setRows] = useState<Row[]>([]);
   const [inCart, setInCart] = useState(0);
@@ -182,6 +184,8 @@ export function BasketSheet({
   const [asking, setAsking] = useState<{ total: number; fromApp: number } | null>(null);
   // TASK-113: before adding, a short look at pieces the app could not count.
   const [checking, setChecking] = useState(false);
+  useBackClose(() => setAsking(null), asking !== null);
+  useBackClose(() => setChecking(false), checking);
 
   useEffect(() => {
     // Escape closes the open dialog first, then the sheet.

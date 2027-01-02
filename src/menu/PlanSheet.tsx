@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { MenuWeek } from "../../shared/types.ts";
 import { addWeeks, isoWeekOf, weekDates } from "../../shared/week.ts";
+import { useBackClose } from "../lib/backClose.ts";
 import { fetchWeek } from "./api.ts";
 import { fullDate, nobodyHome, shortDay, today } from "./format.ts";
 
@@ -39,6 +40,7 @@ export function PlanSheet({
     };
   }, [week]);
 
+  useBackClose(onClose);
   useEffect(() => {
     const close = (event: KeyboardEvent) => event.key === "Escape" && onClose();
     window.addEventListener("keydown", close);

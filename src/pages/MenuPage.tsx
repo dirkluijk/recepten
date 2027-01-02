@@ -21,6 +21,7 @@ import { TabBar } from "../components/TabBar.tsx";
 import { Toast } from "../components/Toast.tsx";
 import { TopBar } from "../components/TopBar.tsx";
 import { useBook } from "../data/book.tsx";
+import { useBackClose } from "../lib/backClose.ts";
 import { useMenuAccess } from "../menu/access.ts";
 import { fetchWeek, MenuError, rememberedThemes, rememberThemes, saveDay } from "../menu/api.ts";
 import { Browse } from "../menu/Browse.tsx";
@@ -425,6 +426,8 @@ function DaySheet({
   const visible = useVisibleViewport(folded);
   const [who, visitors] = presenceLabels(menu.household, draft.away, draft.guests);
 
+  useBackClose(onClose);
+  useBackClose(() => setBrowsing(false), browsing);
   useEffect(() => {
     const close = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
