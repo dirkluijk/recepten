@@ -876,4 +876,36 @@ describe("Naar Picnic", () => {
     expect(within(eggs).getByRole("button", { name: "Neem eieren mee" })).toBeDefined();
     expect(within(sheet).getByRole("button", { name: "Voeg 2 toe" })).toBeDefined();
   });
+
+  it("blocks adding while a product is not deliverable, until it is swapped or left out", async () => {
+    resolved["n:bosui|bos"] = basket("n:bosui|bos", {
+      source: "guess",
+      count: 2,
+      unavailable: true,
+      product: product("s3", "Bosui", { quantity: "1 bos", price: 89, available: false }),
+    });
+    try {
+      serve();
+      const sheet = await openProposal();
+
+      const row = within(sheet).getByRole("listitem", { name: "bosui" });
+      expect(within(row).getByText("Niet leverbaar")).toBeDefined();
+      expect(within(row).getByRole("button", { name: "Wissel bosui" })).toBeDefined();
+      const add = within(sheet).getByRole("button", { name: /^Voeg \d+ toe$/ });
+      expect((add as HTMLButtonElement).disabled).toBe(true);
+      expect(within(sheet).getByText("Wissel of laat weg wat niet leverbaar is.")).toBeDefined();
+
+      await userEvent.click(within(row).getByRole("button", { name: /^Laat .* weg$/ }));
+      expect(
+        (within(sheet).getByRole("button", { name: /^Voeg \d+ toe$/ }) as HTMLButtonElement)
+          .disabled,
+      ).toBe(false);
+    } finally {
+      resolved["n:bosui|bos"] = basket("n:bosui|bos", {
+        source: "guess",
+        count: 2,
+        product: product("s3", "Bosui", { quantity: "1 bos", price: 89 }),
+      });
+    }
+  });
 });

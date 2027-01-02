@@ -267,6 +267,8 @@ export function BasketSheet({
   );
   const roughly = chosen.some((row) => row.line.product?.price === null);
   const uncounted = chosen.filter((row) => row.check !== undefined && !row.counted);
+  // TASK-117: Picnic refuses an add with a product it cannot deliver; swap it or leave it out.
+  const blocked = chosen.filter((row) => row.line.product?.available === false);
 
   const update = (id: string, patch: (row: Row) => Row) =>
     setRows((current) => current.map((row) => (row.id === id ? patch(row) : row)));
@@ -555,10 +557,15 @@ export function BasketSheet({
                   {formatPrice(total)}
                 </p>
               )}
+              {blocked.length > 0 && (
+                <p className="basket-blocked" role="status">
+                  Wissel of laat weg wat niet leverbaar is.
+                </p>
+              )}
               <button
                 type="button"
                 className="button primary"
-                disabled={chosen.length === 0 || stage.kind !== "ready"}
+                disabled={chosen.length === 0 || blocked.length > 0 || stage.kind !== "ready"}
                 onClick={() => (uncounted.length > 0 ? setChecking(true) : void start())}
               >
                 {stage.kind === "adding" ? "Toevoegen…" : `Voeg ${chosen.length} toe`}
@@ -768,6 +775,9 @@ function BasketRow({
         ) : product ? (
           <>
             <span className="product-name">{product.name}</span>
+            {product.available === false && (
+              <span className="unavailable-badge">Niet leverbaar</span>
+            )}
             <small>
               {line.source === "guess" && <span className="basket-guess">Gok</span>}
               {[
@@ -776,7 +786,6 @@ function BasketRow({
                 needsLabel(line),
                 product.quantity,
                 product.price !== null ? formatPrice(product.price) : null,
-                product.available === false ? "niet leverbaar" : null,
                 line.capped ? "max. 99" : null,
               ]
                 .filter(Boolean)

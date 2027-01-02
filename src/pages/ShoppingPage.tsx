@@ -790,6 +790,20 @@ function ShoppingRow({
           </>
         )}
       </button>
+      {product && line.unavailable && (
+        <span className="shopping-unavailable">
+          <span className="unavailable-badge">Niet leverbaar</span>
+          <button
+            type="button"
+            className="shopping-choose"
+            aria-label={`Wissel ${line.name}`}
+            disabled={!online}
+            onClick={onChoose}
+          >
+            Wissel
+          </button>
+        </span>
+      )}
       {product === null && (
         <button
           type="button"

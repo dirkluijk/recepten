@@ -59,6 +59,7 @@ const list: ShoppingList = {
       name: "eieren",
       fixed: true,
       product: chosen("eieren", "Picnic eitjes", "10 stuks"),
+      unavailable: true,
     }),
     row({ key: "n:bosui|", name: "bosui" }),
     row({ key: "n:witlof|", name: "witlof" }),
@@ -145,6 +146,17 @@ describe("the Picnic product on each line", () => {
     expect(
       within(line("bosui")).getByRole("button", { name: "Kies product voor bosui" }),
     ).toBeDefined();
+  });
+
+  it("marks a line whose product Picnic cannot deliver, with Wissel to choose another", async () => {
+    serve();
+    renderApp("/weekmenu/boodschappen", undefined, { editor: "editor" });
+    await screen.findByText("bosui");
+
+    expect(within(line("eieren")).getByText("Niet leverbaar")).toBeDefined();
+    await userEvent.click(within(line("eieren")).getByRole("button", { name: "Wissel eieren" }));
+    expect(await screen.findByRole("dialog", { name: "Kies product" })).toBeDefined();
+    expect(within(line("kool")).queryByText("Niet leverbaar")).toBeNull();
   });
 
   it("shows the product of a pantry line too, without asking for one where it is missing", async () => {
