@@ -6119,6 +6119,15 @@ a.list-row-main {
   color: var(--color-text);
 }
 
+/* TASK-122: 'Waar was dit voor?' sits right, just before Kopieer. */
+.shopping-week .shopping-where {
+  margin-left: auto;
+}
+
+.shopping-where + .shopping-copy {
+  margin-left: 0;
+}
+
 .shopping-copy {
   display: inline-flex;
   align-items: center;
@@ -6132,6 +6141,25 @@ a.list-row-main {
   font-size: 13.5px;
   font-weight: 600;
   white-space: nowrap;
+}
+
+/* On a narrow phone Kopieer keeps its icon, so the week's name keeps its room. */
+@media (max-width: 379px) {
+  .shopping-copy-label {
+    display: none;
+  }
+
+  .shopping-copy {
+    flex: none;
+    width: 34px;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .shopping-copy svg {
+    width: 17px;
+    height: 17px;
+  }
 }
 
 .shopping-copy:disabled {
@@ -7214,6 +7242,71 @@ a.list-row-main {
 
 .product-row[aria-pressed="true"] .product-name {
   font-weight: 600;
+}
+
+.where-sheet .product-search {
+  margin-top: var(--space-3);
+}
+
+.where-group h3 {
+  margin: var(--space-4) 0 2px;
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-subtle);
+}
+
+.where-group ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.where-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.where-row:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.where-day {
+  flex: none;
+  width: 4.5em;
+  font-size: 13px;
+  color: var(--color-text-subtle);
+}
+
+.where-title {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+}
+
+.where-title small {
+  font-weight: 400;
+  color: var(--color-text-subtle);
+}
+
+.where-row svg {
+  flex: none;
+  color: var(--color-text-subtle);
+}
+
+.where-note {
+  margin: var(--space-4) 0 0;
+  font-size: 13.5px;
+  color: var(--color-text-subtle);
 }
 
 .product-group h3 {

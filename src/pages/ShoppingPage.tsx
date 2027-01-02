@@ -1,4 +1,4 @@
-import { Ban, Check, ChevronRight, Copy, Minus, Plus, X } from "lucide-react";
+import { Ban, Check, ChevronRight, Copy, Minus, Plus, Search, X } from "lucide-react";
 import {
   type ReactNode,
   useCallback,
@@ -47,6 +47,7 @@ import {
 import { backfillImages } from "../menu/picnic.ts";
 import { useTicks } from "../menu/ticks.ts";
 import { WeekSwitch } from "../menu/WeekSwitch.tsx";
+import { WhereForSheet } from "../menu/WhereFor.tsx";
 import { useOffline } from "../offline/context.ts";
 import { MenuLogin, MenuPage } from "./MenuPage.tsx";
 
@@ -228,6 +229,7 @@ function Shopping() {
   const picnic = usePicnicChoices();
   // Klaar met plannen links here with ?picnic=1 to open the proposal at once.
   const [basket, setBasket] = useState(() => params.get("picnic") === "1");
+  const [where, setWhere] = useState(false);
   const latest = useRef(0);
   const { online } = useOffline();
   const book = useBook();
@@ -296,13 +298,22 @@ function Shopping() {
       <WeekSwitch week={week} onWeek={showWeek}>
         <button
           type="button"
+          className="icon-button shopping-where"
+          aria-label="Waar was dit voor?"
+          title="Waar was dit voor?"
+          onClick={() => setWhere(true)}
+        >
+          <Search {...iconProps} size={17} />
+        </button>
+        <button
+          type="button"
           className="shopping-copy"
           disabled={typeof load !== "object"}
           aria-label="Kopieer lijst"
           onClick={() => typeof load === "object" && void copy(load)}
         >
           <Copy {...iconProps} size={15} />
-          Kopieer
+          <span className="shopping-copy-label">Kopieer</span>
         </button>
       </WeekSwitch>
       {typeof load === "object" && <ShoppingWelcome picnic={picnic.linked} />}
@@ -341,6 +352,7 @@ function Shopping() {
           }}
         />
       )}
+      {where && <WhereForSheet onClose={() => setWhere(false)} />}
       <Toast message={message.text || null} id={message.id} />
     </ListPage>
   );

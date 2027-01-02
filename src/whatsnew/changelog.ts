@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2027-01-02",
     items: [
       {
+        time: "20:03",
+        text: "Waar was dit voor? Tik bij Boodschappen op het vergrootglas en typ een ingrediënt: je ziet voor welk gerecht van deze of volgende week het is, of anders welke recepten het gebruiken.",
+      },
+      {
         time: "17:52",
         text: "Eten er meer mensen mee dan het recept aangeeft, bijvoorbeeld met gasten, dan rekenen de boodschappenlijst, het dagblad en het recept nu met iedereen. Staat er bij het gerecht geen eigen aantal, dan gaat het nooit vanzelf omlaag.",
       },
