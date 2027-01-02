@@ -484,3 +484,10 @@ export const historyConfirmBody = z.strictObject({
     )
     .max(100),
 });
+
+/** A leftover of a planned recipe dish into the freezer (TASK-121). */
+export const freezerLeftoverBody = z.strictObject({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Kies een dag."),
+  recipe: slug,
+  count: z.number().int().min(1, "Vul 1 tot 20 porties in.").max(20, "Vul 1 tot 20 porties in."),
+});

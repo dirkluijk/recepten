@@ -11,6 +11,7 @@ import {
   fixedGroceryBody,
   freezerItemBody,
   freezerItemsBody,
+  freezerLeftoverBody,
   historyConfirmBody,
   labelBody,
   menuAddBody,
@@ -66,6 +67,7 @@ import {
 import {
   addFreezerItems,
   addIdeas,
+  addLeftover,
   addRecipeIdea,
   deleteFreezerItem,
   deleteIdea,
@@ -300,6 +302,11 @@ app.delete("/menu/ideas/:id{[0-9]+}", async (c) => {
 app.get("/menu/freezer", async (c) =>
   c.json(await listFreezer(c.env, menuToday(c.req.header("x-today")))),
 );
+
+app.post("/menu/freezer/leftover", async (c) => {
+  const body = await parse(c.req.raw, freezerLeftoverBody);
+  return c.json(await addLeftover(c.env, body, c.get("editor").email), 201);
+});
 
 app.post("/menu/freezer", async (c) => {
   const { items } = await parse(c.req.raw, freezerItemsBody);

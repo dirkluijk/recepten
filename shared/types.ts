@@ -298,6 +298,10 @@ export interface FreezerItem {
   planned: string | null;
   /** How many are on the menu from today on (a dish without an amount counts as one). */
   plannedAmount: number;
+  /** The recipe a leftover is of (TASK-121), while that recipe exists. */
+  recipe: { slug: string; title: string } | null;
+  /** The menu day a leftover came from, or null. */
+  fromDate: string | null;
 }
 
 /** A saved state of a recipe, in its history (editors only). */

@@ -205,6 +205,8 @@ describe("freezer", () => {
         forWhom: null,
         planned: null,
         plannedAmount: 0,
+        recipe: null,
+        fromDate: null,
       },
       {
         name: "Bladerdeeg",
@@ -213,6 +215,8 @@ describe("freezer", () => {
         forWhom: null,
         planned: null,
         plannedAmount: 0,
+        recipe: null,
+        fromDate: null,
       },
       {
         name: "Pompoensoep",
@@ -221,6 +225,8 @@ describe("freezer", () => {
         forWhom: "Pip",
         planned: null,
         plannedAmount: 0,
+        recipe: null,
+        fromDate: null,
       },
     ]);
   });
@@ -246,6 +252,8 @@ describe("freezer", () => {
         forWhom: "Pip",
         planned: null,
         plannedAmount: 0,
+        recipe: null,
+        fromDate: null,
       },
     ]);
 
@@ -373,6 +381,8 @@ describe("lists and the week menu", () => {
         forWhom: null,
         planned: null,
         plannedAmount: 0,
+        recipe: null,
+        fromDate: null,
       },
     ]);
     // Reading again, or saving the past day again, does not count it twice.
@@ -834,5 +844,109 @@ describe("a recipe for later", () => {
       ).status,
     ).toBe(403);
     expect(await listed()).toEqual([]);
+  });
+});
+
+describe("a leftover from the week menu into the freezer (TASK-121)", () => {
+  const today = new Date().toISOString().slice(0, 10);
+  const yesterday = addDays(today, -1);
+  const leftover = (body: unknown, headers: Record<string, string> = {}) =>
+    call("POST", "/api/menu/freezer/leftover", body, headers);
+
+  beforeEach(async () => {
+    await env.DB.exec("DELETE FROM menu_days");
+    await env.DB.exec("DELETE FROM recipes");
+    for (const recipe of fixtureRecipes) await insertRecipe(env.DB, recipe);
+    await call("PUT", `/api/menu/days/${yesterday}`, {
+      away: [],
+      guests: 0,
+      dishes: [
+        { recipe: "linzencurry", text: "", url: null, source: null },
+        { recipe: null, text: "Pizza", url: null, source: null },
+      ],
+    });
+  });
+
+  it("makes a freezer item with the recipe's title, its portions, the recipe and the day", async () => {
+    const response = await leftover({ date: yesterday, recipe: "linzencurry", count: 3 });
+
+    expect(response.status).toBe(201);
+    const item = (await response.json()) as FreezerItem;
+    expect(item).toMatchObject({
+      name: "Linzencurry",
+      count: 3,
+      unit: "porties",
+      forWhom: null,
+      recipe: { slug: "linzencurry", title: "Linzencurry" },
+      fromDate: yesterday,
+    });
+    expect((await freezer()).map(({ id: _, ...rest }) => rest)).toEqual([
+      {
+        name: "Linzencurry",
+        count: 3,
+        unit: "porties",
+        forWhom: null,
+        planned: null,
+        plannedAmount: 0,
+        recipe: { slug: "linzencurry", title: "Linzencurry" },
+        fromDate: yesterday,
+      },
+    ]);
+    const row = await env.DB.prepare("SELECT created_at, created_by FROM freezer_items").first<{
+      created_at: string;
+      created_by: string;
+    }>();
+    expect(row?.created_at.slice(0, 10)).toBe(today);
+    expect(row?.created_by).toBe("editor@example.test");
+  });
+
+  it("says one portion in the singular", async () => {
+    const item = (await (
+      await leftover({ date: yesterday, recipe: "linzencurry", count: 1 })
+    ).json()) as FreezerItem;
+    expect(item.unit).toBe("portie");
+  });
+
+  it("refuses a recipe that is not on that day, portions outside 1 to 20 and bad input", async () => {
+    const refused = await leftover({ date: yesterday, recipe: "kip-uit-de-oven", count: 2 });
+    expect(refused.status).toBe(400);
+    expect(((await refused.json()) as { error: string }).error).toBe(
+      "Dit gerecht staat niet op die dag.",
+    );
+    for (const body of [
+      { date: yesterday, recipe: "linzencurry", count: 0 },
+      { date: yesterday, recipe: "linzencurry", count: 21 },
+      { date: yesterday, recipe: "linzencurry" },
+      { date: "gisteren", recipe: "linzencurry", count: 2 },
+      { date: yesterday, recipe: "Niet Goed", count: 2 },
+    ]) {
+      expect((await leftover(body)).status).toBe(400);
+    }
+    expect(await freezer()).toEqual([]);
+  });
+
+  it("is private and refuses another origin", async () => {
+    const anonymous = await exports.default.fetch(`${base}/api/menu/freezer/leftover`, {
+      method: "POST",
+      headers: { origin: base, "content-type": "application/json" },
+      body: JSON.stringify({ date: yesterday, recipe: "linzencurry", count: 2 }),
+    });
+    expect(anonymous.status).toBe(401);
+    const evil = await leftover(
+      { date: yesterday, recipe: "linzencurry", count: 2 },
+      { origin: "https://evil.example.test" },
+    );
+    expect(evil.status).toBe(403);
+  });
+
+  it("keeps the item when its recipe is deleted and links it again with an import", async () => {
+    await leftover({ date: yesterday, recipe: "linzencurry", count: 2 });
+    await env.DB.exec("DELETE FROM recipes WHERE slug = 'linzencurry'");
+    expect((await freezer())[0]).toMatchObject({ name: "Linzencurry", recipe: null });
+
+    const recipe = fixtureRecipes.find((item) => item.slug === "linzencurry");
+    const statements = await importStatements(recipe ? [recipe] : [], { replace: [] });
+    await env.DB.batch(statements.map((sql) => env.DB.prepare(sql)));
+    expect((await freezer())[0]?.recipe).toEqual({ slug: "linzencurry", title: "Linzencurry" });
   });
 });

@@ -40,7 +40,14 @@ export function FreezerPage() {
 
 type Load = "loading" | "error" | "unauthorized" | FreezerItem[];
 
-const toBody = ({ id: _, planned: __, plannedAmount: ___, ...item }: FreezerItem) => item;
+const toBody = ({
+  id: _,
+  planned: __,
+  plannedAmount: ___,
+  recipe: ____,
+  fromDate: _____,
+  ...item
+}: FreezerItem) => item;
 
 export const countLabel = (item: Pick<FreezerItem, "count" | "unit">) =>
   item.count === null ? null : `${item.count}${item.unit ? ` ${item.unit}` : ""}`;

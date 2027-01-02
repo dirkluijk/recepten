@@ -60,6 +60,9 @@ interface FreezerRow {
   for_whom: string | null;
   planned: string | null;
   planned_amount: number;
+  recipe_slug: string | null;
+  recipe_title: string | null;
+  source_date: string | null;
 }
 
 const toFreezerItem = (row: FreezerRow): FreezerItem => ({
@@ -70,6 +73,9 @@ const toFreezerItem = (row: FreezerRow): FreezerItem => ({
   forWhom: row.for_whom,
   planned: row.planned,
   plannedAmount: row.planned_amount,
+  recipe:
+    row.recipe_slug && row.recipe_title ? { slug: row.recipe_slug, title: row.recipe_title } : null,
+  fromDate: row.source_date,
 });
 
 const orNull = (value: string | null) => value || null;
@@ -208,11 +214,12 @@ export async function listFreezer(env: Env, today: string): Promise<FreezerItem[
       `INSERT OR IGNORE INTO freezer_used (freezer_id, date) SELECT freezer_id, date FROM (${unused})`,
     ).bind(today),
     env.DB.prepare(
-      `SELECT f.id, f.name, f.count, f.unit, f.for_whom,
+      `SELECT f.id, f.name, f.count, f.unit, f.for_whom, f.source_date,
+         r.slug AS recipe_slug, r.title AS recipe_title,
          (SELECT min(d.date) FROM menu_dishes d WHERE d.freezer_id = f.id AND d.date >= ?1) AS planned,
          (SELECT coalesce(sum(coalesce(d.amount, 1)), 0) FROM menu_dishes d
           WHERE d.freezer_id = f.id AND d.date >= ?1) AS planned_amount
-       FROM freezer_items f ORDER BY f.id`,
+       FROM freezer_items f LEFT JOIN recipes r ON r.id = f.recipe_id ORDER BY f.id`,
     ).bind(today),
   ]);
   return (list?.results ?? []).map(toFreezerItem);
@@ -227,11 +234,50 @@ export async function addFreezerItems(
     items.map((item) =>
       env.DB.prepare(
         `INSERT INTO freezer_items (name, count, unit, for_whom, created_by) VALUES (?, ?, ?, ?, ?)
-         RETURNING id, name, count, unit, for_whom, NULL AS planned, 0 AS planned_amount`,
+         RETURNING id, name, count, unit, for_whom, NULL AS planned, 0 AS planned_amount,
+           NULL AS recipe_slug, NULL AS recipe_title, NULL AS source_date`,
       ).bind(item.name, item.count, orNull(item.unit), orNull(item.forWhom), by),
     ),
   );
   return results.flatMap((result) => result.results.map(toFreezerItem));
+}
+
+/**
+ * A leftover of a recipe dish planned on a day, into the freezer (TASK-121): the recipe's title,
+ * its portions, linked to the recipe and the day. Today is its date, as for any new item.
+ */
+export async function addLeftover(
+  env: Env,
+  body: { date: string; recipe: string; count: number },
+  by: string,
+): Promise<FreezerItem> {
+  const planned = await env.DB.prepare(
+    `SELECT r.id, r.slug, r.title FROM menu_dishes d JOIN recipes r ON r.id = d.recipe_id
+     WHERE d.date = ? AND r.slug = ? LIMIT 1`,
+  )
+    .bind(body.date, body.recipe)
+    .first<{ id: number; slug: string; title: string }>();
+  if (!planned) throw new InputError("Dit gerecht staat niet op die dag.");
+  const row = await env.DB.prepare(
+    `INSERT INTO freezer_items (name, count, unit, created_by, recipe_id, recipe_slug, source_date)
+     VALUES (?, ?, ?, ?, ?, ?, ?)
+     RETURNING id, name, count, unit, for_whom, NULL AS planned, 0 AS planned_amount,
+       ? AS recipe_slug, ? AS recipe_title, source_date`,
+  )
+    .bind(
+      planned.title,
+      body.count,
+      body.count === 1 ? "portie" : "porties",
+      by,
+      planned.id,
+      planned.slug,
+      body.date,
+      planned.slug,
+      planned.title,
+    )
+    .first<FreezerRow>();
+  if (!row) throw new Error("Insert returned no row");
+  return toFreezerItem(row);
 }
 
 export async function updateFreezerItem(

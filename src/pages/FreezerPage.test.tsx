@@ -69,6 +69,9 @@ const items = (): FreezerItem[] => [
     forWhom: null,
     planned: null,
     plannedAmount: 0,
+    // A leftover from the week menu: its recipe and day never go back in a save.
+    recipe: { slug: "boontjes", title: "Boontjes" },
+    fromDate: "2026-12-14",
   },
   {
     id: 2,
@@ -78,6 +81,8 @@ const items = (): FreezerItem[] => [
     forWhom: null,
     planned: null,
     plannedAmount: 0,
+    recipe: null,
+    fromDate: null,
   },
   {
     id: 3,
@@ -87,6 +92,8 @@ const items = (): FreezerItem[] => [
     forWhom: "Pip",
     planned: null,
     plannedAmount: 0,
+    recipe: null,
+    fromDate: null,
   },
 ];
 
