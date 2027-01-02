@@ -7535,7 +7535,7 @@ a.list-row-main {
   margin-top: 8px;
 }
 
-.fixed-add .input:not(.fixed-count) {
+.fixed-add .input:not(.fixed-count, .fixed-unit) {
   flex: 1;
   min-width: 0;
 }
@@ -7548,6 +7548,44 @@ a.list-row-main {
 .fixed-count {
   width: 5em;
   flex: none;
+}
+
+.fixed-text {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.fixed-text .amount {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+/* A quiet unit picker: text with a chevron, a box only on focus. */
+.input.fixed-unit {
+  flex: none;
+  width: auto;
+  min-height: 40px;
+  padding: 0 26px 0 10px;
+  font-size: 14px;
+}
+
+.fixed-text .fixed-unit {
+  min-height: 34px;
+  border-color: transparent;
+  background-color: var(--color-surface-sunken);
+}
+
+@media (max-width: 479px) {
+  .fixed-add {
+    flex-wrap: wrap;
+  }
+
+  .fixed-add .input:not(.fixed-count, .fixed-unit) {
+    flex-basis: 100%;
+    order: -1;
+  }
 }
 
 .manage-shopping .chips {

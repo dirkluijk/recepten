@@ -1,8 +1,16 @@
 import { X } from "lucide-react";
 import { useEffect, useState } from "react";
-import type { FixedGrocery } from "../../shared/types.ts";
+import type { FixedGrocery, Unit } from "../../shared/types.ts";
 import { iconProps } from "../components/icons.ts";
-import { addFixed, fetchFixed, fetchPantry, removeFixed, setPantry } from "../menu/api.ts";
+import { useBook } from "../data/book.tsx";
+import {
+  addFixed,
+  fetchFixed,
+  fetchPantry,
+  removeFixed,
+  setPantry,
+  updateFixed,
+} from "../menu/api.ts";
 
 type Run = (action: () => Promise<void>, done: string) => void;
 
@@ -12,6 +20,9 @@ export function ManageShopping({ online, run }: { online: boolean; run: Run }) {
   const [pantry, setPantryNames] = useState<string[] | null>(null);
   const [name, setName] = useState("");
   const [count, setCount] = useState("");
+  const [unit, setUnit] = useState("");
+  const book = useBook();
+  const units = book.status === "ready" ? book.units : [];
 
   useEffect(() => {
     let active = true;
@@ -31,13 +42,16 @@ export function ManageShopping({ online, run }: { online: boolean; run: Run }) {
     if (!trimmed) return;
     const amount = Number(count);
     run(async () => {
+      const counted = Number.isInteger(amount) && amount > 0 ? amount : null;
       const item = await addFixed({
         name: trimmed,
-        count: Number.isInteger(amount) && amount > 0 ? amount : null,
+        count: counted,
+        unit: counted !== null && unit ? unit : null,
       });
       setFixed((items) => [...(items ?? []), item]);
       setName("");
       setCount("");
+      setUnit("");
     }, "Vaste boodschap toegevoegd.");
   };
 
@@ -49,9 +63,36 @@ export function ManageShopping({ online, run }: { online: boolean; run: Run }) {
         <ul className="manage-list">
           {(fixed ?? []).map((item) => (
             <li key={item.id} className="fixed-row">
-              <span>
-                {item.count !== null && <span className="amount">{item.count} </span>}
-                {item.name}
+              <span className="fixed-text">
+                {item.count !== null && (
+                  <>
+                    <span className="amount">{item.count}</span>
+                    <UnitSelect
+                      units={units}
+                      count={item.count}
+                      value={item.unit ?? ""}
+                      label={`Eenheid van ${item.name}`}
+                      disabled={!online}
+                      onChange={(next) =>
+                        run(async () => {
+                          const saved = await updateFixed(item.id, {
+                            name: item.name,
+                            count: item.count,
+                            unit: next || null,
+                          });
+                          setFixed((items) =>
+                            (items ?? []).map((other) =>
+                              other.id === item.id
+                                ? { ...other, ...saved, unit: next || null }
+                                : other,
+                            ),
+                          );
+                        }, "Eenheid bewaard.")
+                      }
+                    />
+                  </>
+                )}
+                <span>{item.name}</span>
               </span>
               <button
                 type="button"
@@ -84,6 +125,14 @@ export function ManageShopping({ online, run }: { online: boolean; run: Run }) {
             placeholder="Aantal"
             value={count}
             onChange={(event) => setCount(event.target.value.replace(/\D/g, "").slice(0, 2))}
+          />
+          <UnitSelect
+            units={units}
+            count={Number(count) || 1}
+            value={unit}
+            label="Eenheid"
+            disabled={!count}
+            onChange={setUnit}
           />
           <input
             className="input"
@@ -127,5 +176,39 @@ export function ManageShopping({ online, run }: { online: boolean; run: Run }) {
         </div>
       </section>
     </>
+  );
+}
+
+/** The unit of a fixed grocery's count; empty is no unit, as '2 haverdrink'. */
+function UnitSelect({
+  units,
+  count,
+  value,
+  label,
+  disabled,
+  onChange,
+}: {
+  units: Unit[];
+  count: number;
+  value: string;
+  label: string;
+  disabled: boolean;
+  onChange: (unit: string) => void;
+}) {
+  return (
+    <select
+      className="input fixed-unit"
+      aria-label={label}
+      value={value}
+      disabled={disabled}
+      onChange={(event) => onChange(event.target.value)}
+    >
+      <option value="">geen eenheid</option>
+      {units.map((unit) => (
+        <option key={unit.id} value={unit.name}>
+          {count === 1 ? unit.name : unit.plural}
+        </option>
+      ))}
+    </select>
   );
 }

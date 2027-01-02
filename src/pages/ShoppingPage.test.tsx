@@ -84,7 +84,7 @@ function serve() {
     const method = init.method ?? "GET";
     calls.push({ method, url, body });
     if (url === "/api/menu/shopping/fixed" && method === "POST") {
-      const item = { id: 9, name: body.name, count: body.count };
+      const item = { id: 9, name: body.name, count: body.count, unit: body.unit ?? null };
       fixed.push(item);
       return Response.json(item, { status: 201 });
     }
@@ -96,6 +96,11 @@ function serve() {
           fixed.findIndex((item) => item.id === id),
           1,
         );
+      if (method === "PUT") {
+        const item = fixed.find((other) => other.id === id);
+        if (item) Object.assign(item, body);
+        return Response.json(item);
+      }
       return Response.json({ id });
     }
     if (url === "/api/menu/shopping/pantry" && method === "PUT") {
@@ -530,6 +535,7 @@ describe("Boodschappen in Mijn", () => {
     expect(calls.find((call) => call.method === "POST")?.body).toEqual({
       name: "brood",
       count: null,
+      unit: null,
     });
     expect(await within(fixedList).findByText("brood")).toBeDefined();
 
@@ -543,6 +549,35 @@ describe("Boodschappen in Mijn", () => {
     expect(calls.at(-1)?.body).toEqual({ name: "komijn", pantry: false });
     expect(within(pantry).queryByText("komijn")).toBeNull();
     expect(await screen.findByText("Uit de vaste voorraad gehaald.")).toBeDefined();
+  });
+
+  it("gives a fixed grocery a unit next to its count", async () => {
+    const { calls } = serve();
+    renderApp("/beheer/boodschappen", undefined, { editor: "editor" });
+    const fixedList = await screen.findByRole("region", { name: "Vaste boodschappen" });
+
+    await userEvent.type(screen.getByRole("textbox", { name: "Aantal" }), "6");
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Eenheid" }), "stuk");
+    await userEvent.type(screen.getByRole("textbox", { name: "Nieuwe vaste boodschap" }), "appels");
+    await userEvent.click(screen.getByRole("button", { name: "Voeg toe" }));
+    expect(calls.find((call) => call.method === "POST")?.body).toEqual({
+      name: "appels",
+      count: 6,
+      unit: "stuk",
+    });
+    const appels = await within(fixedList).findByRole("combobox", { name: "Eenheid van appels" });
+    expect((appels as HTMLSelectElement).value).toBe("stuk");
+
+    await userEvent.selectOptions(
+      within(fixedList).getByRole("combobox", { name: "Eenheid van haverdrink" }),
+      "pak",
+    );
+    expect(calls.at(-1)).toMatchObject({
+      method: "PUT",
+      url: "/api/menu/shopping/fixed/2",
+      body: { name: "haverdrink", count: 2, unit: "pak" },
+    });
+    expect(within(fixedList).queryByRole("combobox", { name: "Eenheid van eieren" })).toBeNull();
   });
 
   it("names Boodschappen in Mijn after the fixed groceries and the fixed stock", async () => {

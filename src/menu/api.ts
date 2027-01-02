@@ -208,6 +208,9 @@ export const fetchFixed = () => readList<FixedGrocery[]>("/api/menu/shopping/fix
 export const addFixed = (item: FixedGroceryBody) =>
   send<FixedGrocery>("POST", "/api/menu/shopping/fixed", item, "Toevoegen lukt niet.");
 
+export const updateFixed = (id: number, item: FixedGroceryBody) =>
+  send<FixedGrocery>("PUT", `/api/menu/shopping/fixed/${id}`, item, "Opslaan lukt niet.");
+
 export const removeFixed = (id: number) =>
   send<unknown>("DELETE", `/api/menu/shopping/fixed/${id}`, undefined, "Verwijderen lukt niet.");
 
