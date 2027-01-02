@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2027-01-02",
     items: [
       {
+        time: "17:18",
+        text: "Een gerecht op het weekmenu opent het recept nu voor het aantal personen dat erbij staat. Zonder eigen aantal is dat het hele recept, net als bij de boodschappen.",
+      },
+      {
         time: "16:15",
         text: "Kleine dingen na het eerste gebruik: in het blad van een boodschap heet de knop nu Weghalen, het aantal personen stel je bij een gerecht meteen in, en op Week blader je met pijltjes door de weken, net als bij Boodschappen.",
       },

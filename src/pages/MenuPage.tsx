@@ -29,7 +29,6 @@ import { DayEditor, type DraftDay, dayToDraft, draftToBody, newKey } from "../me
 import {
   dayMonth,
   domain,
-  eaters,
   fullDate,
   isEasyDay,
   nobodyHome,
@@ -320,7 +319,6 @@ function DayRow({
   const past = day.date < now;
   const presence = presenceLabel(day, menu.household);
   const empty = nobodyHome(day, menu.household);
-  const people = eaters(day, menu.household);
   const theme = themeLabel(menu, day.date);
 
   return (
@@ -342,7 +340,7 @@ function DayRow({
           ) : (
             <ul className="menu-dishes">
               {day.dishes.map((dish, index) => {
-                const href = recipeHref(dish, people);
+                const href = recipeHref(dish);
                 const thaw =
                   dish.source?.kind === "freezer"
                     ? thaws.find((item) => item.id === dish.source?.id)

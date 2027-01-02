@@ -418,7 +418,8 @@ test("the week menu is private, reads offline and is forgotten at logout", async
   await expectSameRow(sheet.getByText("Appeltaartje"), sheet.getByText("Restjes"));
   await sheet.getByRole("button", { name: "Bewaar" }).click();
   const recipeDish = today.getByRole("link", { name: "Appeltaartje" });
-  await expect(recipeDish).toHaveAttribute("href", "/recept/appeltaartje?p=3");
+  // A guest does not scale the recipe by itself: without its own number a dish is the whole recipe.
+  await expect(recipeDish).toHaveAttribute("href", "/recept/appeltaartje");
   await expectSameRow(recipeDish, today.getByText("Restjes"));
 
   // "Zet op het weekmenu" on another recipe shows what is already planned per day.

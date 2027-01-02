@@ -69,14 +69,16 @@ export function presenceLabel(day: MenuDay, household: HouseholdMember[]): strin
 }
 
 /** The recipe link from the menu, with the number of eaters when the recipe is for another number. */
-export function recipeHref(dish: MenuDish, people: number): string | null {
+export function recipeHref(dish: MenuDish): string | null {
   if (!dish.recipe) return null;
   const base = `/recept/${encodeURIComponent(dish.recipe.slug)}`;
+  // Only a number set for the dish scales it (TASK-114); without one it is the whole recipe, as
+  // the day sheet and the shopping list say.
+  const eating = dish.servings;
   const servings = dish.recipe.servings;
-  // A number set for the dish (TASK-114) wins over who is home.
-  const eating = typeof dish.servings === "number" ? dish.servings : people;
-  const same = servings && servings.max === null && servings.min === eating;
-  return !servings || same || eating === 0 ? base : `${base}?p=${eating}`;
+  if (typeof eating !== "number" || !servings) return base;
+  const same = servings.max === null && servings.min === eating;
+  return same ? base : `${base}?p=${eating}`;
 }
 
 export function domain(url: string): string {

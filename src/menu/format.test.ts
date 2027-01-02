@@ -55,19 +55,17 @@ describe("week menu formatting", () => {
     expect(presenceLabel(day([], 1), household)).toBe("1 gast · 3 personen");
   });
 
-  it("counts eaters and links recipes with the servings when they differ", () => {
+  it("counts eaters", () => {
     expect(eaters(day(["sam@example.test"], 2), household)).toBe(3);
-    expect(recipeHref(dish({ min: 2, max: null }), 2)).toBe("/recept/kip");
-    expect(recipeHref(dish({ min: 4, max: null }), 2)).toBe("/recept/kip?p=2");
-    expect(recipeHref(dish({ min: 2, max: 3 }), 2)).toBe("/recept/kip?p=2");
-    expect(recipeHref(dish(null), 2)).toBe("/recept/kip");
   });
 
-  it("links a dish set for its own eaters with that number (TASK-114)", () => {
-    expect(recipeHref({ ...dish({ min: 4, max: null }), servings: 2 }, 3)).toBe("/recept/kip?p=2");
-    expect(recipeHref({ ...dish({ min: 4, max: null }), servings: 4 }, 3)).toBe("/recept/kip");
-    expect(recipeHref({ ...dish({ min: 4, max: null }), servings: null }, 3)).toBe(
-      "/recept/kip?p=3",
-    );
+  it("links a dish as in the recipe unless it has its own eaters (TASK-114)", () => {
+    // Without its own number the dish is the whole recipe, as the stepper and the shopping list say.
+    expect(recipeHref(dish({ min: 4, max: null }))).toBe("/recept/kip");
+    expect(recipeHref({ ...dish({ min: 4, max: null }), servings: null })).toBe("/recept/kip");
+    expect(recipeHref(dish(null))).toBe("/recept/kip");
+    expect(recipeHref({ ...dish({ min: 4, max: null }), servings: 2 })).toBe("/recept/kip?p=2");
+    expect(recipeHref({ ...dish({ min: 4, max: null }), servings: 4 })).toBe("/recept/kip");
+    expect(recipeHref({ ...dish({ min: 2, max: 3 }), servings: 2 })).toBe("/recept/kip?p=2");
   });
 });

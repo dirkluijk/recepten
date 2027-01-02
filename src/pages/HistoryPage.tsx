@@ -12,7 +12,6 @@ import { useMenuAccess } from "../menu/access.ts";
 import { fetchHistory, fetchMonth, MenuError } from "../menu/api.ts";
 import {
   domain,
-  eaters,
   nobodyHome,
   presenceLabel,
   recipeHref,
@@ -180,7 +179,6 @@ function HistoryLine({
   current: boolean;
   titles: Set<string>;
 }) {
-  const people = eaters(day, household);
   const toRecipe = day.dishes.flatMap((dish) => {
     const href = toRecipeHref(dish, day.date, titles);
     return href ? [href] : [];
@@ -193,7 +191,7 @@ function HistoryLine({
       ) : (
         <span>
           {day.dishes.map((dish, index) => {
-            const href = recipeHref(dish, people);
+            const href = recipeHref(dish);
             return (
               // biome-ignore lint/suspicious/noArrayIndexKey: dishes have no ids
               <span key={index}>
