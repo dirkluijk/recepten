@@ -12,6 +12,15 @@ export interface ChangelogDay {
 
 export const changelog: ChangelogDay[] = [
   {
+    date: "2027-01-02",
+    items: [
+      {
+        time: "15:36",
+        text: "Een vaste boodschap kan nu een eenheid hebben, zoals 6 stuks eieren. Naar Picnic telt dat op met wat de recepten vragen: 6 eieren en 4 voor pannenkoeken worden 2 doosjes van 6.",
+      },
+    ],
+  },
+  {
     date: "2027-01-01",
     items: [
       {
