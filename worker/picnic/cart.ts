@@ -1,5 +1,6 @@
 import { pantryKey } from "../../shared/shopping.ts";
 import type {
+  Amount,
   BasketItem,
   BasketLine,
   BasketProduct,
@@ -13,7 +14,15 @@ import { InputError } from "../db/editing.ts";
 import { cartStates, getShoppingList } from "../db/shopping.ts";
 import { addToCart, PicnicError } from "./client.ts";
 import { expireKey, linkedKey } from "./link.ts";
-import { gramsOf, guessPieceGrams, needsPieceWeight, packsFor, piecesPerPack } from "./packs.ts";
+import {
+  baseUnit,
+  gramsOf,
+  guessPieceGrams,
+  inBase,
+  needsPieceWeight,
+  packsFor,
+  piecesPerPack,
+} from "./packs.ts";
 import { openCatalog, searchAll } from "./products.ts";
 
 // "Naar Picnic" (TASK-97): a preview of the week's open lines with a product each, and adding them
@@ -61,11 +70,35 @@ function toBasketLine(
   states: States,
 ): BasketLine {
   const fixedCount = Math.min(99, Math.max(1, line.amount?.min ?? 1));
+  // Without a unit, or in one like pak or fles, a fixed grocery's count is packs (TASK-115).
+  const inPacks = !line.unit || !inBase(line.amount, line.unit);
   // A fixed grocery's packs plus what the recipes need of it, in packs of this product; a need
-  // it cannot count in this pack (spoons against grams) is covered by the fixed part.
-  const fixedWithNeeds = (pack: string, grams: number | null) =>
-    fixedCount +
-    line.needs.reduce((sum, need) => sum + (packsFor(need.amount, need.unit, pack, grams) ?? 0), 0);
+  // it cannot count in this pack (spoons against grams) is covered by the fixed part. With a unit
+  // of pieces, weight or volume (TASK-115) the fixed part is added to the needs in the same kind
+  // first, and the sum counted in packs: 6 eggs and 4 for pancakes are 10, two boxes of 6.
+  const fixedWithNeeds = (pack: string, grams: number | null): { packs: number; fits: boolean } => {
+    const packsOf = (need: { amount: Amount | null; unit: string | null }) =>
+      packsFor(need.amount, need.unit, pack, grams) ?? 0;
+    const fixed = inPacks ? null : inBase(line.amount, line.unit);
+    if (!fixed) {
+      return {
+        packs: fixedCount + line.needs.reduce((sum, need) => sum + packsOf(need), 0),
+        fits: true,
+      };
+    }
+    const same = line.needs.filter((need) => inBase(need.amount, need.unit)?.base === fixed.base);
+    const total =
+      fixed.value +
+      same.reduce((sum, need) => sum + (inBase(need.amount, need.unit)?.value ?? 0), 0);
+    const counted = packsFor({ min: total, max: null }, baseUnit(fixed.base), pack, grams);
+    const rest = line.needs
+      .filter((need) => !same.includes(need))
+      .reduce((sum, need) => sum + packsOf(need), 0);
+    // A count that does not fit the product (pieces against grams) is one pack, to be checked.
+    return counted === null
+      ? { packs: 1 + rest, fits: false }
+      : { packs: counted + rest, fits: true };
+  };
   // A product's own count first; a single product without one follows the line (a fixed
   // grocery's count with its needs, or the packs the amount needs); in a set of several, one pack.
   // The full count first; only the total is cut to 99, the most one add takes, and said so.
@@ -80,13 +113,12 @@ function toBasketLine(
       count === null && products.length === 1 && !line.fixed
         ? packsFor(line.amount, line.unit, product.quantity, grams)
         : null;
+    const fixedFit =
+      line.fixed && count === null && products.length === 1
+        ? fixedWithNeeds(product.quantity, grams)
+        : { packs: fixedCount, fits: true };
     const needed =
-      count ??
-      (products.length > 1
-        ? 1
-        : line.fixed
-          ? fixedWithNeeds(product.quantity, grams)
-          : (fromLine ?? 1));
+      count ?? (products.length > 1 ? 1 : line.fixed ? fixedFit.packs : (fromLine ?? 1));
     // Only for a count that follows the line (or a fixed grocery's recipe needs): grams against a
     // product sold per piece. Without a weight per piece those grams are not counted, and the
     // count is to be checked.
@@ -108,7 +140,7 @@ function toBasketLine(
       count: Math.min(99, needed),
       capped: needed > 99,
       cart: states.get(line.key)?.get(product.id) ?? null,
-      ...(needGrams !== null && !grams ? { needsCount: true as const } : {}),
+      ...((needGrams !== null && !grams) || !fixedFit.fits ? { needsCount: true as const } : {}),
       ...(needGrams !== null && pieces
         ? { weight: { needGrams, pieceGrams: grams, piecesPerPack: pieces } }
         : {}),
@@ -122,7 +154,7 @@ function toBasketLine(
     fixed: line.fixed,
     product: items[0]?.product ?? null,
     source,
-    count: items[0]?.count ?? (line.fixed ? fixedCount : 1),
+    count: items[0]?.count ?? (line.fixed && inPacks ? fixedCount : 1),
     capped: items[0]?.capped ?? false,
     inCart: line.inCart,
     cart: line.cart,

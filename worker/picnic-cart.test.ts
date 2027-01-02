@@ -316,6 +316,60 @@ describe("a fixed grocery that recipes need too", () => {
     });
   });
 
+  describe("with a unit (TASK-115)", () => {
+    const eggs = async (count: number, unit: string | null) => {
+      const id = (
+        (await (await call("GET", "/api/menu/shopping/fixed")).json()) as {
+          id: number;
+          name: string;
+        }[]
+      ).find((item) => item.name === "eieren")?.id;
+      await call("PUT", `/api/menu/shopping/fixed/${id}`, { name: "eieren", count, unit });
+    };
+    afterEach(() =>
+      env.DB.exec("UPDATE shopping_fixed SET count = NULL, unit = NULL WHERE name = 'eieren'"),
+    );
+    const box = (quantity: string) =>
+      call("PUT", "/api/menu/picnic/products", {
+        name: "eieren",
+        product: { id: "e6", name: "Eieren", brand: null, quantity },
+      });
+    const eieren = async () => {
+      const lines = (
+        (await (await call("POST", "/api/menu/picnic/basket", { week })).json()) as {
+          lines: { name: string; items: Record<string, unknown>[] }[];
+        }
+      ).lines;
+      return lines.find((line) => line.name === "eieren")?.items[0];
+    };
+
+    it("adds six eggs to the four for pancakes: two boxes of 6, or one of 10", async () => {
+      await eggs(6, "stuk");
+      expect(await eieren()).toMatchObject({ count: 2 });
+      await box("10 stuks");
+      expect(await eieren()).toMatchObject({ count: 1 });
+    });
+
+    it("is one box of 6 for six eggs without recipes", async () => {
+      await eggs(6, "stuk");
+      await env.DB.exec("DELETE FROM menu_days");
+      expect(await eieren()).toMatchObject({ count: 1 });
+      expect(await eieren()).not.toHaveProperty("needsCount");
+    });
+
+    it("counts a pack unit as packs, plus the recipes' needs", async () => {
+      await eggs(2, "pak");
+      // Two packs, plus four eggs in a box of six.
+      expect(await eieren()).toMatchObject({ count: 3 });
+    });
+
+    it("asks to check one pack when the unit does not fit the product", async () => {
+      await eggs(6, "stuk");
+      await box("500 gram");
+      expect(await eieren()).toMatchObject({ count: 1, needsCount: true });
+    });
+  });
+
   it("asks to check the count when the recipes need grams of a product per piece without a weight", async () => {
     const recipe = fixtureRecipes.find((candidate) => candidate.slug === "appeltaartje");
     if (!recipe) throw new Error("fixture");
