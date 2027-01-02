@@ -31,7 +31,8 @@ function fromChoice(product: PicnicChoiceProduct): BasketProduct {
     quantity: product.quantity,
     price: null,
     imageUrl: product.imageUrl ?? null,
-    available: null,
+    // The last known state: false when known unavailable, else not known here.
+    available: product.unavailable ? false : null,
   };
 }
 
@@ -108,6 +109,7 @@ function toBasketLine(
       count: Math.min(99, needed),
       capped: needed > 99,
       cart: states.get(line.key)?.get(product.id) ?? null,
+      unavailable: product.available === false,
       ...(needGrams !== null && !grams ? { needsCount: true as const } : {}),
       ...(needGrams !== null && pieces
         ? { weight: { needGrams, pieceGrams: grams, piecesPerPack: pieces } }
@@ -128,6 +130,7 @@ function toBasketLine(
     cart: line.cart,
     items,
     needs: line.needs,
+    unavailable: items.some((item) => item.unavailable),
   };
 }
 
@@ -183,6 +186,23 @@ export async function resolveBasket(env: Env, week: string, keys: string[]): Pro
         };
       });
       resolved.push(toBasketLine(line, items, "chosen", states));
+      // Remember what the search said, for the list and for adding; a product it did not
+      // find keeps its last known state.
+      const seen = line.product.products.flatMap((chosen) => {
+        const live = all.find((product) => product.id === chosen.id);
+        return live ? [{ id: chosen.id, available: live.available }] : [];
+      });
+      if (seen.length > 0) {
+        await env.DB.batch(
+          seen.map(({ id, available }) =>
+            env.DB.prepare(
+              `INSERT INTO picnic_availability (product_id, available) VALUES (?, ?)
+               ON CONFLICT (product_id) DO UPDATE SET available = excluded.available,
+                 checked_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`,
+            ).bind(id, available ? 1 : 0),
+          ),
+        );
+      }
       continue;
     }
     const guess = [...found.boughtBefore, ...found.results].find((product) => product.available);
@@ -336,6 +356,37 @@ export async function addToPicnicCart(
     .bind(week)
     .all<{ line_key: string; product_id: string }>();
   const proposals = new Map(proposalRows.map((row) => [row.line_key, row.product_id]));
+  // Nothing goes to Picnic while a product on an open line is known not to be deliverable: swap
+  // it or take its line off first (TASK-117).
+  const sent = items.filter((item) => openLines.has(item.key));
+  const ids = [...new Set(sent.map((item) => item.productId))];
+  if (ids.length > 0) {
+    const { results: blocked } = await env.DB.prepare(
+      `SELECT product_id FROM picnic_availability
+       WHERE available = 0 AND product_id IN (${ids.map(() => "?").join(", ")})`,
+    )
+      .bind(...ids)
+      .all<{ product_id: string }>();
+    if (blocked.length > 0) {
+      const blockedIds = new Set(blocked.map((row) => row.product_id));
+      const names = [
+        ...new Set(
+          sent
+            .filter((item) => blockedIds.has(item.productId))
+            .map(
+              (item) =>
+                openLines
+                  .get(item.key)
+                  ?.product?.products.find((product) => product.id === item.productId)?.name ??
+                item.productId,
+            ),
+        ),
+      ];
+      throw new InputError(
+        `Niet leverbaar: ${names.join(", ")}. Wissel het product of haal de regel weg.`,
+      );
+    }
+  }
   const results: CartResult[] = [];
   let stop: PicnicError | null = null;
   for (const item of items) {

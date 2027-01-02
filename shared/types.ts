@@ -247,6 +247,8 @@ export interface ShoppingLine {
    * add may have reached Picnic without a known outcome (check Picnic, or add again with force).
    */
   cart: CartState;
+  /** A product of its Picnic choice is known not to be deliverable (TASK-117); only sent when true. */
+  unavailable?: boolean;
 }
 
 export interface ShoppingList {
@@ -363,6 +365,8 @@ export interface PicnicChoiceProduct {
    * pack text or the name; null when not known.
    */
   pieceGrams?: number | null;
+  /** Known not to be deliverable, as the Naar Picnic resolve last read it (TASK-117); only sent when true. */
+  unavailable?: boolean;
 }
 
 /** The products the household chose for an ingredient name; the first also in the old fields. */
@@ -412,6 +416,8 @@ export interface BasketLine {
   items: BasketItem[];
   /** On a fixed grocery: the recipes' needs counted on top of the fixed part. */
   needs: ShoppingNeed[];
+  /** One of its items is known not to be deliverable; swap it or take the line off. */
+  unavailable?: boolean;
 }
 
 /** See ShoppingLine.cart. */
@@ -436,6 +442,8 @@ export interface BasketItem {
    * the pieces in one pack. Absent otherwise.
    */
   weight?: { needGrams: number; pieceGrams: number | null; piecesPerPack: number };
+  /** The product is known not to be deliverable; adding is refused (TASK-117). */
+  unavailable?: boolean;
 }
 
 /** What adding one product of a line to the cart did. */

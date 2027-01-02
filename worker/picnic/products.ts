@@ -186,6 +186,7 @@ interface ItemRow {
   quantity: string;
   count: number | null;
   piece_grams: number | null;
+  available: number | null;
 }
 
 /** The choices for these keys, or all of them, with their products in order. */
@@ -196,8 +197,11 @@ async function readChoices(env: Env, keys?: string[]): Promise<PicnicChoice[]> {
       `SELECT key, chosen_by, chosen_at FROM picnic_products ${where} ORDER BY key`,
     ).bind(...(keys ?? [])),
     env.DB.prepare(
-      `SELECT key, product_id, name, brand, quantity, count, image_id, piece_grams FROM picnic_product_items ${where}
-       ORDER BY key, position`,
+      `SELECT i.key, i.product_id, i.name, i.brand, i.quantity, i.count, i.image_id, i.piece_grams,
+         a.available
+       FROM picnic_product_items i LEFT JOIN picnic_availability a ON a.product_id = i.product_id
+       ${where.replace("key", "i.key")}
+       ORDER BY i.key, i.position`,
     ).bind(...(keys ?? [])),
   ]);
   const names = new Map((await household(env)).map((member) => [member.id, member.name]));
@@ -216,6 +220,7 @@ async function readChoices(env: Env, keys?: string[]): Promise<PicnicChoice[]> {
       ...(piecesPerPack(item.quantity)
         ? { pieceGrams: item.piece_grams ?? guessPieceGrams(item.key, item.name, item.quantity) }
         : {}),
+      ...(item.available === 0 ? { unavailable: true } : {}),
     }));
     const first = products[0];
     if (!first) return [];

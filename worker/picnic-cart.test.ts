@@ -105,6 +105,7 @@ beforeEach(async () => {
     "picnic_products",
     "picnic_cart",
     "picnic_proposals",
+    "picnic_availability",
     "menu_days",
     "shopping_marks",
   ]) {
@@ -1199,5 +1200,88 @@ describe("servings per planned dish in the Picnic count (TASK-114)", () => {
   it("is 800 g, two pieces, with both dishes for two", async () => {
     await planBoth(2);
     expect(await broccoli()).toMatchObject({ amount: { min: 800 }, items: [{ count: 2 }] });
+  });
+});
+
+describe("unavailable products (TASK-117)", () => {
+  const unavailableLentils = () =>
+    search.results.mockImplementation(async (query: string) =>
+      query === "rode linzen"
+        ? found(
+            [],
+            [tile("s-linzen", "Rode linzen", { isUnavailable: true, unitQuantity: "200 gram" })],
+          )
+        : found([], []),
+    );
+
+  it("remembers a chosen product that resolve found unavailable, for the list and the basket", async () => {
+    unavailableLentils();
+    const resolved = (
+      (await (
+        await call("POST", "/api/menu/picnic/basket/resolve", { week, keys: ["n:rode linzen|g"] })
+      ).json()) as {
+        lines: (Line & { unavailable?: boolean; items: { unavailable?: boolean }[] })[];
+      }
+    ).lines[0];
+    expect(resolved).toMatchObject({ unavailable: true, items: [{ unavailable: true }] });
+
+    search.results.mockClear();
+    const lines = (await basket()) as (Line & { unavailable?: boolean })[];
+    const flag = (name: string) => lines.find((line) => line.name === name)?.unavailable;
+    expect(flag("rode linzen")).toBe(true);
+    expect(flag("kokosmelk")).toBe(false);
+    const shopping = (await (await call("GET", `/api/menu/shopping/${week}`)).json()) as {
+      lines: {
+        name: string;
+        unavailable?: boolean;
+        product: { products: { unavailable?: boolean }[] } | null;
+      }[];
+    };
+    const lentils = shopping.lines.find((line) => line.name === "rode linzen");
+    expect(lentils?.unavailable).toBe(true);
+    expect(lentils?.product?.products[0]?.unavailable).toBe(true);
+    expect(search.results).not.toHaveBeenCalled();
+  });
+
+  it("clears the mark when resolve finds the product available again, and keeps it when not found", async () => {
+    unavailableLentils();
+    await call("POST", "/api/menu/picnic/basket/resolve", { week, keys: ["n:rode linzen|g"] });
+    search.results.mockResolvedValue(found([], [tile("other", "Linzen")]));
+    await call("POST", "/api/menu/picnic/basket/resolve", { week, keys: ["n:rode linzen|g"] });
+    expect(byName(await basket(), "rode linzen")).toMatchObject({ unavailable: true });
+
+    search.results.mockResolvedValue(
+      found([], [tile("s-linzen", "Rode linzen", { unitQuantity: "200 gram" })]),
+    );
+    await call("POST", "/api/menu/picnic/basket/resolve", { week, keys: ["n:rode linzen|g"] });
+    expect(byName(await basket(), "rode linzen")).toMatchObject({ unavailable: false });
+  });
+
+  it("refuses the whole add while an item is a product known to be unavailable", async () => {
+    unavailableLentils();
+    await call("POST", "/api/menu/picnic/basket/resolve", { week, keys: ["n:rode linzen|g"] });
+    const added = fakeCart();
+
+    const response = await call("POST", "/api/menu/picnic/cart", {
+      week,
+      items: [
+        { key: "n:kokosmelk|ml", productId: "k1", count: 1 },
+        { key: "n:rode linzen|g", productId: "s-linzen", count: 2 },
+      ],
+    });
+
+    expect(response.status).toBe(400);
+    expect(((await response.json()) as { error: string }).error).toBe(
+      "Niet leverbaar: Rode linzen. Wissel het product of haal de regel weg.",
+    );
+    expect(added).toHaveLength(0);
+    expect(await env.DB.prepare("SELECT count(*) AS n FROM picnic_cart").first("n")).toBe(0);
+
+    const without = await call("POST", "/api/menu/picnic/cart", {
+      week,
+      items: [{ key: "n:kokosmelk|ml", productId: "k1", count: 1 }],
+    });
+    expect(without.status).toBe(200);
+    expect(added).toHaveLength(1);
   });
 });

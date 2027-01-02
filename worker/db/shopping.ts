@@ -257,6 +257,10 @@ export async function getShoppingList(env: Env, week: string): Promise<ShoppingL
       product: products[pantryKey(line.name)] ?? null,
       inCart: cartOf(line.key, products[pantryKey(line.name)] ?? null) === "added",
       cart: cartOf(line.key, products[pantryKey(line.name)] ?? null),
+      // Only said when true, so lines without a Picnic product look as before.
+      ...((products[pantryKey(line.name)]?.products ?? []).some((product) => product.unavailable)
+        ? { unavailable: true }
+        : {}),
     };
   };
   const fixedLines = ((fixed?.results ?? []) as FixedGrocery[]).map((item): ShoppingLine => {
