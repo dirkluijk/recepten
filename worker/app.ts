@@ -95,6 +95,7 @@ import {
   deleteFixed,
   getShoppingList,
   listFixed,
+  listNever,
   listPantry,
   markLine,
   setCategory,
@@ -343,9 +344,16 @@ app.put("/menu/shopping/categories", async (c) => {
 
 app.get("/menu/shopping/pantry", async (c) => c.json(await listPantry(c.env)));
 
+app.get("/menu/shopping/never", async (c) => c.json(await listNever(c.env)));
+
 app.put("/menu/shopping/pantry", async (c) => {
-  const { name, pantry } = await parse(c.req.raw, pantryBody);
-  return c.json({ key: await setPantry(c.env, name, pantry), pantry });
+  const body = await parse(c.req.raw, pantryBody);
+  const state = "state" in body ? body.state : body.pantry ? "pantry" : "list";
+  return c.json({
+    key: await setPantry(c.env, body.name, state),
+    pantry: state === "pantry",
+    state,
+  });
 });
 
 app.get("/menu/shopping/:week", async (c) =>

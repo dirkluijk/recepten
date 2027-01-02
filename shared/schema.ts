@@ -292,10 +292,17 @@ export const fixedGroceryBody = z.strictObject({
 export type FixedGroceryBody = z.infer<typeof fixedGroceryBody>;
 
 /** The pantry flag of an ingredient name, from the shopping list. */
-export const pantryBody = z.strictObject({
-  name: z.string().trim().min(1).max(200),
-  pantry: z.boolean(),
-});
+export const pantryBody = z.union([
+  z.strictObject({
+    name: z.string().trim().min(1).max(200),
+    pantry: z.boolean(),
+  }),
+  /** On the list, in the pantry, or never ordered (TASK-116). */
+  z.strictObject({
+    name: z.string().trim().min(1).max(200),
+    state: z.enum(["list", "pantry", "never"]),
+  }),
+]);
 export type PantryBody = z.infer<typeof pantryBody>;
 
 /** What an editor did with one line of a week's list; only the given states change. */
