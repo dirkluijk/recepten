@@ -387,7 +387,9 @@ export async function listFixed(env: Env): Promise<FixedGrocery[]> {
 /** The unit to store: a known unit name with a count, none without one. */
 async function fixedUnit(env: Env, body: FixedGroceryBody, stored: string | null) {
   if (body.count === null) return null;
-  const unit = body.unit === undefined ? stored : body.unit;
+  // A unit left out stays as it is, also one no longer in the list.
+  if (body.unit === undefined) return stored;
+  const unit = body.unit;
   if (unit === null) return null;
   const known = await env.DB.prepare("SELECT name FROM units WHERE name = ? COLLATE NOCASE")
     .bind(unit)

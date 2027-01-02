@@ -149,6 +149,39 @@ describe("units", () => {
     expect(await unit("emmer")).toBeUndefined();
   });
 
+  it("rename on a fixed grocery, and cannot be deleted while one uses them (TASK-115)", async () => {
+    await call("POST", "/api/edit/units", { name: "doos", plural: "dozen", kind: "stuk" });
+    const created = await call("POST", "/api/menu/shopping/fixed", {
+      name: "thee",
+      count: 2,
+      unit: "doos",
+    });
+    const { id } = (await created.json()) as { id: number };
+    const doos = await unit("doos");
+
+    const used = await call("DELETE", `/api/edit/units/${doos?.id}`);
+    expect(used.status).toBe(409);
+    expect(((await used.json()) as { error: string }).error).toContain("vaste boodschap");
+
+    await call("PUT", `/api/edit/units/${doos?.id}`, {
+      name: "doosje",
+      plural: "doosjes",
+      kind: "stuk",
+    });
+    const fixed = (await (await call("GET", "/api/menu/shopping/fixed")).json()) as {
+      id: number;
+      unit: string | null;
+    }[];
+    expect(fixed.find((item) => item.id === id)?.unit).toBe("doosje");
+    // Mijn's save leaves the unit out: it stays.
+    expect(
+      (await call("PUT", `/api/menu/shopping/fixed/${id}`, { name: "thee", count: 3 })).status,
+    ).toBe(200);
+
+    await call("DELETE", `/api/menu/shopping/fixed/${id}`);
+    expect((await call("DELETE", `/api/edit/units/${doos?.id}`)).status).toBe(204);
+  });
+
   it("need an editor", async () => {
     const response = await exports.default.fetch(`${base}/api/edit/units`, {
       method: "POST",
