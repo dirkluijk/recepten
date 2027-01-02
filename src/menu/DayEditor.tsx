@@ -1,4 +1,4 @@
-import { LayoutGrid, Link2, Minus, Plus, X } from "lucide-react";
+import { LayoutGrid, Link2, Minus, Plus, Snowflake, X } from "lucide-react";
 import { eaters, effectiveServings } from "../../shared/plan.ts";
 import type { MenuDayBody } from "../../shared/schema.ts";
 import type { HouseholdMember, MenuDay, Recipe, Servings } from "../../shared/types.ts";
@@ -82,6 +82,8 @@ export function DayEditor({
   onSearchChange,
   onBrowse,
   onChange,
+  onLeftover,
+  canLeftover = () => false,
 }: {
   draft: DraftDay;
   household: HouseholdMember[];
@@ -98,6 +100,9 @@ export function DayEditor({
   /** Opens Blader next to the dish field. */
   onBrowse?: () => void;
   onChange: (draft: DraftDay) => void;
+  /** TASK-121: freeze a leftover of a saved recipe dish; absent for days later than today. */
+  onLeftover?: ((dish: DraftDish) => void) | undefined;
+  canLeftover?: (dish: DraftDish) => boolean;
 }) {
   const empty = nobodyHome(draft, household);
   const toggle = (id: string) =>
@@ -212,6 +217,16 @@ export function DayEditor({
                       }
                       onChange={(servings) => setDish({ ...dish, servings })}
                     />
+                  )}
+                  {dish.recipe && onLeftover && canLeftover(dish) && (
+                    <button
+                      type="button"
+                      className="text-button dish-leftover"
+                      onClick={() => onLeftover(dish)}
+                    >
+                      <Snowflake {...iconProps} size={14} aria-hidden="true" />
+                      Restje invriezen
+                    </button>
                   )}
                   {!dish.recipe && dish.url !== null && (
                     <input

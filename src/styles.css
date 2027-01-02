@@ -3907,6 +3907,59 @@ body:not(:has(.tabbar)) .install-card {
   border-bottom: 1px solid var(--color-border);
 }
 
+/* TASK-121: a leftover's recipe, a quiet line under its name. */
+.freezer-row[data-from] {
+  position: relative;
+  padding-bottom: 16px;
+}
+
+.freezer-from {
+  position: absolute;
+  left: 44px;
+  bottom: 8px;
+  max-width: calc(100% - 44px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  color: var(--color-text-subtle);
+  text-decoration: underline;
+  text-decoration-color: var(--color-border);
+  text-underline-offset: 3px;
+}
+
+.menu-leftover {
+  display: inline-grid;
+  width: 32px;
+  height: 32px;
+  margin-left: 2px;
+  color: var(--color-text-subtle);
+  vertical-align: middle;
+}
+
+.dish-leftover {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  margin: -2px 0 4px;
+  font-size: 13px;
+}
+
+.leftover-count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+  font-weight: 500;
+}
+
+.leftover-count .basket-count span {
+  min-width: 78px;
+  font-size: 13.5px;
+}
+
 .list-row-main {
   flex: 1;
   min-width: 0;
@@ -5223,6 +5276,17 @@ a.list-row-main {
 
   .freezer-row:has(.freezer-count, .planned-chip) > .list-plan {
     margin-left: auto;
+  }
+
+  /* TASK-121: there the leftover's recipe is a line of its own under the stepper. */
+  .freezer-row[data-from]:has(.freezer-count, .planned-chip) {
+    padding-bottom: 8px;
+  }
+
+  .freezer-row[data-from]:has(.freezer-count, .planned-chip) > .freezer-from {
+    position: static;
+    flex-basis: 100%;
+    margin: 4px 0 0 44px;
   }
 }
 

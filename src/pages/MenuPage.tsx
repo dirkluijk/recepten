@@ -10,7 +10,7 @@ import {
   Utensils,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useLocation, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { plannedDays } from "../../shared/plan.ts";
 import type { MenuDay, MenuDish, MenuWeek, Recipe } from "../../shared/types.ts";
 import { addWeeks, isoWeekOf, parseIsoWeek, weekDates } from "../../shared/week.ts";
@@ -39,6 +39,12 @@ import {
   themeLabel,
   today,
 } from "../menu/format.ts";
+import {
+  canFreezeLeftover,
+  type LeftoverDish,
+  LeftoverSheet,
+  leftoverSaved,
+} from "../menu/Leftover.tsx";
 import { MenuTabs } from "../menu/MenuTabs.tsx";
 import { freezerChangeOfDays, pickerPantry, useLastEaten, usePantry } from "../menu/pantry.ts";
 import { fetchPicnicStatus } from "../menu/picnic.ts";
@@ -157,6 +163,9 @@ function MenuWeekView({ onUnauthorized }: { onUnauthorized: () => void }) {
   // The day themes are the same every week, so the rows of the next week can show them while it loads.
   const [themes, setThemes] = useState<MenuWeek["themes"] | null>(rememberedThemes);
   const [editing, setEditing] = useState<MenuDay | null>(null);
+  const [leftover, setLeftover] = useState<LeftoverDish | null>(null);
+  const [frozen, setFrozen] = useState({ text: "", id: 0 });
+  const navigate = useNavigate();
   const [thaws, setThaws] = useState<Thaw[]>(takeThaws);
 
   // The thaw shows once, right after planning; then the week is just the week again.
@@ -228,6 +237,7 @@ function MenuWeekView({ onUnauthorized }: { onUnauthorized: () => void }) {
                 titles={titles}
                 thaws={thaws.filter((thaw) => thaw.date === day.date)}
                 onEdit={() => setEditing(day)}
+                onLeftover={setLeftover}
               />
             ))}
           </ol>
@@ -255,6 +265,7 @@ function MenuWeekView({ onUnauthorized }: { onUnauthorized: () => void }) {
           menu={load.menu}
           recipes={book.status === "ready" ? book.recipes : []}
           onClose={() => setEditing(null)}
+          onLeftover={setLeftover}
           onSaved={async (planned) => {
             setEditing(null);
             setThaws(planned);
@@ -263,7 +274,23 @@ function MenuWeekView({ onUnauthorized }: { onUnauthorized: () => void }) {
           }}
         />
       )}
+      {leftover && (
+        <LeftoverSheet
+          dish={leftover}
+          onClose={() => setLeftover(null)}
+          onSaved={(item) => {
+            setLeftover(null);
+            setFrozen((last) => ({ text: leftoverSaved(item), id: last.id + 1 }));
+          }}
+        />
+      )}
       <Toast message="Opgeslagen" id={saved} />
+      <Toast
+        message={frozen.text || null}
+        id={frozen.id}
+        duration={5000}
+        action={{ label: "Bekijk", onClick: () => navigate("/weekmenu/vriezer") }}
+      />
       <TabBar />
     </div>
   );
@@ -307,12 +334,15 @@ function DayRow({
   titles,
   thaws = [],
   onEdit,
+  onLeftover,
 }: {
   day: MenuDay;
   menu: MenuWeek;
   canEdit: boolean;
   titles: Set<string>;
   thaws?: Thaw[];
+  /** TASK-121: freeze a leftover of a recipe dish of today or earlier this week. */
+  onLeftover?: (dish: LeftoverDish) => void;
   onEdit: () => void;
 }) {
   const now = today();
@@ -373,6 +403,24 @@ function DayRow({
                       <small className="menu-dish-eaters">{dish.servings} p</small>
                     )}
                     {thaw && <ThawLeft thaw={thaw} />}
+                    {dish.recipe && onLeftover && canEdit && canFreezeLeftover(day.date) && (
+                      <button
+                        type="button"
+                        className="icon-button menu-leftover"
+                        aria-label={`Restje van ${dish.recipe.title} invriezen`}
+                        title="Restje invriezen"
+                        onClick={() =>
+                          dish.recipe &&
+                          onLeftover({
+                            date: day.date,
+                            slug: dish.recipe.slug,
+                            title: dish.recipe.title,
+                          })
+                        }
+                      >
+                        <Snowflake {...iconProps} size={15} />
+                      </button>
+                    )}
                     {toRecipeHref(dish, day.date, titles) && (
                       <Link to={toRecipeHref(dish, day.date, titles) ?? ""} className="to-recipe">
                         <NotebookPen {...iconProps} size={14} />
@@ -404,12 +452,14 @@ function DaySheet({
   menu,
   recipes,
   onClose,
+  onLeftover,
   onSaved,
 }: {
   day: MenuDay;
   menu: MenuWeek;
   recipes: Recipe[];
   onClose: () => void;
+  onLeftover: (dish: LeftoverDish) => void;
   onSaved: (thaws: Thaw[]) => void;
 }) {
   const [draft, setDraft] = useState<DraftDay>(() => dayToDraft(day));
@@ -530,6 +580,26 @@ function DaySheet({
               onSearchChange={setSearching}
               onBrowse={() => setBrowsing(true)}
               onChange={setDraft}
+              onLeftover={
+                canFreezeLeftover(day.date)
+                  ? (dish) => {
+                      // Only a dish saved on this day: the server looks it up there.
+                      const saved = day.dishes.find(
+                        (one) => one.recipe?.slug === dish.recipe?.slug,
+                      );
+                      if (saved?.recipe) {
+                        onLeftover({
+                          date: day.date,
+                          slug: saved.recipe.slug,
+                          title: saved.recipe.title,
+                        });
+                      }
+                    }
+                  : undefined
+              }
+              canLeftover={(dish) =>
+                day.dishes.some((one) => one.recipe && one.recipe.slug === dish.recipe?.slug)
+              }
             />
             {error && (
               <p role="alert" className="error-banner">

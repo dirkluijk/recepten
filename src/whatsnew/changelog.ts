@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2027-01-02",
     items: [
       {
+        time: "20:24",
+        text: "Restje over? Tik bij een gerecht van deze week op het sneeuwvlokje en kies hoeveel porties. Het komt in de vriezer, met een link naar het recept.",
+      },
+      {
         time: "20:03",
         text: "Waar was dit voor? Tik bij Boodschappen op het vergrootglas en typ een ingrediënt: je ziet voor welk gerecht van deze of volgende week het is, of anders welke recepten het gebruiken.",
       },

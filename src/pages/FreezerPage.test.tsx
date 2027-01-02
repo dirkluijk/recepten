@@ -110,7 +110,10 @@ describe("FreezerPage", () => {
 
     const freezer = await screen.findByRole("region", { name: "Vriezer" });
     const rows = within(freezer).getAllByRole("listitem");
-    expect(rows.map((row) => row.textContent)).toEqual(["Boontjes2 zakkenPlan", "PizzadeegPlan"]);
+    expect(rows.map((row) => row.textContent)).toEqual([
+      "Boontjes2 zakkenPlanvan Boontjes",
+      "PizzadeegPlan",
+    ]);
     expect(within(rows[1] as HTMLElement).queryByRole("button", { name: /Minder/ })).toBeNull();
     const setAside = screen.getByRole("region", { name: "Voor Pip" });
     expect(within(setAside).getByText("Pastasaus")).toBeDefined();
@@ -118,6 +121,14 @@ describe("FreezerPage", () => {
     expect(within(setAside).getAllByRole("listitem")[0]?.textContent).toBe(
       "💛Pastasaus1 bakjePlan",
     );
+  });
+
+  it("links a leftover to the recipe it is of (TASK-121)", async () => {
+    serve(items());
+    renderApp("/weekmenu/vriezer", undefined, { editor: "editor" });
+    const link = await screen.findByRole("link", { name: "van Boontjes" });
+    expect(link.getAttribute("href")).toBe("/recept/boontjes");
+    expect(screen.getAllByRole("link", { name: /^van / })).toHaveLength(1);
   });
 
   it("shows how much of an item is planned", async () => {

@@ -187,6 +187,15 @@ export const addFreezerItems = (items: FreezerItemBody[]) =>
 export const saveFreezerItem = (id: number, item: FreezerItemBody) =>
   send<unknown>("PUT", `/api/menu/freezer/${id}`, item, "Opslaan lukt niet.");
 
+/** A leftover of a recipe dish planned on a day, into the freezer (TASK-121). */
+export const freezeLeftover = (date: string, recipe: string, count: number) =>
+  send<FreezerItem>(
+    "POST",
+    "/api/menu/freezer/leftover",
+    { date, recipe, count },
+    "Invriezen lukt niet.",
+  );
+
 export const removeFreezerItem = (id: number) =>
   send<unknown>("DELETE", `/api/menu/freezer/${id}`, undefined, "Verwijderen lukt niet.");
 

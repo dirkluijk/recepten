@@ -428,3 +428,82 @@ describe("a freezer dish thawing onto the week", () => {
     expect(sessionStorage.getItem("menu-thaw")).toBeNull();
   });
 });
+
+describe("Restje invriezen (TASK-121)", () => {
+  function serveLeftover() {
+    const calls = serveMenu();
+    const base = globalThis.fetch;
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
+      if (url === "/api/menu/freezer/leftover") {
+        calls.push({ method: "POST", url, body: JSON.parse(String(init.body)) });
+        return Response.json(
+          {
+            id: 12,
+            name: "Kip uit de oven",
+            count: 3,
+            unit: "porties",
+            forWhom: null,
+            planned: null,
+            plannedAmount: 0,
+            recipe: { slug: "kip-uit-de-oven", title: "Kip uit de oven" },
+            fromDate: "2026-12-14",
+          },
+          { status: 201 },
+        );
+      }
+      return base(url, init);
+    });
+    return calls;
+  }
+
+  it("freezes a leftover of a dish from earlier this week, from its row", async () => {
+    const calls = serveLeftover();
+    renderApp("/weekmenu", undefined, { editor: "editor" });
+    await screen.findByText("Kip uit de oven");
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Restje van Kip uit de oven invriezen" }),
+    );
+    const sheet = screen.getByRole("dialog", { name: "Restje invriezen" });
+    expect(within(sheet).getByText("2 porties")).toBeDefined();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Meer porties" }));
+    await userEvent.click(within(sheet).getByRole("button", { name: "Bewaar" }));
+
+    expect(calls.find((call) => call.url === "/api/menu/freezer/leftover")?.body).toEqual({
+      date: "2026-12-14",
+      recipe: "kip-uit-de-oven",
+      count: 3,
+    });
+    expect(await screen.findByText("In de vriezer: 3 porties Kip uit de oven")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Bekijk" })).toBeDefined();
+    expect(screen.queryByRole("dialog", { name: "Restje invriezen" })).toBeNull();
+  });
+
+  it("offers it only for recipe dishes of today or earlier this week", async () => {
+    serveLeftover();
+    renderApp("/weekmenu", undefined, { editor: "editor" });
+    await screen.findByText("Kip uit de oven");
+    expect(screen.getAllByRole("button", { name: /^Restje van .* invriezen$/ })).toHaveLength(1);
+
+    await userEvent.click(screen.getByRole("button", { name: "Volgende week" }));
+    await screen.findByText("21 t/m 27 december");
+    await screen.findByText("Kip uit de oven");
+    expect(screen.queryByRole("button", { name: /^Restje van .* invriezen$/ })).toBeNull();
+  });
+
+  it("freezes a leftover from the day sheet too", async () => {
+    const calls = serveLeftover();
+    renderApp("/weekmenu", undefined, { editor: "editor" });
+    await screen.findByText("Kip uit de oven");
+    await userEvent.click(screen.getByRole("button", { name: "Maandag 14 december aanpassen" }));
+    const day = screen.getByRole("dialog", { name: "Maandag 14 december" });
+
+    await userEvent.click(within(day).getByRole("button", { name: "Restje invriezen" }));
+    const sheet = screen.getByRole("dialog", { name: "Restje invriezen" });
+    await userEvent.click(within(sheet).getByRole("button", { name: "Bewaar" }));
+    expect(calls.find((call) => call.url === "/api/menu/freezer/leftover")?.body).toMatchObject({
+      date: "2026-12-14",
+      count: 2,
+    });
+  });
+});

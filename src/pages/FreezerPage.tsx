@@ -1,6 +1,6 @@
 import { CalendarPlus, Minus, Plus, Snowflake } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import type { FreezerItem } from "../../shared/types.ts";
 import { iconProps } from "../components/icons.ts";
 import { LoadFailed, RecipeSkeleton } from "../components/States.tsx";
@@ -276,7 +276,11 @@ function FreezerRow({
   onPlan: () => void;
 }) {
   return (
-    <li className="list-row freezer-row" data-planned={item.planned ? true : undefined}>
+    <li
+      className="list-row freezer-row"
+      data-planned={item.planned ? true : undefined}
+      data-from={item.recipe ? true : undefined}
+    >
       <button
         type="button"
         className="list-row-main"
@@ -330,6 +334,12 @@ function FreezerRow({
         <CalendarPlus {...iconProps} size={16} />
         Plan
       </button>
+      {item.recipe && (
+        // TASK-121: a leftover from the week menu links to the recipe it is of.
+        <Link to={`/recept/${encodeURIComponent(item.recipe.slug)}`} className="freezer-from">
+          van {item.recipe.title}
+        </Link>
+      )}
     </li>
   );
 }
