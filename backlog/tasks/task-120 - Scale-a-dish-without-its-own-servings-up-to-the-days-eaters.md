@@ -1,11 +1,11 @@
 ---
 id: TASK-120
 title: Scale a dish without its own servings up to the day's eaters
-status: In Progress
+status: Done
 assignee:
   - '@dave'
 created_date: '2027-01-02T16:41:42Z'
-updated_date: '2027-01-02T16:46:16Z'
+updated_date: '2027-01-02T16:54:49Z'
 labels:
   - weekmenu
 dependencies:
@@ -31,4 +31,6 @@ Dirk's decision (Vera, 2 Jan): a planned dish without its own number of eaters i
 
 <!-- SECTION:NOTES:BEGIN -->
 Build (Dave · MVP): effectiveServings(recipe servings, own, day's eaters) in shared/plan.ts: own number when set; else the day's eaters (household at home plus guests, as eaters() in the same file) when more than the recipe's upper bound (max, else min); else null. Null for a recipe without servings or a day with nobody home; free text and a deleted recipe give null. GET week (and the history) give effectiveServings on every dish (optional in the TS type for older fixtures). The shopping list reads the day's away/guests with each dish and scales by servingsFactor(recipe, effectiveServings), so a range still counts from its middle above its upper bound (3-4 for 5 is 5/3.5); ShoppingSource.servings names it when it scales (unchanged rule: factor not 1). Picnic counts follow the scaled amounts. Existing weeks read the same unless a day has more eaters than the recipe's upper bound. Full e2e locally: 99 passed. Changelog line at 17:50. Jules builds the grey stepper and ?p on the recipe link.
+
+Review (Nora · picnic): ready on d2bb1a8 and on the renumbering 2679d07. Live 2 Jan 17:54 (16:54 UTC) as 61914b8 (run 53327221686), no migration. Jules builds the grey stepper, ?p on the recipe link, and the same rule in the day sheet with shared/plan.ts.
 <!-- SECTION:NOTES:END -->
