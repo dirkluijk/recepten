@@ -1,11 +1,11 @@
 ---
 id: TASK-121
 title: Freeze a leftover from the week menu
-status: In Progress
+status: Done
 assignee:
   - '@dave'
 created_date: '2027-01-02T18:09:59Z'
-updated_date: '2027-01-02T18:57:16Z'
+updated_date: '2027-01-02T19:08:06Z'
 labels:
   - weekmenu
 dependencies: []
@@ -31,4 +31,6 @@ Dirk, 2 Jan (via Vera): a planned recipe dish can go into the freezer as a lefto
 
 <!-- SECTION:NOTES:BEGIN -->
 Build (Dave · MVP): migration 0044 adds freezer_items.recipe_id (ON DELETE SET NULL), recipe_slug and source_date; the import relinks recipe_id by slug like ideas (historyStatements). POST /api/menu/freezer/leftover { date, recipe, count 1..20 } (editor-only under /api/menu, origin check) checks that the recipe is planned on that date, then inserts name = recipe title, count, unit 'portie'/'porties', created_by, recipe and date; created_at is today as for any item. Every tap makes a new item (a leftover of another day is another box). FreezerItem gets recipe { slug, title } | null (while the recipe exists) and fromDate; existing items have both null; PUT and the old POST are unchanged. The freezer page's toBody now leaves recipe and fromDate out of a PUT (the body is strict), with a fixture that is a leftover. Changelog line: with Jules' button, as nothing shows before it (AC 5 then).
+
+Review (Nora · picnic): ready on 6d890ca. Live 2 Jan 20:07 (19:07 UTC) as 6d890ca (run 53343359951), migration 0044_freezer_leftovers applied. Jules builds the button and adds the changelog line (AC 5) with it.
 <!-- SECTION:NOTES:END -->
