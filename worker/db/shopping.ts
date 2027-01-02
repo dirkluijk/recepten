@@ -1,3 +1,4 @@
+import { eaters, effectiveServings } from "../../shared/plan.ts";
 import type { FixedGroceryBody, ShoppingCategory, ShoppingMarkBody } from "../../shared/schema.ts";
 import { pantryKey, shoppingName } from "../../shared/shopping.ts";
 import type {
@@ -16,6 +17,7 @@ import { parseIsoWeek, weekDates } from "../../shared/week.ts";
 import { servingsFactor } from "../../src/lib/amount.ts";
 import { listChoices } from "../picnic/products.ts";
 import { InputError } from "./editing.ts";
+import { household } from "./menu.ts";
 import { getRecipe } from "./recipes.ts";
 
 // The shopping list of a week (TASK-72). Only reached through /api/menu, which requires an editor
@@ -42,7 +44,8 @@ async function recipeLines(env: Env, week: string): Promise<ShoppingLine[]> {
   // Freezer dishes are already made, and free text has no ingredients.
   const [dishes, modes] = await env.DB.batch<unknown>([
     env.DB.prepare(
-      `SELECT r.slug, d.servings FROM menu_dishes d JOIN recipes r ON r.id = d.recipe_id
+      `SELECT r.slug, d.servings, m.away, m.guests FROM menu_dishes d
+       JOIN recipes r ON r.id = d.recipe_id LEFT JOIN menu_days m ON m.date = d.date
        WHERE d.date BETWEEN ? AND ? AND (d.source IS NULL OR d.source <> 'freezer')
        ORDER BY d.date, d.position`,
     ).bind(dates[0] ?? "", dates[6] ?? ""),
@@ -50,7 +53,13 @@ async function recipeLines(env: Env, week: string): Promise<ShoppingLine[]> {
       "SELECT key, mode FROM shopping_marks WHERE week = ? AND key LIKE 'r:%' AND mode IS NOT NULL",
     ).bind(week),
   ]);
-  const results = (dishes?.results ?? []) as { slug: string; servings: number | null }[];
+  const results = (dishes?.results ?? []) as {
+    slug: string;
+    servings: number | null;
+    away: string | null;
+    guests: number | null;
+  }[];
+  const members = await household(env);
   const weekMode = new Map(
     ((modes?.results ?? []) as { key: string; mode: "make" | "buy" }[]).map((row) => [
       row.key,
@@ -115,9 +124,15 @@ async function recipeLines(env: Env, week: string): Promise<ShoppingLine[]> {
     sums.set(key, sum);
   };
 
-  for (const { slug, servings } of results) {
+  for (const { slug, servings: own, away, guests } of results) {
     const recipe = recipes.get(slug);
     if (!recipe) continue;
+    // TASK-119: without its own number, the day's eaters when they are more than the recipe's.
+    const servings = effectiveServings(
+      recipe.servings,
+      own,
+      eaters({ away: JSON.parse(away ?? "[]") as string[], guests: guests ?? 0 }, members),
+    );
     // TASK-114: the dish for its own number of eaters; a range in the recipe counts from its
     // middle, as on the cook page. A recipe without servings is not scaled.
     const factor = servingsFactor(recipe.servings, servings);

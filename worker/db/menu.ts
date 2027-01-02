@@ -1,3 +1,4 @@
+import { eaters, effectiveServings } from "../../shared/plan.ts";
 import type { DayThemeBody, MenuDayBody } from "../../shared/schema.ts";
 import type { DayTheme, HouseholdMember, MenuDay, MenuDish, MenuWeek } from "../../shared/types.ts";
 import {
@@ -63,12 +64,27 @@ async function daysBetween(env: Env, first: string, last: string): Promise<MenuD
     ).bind(first, last),
   ]);
   const dishRows = (dishes?.results ?? []) as DishRow[];
-  return ((days?.results ?? []) as DayRow[]).map((row) => ({
-    date: row.date,
-    away: JSON.parse(row.away) as string[],
-    guests: row.guests,
-    dishes: dishRows.filter((dish) => dish.date === row.date).map(toDish),
-  }));
+  const members = await household(env);
+  return ((days?.results ?? []) as DayRow[]).map((row) => {
+    const away = JSON.parse(row.away) as string[];
+    const dayEaters = eaters({ away, guests: row.guests }, members);
+    return {
+      date: row.date,
+      away,
+      guests: row.guests,
+      dishes: dishRows
+        .filter((dish) => dish.date === row.date)
+        .map((dish) => {
+          const made = toDish(dish);
+          return {
+            ...made,
+            effectiveServings: made.recipe
+              ? effectiveServings(made.recipe.servings, made.servings ?? null, dayEaters)
+              : null,
+          };
+        }),
+    };
+  });
 }
 
 export async function getThemes(env: Env): Promise<(DayTheme | null)[]> {

@@ -151,6 +151,8 @@ describe("week menu", () => {
           url: null,
           source: null,
           servings: null,
+          // Two eaters (one at home, one guest) are fewer than the recipe's 3-4.
+          effectiveServings: null,
         },
         {
           recipe: null,
@@ -158,6 +160,7 @@ describe("week menu", () => {
           url: "https://example.test/makreel",
           source: null,
           servings: null,
+          effectiveServings: null,
         },
       ],
     });
@@ -183,6 +186,7 @@ describe("week menu", () => {
       url: null,
       source: null,
       servings: null,
+      effectiveServings: null,
     });
   });
 

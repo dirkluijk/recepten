@@ -131,6 +131,11 @@ export interface MenuDish {
   source: { kind: "idea" | "easy" | "freezer"; id: number | null; amount: number | null } | null;
   /** The eaters it is made for (TASK-114); null makes the whole recipe. Always sent by the API. */
   servings?: number | null;
+  /**
+   * What the dish is made for (TASK-119): servings when set, else the day's eaters when they are
+   * more than the recipe's upper bound, else null (the recipe as written).
+   */
+  effectiveServings?: number | null;
 }
 
 export interface MenuDay {

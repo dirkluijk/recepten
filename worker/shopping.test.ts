@@ -756,6 +756,70 @@ describe("a fixed grocery's id (TASK-107)", () => {
   });
 });
 
+describe("a dish without its own servings follows the day's eaters (TASK-119)", () => {
+  const planWith = (
+    date: string,
+    guests: number,
+    dishes: MenuDayBody["dishes"],
+    away: string[] = [],
+  ) => call("PUT", `/api/menu/days/${date}`, { away, guests, dishes });
+  const effective = async (date: string) =>
+    (
+      (await (await call("GET", `/api/menu/weeks/${week}`)).json()) as {
+        days: { date: string; dishes: { effectiveServings: number | null }[] }[];
+      }
+    ).days
+      .find((row) => row.date === date)
+      ?.dishes.map((dish) => dish.effectiveServings);
+
+  it("scales up for guests, never down, and names the number at the source", async () => {
+    // Two editors at home. Linzencurry is for 4: 250 g rode linzen.
+    await planWith(monday, 0, [recipeDish("linzencurry")]);
+    expect(line(await list(), "rode linzen")?.amount).toEqual({ min: 250, max: null });
+    expect(await effective(monday)).toEqual([null]);
+
+    await planWith(monday, 4, [recipeDish("linzencurry")]);
+    const lentils = line(await list(), "rode linzen");
+    expect(lentils?.amount).toEqual({ min: 375, max: null });
+    expect(lentils?.recipes).toEqual([{ slug: "linzencurry", title: "Linzencurry", servings: 6 }]);
+    expect(await effective(monday)).toEqual([6]);
+  });
+
+  it("does not scale within the recipe's range, and from its middle above it", async () => {
+    // Kip uit de oven is for 3-4: 600 g kippendijen.
+    await planWith(monday, 2, [recipeDish("kip-uit-de-oven")]);
+    expect(await effective(monday)).toEqual([null]);
+    expect(line(await list(), "kippendijen")?.amount).toEqual({ min: 600, max: null });
+
+    await planWith(monday, 3, [recipeDish("kip-uit-de-oven")]);
+    expect(await effective(monday)).toEqual([5]);
+    expect(line(await list(), "kippendijen")?.amount?.min).toBeCloseTo((600 * 5) / 3.5, 2);
+  });
+
+  it("keeps an own number, also below the recipe and with guests", async () => {
+    await planWith(monday, 6, [{ ...recipeDish("linzencurry"), servings: 2 }]);
+    expect(await effective(monday)).toEqual([2]);
+    expect(line(await list(), "rode linzen")?.amount).toEqual({ min: 125, max: null });
+  });
+
+  it("gives nothing for free text, a recipe without servings or nobody home", async () => {
+    await planWith(monday, 5, [
+      recipeDish("kruidenyoghurtsaus"),
+      { recipe: null, text: "Pizza", url: null, source: null },
+    ]);
+    expect(await effective(monday)).toEqual([null, null]);
+    expect(line(await list(), "Griekse yoghurt")?.amount).toEqual({ min: 250, max: null });
+
+    await planWith(
+      tuesday,
+      0,
+      [recipeDish("linzencurry")],
+      ["editor@example.test", "partner@example.test"],
+    );
+    expect(await effective(tuesday)).toEqual([null]);
+  });
+});
+
 describe("servings per planned dish (TASK-114)", () => {
   const dish = (recipe: string, servings?: number | null): MenuDayBody["dishes"][number] => ({
     ...recipeDish(recipe),
