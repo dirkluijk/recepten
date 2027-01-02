@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2027-01-02",
     items: [
       {
+        time: "15:43",
+        text: "Kan Picnic een gekozen product niet leveren, dan staat er een rode badge Niet leverbaar bij, met Wissel om een ander te kiezen. Naar Picnic voegt pas toe als je het gewisseld of weggelaten hebt.",
+      },
+      {
         time: "15:40",
         text: "Een ingrediënt kan nu op 'nooit bestellen' staan. Het komt dan niet op de boodschappenlijst, niet bij Even checken en niet in Naar Picnic.",
       },
