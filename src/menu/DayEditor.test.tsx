@@ -131,28 +131,30 @@ describe("eaters per dish (TASK-114)", () => {
     return changes;
   }
 
-  it("says quietly how many the recipe is for, and sets another number", async () => {
+  it("shows the eaters' stepper right away, quiet as in the recipe", async () => {
     const changes = stateful(chili(null));
-    const eaters = screen.getByRole("button", { name: "Voor 4 personen" });
-    expect(eaters.getAttribute("aria-expanded")).toBe("false");
+    // Dogfood (2 Jan): no tap needed to find the stepper.
+    const eaters = screen.getByRole("group", { name: "Personen voor Chili" });
     expect(eaters.hasAttribute("data-set")).toBe(false);
+    expect(eaters.textContent).toContain("4 personen");
+    expect(screen.queryByRole("button", { name: "Zoals in het recept" })).toBeNull();
 
-    await userEvent.click(eaters);
     await userEvent.click(screen.getByRole("button", { name: "Minder personen voor Chili" }));
     await userEvent.click(screen.getByRole("button", { name: "Minder personen voor Chili" }));
     expect(changes.at(-1)?.dishes[0]?.servings).toBe(2);
-    expect(screen.getByText("2 personen")).toBeDefined();
+    expect(eaters.textContent).toContain("2 personen");
+    expect(eaters.hasAttribute("data-set")).toBe(true);
   });
 
   it("shows a set number more clearly, and goes back to the recipe", async () => {
     const changes = stateful(chili(2));
-    const eaters = screen.getByRole("button", { name: "Voor 2 personen" });
+    const eaters = screen.getByRole("group", { name: "Personen voor Chili" });
     expect(eaters.hasAttribute("data-set")).toBe(true);
 
-    await userEvent.click(eaters);
     await userEvent.click(screen.getByRole("button", { name: "Zoals in het recept" }));
     expect(changes.at(-1)?.dishes[0]?.servings).toBeNull();
-    expect(screen.getByRole("button", { name: "Voor 4 personen" })).toBeDefined();
+    expect(eaters.textContent).toContain("4 personen");
+    expect(screen.queryByRole("button", { name: "Zoals in het recept" })).toBeNull();
   });
 
   it("sends the number only when the dish knows it", () => {

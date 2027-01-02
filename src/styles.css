@@ -3307,42 +3307,42 @@ body:not(:has(.tabbar)) .install-card {
   min-height: 40px;
 }
 
-/* TASK-114: "Voor 4 personen" under a recipe dish, quiet until set. */
+/* TASK-114: the eaters of a recipe dish, a small stepper, quiet until set (dogfood, 2 Jan). */
 .dish-eaters {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 12px;
+  gap: 6px 10px;
+  min-width: 0;
   margin: -6px 0 4px;
-}
-
-.dish-eaters-toggle {
-  min-height: 32px;
+  padding: 0;
+  border: 0;
   font-size: 13px;
   color: var(--color-text-subtle);
-  text-align: left;
 }
 
-.dish-eaters-toggle[data-set] {
-  color: var(--color-text);
-  font-weight: 600;
+.dish-eaters .basket-count {
+  background: transparent;
 }
 
-.dish-eaters-toggle:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
-  border-radius: 6px;
+.dish-eaters .basket-count button {
+  height: 28px;
 }
 
-.dish-eaters-edit {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.dish-eaters-edit .basket-count span {
+.dish-eaters .basket-count span {
   min-width: 78px;
   font-size: 13px;
+  font-weight: 400;
+  color: var(--color-text-subtle);
+}
+
+.dish-eaters[data-set] .basket-count {
+  background: var(--color-surface);
+}
+
+.dish-eaters[data-set] .basket-count span {
+  font-weight: 600;
+  color: var(--color-text);
 }
 
 .dish-eaters-reset {

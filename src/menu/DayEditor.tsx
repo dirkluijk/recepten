@@ -1,5 +1,4 @@
 import { LayoutGrid, Link2, Minus, Plus, X } from "lucide-react";
-import { useState } from "react";
 import type { MenuDayBody } from "../../shared/schema.ts";
 import type { HouseholdMember, MenuDay, Recipe, Servings } from "../../shared/types.ts";
 import { iconProps } from "../components/icons.ts";
@@ -259,8 +258,8 @@ export function DayEditor({
 const people = (count: number) => `${count} ${count === 1 ? "persoon" : "personen"}`;
 
 /**
- * "Voor 4 personen" under a recipe dish (TASK-114): quiet as in the recipe, a little clearer when
- * set. A tap opens a stepper and the way back to the recipe.
+ * The eaters of a recipe dish (TASK-114): a small stepper that is always there (dogfood, 2 Jan),
+ * quiet as in the recipe and a little clearer when set, with the way back to the recipe.
  */
 function DishEaters({
   dish,
@@ -271,63 +270,48 @@ function DishEaters({
   servings: Servings | null;
   onChange: (servings: number | null) => void;
 }) {
-  const [open, setOpen] = useState(false);
   const set = typeof dish.servings === "number" ? dish.servings : null;
-  const label =
-    set !== null
-      ? `Voor ${people(set)}`
-      : servings
-        ? `Voor ${formatServings(servings)}`
-        : "Voor hoeveel personen?";
   const count = set ?? servings?.min ?? 2;
   const title = dish.recipe?.title ?? dish.text;
+  const shown = set !== null ? people(set) : servings ? formatServings(servings) : "? personen";
   return (
-    <div className="dish-eaters">
-      <button
-        type="button"
-        className="dish-eaters-toggle"
-        aria-expanded={open}
-        data-set={set !== null || undefined}
-        onClick={() => setOpen((now) => !now)}
-      >
-        {label}
-      </button>
-      {open && (
-        <span className="dish-eaters-edit">
-          <span className="basket-count">
-            <button
-              type="button"
-              aria-label={`Minder personen voor ${title}`}
-              disabled={count <= 1}
-              onClick={() => onChange(count - 1)}
-            >
-              <Minus {...iconProps} size={14} />
-            </button>
-            <span aria-live="polite">{people(count)}</span>
-            <button
-              type="button"
-              aria-label={`Meer personen voor ${title}`}
-              disabled={count >= 50}
-              onClick={() => onChange(count + 1)}
-            >
-              <Plus {...iconProps} size={14} />
-            </button>
-          </span>
-          {set !== null && (
-            <button
-              type="button"
-              className="text-button dish-eaters-reset"
-              onClick={() => {
-                onChange(null);
-                setOpen(false);
-              }}
-            >
-              Zoals in het recept
-            </button>
-          )}
-        </span>
+    <fieldset
+      className="dish-eaters"
+      aria-label={`Personen voor ${title}`}
+      data-set={set !== null || undefined}
+    >
+      <span className="dish-eaters-label" aria-hidden="true">
+        Voor
+      </span>
+      <span className="basket-count">
+        <button
+          type="button"
+          aria-label={`Minder personen voor ${title}`}
+          disabled={count <= 1}
+          onClick={() => onChange(count - 1)}
+        >
+          <Minus {...iconProps} size={14} />
+        </button>
+        <span aria-live="polite">{shown}</span>
+        <button
+          type="button"
+          aria-label={`Meer personen voor ${title}`}
+          disabled={count >= 50}
+          onClick={() => onChange(count + 1)}
+        >
+          <Plus {...iconProps} size={14} />
+        </button>
+      </span>
+      {set !== null && (
+        <button
+          type="button"
+          className="text-button dish-eaters-reset"
+          onClick={() => onChange(null)}
+        >
+          Zoals in het recept
+        </button>
       )}
-    </div>
+    </fieldset>
   );
 }
 
