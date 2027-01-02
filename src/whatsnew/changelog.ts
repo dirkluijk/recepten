@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2027-01-02",
     items: [
       {
+        time: "17:50",
+        text: "Eten er meer mensen mee dan het recept aangeeft, bijvoorbeeld met gasten, dan rekent de boodschappenlijst nu met iedereen. Staat er bij het gerecht geen eigen aantal, dan gaat het nooit vanzelf omlaag.",
+      },
+      {
         time: "17:38",
         text: "De terugknop van je telefoon of browser sluit nu eerst een open blad, in plaats van de pagina te verlaten.",
       },
