@@ -923,6 +923,7 @@ describe("never order (TASK-116)", () => {
 
   afterEach(async () => {
     await state("spaghetti", "list");
+    await state("eieren", "list");
     await state("olijfolie", "pantry");
     await state("zout en peper", "pantry");
   });
@@ -965,7 +966,6 @@ describe("never order (TASK-116)", () => {
   it("keeps a fixed grocery on the list", async () => {
     await state("eieren", "never");
     expect(line(await list(), "eieren")).toMatchObject({ fixed: true });
-    await state("eieren", "list");
   });
 
   it("takes only the three states", async () => {

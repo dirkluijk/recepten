@@ -293,10 +293,10 @@ export async function getShoppingList(env: Env, week: string): Promise<ShoppingL
   const fixedByKey = new Map(fixedLines.map((line) => [pantryKey(line.name), line]));
   const lines: ShoppingLine[] = [];
   const check: ShoppingLine[] = [];
-  // A fixed grocery stays on the list also when its name is never ordered: it was set on purpose.
   const never: ShoppingLine[] = [];
   for (const line of await recipeLines(env, week)) {
-    // A fixed grocery the recipes need too is one line: the fixed part with their needs.
+    // A fixed grocery the recipes need too is one line: the fixed part with their needs. It stays
+    // on the list also when its name is never ordered: it was set on purpose.
     const fixedLine = fixedByKey.get(pantryKey(line.name));
     if (fixedLine) {
       fixedLine.needs.push({ amount: line.amount, unit: line.unit, recipes: line.recipes });

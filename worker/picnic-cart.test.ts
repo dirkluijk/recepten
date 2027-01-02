@@ -1352,8 +1352,10 @@ describe("an ingredient never ordered (TASK-116)", () => {
         week,
         items: [{ key: "n:rode linzen|g", productId: "s-linzen", count: 1 }],
       })
-    ).json()) as { results: { status: string }[] };
-    const [result] = results;
-    expect(result?.status).toBe("failed");
+    ).json()) as { results: { status: string; error?: string }[] };
+    expect(results[0]).toMatchObject({
+      status: "failed",
+      error: "Deze regel staat niet (meer) op de lijst.",
+    });
   });
 });
