@@ -3128,13 +3128,8 @@ body:not(:has(.tabbar)) .install-card {
   margin: 0;
 }
 
-.menu-range {
-  margin: 4px 0 var(--space-4);
-  color: var(--color-text-muted);
-  font-size: 14px;
-}
-
-.menu-switch {
+/* The same week switch as Boodschappen (dogfood, 2 Jan), with room above the days. */
+.menu .week-switch {
   margin-bottom: var(--space-4);
 }
 

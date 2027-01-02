@@ -1,4 +1,4 @@
-import { Ban, Check, ChevronLeft, ChevronRight, Copy, Minus, Plus, X } from "lucide-react";
+import { Ban, Check, ChevronRight, Copy, Minus, Plus, X } from "lucide-react";
 import {
   type ReactNode,
   useCallback,
@@ -20,7 +20,7 @@ import type {
   StockState,
   Unit,
 } from "../../shared/types.ts";
-import { addWeeks, isoWeekOf, parseIsoWeek, weekDates, weekNumber } from "../../shared/week.ts";
+import { addWeeks, isoWeekOf, parseIsoWeek } from "../../shared/week.ts";
 import { iconProps } from "../components/icons.ts";
 import { LoadFailed, RecipeSkeleton } from "../components/States.tsx";
 import { Switch } from "../components/Switch.tsx";
@@ -31,7 +31,7 @@ import { useSheetExit } from "../lib/motion.ts";
 import { unitLabel } from "../lib/units.ts";
 import { useMenuAccess } from "../menu/access.ts";
 import { fetchShopping, MenuError, markShopping, setCategory, setStock } from "../menu/api.ts";
-import { today, weekRange } from "../menu/format.ts";
+import { today } from "../menu/format.ts";
 import { ListPage } from "../menu/ListParts.tsx";
 import { BasketSheet } from "../menu/PicnicBasket.tsx";
 import {
@@ -45,6 +45,7 @@ import {
 } from "../menu/PicnicProduct.tsx";
 import { backfillImages } from "../menu/picnic.ts";
 import { useTicks } from "../menu/ticks.ts";
+import { WeekSwitch } from "../menu/WeekSwitch.tsx";
 import { useOffline } from "../offline/context.ts";
 import { MenuLogin, MenuPage } from "./MenuPage.tsx";
 
@@ -289,36 +290,9 @@ function Shopping() {
     }
   };
 
-  const relative =
-    week === thisWeek
-      ? "Deze week"
-      : week === nextWeek
-        ? "Volgende week"
-        : `Week ${weekNumber(week)}`;
-
   return (
     <ListPage>
-      <div className="shopping-week">
-        <button
-          type="button"
-          className="icon-button"
-          aria-label="Vorige week"
-          onClick={() => showWeek(addWeeks(week, -1))}
-        >
-          <ChevronLeft {...iconProps} size={20} />
-        </button>
-        <p className="shopping-range">
-          <strong>{relative}</strong>
-          <span>{weekRange(weekDates(week))}</span>
-        </p>
-        <button
-          type="button"
-          className="icon-button"
-          aria-label="Volgende week"
-          onClick={() => showWeek(addWeeks(week, 1))}
-        >
-          <ChevronRight {...iconProps} size={20} />
-        </button>
+      <WeekSwitch week={week} onWeek={showWeek}>
         <button
           type="button"
           className="shopping-copy"
@@ -329,7 +303,7 @@ function Shopping() {
           <Copy {...iconProps} size={15} />
           Kopieer
         </button>
-      </div>
+      </WeekSwitch>
       {typeof load === "object" && <ShoppingWelcome picnic={picnic.linked} />}
       {load === "loading" && <RecipeSkeleton />}
       {load === "error" && <LoadFailed />}

@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2027-01-02",
     items: [
       {
+        time: "16:15",
+        text: "Kleine dingen na het eerste gebruik: in het blad van een boodschap heet de knop nu Weghalen, het aantal personen stel je bij een gerecht meteen in, en op Week blader je met pijltjes door de weken, net als bij Boodschappen.",
+      },
+      {
         time: "15:43",
         text: "Kan Picnic een gekozen product niet leveren, dan staat er een rode badge Niet leverbaar bij, met Wissel om een ander te kiezen. Naar Picnic voegt pas toe als je het gewisseld of weggelaten hebt.",
       },

@@ -167,7 +167,7 @@ describe("week menu while it loads", () => {
       return Response.json(menu(week, week !== "2026-W51"));
     });
     renderApp("/weekmenu", undefined, { editor: "editor" });
-    const switchRow = () => document.querySelector(".menu-switch");
+    const switchRow = () => document.querySelector(".week-switch");
 
     expect(switchRow()?.nextElementSibling?.getAttribute("aria-label")).toBe("Weekmenu laden");
     await screen.findByRole("region", { name: "Plan deze week" });
@@ -178,9 +178,28 @@ describe("week menu while it loads", () => {
     vi.stubGlobal("fetch", () => new Promise(() => {}));
     renderApp("/weekmenu?week=2026-W50", undefined, { editor: "editor" });
 
-    const label = document.querySelector(".menu-range");
-    expect(label?.textContent).toBe("Week 50 · 7 t/m 13 december");
-    expect(label?.nextElementSibling?.classList.contains("menu-switch")).toBe(true);
+    const label = document.querySelector(".week-switch .shopping-range");
+    expect(label?.textContent).toBe("Vorige week7 t/m 13 december");
+    expect(
+      document.querySelector(".week-switch")?.nextElementSibling?.getAttribute("aria-label"),
+    ).toBe("Weekmenu laden");
+  });
+
+  it("walks through the weeks with the same switch as Boodschappen, from this week", async () => {
+    serveMenu();
+    renderApp("/weekmenu", undefined, { editor: "editor" });
+    const range = () => document.querySelector(".week-switch .shopping-range")?.textContent;
+    await screen.findByText("Kip uit de oven");
+    expect(range()).toBe("Deze week14 t/m 20 december");
+
+    await userEvent.click(screen.getByRole("button", { name: "Volgende week" }));
+    await waitFor(() => expect(range()).toBe("Volgende week21 t/m 27 december"));
+    await userEvent.click(screen.getByRole("button", { name: "Volgende week" }));
+    await waitFor(() => expect(range()).toBe("Week 5328 december t/m 3 januari"));
+    await userEvent.click(screen.getByRole("button", { name: "Vorige week" }));
+    await userEvent.click(screen.getByRole("button", { name: "Vorige week" }));
+    await userEvent.click(screen.getByRole("button", { name: "Vorige week" }));
+    await waitFor(() => expect(range()).toBe("Vorige week7 t/m 13 december"));
   });
 });
 
@@ -224,7 +243,7 @@ describe("MenuPage", () => {
     serveMenu();
     renderApp("/weekmenu", undefined, { editor: "editor" });
 
-    expect(await screen.findByText("Week 51 · 14 t/m 20 december")).toBeDefined();
+    expect(await screen.findByText("14 t/m 20 december")).toBeDefined();
     const days = screen
       .getAllByRole("listitem")
       .filter((item) => item.classList.contains("menu-day"));
@@ -256,7 +275,7 @@ describe("MenuPage", () => {
   it("fetches next week in the background, so it reads offline later", async () => {
     const calls = serveMenu();
     renderApp("/weekmenu", undefined, { editor: "editor" });
-    await screen.findByText("Week 51 · 14 t/m 20 december");
+    await screen.findByText("14 t/m 20 december");
 
     await waitFor(() =>
       expect(calls.map((call) => call.url)).toEqual([
@@ -264,24 +283,24 @@ describe("MenuPage", () => {
         "/api/menu/weeks/2026-W52",
       ]),
     );
-    expect(screen.getByText("Week 51 · 14 t/m 20 december")).toBeDefined();
+    expect(screen.getByText("14 t/m 20 december")).toBeDefined();
   });
 
   it("switches to next week", async () => {
     const calls = serveMenu();
     renderApp("/weekmenu", undefined, { editor: "editor" });
-    await screen.findByText("Week 51 · 14 t/m 20 december");
+    await screen.findByText("14 t/m 20 december");
 
     await userEvent.click(screen.getByRole("button", { name: "Volgende week" }));
 
-    expect(await screen.findByText("Week 52 · 21 t/m 27 december")).toBeDefined();
+    expect(await screen.findByText("21 t/m 27 december")).toBeDefined();
     expect(calls.at(-1)?.url).toBe("/api/menu/weeks/2026-W52");
   });
 
   it("edits one day in the day sheet", async () => {
     const calls = serveMenu();
     renderApp("/weekmenu", undefined, { editor: "editor" });
-    await screen.findByText("Week 51 · 14 t/m 20 december");
+    await screen.findByText("14 t/m 20 december");
 
     await userEvent.click(screen.getByRole("button", { name: "Donderdag 17 december aanpassen" }));
     const sheet = screen.getByRole("dialog", { name: "Donderdag 17 december" });
@@ -314,7 +333,7 @@ describe("MenuPage", () => {
   it("browses for a day and adds the picked dishes", async () => {
     const calls = serveMenu();
     renderApp("/weekmenu", undefined, { editor: "editor" });
-    await screen.findByText("Week 51 · 14 t/m 20 december");
+    await screen.findByText("14 t/m 20 december");
 
     await userEvent.click(screen.getByRole("button", { name: "Donderdag 17 december aanpassen" }));
     await userEvent.click(screen.getByRole("button", { name: "Blader" }));
@@ -349,7 +368,7 @@ describe("MenuPage", () => {
   it("rolls the dice in Blader and ticks what it lands on", async () => {
     serveMenu();
     renderApp("/weekmenu", undefined, { editor: "editor" });
-    await screen.findByText("Week 51 · 14 t/m 20 december");
+    await screen.findByText("14 t/m 20 december");
     await userEvent.click(screen.getByRole("button", { name: "Donderdag 17 december aanpassen" }));
     await userEvent.click(screen.getByRole("button", { name: "Blader" }));
     const browse = screen.getByRole("dialog", { name: "Blader" });

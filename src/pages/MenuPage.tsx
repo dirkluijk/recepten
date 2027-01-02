@@ -13,7 +13,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import { plannedDays } from "../../shared/plan.ts";
 import type { MenuDay, MenuDish, MenuWeek, Recipe } from "../../shared/types.ts";
-import { addWeeks, isoWeekOf, parseIsoWeek, weekDates, weekNumber } from "../../shared/week.ts";
+import { addWeeks, isoWeekOf, parseIsoWeek, weekDates } from "../../shared/week.ts";
 import { useEditor } from "../auth/editor.tsx";
 import { iconProps } from "../components/icons.ts";
 import { LoadFailed } from "../components/States.tsx";
@@ -38,7 +38,6 @@ import {
   shortDay,
   themeLabel,
   today,
-  weekRange,
 } from "../menu/format.ts";
 import { MenuTabs } from "../menu/MenuTabs.tsx";
 import { freezerChangeOfDays, pickerPantry, useLastEaten, usePantry } from "../menu/pantry.ts";
@@ -46,6 +45,7 @@ import { fetchPicnicStatus } from "../menu/picnic.ts";
 import { isNarrow, presenceLabels, useVisibleViewport } from "../menu/searchMode.ts";
 import { plannedRecipes } from "../menu/surprise.ts";
 import { type Thaw, takeThaws, thawsOf } from "../menu/thaw.ts";
+import { WeekSwitch } from "../menu/WeekSwitch.tsx";
 import { useOffline } from "../offline/context.ts";
 import { OfflineBanner } from "../offline/OfflineStatus.tsx";
 import { clearReminderBadge } from "../push/badge.ts";
@@ -73,19 +73,8 @@ export function MenuPage() {
         <main className="menu">
           <h1>Weekmenu</h1>
           <MenuTabs />
-          {/* The same label and switch as the week view, so nothing moves once the session is known. */}
-          <p className="menu-range">
-            Week {weekNumber(isoWeekOf(today()))} · {weekRange(weekDates(isoWeekOf(today())))}
-          </p>
-          <fieldset className="segmented menu-switch" disabled>
-            <legend className="visually-hidden">Week</legend>
-            <button type="button" className="segment" aria-pressed="true">
-              Deze week
-            </button>
-            <button type="button" className="segment" aria-pressed="false">
-              Volgende week
-            </button>
-          </fieldset>
+          {/* The same switch as the week view, so nothing moves once the session is known. */}
+          <WeekSwitch week={isoWeekOf(today())} disabled onWeek={() => {}} />
           <WeekSkeleton week={isoWeekOf(today())} themes={rememberedThemes()} />
         </main>
         <TabBar />
@@ -224,28 +213,7 @@ function MenuWeekView({ onUnauthorized }: { onUnauthorized: () => void }) {
         <NewsCard />
         <h1>Weekmenu</h1>
         <MenuTabs />
-        <p className="menu-range">
-          Week {weekNumber(week)} · {weekRange(weekDates(week))}
-        </p>
-        <fieldset className="segmented menu-switch">
-          <legend className="visually-hidden">Week</legend>
-          <button
-            type="button"
-            className="segment"
-            aria-pressed={week === thisWeek}
-            onClick={() => showWeek(thisWeek)}
-          >
-            Deze week
-          </button>
-          <button
-            type="button"
-            className="segment"
-            aria-pressed={week === nextWeek}
-            onClick={() => showWeek(nextWeek)}
-          >
-            Volgende week
-          </button>
-        </fieldset>
+        <WeekSwitch week={week} onWeek={showWeek} />
 
         {load.status === "loading" && <WeekSkeleton week={week} themes={themes} />}
         {load.status === "error" && <LoadFailed />}
