@@ -7287,6 +7287,73 @@ a.list-row-main {
   color: var(--color-text-subtle);
 }
 
+/* While Picnic searches: rows shaped like the results, with the app's soft shimmer. */
+.product-skeleton {
+  padding-top: var(--space-2);
+}
+
+.product-skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.product-skeleton-tile,
+.product-skeleton-text span,
+.product-skeleton-price {
+  display: block;
+  border-radius: 6px;
+  background:
+    linear-gradient(
+      90deg,
+      var(--color-linen) 0%,
+      color-mix(in srgb, var(--color-linen), var(--color-text) 7%) 50%,
+      var(--color-linen) 100%
+    )
+    0 0 / 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+.product-skeleton-tile {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 10px;
+}
+
+.product-skeleton-text {
+  flex: 1;
+  display: grid;
+  gap: 7px;
+}
+
+.product-skeleton-text span {
+  height: 12px;
+}
+
+.product-skeleton-text span + span {
+  width: 34%;
+  height: 10px;
+}
+
+.product-skeleton-price {
+  width: 42px;
+  height: 12px;
+  flex: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product-skeleton-tile,
+  .product-skeleton-text span,
+  .product-skeleton-price {
+    animation: none;
+    background: var(--color-linen);
+  }
+}
+
 .product-price {
   flex: none;
   font-weight: 600;

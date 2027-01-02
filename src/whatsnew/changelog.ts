@@ -15,6 +15,10 @@ export const changelog: ChangelogDay[] = [
     date: "2027-01-02",
     items: [
       {
+        time: "17:27",
+        text: "Kies product laat tijdens het zoeken rustige grijze rijen zien in plaats van een laadtekst.",
+      },
+      {
         time: "17:18",
         text: "Een gerecht op het weekmenu opent het recept nu voor het aantal personen dat erbij staat. Zonder eigen aantal is dat het hele recept, net als bij de boodschappen.",
       },

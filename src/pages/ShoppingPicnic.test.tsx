@@ -373,6 +373,31 @@ describe("Picnic product of a shopping line", () => {
     expect(within(picnic).getByText("2 producten")).toBeDefined();
   });
 
+  it("shows rows in the shape of the results while Picnic searches", async () => {
+    serve();
+    const base = globalThis.fetch;
+    const answers: (() => void)[] = [];
+    vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
+      url.startsWith("/api/menu/picnic/search")
+        ? new Promise<Response>((resolve) => {
+            answers.push(() => void base(url, init).then(resolve));
+          })
+        : base(url, init),
+    );
+    const sheet = await openLine("kokosmelk");
+    await userEvent.click(within(sheet).getByRole("button", { name: "Kies product" }));
+    const chooser = screen.getByRole("dialog", { name: "Kies product" });
+
+    const waiting = await within(chooser).findByRole("status", { name: "Zoeken bij Picnic" });
+    expect(waiting.querySelectorAll(".product-skeleton-row").length).toBe(4);
+    expect(within(chooser).queryByText("Zoeken bij Picnic…")).toBeNull();
+
+    await waitFor(() => expect(answers.length).toBeGreaterThan(0));
+    for (const answer of answers) answer();
+    expect(await within(chooser).findByText("Go-Tan kokosmelk")).toBeDefined();
+    expect(within(chooser).queryByRole("status", { name: "Zoeken bij Picnic" })).toBeNull();
+  });
+
   it("searches again for what is typed", async () => {
     const calls = serve();
     const sheet = await openLine("kokosmelk");

@@ -427,7 +427,7 @@ export function ProductSheet({
             </section>
           )}
           {found === "loading" ? (
-            <p className="picnic-wait">Zoeken bij Picnic…</p>
+            <ProductSkeleton />
           ) : found instanceof PicnicError ? (
             <p className="picnic-note">
               {found.message}
@@ -463,6 +463,24 @@ export function ProductSheet({
           </button>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Rows in the shape of the results while Picnic searches: tile, two lines and a price. */
+function ProductSkeleton() {
+  return (
+    <div className="product-skeleton" role="status" aria-label="Zoeken bij Picnic">
+      {[0.72, 0.56, 0.66, 0.48].map((width) => (
+        <div key={width} className="product-skeleton-row" aria-hidden="true">
+          <span className="product-skeleton-tile" />
+          <span className="product-skeleton-text">
+            <span style={{ width: `${width * 100}%` }} />
+            <span />
+          </span>
+          <span className="product-skeleton-price" />
+        </div>
+      ))}
     </div>
   );
 }
