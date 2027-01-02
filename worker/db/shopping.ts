@@ -214,7 +214,7 @@ export async function getShoppingList(env: Env, week: string): Promise<ShoppingL
     env.DB.prepare("SELECT key, removed, added, count FROM shopping_marks WHERE week = ?").bind(
       week,
     ),
-    env.DB.prepare("SELECT id, name, count FROM shopping_fixed ORDER BY id"),
+    env.DB.prepare("SELECT id, name, count, unit FROM shopping_fixed ORDER BY id"),
     env.DB.prepare("SELECT key, category FROM shopping_categories"),
   ]);
   // The chosen Picnic products are household data in D1: no call to Picnic here.
@@ -271,7 +271,7 @@ export async function getShoppingList(env: Env, week: string): Promise<ShoppingL
       key: `f:${item.id}`,
       name: item.name,
       amount: count === null ? null : { min: count, max: null },
-      unit: null,
+      unit: count === null ? null : (item.unit ?? null),
       recipes: [],
       links: [],
       needs: [],
@@ -379,26 +379,42 @@ export async function listPantry(env: Env): Promise<string[]> {
 
 export async function listFixed(env: Env): Promise<FixedGrocery[]> {
   const { results } = await env.DB.prepare(
-    "SELECT id, name, count FROM shopping_fixed ORDER BY id",
+    "SELECT id, name, count, unit FROM shopping_fixed ORDER BY id",
   ).all<FixedGrocery>();
   return results;
 }
 
+/** The unit to store: a known unit name with a count, none without one. */
+async function fixedUnit(env: Env, body: FixedGroceryBody, stored: string | null) {
+  if (body.count === null) return null;
+  const unit = body.unit === undefined ? stored : body.unit;
+  if (unit === null) return null;
+  const known = await env.DB.prepare("SELECT name FROM units WHERE name = ? COLLATE NOCASE")
+    .bind(unit)
+    .first<{ name: string }>();
+  if (!known) throw new InputError(`Onbekende eenheid: ${unit}`);
+  return known.name;
+}
+
 export async function addFixed(env: Env, body: FixedGroceryBody): Promise<FixedGrocery> {
   const row = await env.DB.prepare(
-    "INSERT INTO shopping_fixed (name, count) VALUES (?, ?) RETURNING id, name, count",
+    "INSERT INTO shopping_fixed (name, count, unit) VALUES (?, ?, ?) RETURNING id, name, count, unit",
   )
-    .bind(body.name, body.count)
+    .bind(body.name, body.count, await fixedUnit(env, body, null))
     .first<FixedGrocery>();
   if (!row) throw new Error("Insert returned no row");
   return row;
 }
 
 export async function updateFixed(env: Env, id: number, body: FixedGroceryBody) {
+  const current = await env.DB.prepare("SELECT unit FROM shopping_fixed WHERE id = ?")
+    .bind(id)
+    .first<{ unit: string | null }>();
+  if (!current) throw new InputError("Deze vaste boodschap bestaat niet (meer).", 404);
   const { meta } = await env.DB.prepare(
-    "UPDATE shopping_fixed SET name = ?, count = ? WHERE id = ?",
+    "UPDATE shopping_fixed SET name = ?, count = ?, unit = ? WHERE id = ?",
   )
-    .bind(body.name, body.count, id)
+    .bind(body.name, body.count, await fixedUnit(env, body, current.unit), id)
     .run();
   if (meta.changes === 0) {
     throw new InputError("Deze vaste boodschap bestaat niet (meer).", 404);

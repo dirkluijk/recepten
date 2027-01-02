@@ -856,3 +856,62 @@ describe("servings per planned dish (TASK-114)", () => {
     expect((await plan(monday, [dish("linzencurry", 51)])).status).toBe(400);
   });
 });
+
+describe("a fixed grocery's unit (TASK-115)", () => {
+  const fixed = async () =>
+    (await (await call("GET", "/api/menu/shopping/fixed")).json()) as {
+      id: number;
+      name: string;
+      count: number | null;
+      unit: string | null;
+    }[];
+
+  it("is stored with the count, shown on the line, and kept when a change leaves it out", async () => {
+    const created = await call("POST", "/api/menu/shopping/fixed", {
+      name: "appels",
+      count: 6,
+      unit: "stuk",
+    });
+    const { id, unit } = (await created.json()) as { id: number; unit: string | null };
+    expect(unit).toBe("stuk");
+    expect(line(await list(), "appels")).toMatchObject({
+      amount: { min: 6, max: null },
+      unit: "stuk",
+      fixed: true,
+    });
+
+    await call("PUT", `/api/menu/shopping/fixed/${id}`, { name: "appels", count: 8 });
+    expect((await fixed()).find((item) => item.id === id)).toMatchObject({
+      count: 8,
+      unit: "stuk",
+    });
+
+    await call("PUT", `/api/menu/shopping/fixed/${id}`, { name: "appels", count: 8, unit: null });
+    expect((await fixed()).find((item) => item.id === id)?.unit).toBeNull();
+    await call("DELETE", `/api/menu/shopping/fixed/${id}`);
+  });
+
+  it("has no unit without a count, and only one from the units list", async () => {
+    const created = await call("POST", "/api/menu/shopping/fixed", {
+      name: "brood",
+      count: null,
+      unit: "pak",
+    });
+    const { id, unit } = (await created.json()) as { id: number; unit: string | null };
+    expect(unit).toBeNull();
+    expect(
+      (
+        await call("PUT", `/api/menu/shopping/fixed/${id}`, {
+          name: "brood",
+          count: 1,
+          unit: "karrenvracht",
+        })
+      ).status,
+    ).toBe(400);
+    await call("DELETE", `/api/menu/shopping/fixed/${id}`);
+  });
+
+  it("starts without a unit on the existing ones", async () => {
+    expect((await fixed()).map((item) => item.unit)).toEqual([null, null, null]);
+  });
+});

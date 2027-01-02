@@ -288,6 +288,8 @@ export type ShoppingCategoryBody = z.infer<typeof shoppingCategoryBody>;
 export const fixedGroceryBody = z.strictObject({
   name: z.string().trim().min(1, "Vul een naam in.").max(100),
   count: z.number().int().min(1).max(99).nullable().default(null),
+  /** A unit from the units list for the count (TASK-115); left out keeps the one stored. */
+  unit: z.string().trim().min(1).max(40).nullable().optional(),
 });
 export type FixedGroceryBody = z.infer<typeof fixedGroceryBody>;
 

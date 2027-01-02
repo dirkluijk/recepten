@@ -264,6 +264,8 @@ export interface FixedGrocery {
   id: number;
   name: string;
   count: number | null;
+  /** The unit of the count (TASK-115), from the units list; null counts packs. Always sent. */
+  unit?: string | null;
 }
 
 export interface FreezerItem {

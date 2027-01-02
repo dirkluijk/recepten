@@ -155,6 +155,20 @@ export function packsFor(
   return Math.max(1, Math.ceil(need / size.amount - 1e-9));
 }
 
+/** An amount in its base (grams, millilitres or pieces; no unit is pieces), or null. */
+export function inBase(
+  amount: Amount | null,
+  unit: string | null,
+): { base: Base; value: number } | null {
+  const line = unit ? units[unit.trim().toLowerCase()] : { base: "piece" as const, factor: 1 };
+  if (!amount || !line) return null;
+  return { base: line.base, value: (amount.max ?? amount.min) * line.factor };
+}
+
+/** A unit name for a base, as packsFor reads it. */
+export const baseUnit = (base: Base): string | null =>
+  base === "g" ? "g" : base === "ml" ? "ml" : null;
+
 /** The grams an amount in g or kg needs, the most of a range; null in other units. */
 export function gramsOf(amount: Amount | null, unit: string | null): number | null {
   const line = units[unit?.trim().toLowerCase() ?? ""];
