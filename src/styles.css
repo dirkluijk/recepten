@@ -6849,16 +6849,20 @@ a.list-row-main {
   white-space: nowrap;
 }
 
-.shopping-unavailable {
-  flex: none;
-  display: grid;
-  justify-items: end;
-  gap: 4px;
+.shopping-main .unavailable-badge {
+  margin-top: 2px;
 }
 
-.shopping-unavailable .shopping-choose {
+.shopping-swap {
   border-color: var(--color-danger);
   color: var(--color-danger);
+}
+
+/* On a phone the badge and Wissel say enough; the sheet shows the product. */
+@media (max-width: 479px) {
+  .shopping-line[data-unavailable] .shopping-product {
+    display: none;
+  }
 }
 
 .basket-blocked {

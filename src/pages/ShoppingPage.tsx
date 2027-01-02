@@ -757,11 +757,16 @@ function ShoppingRow({
             <small className="shopping-from">vast · {needsText(line, units)}</small>
           )
         : line.recipes.length > 0 && <LineSources line={line} />}
+      {product && line.unavailable && <span className="unavailable-badge">Niet leverbaar</span>}
       <CartTag line={line} />
     </>
   );
   return (
-    <li className="shopping-line" data-ticked={ticked || undefined}>
+    <li
+      className="shopping-line"
+      data-ticked={ticked || undefined}
+      data-unavailable={(product && line.unavailable) || undefined}
+    >
       <button
         type="button"
         className="shopping-tick"
@@ -791,18 +796,15 @@ function ShoppingRow({
         )}
       </button>
       {product && line.unavailable && (
-        <span className="shopping-unavailable">
-          <span className="unavailable-badge">Niet leverbaar</span>
-          <button
-            type="button"
-            className="shopping-choose"
-            aria-label={`Wissel ${line.name}`}
-            disabled={!online}
-            onClick={onChoose}
-          >
-            Wissel
-          </button>
-        </span>
+        <button
+          type="button"
+          className="shopping-choose shopping-swap"
+          aria-label={`Wissel ${line.name}`}
+          disabled={!online}
+          onClick={onChoose}
+        >
+          Wissel
+        </button>
       )}
       {product === null && (
         <button
