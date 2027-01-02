@@ -1,11 +1,11 @@
 ---
 id: TASK-117
 title: Block unavailable Picnic products
-status: In Progress
+status: Done
 assignee:
   - '@dave'
 created_date: '2027-01-02T14:26:03Z'
-updated_date: '2027-01-02T14:28:40Z'
+updated_date: '2027-01-02T14:39:17Z'
 labels:
   - weekmenu
 dependencies:
@@ -31,4 +31,6 @@ Vera, 2 Jan (Dirk): Picnic products that cannot be delivered are marked unavaila
 
 <!-- SECTION:NOTES:BEGIN -->
 Build (Dave): migration 0041 adds picnic_availability (product id, available 0/1, checked_at). basket/resolve writes it in one batch for every chosen product it finds in Picnic's search (available or not); a product the search does not return keeps its last known state. Without a Picnic call the last known state reaches the list and the basket: PicnicChoiceProduct.unavailable and ShoppingLine.unavailable (both only sent when true, so other lines look as before), BasketItem.unavailable (from the live search in resolve, else the last known) and BasketLine.unavailable (any item). POST cart first checks every item on an open line against picnic_availability and refuses the whole request with 400 'Niet leverbaar: <names>. Wissel het product of haal de regel weg.' before any claim or Picnic call. Proposals (bought before or guess) are only ever available products, so they are not written. Kill switch, budget and access unchanged (same endpoints). No changelog line: Jules (dark theme) adds it with the UI.
+
+Review (Nora · picnic): ready on fa32046. Live 2 Jan 15:38 (14:38 UTC) as fa32046 (run 53310917471), migration 0041_picnic_availability applied. Jules (dark theme) builds the badge, Wissel and the disabled Voeg toe, with the changelog line.
 <!-- SECTION:NOTES:END -->
