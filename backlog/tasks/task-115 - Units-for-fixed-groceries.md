@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@dave'
 created_date: '2027-01-02T14:26:07Z'
-updated_date: '2027-01-02T14:30:57Z'
+updated_date: '2027-01-02T14:35:02Z'
 labels:
   - weekmenu
   - api
@@ -34,4 +34,6 @@ A fixed grocery has only a count of packs. Give it a unit next to the count (stu
 
 <!-- SECTION:NOTES:BEGIN -->
 Server part (Dave). Migration 0041 adds shopping_fixed.unit. FixedGrocery.unit (optional in the TS type, always sent) is a unit name from the units table, stored with its spelling there (matched case-insensitively); an unknown unit is a 400. POST/PUT take unit: left out keeps the stored one on PUT (Mijn's current save sends only name and count), null clears it; a grocery without a count has no unit. The fixed line on the list carries it as line.unit, the amount stays { min: count }; a week count is in the same unit. Picnic packs (worker/picnic/cart.ts): with a unit of pieces, weight or volume (stuk, g, kg, ml, l; the ones packs.ts reads) the fixed part is added to the recipes' needs of the same kind and the sum counted in packs of the chosen product; needs of another kind add their own packs as before. Without a unit, or with a pack unit (pak, fles, zak, blik, pot, ...), the count is packs plus the needs, as before. A fixed count that cannot be counted in the product (6 stuks against a 500 gram pack) is one pack with needsCount. A fixed line without a product shows its count only when it is in packs. weight.needGrams on a fixed line is still only the recipes' part.
+
+After Nora's review (belangrijk): renaming a unit in Beheer renames it on fixed groceries too, in the same batch; a unit a fixed grocery uses cannot be deleted (409, like one a recipe uses); a save that leaves the unit out keeps the stored one without checking it again. Test in worker/units.test.ts. Suggestion, not done: count is 1 to 99, so in g or ml only 99 fits ('kwark 500 g' does not); kg and l whole numbers work, and the production values are in stuk and pak.
 <!-- SECTION:NOTES:END -->

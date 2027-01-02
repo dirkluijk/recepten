@@ -83,6 +83,7 @@ export async function updateUnit(db: D1Database, id: number, body: UnitBody, edi
       .prepare("UPDATE units SET name = ?, plural = ?, kind = ? WHERE id = ?")
       .bind(body.name, body.plural, body.kind, id),
     db.prepare("UPDATE ingredients SET unit = ? WHERE unit = ?").bind(body.name, existing.name),
+    db.prepare("UPDATE shopping_fixed SET unit = ? WHERE unit = ?").bind(body.name, existing.name),
     ...versions.after,
   ]);
 }
@@ -104,7 +105,7 @@ export async function reorderUnits(db: D1Database, ids: number[]) {
   );
 }
 
-/** Only an unused unit can go, so no ingredient ever points at a missing unit. */
+/** Only an unused unit can go, so no ingredient or fixed grocery points at a missing unit. */
 export async function deleteUnit(db: D1Database, id: number) {
   const unit = await db
     .prepare(
@@ -119,6 +120,13 @@ export async function deleteUnit(db: D1Database, id: number) {
   if (!unit) {
     throw new InputError("Deze eenheid bestaat niet (meer).", 404);
   }
+  const fixed = await db
+    .prepare("SELECT count(*) AS n FROM shopping_fixed WHERE unit = ?")
+    .bind(unit.name)
+    .first<{ n: number }>();
+  if ((fixed?.n ?? 0) > 0) {
+    throw new InputError(`De eenheid ${unit.name} staat nog bij een vaste boodschap.`, 409);
+  }
   if (unit.recipes > 0) {
     throw new InputError(
       `De eenheid ${unit.name} staat nog in ${unit.recipes === 1 ? "1 recept" : `${unit.recipes} recepten`}.`,
@@ -128,7 +136,8 @@ export async function deleteUnit(db: D1Database, id: number) {
   // Checked again in the statement, in case a recipe started using it in between.
   await db
     .prepare(
-      "DELETE FROM units WHERE id = ? AND NOT EXISTS (SELECT 1 FROM ingredients WHERE unit = units.name)",
+      `DELETE FROM units WHERE id = ? AND NOT EXISTS (SELECT 1 FROM ingredients WHERE unit = units.name)
+         AND NOT EXISTS (SELECT 1 FROM shopping_fixed WHERE unit = units.name)`,
     )
     .bind(id)
     .run();
