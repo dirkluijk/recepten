@@ -144,6 +144,14 @@ export function ManageShopping({ online, run }: { online: boolean; run: Run }) {
           }}
         >
           <input
+            className="input"
+            aria-label="Nieuwe vaste boodschap"
+            placeholder="Bijv. brood"
+            maxLength={100}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+          <input
             className="input fixed-count"
             inputMode="numeric"
             aria-label="Aantal"
@@ -159,14 +167,7 @@ export function ManageShopping({ online, run }: { online: boolean; run: Run }) {
             disabled={!count}
             onChange={setUnit}
           />
-          <input
-            className="input"
-            aria-label="Nieuwe vaste boodschap"
-            placeholder="Bijv. brood"
-            maxLength={100}
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-          />
+
           <button type="submit" className="button" disabled={!online || !name.trim()}>
             Voeg toe
           </button>

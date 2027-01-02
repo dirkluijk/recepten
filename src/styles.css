@@ -7582,9 +7582,14 @@ a.list-row-main {
     flex-wrap: wrap;
   }
 
+  /* Name and Voeg toe share the first row, the count and its unit go below. */
   .fixed-add .input:not(.fixed-count, .fixed-unit) {
-    flex-basis: 100%;
-    order: -1;
+    flex-basis: 55%;
+  }
+
+  .fixed-add .fixed-count,
+  .fixed-add .fixed-unit {
+    order: 1;
   }
 }
 
