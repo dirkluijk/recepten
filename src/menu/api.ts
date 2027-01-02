@@ -203,9 +203,15 @@ export const setPantry = (name: string, pantry: boolean) =>
 export const setCategory = (name: string, category: ShoppingCategory) =>
   send<unknown>("PUT", "/api/menu/shopping/categories", { name, category }, "Opslaan lukt niet.");
 
-export const fetchPantry = () => readList<StockName[]>("/api/menu/shopping/pantry");
+/** The server may still send bare names; those wait under Overig until it sends their kind. */
+const stockNames = async (url: string): Promise<StockName[]> =>
+  (await readList<(StockName | string)[]>(url)).map((item) =>
+    typeof item === "string" ? { name: item, category: "other" } : item,
+  );
 
-export const fetchNever = () => readList<StockName[]>("/api/menu/shopping/never");
+export const fetchPantry = () => stockNames("/api/menu/shopping/pantry");
+
+export const fetchNever = () => stockNames("/api/menu/shopping/never");
 
 /** On the list, in the fixed stock or never ordered (TASK-116); every line of the name moves. */
 export const setStock = (name: string, state: StockState) =>

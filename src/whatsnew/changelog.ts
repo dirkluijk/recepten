@@ -20,11 +20,11 @@ export const changelog: ChangelogDay[] = [
       },
       {
         time: "15:40",
-        text: "Een ingrediënt kan nu op 'nooit bestellen' staan. Het komt dan niet op de boodschappenlijst, niet bij Even checken en niet in Naar Picnic.",
+        text: "Een ingrediënt kan nu op 'nooit bestellen' staan: kies het onder Bestellen als je op een boodschap tikt. Het komt dan niet op de lijst, niet bij Even checken en niet in Naar Picnic. In Mijn › Boodschappen staan de vaste voorraad per soort en Nooit bestellen bij elkaar, en zet je iets terug.",
       },
       {
         time: "15:36",
-        text: "Een vaste boodschap kan nu een eenheid hebben, zoals 6 stuks eieren. Naar Picnic telt dat op met wat de recepten vragen: 6 eieren en 4 voor pannenkoeken worden 2 doosjes van 6.",
+        text: "Een vaste boodschap kan nu een eenheid hebben, zoals 6 stuks eieren; kies hem in Mijn › Boodschappen naast het aantal. Naar Picnic telt dat op met wat de recepten vragen: 6 eieren en 4 voor pannenkoeken worden 2 doosjes van 6.",
       },
     ],
   },
