@@ -943,7 +943,7 @@ function LineSheet({
           onClick={onRemove}
         >
           <X {...iconProps} size={18} aria-hidden="true" />
-          Deze week niet
+          Weghalen
         </button>
       </div>
     </div>

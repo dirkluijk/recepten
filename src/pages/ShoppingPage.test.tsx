@@ -381,7 +381,9 @@ describe("ShoppingPage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Meer over rode linzen" }));
     const sheet = screen.getByRole("dialog", { name: "rode linzen" });
     expect(within(sheet).getByText(/250 g · voor Linzencurry/)).toBeDefined();
-    await userEvent.click(within(sheet).getByRole("button", { name: "Deze week niet" }));
+    // Dogfood (2 Jan): named like the cross on the line.
+    expect(within(sheet).queryByRole("button", { name: "Deze week niet" })).toBeNull();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Weghalen" }));
 
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(calls.at(-1)?.body).toEqual({ key: "n:rode linzen|g", removed: true });
