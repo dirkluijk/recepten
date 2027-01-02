@@ -21,7 +21,7 @@ export function plannedDays(menu: Pick<MenuWeek, "days" | "household">): number 
 }
 
 /**
- * The number a planned dish is made for (TASK-119): its own number when it has one; else the
+ * The number a planned dish is made for (TASK-120): its own number when it has one; else the
  * day's eaters when they are more than the recipe's upper bound, so guests scale it up and nothing
  * scales it down; else null, the recipe as written. Null too for a recipe without servings or a
  * day with nobody home.

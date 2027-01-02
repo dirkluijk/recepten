@@ -127,7 +127,7 @@ async function recipeLines(env: Env, week: string): Promise<ShoppingLine[]> {
   for (const { slug, servings: own, away, guests } of results) {
     const recipe = recipes.get(slug);
     if (!recipe) continue;
-    // TASK-119: without its own number, the day's eaters when they are more than the recipe's.
+    // TASK-120: without its own number, the day's eaters when they are more than the recipe's.
     const servings = effectiveServings(
       recipe.servings,
       own,

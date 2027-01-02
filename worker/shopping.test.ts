@@ -756,7 +756,7 @@ describe("a fixed grocery's id (TASK-107)", () => {
   });
 });
 
-describe("a dish without its own servings follows the day's eaters (TASK-119)", () => {
+describe("a dish without its own servings follows the day's eaters (TASK-120)", () => {
   const planWith = (
     date: string,
     guests: number,
